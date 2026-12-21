@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { CommonFilterChips } from "@/shared/components/filter";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
 import { useCommonWrapperViewMode } from "@/shared/components/wrapper";
@@ -573,27 +574,18 @@ const ScheduleEditorPanel: FC<EditorProps> = ({ editor }) => {
 
     return (
         <div className="flex flex-col gap-5">
-            <nav className="flex flex-wrap gap-1 border-b" aria-label="Разделы расписания">
+            <SectionNav label="Разделы расписания">
                 {TABS.map(({ key, label }) => {
                     const errors = issuesIn(key);
                     return (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setTab(key)}
-                            aria-current={tab === key}
-                            className={cn(
-                                "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors",
-                                tab === key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-                            )}
-                        >
+                        <SectionButton key={key} active={tab === key} onClick={() => setTab(key)}>
                             {label}
-                            {counts[key] ? <span className="text-xs text-muted-foreground">{counts[key]}</span> : null}
-                            {errors > 0 && <span className="rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white">{errors}</span>}
-                        </button>
+                            {counts[key] ? <span className="text-sm tabular-nums">{counts[key]}</span> : null}
+                            {errors > 0 && <span className="rounded-md bg-background px-1.5 text-sm font-semibold text-destructive">{errors}</span>}
+                        </SectionButton>
                     );
                 })}
-            </nav>
+            </SectionNav>
 
             {tab !== "preview" && issuesIn(tab) > 0 && (
                 <ul className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">

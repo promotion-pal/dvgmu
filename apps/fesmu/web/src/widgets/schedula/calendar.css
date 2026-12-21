@@ -1,15 +1,15 @@
-.schedule-controls [aria-pressed], .schedule-tabs [aria-pressed] {
-    min-block-size: 2.75rem;
-    border-radius: 2rem;
+.schedule-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    padding: .25rem;
+    border-radius: 1.625rem;
+    background: var(--muted);
     color: var(--brand);
 }
-.schedule-controls [aria-pressed=true], .schedule-tabs [aria-pressed=true] {
-    color: var(--primary-foreground);
-    background-color: var(--primary);
-    border-color: var(--brand);
-}
-.schedule-controls [aria-pressed=true]:hover, .schedule-tabs [aria-pressed=true]:hover {
-    background-color: var(--primary-hover);
+.schedule-controls [aria-pressed=false]:hover {
+    color: var(--brand);
+    background-color: var(--background);
 }
 .schedule-period {
     display: flex;

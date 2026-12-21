@@ -15,6 +15,7 @@ import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { Button } from "@/shared/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -39,7 +40,7 @@ import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type Calend
 type EditorState = { kind: "event" | "change" | "move" | "request" | "departmentRequest"; event: Event };
 type AudienceLink = (group?: string, course?: number, subgroup?: string) => string;
 type VenueLink = (event: Event, room?: Event["room"]) => string;
-const filterGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3";
+const filterGrid = "portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-end gap-3";
 const typeOptions = eventTypeOptions.map(({ value, label }) => ({ value: String(value), label }));
 const audienceOrder = new Intl.Collator("ru", { numeric: true });
 
@@ -326,25 +327,20 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
         {makeupsView ? "Предстоящих отработок нет." : upcoming ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
     </p>;
-    const viewButton = (view: CalendarView, label: string) => {
-        const active = !workspaceView && currentView === view;
-        return <Button size="sm" variant={active ? "secondary" : "ghost"} aria-pressed={active}
-            onClick={() => changeView(view)}>{label}</Button>;
-    };
-    const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) && <div className="schedule-tabs flex w-fit max-w-full flex-wrap gap-1 rounded-3xl bg-muted p-1"
-        role="group" aria-label="Представление расписания">
-        {personalTabs ? <>
-            {viewButton("mine", "Моё расписание")}
-            {viewButton("groups", "Расписание")}
-            {viewButton("transfers", "Переносы")}
-            {student && viewButton("makeups", "Отработки")}
-            {!reader && viewButton("all", "Общая сетка")}
-        </> : viewButton(currentView, "Расписание")}
-        {(controls?.canOpenChangeQueue || requestsView) && <Button size="sm" variant={requestsView ? "secondary" : "ghost"}
-            aria-pressed={requestsView} onClick={() => { if (!requestsView) changeTab("requests"); }}>Заявки</Button>}
-        {(controls?.canSearchSlots || slotsView) && <Button size="sm" variant={slotsView ? "secondary" : "ghost"}
-            aria-pressed={slotsView} onClick={() => { if (!slotsView) changeTab("slots"); }}>Подбор слота</Button>}
-    </div>;
+    const viewButton = (view: CalendarView, label: string) =>
+        <SectionButton active={!workspaceView && currentView === view} onClick={() => changeView(view)}>{label}</SectionButton>;
+    const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) &&
+        <SectionNav label="Представление расписания">
+            {personalTabs ? <>
+                {viewButton("mine", "Моё расписание")}
+                {viewButton("groups", "Расписание")}
+                {viewButton("transfers", "Переносы")}
+                {student && viewButton("makeups", "Отработки")}
+                {!reader && viewButton("all", "Общая сетка")}
+            </> : viewButton(currentView, "Расписание")}
+            {(controls?.canOpenChangeQueue || requestsView) && <SectionButton active={requestsView} onClick={() => { if (!requestsView) changeTab("requests"); }}>Заявки</SectionButton>}
+            {(controls?.canSearchSlots || slotsView) && <SectionButton active={slotsView} onClick={() => { if (!slotsView) changeTab("slots"); }}>Подбор слота</SectionButton>}
+        </SectionNav>;
     if (workspaceView && !planningDesktop) return <div data-schedula className="min-w-0 space-y-5">
         <h1 className="h1">{slotsView ? "Подбор свободного слота" : "Заявки на изменения и слоты"}</h1>
         {viewTabs}
@@ -370,10 +366,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             isEmpty={!!state && !internal?.canOpenChangeQueue}
             empty={<p className="text-sm text-muted-foreground">Заявки недоступны для вашей учётной записи.</p>}>
             {internal?.canReviewChanges && <div role="group" aria-label="Источник заявок" className="mb-4 flex flex-wrap gap-2">
-                <Button size="sm" variant={departmentRequests ? "ghost" : "secondary"} aria-pressed={!departmentRequests}
-                    onClick={() => setDepartmentRequests(false)}>Индивидуальные заявки</Button>
-                <Button size="sm" variant={departmentRequests ? "secondary" : "ghost"} aria-pressed={departmentRequests}
-                    onClick={() => setDepartmentRequests(true)}>Заявки кафедр</Button>
+                <SectionButton active={!departmentRequests}
+                    onClick={() => setDepartmentRequests(false)}>Индивидуальные заявки</SectionButton>
+                <SectionButton active={departmentRequests}
+                    onClick={() => setDepartmentRequests(true)}>Заявки кафедр</SectionButton>
             </div>}
             {internal?.canOpenChangeQueue && (internal.canReviewChanges && departmentRequests ?
                 <SchedulaChangeQueue key="departments" departmentId={0} onCalendarChange={reload} /> :
@@ -384,10 +380,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
 
     return (
         <Collapsible data-schedula open={filtersOpen} onOpenChange={setFiltersOpen} className="min-w-0 space-y-5">
-            {!upcoming && back !== null && <Button asChild size="sm" variant="ghost">
+            {!upcoming && back !== null && <Button asChild variant="ghost">
                 <Link replace to={{ search: backParams.toString() }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
-            <header className="flex flex-wrap items-start justify-between gap-3">
+            <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                         <CalendarDaysIcon className="size-5 shrink-0 text-primary" />
@@ -397,11 +393,11 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 {!upcoming && <div className="flex flex-wrap gap-2">
                     {!reader && subscriptionGroup && (publicView || shareUrl ?
                         <CalendarSubscription group={subscriptionGroup} /> :
-                        <Button variant="outline" size="sm" disabled><CalendarPlusIcon />Подписаться на календарь</Button>)}
+                        <Button variant="outline" disabled><CalendarPlusIcon />Подписаться на календарь</Button>)}
                     {!publicView && !reader && selectedGroups.length <= 1 && (shareUrl ?
-                        <CommonShareLink url={shareUrl} label="Публичная ссылка" /> :
-                        <Button variant="outline" size="sm" disabled><Link2Icon />Публичная ссылка</Button>)}
-                    {!groupView && controls?.canOpenPlanner && <Button size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
+                        <CommonShareLink className="min-h-11 gap-2 px-4 py-2" url={shareUrl} label="Публичная ссылка" /> :
+                        <Button variant="outline" disabled><Link2Icon />Публичная ссылка</Button>)}
+                    {!groupView && controls?.canOpenPlanner && <Button asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
                 </div>}
             </header>
 
@@ -440,21 +436,21 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                         disabled={page?.paged ? !page.next : !oneDay && !weekRange}
                         onClick={() => page?.paged ? selectPage(page.next) : move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>
                 </div>
-                <Button size="sm" variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
-                <div className="schedule-controls flex flex-wrap gap-1 rounded-3xl bg-muted p-1" role="group" aria-label="Масштаб расписания">
-                    <Button size="sm" variant={oneDay ? "secondary" : "ghost"} aria-pressed={oneDay}
-                        onClick={() => selectRange(skipSunday(from ?? calendarDay))}>День</Button>
-                    <Button size="sm" variant={weekRange ? "secondary" : "ghost"} aria-pressed={weekRange}
-                        onClick={() => jumpToWeek(from ?? calendarDay)}>Неделя</Button>
+                <Button variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
+                <div className="schedule-controls" role="group" aria-label="Масштаб расписания">
+                    <SectionButton active={oneDay}
+                        onClick={() => selectRange(skipSunday(from ?? calendarDay))}>День</SectionButton>
+                    <SectionButton active={weekRange}
+                        onClick={() => jumpToWeek(from ?? calendarDay)}>Неделя</SectionButton>
                 </div>
-                <div className="schedule-controls flex flex-wrap gap-1 rounded-3xl bg-muted p-1" role="group" aria-label="Вид расписания">
-                    <Button size="sm" variant={showGrid ? "secondary" : "ghost"} aria-pressed={showGrid}
-                        onClick={() => !list && !weekRange ? jumpToWeek(from ?? calendarDay) : changeLayout(false)}>Сетка</Button>
-                    <Button size="sm" variant={!showGrid ? "secondary" : "ghost"} aria-pressed={!showGrid}
-                        onClick={() => changeLayout(true)}>Список</Button>
+                <div className="schedule-controls" role="group" aria-label="Вид расписания">
+                    <SectionButton active={showGrid}
+                        onClick={() => !list && !weekRange ? jumpToWeek(from ?? calendarDay) : changeLayout(false)}>Сетка</SectionButton>
+                    <SectionButton active={!showGrid}
+                        onClick={() => changeLayout(true)}>Список</SectionButton>
                 </div>
                 <CollapsibleTrigger asChild>
-                    <Button type="button" variant="outline" size="sm"><SlidersHorizontalIcon />Фильтры</Button>
+                    <Button type="button" variant="outline"><SlidersHorizontalIcon />Фильтры</Button>
                 </CollapsibleTrigger>
                 <div className="flex min-w-0 items-center empty:hidden">
                     {week > 0 && (oneDay || weekRange) && <Badge variant="outline">{week}-я учебная неделя · {week % 2 === 0 ? "чётная" : "нечётная"}</Badge>}
@@ -501,7 +497,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     ...calendarAudienceFilter(groupView ? selectedGroups.map((group) => ({ group })) : []),
                 })}>Сбросить</Button>
                 {loadingAudiences && <p role="status" className="sr-only">Загружаем группы…</p>}
-                {audienceError && <p role="alert" className="col-span-full text-sm text-destructive">Не удалось загрузить группы. <Button variant="link" size="sm" onClick={reload}>Повторить</Button></p>}
+                {audienceError && <p role="alert" className="col-span-full text-sm text-destructive">Не удалось загрузить группы. <Button variant="link" onClick={reload}>Повторить</Button></p>}
             </CollapsibleContent>}
 
             {catalogError && !publicView && <p role="alert" className="text-sm text-destructive">{catalogError.rawMessage}</p>}
@@ -565,18 +561,18 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                             canGoRemote(item, !!internal?.canPublish, !!internal?.canEdit)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>
                         {planningDesktop && <>
-                            {!makeup && publishedEvent && catalog && <Button size="sm" onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
-                            {departmentEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
-                            {requestEvent && <Button size="sm" variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>{makeup ? "Запросить перенос отработки" : "Подать заявку на изменение"}</Button>}
-                            {selectedEdit && <Button size="sm" disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
+                            {!makeup && publishedEvent && catalog && <Button onClick={() => { closeCard(); setEditor({ kind: "move", event: publishedEvent }); }}>Перенести</Button>}
+                            {departmentEvent && <Button variant="outline" onClick={() => { closeCard(); setEditor({ kind: "departmentRequest", event: departmentEvent }); }}>Запросить перенос от кафедры</Button>}
+                            {requestEvent && <Button variant="outline" onClick={() => { closeCard(); setEditor({ kind: "request", event: requestEvent }); }}>{makeup ? "Запросить перенос отработки" : "Подать заявку на изменение"}</Button>}
+                            {selectedEdit && <Button disabled={removing} onClick={() => { closeCard(); setEditor(selectedEdit); }}>
                                 {selectedEdit.kind === "event" ? "Открыть черновик" : "Изменения"}
                             </Button>}
-                            {placedDraft && <Button size="sm" variant="outline" disabled={removing}
+                            {placedDraft && <Button variant="outline" disabled={removing}
                                     onClick={() => void unplace(placedDraft)}>
                                     {removing ? "Снимаем…" : "Снять с размещения"}
                                 </Button>}
                         </>}
-                        {!publicView && selectedShare && <CommonShareLink url={selectedShare} label="Публичная ссылка" />}
+                        {!publicView && selectedShare && <CommonShareLink className="min-h-11 gap-2 px-4 py-2" url={selectedShare} label="Публичная ссылка" />}
                     </SchedulaEventDetails>}
                     {!publicView && personal && student && !upcoming && !makeup
                         && item?.status === EventStatus.PUBLISHED

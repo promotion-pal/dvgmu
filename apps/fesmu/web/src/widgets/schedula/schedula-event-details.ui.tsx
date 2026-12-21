@@ -97,7 +97,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, canReadHi
                 <p className="mt-1 text-sm text-brand">{changeTypes[event.change]}</p>}
             {withWorkload && <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {error ? <div role="alert">Не удалось загрузить нагрузку. {error}{" "}
-                    <Button size="sm" variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
+                    <Button variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
                 </div> : !result ? <p role="status">Загружаем нагрузку…</p> : <>
                     {!hours && <p>Академические часы не определены.</p>}
                     {workload?.item && <p>
@@ -109,7 +109,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, canReadHi
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
             {canGoRemote && item && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
-            {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
+            {canCancel && !cancelled && <Button variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
                 {makeup ? "Отменить отработку" : "Отменить занятие"}
             </Button>}
             {children}

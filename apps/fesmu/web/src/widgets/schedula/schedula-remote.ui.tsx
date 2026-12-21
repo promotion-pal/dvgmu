@@ -29,7 +29,7 @@ export function SchedulaRemote(props: Props) {
     const [open, setOpen] = useState(false);
     return <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-            <Button type="button" size="sm" variant="outline" disabled={props.disabled}>Дистант</Button>
+            <Button type="button" variant="outline" disabled={props.disabled}>Дистант</Button>
         </DialogTrigger>
         {open && <RemoteForm {...props} onClose={() => setOpen(false)} />}
     </Dialog>;
@@ -125,7 +125,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                 </fieldset>
                 {!allGroups && <>
                     {current?.error ? <div role="alert" className="text-sm text-destructive">{current.error}{" "}
-                        <Button type="button" size="sm" variant="outline" onClick={() => { setResult(undefined); setAttempt((value) => value + 1); }}>Повторить</Button>
+                        <Button type="button" variant="outline" onClick={() => { setResult(undefined); setAttempt((value) => value + 1); }}>Повторить</Button>
                     </div> : !current ? <p role="status" className="text-sm text-muted-foreground">Загружаем группы…</p> :
                         !current.groups?.length ? <p role="status" className="text-sm text-muted-foreground">На эту дату нет очных занятий для перевода.</p> :
                         <>
@@ -136,7 +136,7 @@ function RemoteForm({ event, initialDate, canPublish, onSaved, onClose }: Props 
                 </>}
                 <fieldset disabled={busy} className="grid min-w-0 gap-2 text-sm">
                     <legend className="mb-1 font-medium">Время</legend>
-                    <RadioGroup aria-label="Время" disabled={busy} value={period} className="grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]"
+                    <RadioGroup aria-label="Время" disabled={busy} value={period} className="grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]"
                         onValueChange={next => setPeriod(periods.find(item => item.value === next)!.value)}>
                         {periods.map(({ value, label }) => <label key={value} className="flex items-center gap-2">
                             <RadioGroupItem value={value} />{label}

@@ -61,7 +61,7 @@ export function SchedulaSubjects({ subjects, onSaved }: { subjects: Subject[]; o
 
     return <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-[minmax(12rem,18rem)_minmax(12rem,18rem)] sm:items-end">
+            <div className="portal-filters grid w-full min-w-0 gap-3 @xl/page:w-auto @xl/page:grid-cols-[repeat(2,minmax(0,18rem))] @xl/page:items-end">
                 <label className="grid gap-1 text-xs font-medium text-muted-foreground">Поиск дисциплин
                     <Input ref={searchRef} type="search" placeholder="Название дисциплины" value={search} onChange={(event) => setSearch(event.target.value)} />
                 </label>

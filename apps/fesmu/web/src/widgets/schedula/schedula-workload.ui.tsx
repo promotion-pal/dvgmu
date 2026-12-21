@@ -68,10 +68,10 @@ export function SchedulaWorkload() {
     const termId = term?.id ?? requestedTerm ?? undefined;
     const selectedRowId = params.get("workloadItem");
     const refreshCatalog = () => setVersion((value) => value + 1);
-    return <main data-schedula className="min-w-0 space-y-5">
+    return <div data-schedula className="min-w-0 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{subjectsPage ? "Дисциплины кафедр" : "Реестр нагрузки"}</h1>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" asChild>
                 <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, termId, selectedRowId ?? undefined) }}><ArrowLeftIcon />К шахматке</Link>
             </Button>
         </header>
@@ -81,7 +81,7 @@ export function SchedulaWorkload() {
             {catalog && (subjectsPage ? <SchedulaSubjects subjects={catalog.catalog?.subjects ?? []} onSaved={refreshCatalog} /> :
                 term && <WorkloadRegistry key={term.id} catalog={catalog} term={term} terms={terms} selectedRowId={selectedRowId} refreshCatalog={refreshCatalog} />)}
         </CommonControlState>}
-    </main>;
+    </div>;
 }
 
 export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshCatalog }: { catalog: CatalogFetchResponse; term: Term; terms: Term[]; selectedRowId: string | null; refreshCatalog: () => void }) {
@@ -128,7 +128,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
         }} />;
     const subjects = new Map(catalog.catalog?.subjects.map(subject => [subject.id, subject]));
     return <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="portal-filters flex flex-wrap items-end justify-between gap-3">
             <CommonFilterSelect searchable label="Учебный год" value={term.id} onChange={id => { if (id) selectTerm(id); }}
                 options={terms.map((item) => ({ value: item.id, label: item.name }))} />
             <div className="flex flex-wrap gap-2">

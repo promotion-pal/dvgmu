@@ -78,7 +78,7 @@ export function SchedulaCycles({ params, update, departmentId, allowed, canPubli
     return <section className="space-y-4">
         <div className="stage-heading"><div><h1>Циклы</h1>{departmentId !== undefined &&
             <p>{departments.find(d => d.value === departmentId)?.label}</p>}</div>
-            <div className="stage-tools">
+            <div className="stage-tools portal-filters">
                 {terms.length > 0 && <CommonFilterSelect compact searchable label="Учебный год" value={term?.id} options={terms.map(t => ({ value: t.id, label: t.name }))}
                     onChange={id => id && update(changePlannerPeriod(id))} />}
                 {term && semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
@@ -140,7 +140,7 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
     return <div className="stage-layout cycle-layout cycle-office">
         <aside className="stage-panel">
             <h2>Нагрузка семестра</h2>
-            <div className="mt-2 grid gap-2">
+            <div className="portal-filters mt-2 grid gap-2">
                 {faculties.length > 0 && <CommonFilterSelect compact searchable label="Факультет" value={faculty} allLabel="Все факультеты"
                     options={faculties} onChange={v => { setFaculty(v); setCourse(undefined); setGroup(undefined); setSubject(undefined); }} />}
                 <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
@@ -295,15 +295,15 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
             <div className="cycle-overview">
                 <div><h2>{title}</h2><p className="text-sm text-muted-foreground">{[row.facultyName, departments.find(d => d.value === row.departmentId)?.label].filter(Boolean).join(" · ")}</p></div>
                 {cycle && (!locked || canPublish) && <div className="cycle-actions">
-                    {!locked && !editing && <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Изменить дни</Button>}
-                    {editing && <Button variant="outline" size="sm" disabled={saving} onClick={() => {
+                    {!locked && !editing && <Button variant="outline" onClick={() => setEditing(true)}>Изменить дни</Button>}
+                    {editing && <Button variant="outline" disabled={saving} onClick={() => {
                         setTiming(savedTiming);
                         setInspected(""); setBrowsedMonth(undefined); setError(""); setEditing(false);
                     }}>Отменить изменения</Button>}
                     <Dialog open={confirmRemoval} onOpenChange={open => {
                         if (!saving) { setError(""); setConfirmRemoval(open); }
                     }}>
-                        <DialogTrigger asChild><Button disabled={saving} size="sm" variant="outline">Снять цикл</Button></DialogTrigger>
+                        <DialogTrigger asChild><Button disabled={saving} variant="outline">Снять цикл</Button></DialogTrigger>
                         <DialogContent data-schedula><DialogHeader><DialogTitle>Снять весь цикл?</DialogTitle>
                             <DialogDescription>{locked ? "Все опубликованные дни цикла будут отменены с записью в истории." : "Из расписания будут сняты все дни цикла."} Часы вернутся в нагрузку.</DialogDescription>
                         </DialogHeader>
@@ -336,8 +336,8 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{monthLabel.format(new Date(month + "-01T00:00:00Z"))}</strong>
                 <div className="flex gap-1">
-                    <Button size="icon-sm" variant="outline" aria-label="Предыдущий месяц" disabled={month <= term.dateFrom.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, -1))}><ChevronLeftIcon /></Button>
-                    <Button size="icon-sm" variant="outline" aria-label="Следующий месяц" disabled={month >= term.dateTo.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, 1))}><ChevronRightIcon /></Button>
+                    <Button size="icon" variant="outline" aria-label="Предыдущий месяц" disabled={month <= term.dateFrom.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, -1))}><ChevronLeftIcon /></Button>
+                    <Button size="icon" variant="outline" aria-label="Следующий месяц" disabled={month >= term.dateTo.slice(0, 7)} onClick={() => setBrowsedMonth(shiftMonth(month, 1))}><ChevronRightIcon /></Button>
                 </div>
             </div>
             {calendarQuery?.error && <CommonServiceError service="schedula" hint={calendarQuery.error} onRetry={reload} />}

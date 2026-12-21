@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { cn } from "@/shared/lib/utils";
+import { SectionButton } from "@/shared/components/section-nav";
 import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
@@ -44,12 +45,12 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
     const next = paging ? paging.next : adjacentDay(7);
     return <div className="min-w-0 space-y-3 @container/mobile-nav">
         <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Вид расписания" className="schedule-controls flex flex-wrap rounded-3xl bg-muted p-1">
-                <Button size="sm" variant={list ? "ghost" : "outline"} aria-pressed={!list} onClick={() => onList(false)}>День</Button>
-                <Button size="sm" variant={list ? "outline" : "ghost"} aria-pressed={list} onClick={() => onList(true)}>Список</Button>
+            <div role="group" aria-label="Вид расписания" className="schedule-controls">
+                <SectionButton active={!list} onClick={() => onList(false)}>День</SectionButton>
+                <SectionButton active={list} onClick={() => onList(true)}>Список</SectionButton>
             </div>
-            <Button size="sm" variant="ghost" disabled={isSunday(today)} onClick={onToday}>Сегодня</Button>
-            <CollapsibleTrigger asChild><Button size="sm" variant="outline"><SlidersHorizontalIcon />Фильтры</Button></CollapsibleTrigger>
+            <Button variant="ghost" disabled={isSunday(today)} onClick={onToday}>Сегодня</Button>
+            <CollapsibleTrigger asChild><Button variant="outline"><SlidersHorizontalIcon />Фильтры</Button></CollapsibleTrigger>
         </div>
         {!list && <div role="group" aria-label="Выбор дня" className="grid grid-cols-3 gap-1 @[18rem]/mobile-nav:grid-cols-6">
             {Array.from({ length: 6 }, (_, index) => {
@@ -210,7 +211,7 @@ export function CalendarEventGroup({ date, start, events, desktop, eventOpen, ch
         </span>
     </>;
     const listClass = "schedule-timeline grid min-h-0 grid-cols-1 content-start overflow-y-auto overscroll-contain p-1";
-    const closeButton = <Button type="button" variant="ghost" size={desktop ? "icon-sm" : "icon-lg"} aria-label="Закрыть список пар">
+    const closeButton = <Button type="button" variant="ghost" size="icon" aria-label="Закрыть список пар">
         <XIcon aria-hidden />
     </Button>;
 

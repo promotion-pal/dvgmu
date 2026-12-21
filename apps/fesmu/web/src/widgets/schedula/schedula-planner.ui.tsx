@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaEducation } from "./schedula-education.ui";
@@ -48,24 +49,30 @@ export function SchedulaPlanner() {
     const cycleDepartment = cycleDepartments.includes(wantedCycleDepartment) ? wantedCycleDepartment : cycleDepartments[0];
     const wanted = Number(params.get("department"));
     const dep = allowed.includes(wanted) ? wanted : allowed[0];
+    const tabLink = (tab: string, label: string, active: boolean) =>
+        <Button asChild variant={active ? "default" : "ghost"}>
+            <Link aria-current={active ? "page" : undefined} to={to({ tab })}>{label}</Link>
+        </Button>;
     return <div className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
         {!planningDesktop && heading}
-        <header className="stage-nav">
-            <nav className="min-w-0 flex-1" aria-label="Рабочее место">
-                <Link aria-current={!requests && !cycles && !makeups ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
-                {canOpenCycles && <Link aria-current={cycles ? "page" : undefined} to={to({ tab: "cycles" })}>Циклы</Link>}
-                {department && <Link aria-current={makeups ? "page" : undefined} to={to({ tab: "makeups" })}>Отработки</Link>}
-                {(department || permissions.canReviewChanges) && <Link aria-current={requests ? "page" : undefined}
-                    to={to({ tab: "transfers" })}>Заявки на перенос</Link>}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
+            <nav className="flex min-w-0 flex-wrap gap-2" aria-label="Рабочее место">
+                {tabLink("", department ? "Назначения кафедры" : "Формирование расписания", !requests && !cycles && !makeups)}
+                {canOpenCycles && tabLink("cycles", "Циклы", cycles)}
+                {department && tabLink("makeups", "Отработки", makeups)}
+                {(department || permissions.canReviewChanges) && tabLink("transfers", "Заявки на перенос", requests)}
             </nav>
-            {permissions.canEdit && !!allowed.length && <Link className="stage-button"
-                to={to({ stage: department ? "education" : "department", tab: "" })}>
-                {department ? "К сетке отдела" : "К назначениям кафедры"}
-            </Link>}
-            <Link className="ms-auto" to={ROUTE.SCHEDULA}>К календарю</Link>
+            <div className="flex min-w-0 flex-wrap gap-2">
+                {permissions.canEdit && !!allowed.length && <Button asChild variant="outline">
+                    <Link to={to({ stage: department ? "education" : "department", tab: "" })}>
+                        {department ? "К сетке отдела" : "К назначениям кафедры"}
+                    </Link>
+                </Button>}
+                <Button asChild variant="outline"><Link to={ROUTE.SCHEDULA}>К календарю</Link></Button>
+            </div>
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : requests ? <section className="space-y-4">
-            <div className="stage-heading"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
+            <div className="stage-heading portal-filters"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
                 {department && allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} onChange={department => update({ department: String(department), lesson: "" })}
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>
             <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />

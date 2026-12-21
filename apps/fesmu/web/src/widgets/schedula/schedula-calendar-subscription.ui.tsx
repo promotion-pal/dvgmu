@@ -27,7 +27,7 @@ export function CalendarSubscription({ group }: { group: string }) {
     return (
         <Dialog open={open} onOpenChange={value => { setStatus(""); setOpen(value); }}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm"><CalendarPlusIcon />Подписаться на календарь</Button>
+                <Button variant="outline"><CalendarPlusIcon />Подписаться на календарь</Button>
             </DialogTrigger>
             <DialogContent className="gap-3 p-4 sm:p-4">
                 <DialogHeader className="gap-1 pr-8">
@@ -39,7 +39,7 @@ export function CalendarSubscription({ group }: { group: string }) {
                     <a href={subscriptionHref}><CalendarPlusIcon />Подписаться</a>
                 </Button>
                 <p className="text-sm text-muted-foreground">Скопируйте ссылку и вставьте её в поле подписки в календаре.</p>
-                <CommonShareLink url={href} label="Скопировать ссылку" />
+                <CommonShareLink className="min-h-11 gap-2 px-4 py-2" url={href} label="Скопировать ссылку" />
             </DialogContent>
         </Dialog>
     );
