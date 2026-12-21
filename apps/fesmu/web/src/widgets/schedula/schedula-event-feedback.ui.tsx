@@ -98,7 +98,7 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
                             onValueChange={value => setRating(Number(value))} className="flex gap-2">
                             {[1, 2, 3, 4, 5].map(value => <label key={value} className="relative">
                                 <RadioGroupItem value={String(value)} className="peer sr-only" />
-                                <span className="grid size-10 place-items-center rounded-lg border font-medium peer-enabled:hover:border-brand peer-enabled:peer-data-[state=unchecked]:hover:bg-action-hover peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary peer-data-[state=checked]:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
+                                <span className="grid size-10 place-items-center rounded-lg border font-medium peer-enabled:peer-data-[state=unchecked]:hover:border-brand peer-enabled:peer-data-[state=unchecked]:hover:bg-action-hover peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary peer-data-[state=checked]:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
                             </label>)}
                         </RadioGroup>
                     </fieldset>

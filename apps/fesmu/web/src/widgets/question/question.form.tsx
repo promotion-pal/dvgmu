@@ -220,11 +220,11 @@ const RatingQuestion = <T extends FieldValues>({
                     aria-pressed={value === val}
                     onClick={() => onChange(val)}
                     className={`
-                size-12 rounded-full font-bold transition-colors
+                size-12 rounded-full border font-bold transition-colors
                 ${
                   value === val
-                    ? "bg-primary text-primary-foreground border"
-                    : "portal-action-card border border-input text-foreground"
+                    ? "border-transparent bg-primary text-primary-foreground"
+                    : "portal-action-card border-input text-foreground"
                 }
               `}
                   >
