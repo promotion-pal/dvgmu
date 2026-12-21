@@ -199,6 +199,9 @@ func (s *Storage) Availability(ctx context.Context, dates []time.Time) (Catalog,
 		return c, err
 	}
 	err = db.Where("NOT cancelled AND date IN ?", dates).Order("date, start_minute, id").Find(&c.Bookings).Error
+	if err == nil && s.portal != nil {
+		err = s.appendHalls(ctx, dates, &c)
+	}
 	return c, err
 }
 

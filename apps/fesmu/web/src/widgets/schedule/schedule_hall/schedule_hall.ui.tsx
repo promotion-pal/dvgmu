@@ -1,7 +1,8 @@
 import type { FC } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
-import { FormProvider } from "react-hook-form";
-import { PromFieldInput, PromFieldSelect } from "@/features/lib/form";
+import { FormProvider, useFormContext, useWatch } from "react-hook-form";
+import { RoomPicker } from "./room-picker";
+import { PromFieldInput } from "@/features/lib/form";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
@@ -9,7 +10,7 @@ import { CommonFilterSelect } from "@/shared/components/filter";
 import { CommonModal } from "@/shared/components/modal";
 import type { useHallBookingForm, useScheduleHall } from "./schedule_hall.fn";
 import type { HallBookingSchema } from "./schedule_hall.schema";
-import { formatHallDay } from "./schedule_hall.utils";
+import { formatHallDay, freeIntervals, formatInterval, isClosed } from "./schedule_hall.utils";
 import type { HallCalendarEvent } from "./schedule_hall.utils";
 
 type ScheduleHall = ReturnType<typeof useScheduleHall>;
@@ -58,6 +59,11 @@ const HallScheduleToolbar: FC<HallScheduleToolbarProps> = ({
             allLabel="Все аудитории"
             className="ml-auto"
         />
+        {hallOptions.filter(option => option.value === hallId).map(({ hall }) => (
+            <p key={hall.id} className="w-full text-sm text-muted-foreground">
+                {hall.availability?.hours ? `Часы бронирования · ${formatInterval(hall.availability.hours)}` : "Часы бронирования недоступны"}
+            </p>
+        ))}
     </div>
 );
 
@@ -88,7 +94,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                 <section key={day.iso} className="overflow-hidden rounded-xl border">
                     <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
                         <h3 className="font-semibold capitalize">{formatHallDay(day.iso)}</h3>
-                        <span className="text-xs text-muted-foreground">{day.events.length} {day.events.length === 1 ? "бронирование" : "бронирования"}</span>
+                        <span className="text-xs text-muted-foreground">Событий за день — {day.events.length}</span>
                     </header>
                     <ul className="divide-y">
                         {day.events.map((event) => (
@@ -101,13 +107,16 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                                 <div className="min-w-0 flex-1">
                                     <p className="font-medium">{event.title}</p>
                                     <p className="text-sm text-muted-foreground">{event.hallName}</p>
+                                    {event.status === "pending" && event.organizer && (
+                                        <p className="text-xs text-muted-foreground">На проверке</p>
+                                    )}
                                     {(event.organizer || event.contact) && (
                                         <p className="mt-1 truncate text-xs text-muted-foreground">
                                             {[event.organizer, event.contact].filter(Boolean).join(" · ")}
                                         </p>
                                     )}
                                 </div>
-                                {onRemove && (
+                                {onRemove && event.canCancel && (
                                     <button
                                         type="button"
                                         onClick={() => onRemove(event.id)}
@@ -140,12 +149,19 @@ interface HallBookingFieldsProps {
 /** The fields of a booking — one set for the admin modal and the public page.
  * Must be rendered inside the form's FormProvider. */
 const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate = true, withHall = true, readOnlyApplicant = false }) => {
+    const { control, register } = useFormContext<HallBookingSchema>();
+    const selected = useWatch({ control, name: "hallId" });
+    const room = hallOptions.find(item => item.value === selected)?.hall;
     const FieldInput = PromFieldInput<HallBookingSchema>;
-    const FieldSelect = PromFieldSelect<HallBookingSchema>;
+
 
     return (
         <>
-            {withHall && <FieldSelect name="hallId" label="Зал" placeholder="Выберите зал" options={hallOptions} />}
+            {withHall && <RoomPicker options={hallOptions} />}
+            {!!room?.equipment?.length && <fieldset className="flex flex-wrap gap-3" key={selected}>
+                <legend className="mb-1 font-medium">Необходимое оснащение</legend>
+                {room.equipment.map(name => <label key={name}><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
+            </fieldset>}
 
             <div className={cn("grid gap-4", withDate ? "sm:grid-cols-3" : "grid-cols-2")}>
                 {withDate && <FieldInput name="date" label="Дата" type="date" />}
@@ -173,20 +189,29 @@ interface HallBookingModalProps {
 
 /** Staff booking from the admin calendar: the same fields as the public page. */
 const HallBookingModal: FC<HallBookingModalProps> = ({ modal, bookingForm, hallOptions, readOnlyApplicant = false }) => {
-    const { form, handleSubmit } = bookingForm;
+    const { form, handleSubmit, pickInterval } = bookingForm;
+    const [id, date, start, end] = useWatch({ control: form.control, name: ["hallId", "date", "timeStart", "timeEnd"] });
+    const room = hallOptions.find(item => item.value === id)?.hall;
+    const showSlots = room && date && !room.calendarHidden;
+    const free = freeIntervals(room, date);
+    const blocked = !!showSlots && (!free.length || (!!start && !!end && start < end && !free.some(slot => slot.start <= start && end <= slot.end)));
 
     return (
         <CommonModal
             open={modal.open}
             onOpenChange={modal.onOpenChange}
             title={readOnlyApplicant ? "Заявка на лекционный зал" : "Бронирование зала"}
-            description={readOnlyApplicant ? "После отправки заявку проверит ответственный сотрудник." : "Заявки после одобрения занимают выбранное время."}
+            description="Выберите помещение и дату, чтобы увидеть доступное время."
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <HallBookingFields hallOptions={hallOptions} readOnlyApplicant={readOnlyApplicant} />
 
-                    <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting}>
+                    {showSlots && <div className="flex flex-wrap gap-2 text-sm">
+                        {free.map(slot => <Button key={slot.start} type="button" variant="outline" size="sm" onClick={() => pickInterval(slot)}>{formatInterval(slot)}</Button>)}
+                        {blocked && <p role="status">{isClosed(room, date) ? "Помещение закрыто." : "Выбранное время недоступно."}</p>}
+                    </div>}
+                    <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || blocked}>
                         {readOnlyApplicant ? "Отправить заявку" : "Отправить заявку"}
                     </Button>
                 </form>

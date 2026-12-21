@@ -10,6 +10,8 @@ import (
 )
 
 type Config struct {
+	RoomsPortal        string   `env:"ROOM_CALENDAR_PORTAL"`
+	RoomCalendarToken  string   `env:"ROOM_CALENDAR_TOKEN" yaml:"-"`
 	FacilitiesURL      string   `env:"PACKAGE_FACILITIES"`
 	FacilitiesToken    string   `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
 	Port               int      `env:"GRPC_PORT" env-default:"4000"`
@@ -48,6 +50,9 @@ func Load(path string) (Config, error) {
 	}
 	if (c.FacilitiesURL == "") != (c.FacilitiesToken == "") {
 		return c, fmt.Errorf("configure PACKAGE_FACILITIES and FACILITIES_INTERNAL_TOKEN together")
+	}
+	if (c.RoomsPortal == "") != (c.RoomCalendarToken == "") {
+		return c, fmt.Errorf("configure ROOM_CALENDAR_PORTAL and ROOM_CALENDAR_TOKEN together")
 	}
 	if c.Port < 1 || c.Port > 65535 {
 		return c, fmt.Errorf("invalid GRPC_PORT")

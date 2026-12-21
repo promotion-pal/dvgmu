@@ -1,3 +1,4 @@
+import type { HallAvailability } from "@fesmu/contract/fesmu/service/v1/hall.service_pb";
 import { z } from "zod";
 import { scheduleToneSchema } from "../schedule.schema";
 
@@ -8,8 +9,6 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Время в �
  * HallDayStart/HallDayEnd in api/internal/domain/models/hall.models.go. */
 export const HALL_DAY_START = "08:00";
 export const HALL_DAY_END = "20:00";
-/** The shortest free window worth offering for a booking, in minutes. */
-export const HALL_MIN_SLOT_MINUTES = 30;
 
 /** A bookable lecture hall / auditorium. */
 export const hallSchema = z.object({
@@ -17,6 +16,8 @@ export const hallSchema = z.object({
     /** Short label as it appears on the room plate, e.g. "238" or "Акт. зал". */
     name: z.string(),
     building: z.string(),
+    calendarHidden: z.boolean().optional(),
+    roomId: z.string().optional(), capacity: z.number().optional(), equipment: z.array(z.string()).optional(), unavailable: z.boolean().optional(), classRoom: z.string().optional(),
     tone: scheduleToneSchema,
 });
 
@@ -30,15 +31,21 @@ export const hallEventSchema = z.object({
     timeStart: clockTime,
     timeEnd: clockTime,
     title: z.string(),
+    equipment: z.array(z.string()).optional(),
     organizer: z.string().optional(),
     contact: z.string().optional(),
     status: z.enum(["pending", "approved", "rejected", "cancelled"]).default("approved"),
+    cancellationReason: z.string().optional(),
+    cancelledAt: z.string().optional(),
+    canCancel: z.boolean().optional(),
+    reasonRequired: z.boolean().optional(),
+    reviewDue: z.string().optional(),
     reviewComment: z.string().optional(),
     reviewedBy: z.string().optional(),
 });
 
 export type HallTone = z.infer<typeof scheduleToneSchema>;
-export type Hall = z.infer<typeof hallSchema>;
+export type Hall = z.infer<typeof hallSchema> & { availability?: HallAvailability };
 export type HallEvent = z.infer<typeof hallEventSchema>;
 
 /** The "book a hall" form — the same on the public page and in the admin. */
@@ -48,6 +55,7 @@ export const hallBookingSchema = z
         date: isoDate,
         timeStart: clockTime,
         timeEnd: clockTime,
+        equipment: z.array(z.string()).optional(),
         title: z.string().trim().min(1, "Укажите, что проходит в зале"),
         organizer: z.string().trim().min(1, "Укажите, кто бронирует зал"),
         contact: z.string().trim().min(1, "Укажите телефон или e-mail для связи"),

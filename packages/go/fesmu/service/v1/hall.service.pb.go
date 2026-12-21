@@ -23,6 +23,282 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type HallRoomLinkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HallId        int64                  `protobuf:"varint,1,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
+	RoomId        string                 `protobuf:"bytes,2,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
+	ClassRoom     string                 `protobuf:"bytes,3,opt,name=class_room,json=classRoom,proto3" json:"class_room,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallRoomLinkRequest) Reset() {
+	*x = HallRoomLinkRequest{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallRoomLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallRoomLinkRequest) ProtoMessage() {}
+
+func (x *HallRoomLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallRoomLinkRequest.ProtoReflect.Descriptor instead.
+func (*HallRoomLinkRequest) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *HallRoomLinkRequest) GetHallId() int64 {
+	if x != nil {
+		return x.HallId
+	}
+	return 0
+}
+
+func (x *HallRoomLinkRequest) GetRoomId() string {
+	if x != nil {
+		return x.RoomId
+	}
+	return ""
+}
+
+func (x *HallRoomLinkRequest) GetClassRoom() string {
+	if x != nil {
+		return x.ClassRoom
+	}
+	return ""
+}
+
+type HallRules struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	LoginRequired      bool                   `protobuf:"varint,1,opt,name=login_required,json=loginRequired,proto3" json:"login_required,omitempty"`
+	ApplicantRoles     []string               `protobuf:"bytes,2,rep,name=applicant_roles,json=applicantRoles,proto3" json:"applicant_roles,omitempty"`
+	ApplicantGroups    []int64                `protobuf:"varint,3,rep,packed,name=applicant_groups,json=applicantGroups,proto3" json:"applicant_groups,omitempty"`
+	Reviewers          []string               `protobuf:"bytes,4,rep,name=reviewers,proto3" json:"reviewers,omitempty"`
+	ReviewerGroups     []int64                `protobuf:"varint,5,rep,packed,name=reviewer_groups,json=reviewerGroups,proto3" json:"reviewer_groups,omitempty"`
+	ReviewHours        int32                  `protobuf:"varint,6,opt,name=review_hours,json=reviewHours,proto3" json:"review_hours,omitempty"`
+	AllowCompeting     bool                   `protobuf:"varint,7,opt,name=allow_competing,json=allowCompeting,proto3" json:"allow_competing,omitempty"`
+	OwnerCancel        bool                   `protobuf:"varint,8,opt,name=owner_cancel,json=ownerCancel,proto3" json:"owner_cancel,omitempty"`
+	DisableStaffCancel bool                   `protobuf:"varint,9,opt,name=disable_staff_cancel,json=disableStaffCancel,proto3" json:"disable_staff_cancel,omitempty"`
+	CancelHours        int32                  `protobuf:"varint,10,opt,name=cancel_hours,json=cancelHours,proto3" json:"cancel_hours,omitempty"`
+	ReasonRequired     bool                   `protobuf:"varint,11,opt,name=reason_required,json=reasonRequired,proto3" json:"reason_required,omitempty"`
+	PrivateCalendar    bool                   `protobuf:"varint,12,opt,name=private_calendar,json=privateCalendar,proto3" json:"private_calendar,omitempty"`
+	HideTitle          bool                   `protobuf:"varint,13,opt,name=hide_title,json=hideTitle,proto3" json:"hide_title,omitempty"`
+	HideReview         bool                   `protobuf:"varint,14,opt,name=hide_review,json=hideReview,proto3" json:"hide_review,omitempty"`
+	ClassPriority      bool                   `protobuf:"varint,15,opt,name=class_priority,json=classPriority,proto3" json:"class_priority,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *HallRules) Reset() {
+	*x = HallRules{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallRules) ProtoMessage() {}
+
+func (x *HallRules) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallRules.ProtoReflect.Descriptor instead.
+func (*HallRules) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *HallRules) GetLoginRequired() bool {
+	if x != nil {
+		return x.LoginRequired
+	}
+	return false
+}
+
+func (x *HallRules) GetApplicantRoles() []string {
+	if x != nil {
+		return x.ApplicantRoles
+	}
+	return nil
+}
+
+func (x *HallRules) GetApplicantGroups() []int64 {
+	if x != nil {
+		return x.ApplicantGroups
+	}
+	return nil
+}
+
+func (x *HallRules) GetReviewers() []string {
+	if x != nil {
+		return x.Reviewers
+	}
+	return nil
+}
+
+func (x *HallRules) GetReviewerGroups() []int64 {
+	if x != nil {
+		return x.ReviewerGroups
+	}
+	return nil
+}
+
+func (x *HallRules) GetReviewHours() int32 {
+	if x != nil {
+		return x.ReviewHours
+	}
+	return 0
+}
+
+func (x *HallRules) GetAllowCompeting() bool {
+	if x != nil {
+		return x.AllowCompeting
+	}
+	return false
+}
+
+func (x *HallRules) GetOwnerCancel() bool {
+	if x != nil {
+		return x.OwnerCancel
+	}
+	return false
+}
+
+func (x *HallRules) GetDisableStaffCancel() bool {
+	if x != nil {
+		return x.DisableStaffCancel
+	}
+	return false
+}
+
+func (x *HallRules) GetCancelHours() int32 {
+	if x != nil {
+		return x.CancelHours
+	}
+	return 0
+}
+
+func (x *HallRules) GetReasonRequired() bool {
+	if x != nil {
+		return x.ReasonRequired
+	}
+	return false
+}
+
+func (x *HallRules) GetPrivateCalendar() bool {
+	if x != nil {
+		return x.PrivateCalendar
+	}
+	return false
+}
+
+func (x *HallRules) GetHideTitle() bool {
+	if x != nil {
+		return x.HideTitle
+	}
+	return false
+}
+
+func (x *HallRules) GetHideReview() bool {
+	if x != nil {
+		return x.HideReview
+	}
+	return false
+}
+
+func (x *HallRules) GetClassPriority() bool {
+	if x != nil {
+		return x.ClassPriority
+	}
+	return false
+}
+
+type HallSettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Version       int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	Defaults      *HallRules             `protobuf:"bytes,2,opt,name=defaults,proto3" json:"defaults,omitempty"`
+	Overrides     map[int64]*HallRules   `protobuf:"bytes,3,rep,name=overrides,proto3" json:"overrides,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallSettings) Reset() {
+	*x = HallSettings{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallSettings) ProtoMessage() {}
+
+func (x *HallSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallSettings.ProtoReflect.Descriptor instead.
+func (*HallSettings) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *HallSettings) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *HallSettings) GetDefaults() *HallRules {
+	if x != nil {
+		return x.Defaults
+	}
+	return nil
+}
+
+func (x *HallSettings) GetOverrides() map[int64]*HallRules {
+	if x != nil {
+		return x.Overrides
+	}
+	return nil
+}
+
 type HallFetchRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -31,7 +307,7 @@ type HallFetchRequest struct {
 
 func (x *HallFetchRequest) Reset() {
 	*x = HallFetchRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[0]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43,7 +319,7 @@ func (x *HallFetchRequest) String() string {
 func (*HallFetchRequest) ProtoMessage() {}
 
 func (x *HallFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[0]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -56,7 +332,7 @@ func (x *HallFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallFetchRequest.ProtoReflect.Descriptor instead.
 func (*HallFetchRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{0}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{3}
 }
 
 type HallFetchResponse struct {
@@ -68,7 +344,7 @@ type HallFetchResponse struct {
 
 func (x *HallFetchResponse) Reset() {
 	*x = HallFetchResponse{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[1]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -80,7 +356,7 @@ func (x *HallFetchResponse) String() string {
 func (*HallFetchResponse) ProtoMessage() {}
 
 func (x *HallFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[1]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -93,7 +369,7 @@ func (x *HallFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallFetchResponse.ProtoReflect.Descriptor instead.
 func (*HallFetchResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{1}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *HallFetchResponse) GetList() []*v1.Hall {
@@ -116,7 +392,7 @@ type HallBookingFetchRequest struct {
 
 func (x *HallBookingFetchRequest) Reset() {
 	*x = HallBookingFetchRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[2]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -128,7 +404,7 @@ func (x *HallBookingFetchRequest) String() string {
 func (*HallBookingFetchRequest) ProtoMessage() {}
 
 func (x *HallBookingFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[2]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -141,7 +417,7 @@ func (x *HallBookingFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingFetchRequest.ProtoReflect.Descriptor instead.
 func (*HallBookingFetchRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{2}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *HallBookingFetchRequest) GetHallId() int64 {
@@ -165,16 +441,321 @@ func (x *HallBookingFetchRequest) GetDateTo() string {
 	return ""
 }
 
-type HallBookingFetchResponse struct {
+type ClassInterval struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	List          []*v1.HallBooking      `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	SessionId     int64                  `protobuf:"varint,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	HallId        int64                  `protobuf:"varint,2,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
+	Date          string                 `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	TimeStart     string                 `protobuf:"bytes,4,opt,name=time_start,json=timeStart,proto3" json:"time_start,omitempty"`
+	TimeEnd       string                 `protobuf:"bytes,5,opt,name=time_end,json=timeEnd,proto3" json:"time_end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClassInterval) Reset() {
+	*x = ClassInterval{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClassInterval) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClassInterval) ProtoMessage() {}
+
+func (x *ClassInterval) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClassInterval.ProtoReflect.Descriptor instead.
+func (*ClassInterval) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ClassInterval) GetSessionId() int64 {
+	if x != nil {
+		return x.SessionId
+	}
+	return 0
+}
+
+func (x *ClassInterval) GetHallId() int64 {
+	if x != nil {
+		return x.HallId
+	}
+	return 0
+}
+
+func (x *ClassInterval) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *ClassInterval) GetTimeStart() string {
+	if x != nil {
+		return x.TimeStart
+	}
+	return ""
+}
+
+func (x *ClassInterval) GetTimeEnd() string {
+	if x != nil {
+		return x.TimeEnd
+	}
+	return ""
+}
+
+type HallWindow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Start         string                 `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	End           string                 `protobuf:"bytes,2,opt,name=end,proto3" json:"end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallWindow) Reset() {
+	*x = HallWindow{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallWindow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallWindow) ProtoMessage() {}
+
+func (x *HallWindow) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallWindow.ProtoReflect.Descriptor instead.
+func (*HallWindow) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *HallWindow) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *HallWindow) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+type HallFreeDay struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Free  []*HallWindow          `protobuf:"bytes,1,rep,name=free,proto3" json:"free,omitempty"`
+	// Anonymous holds, without applicant or request identifiers.
+	Reserved      []*HallWindow `protobuf:"bytes,2,rep,name=reserved,proto3" json:"reserved,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallFreeDay) Reset() {
+	*x = HallFreeDay{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallFreeDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallFreeDay) ProtoMessage() {}
+
+func (x *HallFreeDay) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallFreeDay.ProtoReflect.Descriptor instead.
+func (*HallFreeDay) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *HallFreeDay) GetFree() []*HallWindow {
+	if x != nil {
+		return x.Free
+	}
+	return nil
+}
+
+func (x *HallFreeDay) GetReserved() []*HallWindow {
+	if x != nil {
+		return x.Reserved
+	}
+	return nil
+}
+
+type HallAvailability struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Missing hours means the room is unavailable. Days without entries
+	// use hours, except for inclusive ISO date ranges in closures.
+	Hours          *HallWindow             `protobuf:"bytes,1,opt,name=hours,proto3" json:"hours,omitempty"`
+	Closures       []*HallDateRange        `protobuf:"bytes,2,rep,name=closures,proto3" json:"closures,omitempty"`
+	Days           map[string]*HallFreeDay `protobuf:"bytes,3,rep,name=days,proto3" json:"days,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ReservePending bool                    `protobuf:"varint,4,opt,name=reserve_pending,json=reservePending,proto3" json:"reserve_pending,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *HallAvailability) Reset() {
+	*x = HallAvailability{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallAvailability) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallAvailability) ProtoMessage() {}
+
+func (x *HallAvailability) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallAvailability.ProtoReflect.Descriptor instead.
+func (*HallAvailability) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *HallAvailability) GetHours() *HallWindow {
+	if x != nil {
+		return x.Hours
+	}
+	return nil
+}
+
+func (x *HallAvailability) GetClosures() []*HallDateRange {
+	if x != nil {
+		return x.Closures
+	}
+	return nil
+}
+
+func (x *HallAvailability) GetDays() map[string]*HallFreeDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
+func (x *HallAvailability) GetReservePending() bool {
+	if x != nil {
+		return x.ReservePending
+	}
+	return false
+}
+
+type HallDateRange struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DateFrom      string                 `protobuf:"bytes,1,opt,name=date_from,json=dateFrom,proto3" json:"date_from,omitempty"`
+	DateTo        string                 `protobuf:"bytes,2,opt,name=date_to,json=dateTo,proto3" json:"date_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallDateRange) Reset() {
+	*x = HallDateRange{}
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallDateRange) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallDateRange) ProtoMessage() {}
+
+func (x *HallDateRange) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallDateRange.ProtoReflect.Descriptor instead.
+func (*HallDateRange) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *HallDateRange) GetDateFrom() string {
+	if x != nil {
+		return x.DateFrom
+	}
+	return ""
+}
+
+func (x *HallDateRange) GetDateTo() string {
+	if x != nil {
+		return x.DateTo
+	}
+	return ""
+}
+
+type HallBookingFetchResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Availability  map[int64]*HallAvailability `protobuf:"bytes,3,rep,name=availability,proto3" json:"availability,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Classes       []*ClassInterval            `protobuf:"bytes,2,rep,name=classes,proto3" json:"classes,omitempty"`
+	List          []*v1.HallBooking           `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HallBookingFetchResponse) Reset() {
 	*x = HallBookingFetchResponse{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[3]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -186,7 +767,7 @@ func (x *HallBookingFetchResponse) String() string {
 func (*HallBookingFetchResponse) ProtoMessage() {}
 
 func (x *HallBookingFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[3]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -199,7 +780,21 @@ func (x *HallBookingFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingFetchResponse.ProtoReflect.Descriptor instead.
 func (*HallBookingFetchResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{3}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *HallBookingFetchResponse) GetAvailability() map[int64]*HallAvailability {
+	if x != nil {
+		return x.Availability
+	}
+	return nil
+}
+
+func (x *HallBookingFetchResponse) GetClasses() []*ClassInterval {
+	if x != nil {
+		return x.Classes
+	}
+	return nil
 }
 
 func (x *HallBookingFetchResponse) GetList() []*v1.HallBooking {
@@ -211,6 +806,7 @@ func (x *HallBookingFetchResponse) GetList() []*v1.HallBooking {
 
 type HallBookingCreateRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
+	Equipment []string               `protobuf:"bytes,9,rep,name=equipment,proto3" json:"equipment,omitempty"`
 	HallId    int64                  `protobuf:"varint,1,opt,name=hall_id,json=hallId,proto3" json:"hall_id,omitempty"`
 	Date      string                 `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
 	TimeStart string                 `protobuf:"bytes,3,opt,name=time_start,json=timeStart,proto3" json:"time_start,omitempty"`
@@ -227,7 +823,7 @@ type HallBookingCreateRequest struct {
 
 func (x *HallBookingCreateRequest) Reset() {
 	*x = HallBookingCreateRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -239,7 +835,7 @@ func (x *HallBookingCreateRequest) String() string {
 func (*HallBookingCreateRequest) ProtoMessage() {}
 
 func (x *HallBookingCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -252,7 +848,14 @@ func (x *HallBookingCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingCreateRequest.ProtoReflect.Descriptor instead.
 func (*HallBookingCreateRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{4}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *HallBookingCreateRequest) GetEquipment() []string {
+	if x != nil {
+		return x.Equipment
+	}
+	return nil
 }
 
 func (x *HallBookingCreateRequest) GetHallId() int64 {
@@ -322,7 +925,7 @@ type HallBookingCreateResponse struct {
 
 func (x *HallBookingCreateResponse) Reset() {
 	*x = HallBookingCreateResponse{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -334,7 +937,7 @@ func (x *HallBookingCreateResponse) String() string {
 func (*HallBookingCreateResponse) ProtoMessage() {}
 
 func (x *HallBookingCreateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -347,7 +950,7 @@ func (x *HallBookingCreateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingCreateResponse.ProtoReflect.Descriptor instead.
 func (*HallBookingCreateResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{5}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *HallBookingCreateResponse) GetSuccess() bool {
@@ -373,6 +976,7 @@ func (x *HallBookingCreateResponse) GetHallBookingId() int64 {
 
 type HallBookingDeleteRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -380,7 +984,7 @@ type HallBookingDeleteRequest struct {
 
 func (x *HallBookingDeleteRequest) Reset() {
 	*x = HallBookingDeleteRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -392,7 +996,7 @@ func (x *HallBookingDeleteRequest) String() string {
 func (*HallBookingDeleteRequest) ProtoMessage() {}
 
 func (x *HallBookingDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -405,7 +1009,14 @@ func (x *HallBookingDeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingDeleteRequest.ProtoReflect.Descriptor instead.
 func (*HallBookingDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{6}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *HallBookingDeleteRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
 }
 
 func (x *HallBookingDeleteRequest) GetId() int64 {
@@ -425,7 +1036,7 @@ type HallBookingDeleteResponse struct {
 
 func (x *HallBookingDeleteResponse) Reset() {
 	*x = HallBookingDeleteResponse{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -437,7 +1048,7 @@ func (x *HallBookingDeleteResponse) String() string {
 func (*HallBookingDeleteResponse) ProtoMessage() {}
 
 func (x *HallBookingDeleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -450,7 +1061,7 @@ func (x *HallBookingDeleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingDeleteResponse.ProtoReflect.Descriptor instead.
 func (*HallBookingDeleteResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{7}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *HallBookingDeleteResponse) GetSuccess() bool {
@@ -478,7 +1089,7 @@ type HallBookingStatusUpdateRequest struct {
 
 func (x *HallBookingStatusUpdateRequest) Reset() {
 	*x = HallBookingStatusUpdateRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -490,7 +1101,7 @@ func (x *HallBookingStatusUpdateRequest) String() string {
 func (*HallBookingStatusUpdateRequest) ProtoMessage() {}
 
 func (x *HallBookingStatusUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -503,7 +1114,7 @@ func (x *HallBookingStatusUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingStatusUpdateRequest.ProtoReflect.Descriptor instead.
 func (*HallBookingStatusUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{8}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *HallBookingStatusUpdateRequest) GetId() int64 {
@@ -536,7 +1147,7 @@ type HallBookingStatusUpdateResponse struct {
 
 func (x *HallBookingStatusUpdateResponse) Reset() {
 	*x = HallBookingStatusUpdateResponse{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -548,7 +1159,7 @@ func (x *HallBookingStatusUpdateResponse) String() string {
 func (*HallBookingStatusUpdateResponse) ProtoMessage() {}
 
 func (x *HallBookingStatusUpdateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -561,7 +1172,7 @@ func (x *HallBookingStatusUpdateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingStatusUpdateResponse.ProtoReflect.Descriptor instead.
 func (*HallBookingStatusUpdateResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{9}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *HallBookingStatusUpdateResponse) GetSuccess() bool {
@@ -579,7 +1190,7 @@ type HallBookingMineFetchRequest struct {
 
 func (x *HallBookingMineFetchRequest) Reset() {
 	*x = HallBookingMineFetchRequest{}
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[10]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +1202,7 @@ func (x *HallBookingMineFetchRequest) String() string {
 func (*HallBookingMineFetchRequest) ProtoMessage() {}
 
 func (x *HallBookingMineFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[10]
+	mi := &file_fesmu_service_v1_hall_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,24 +1215,87 @@ func (x *HallBookingMineFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBookingMineFetchRequest.ProtoReflect.Descriptor instead.
 func (*HallBookingMineFetchRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{10}
+	return file_fesmu_service_v1_hall_service_proto_rawDescGZIP(), []int{18}
 }
 
 var File_fesmu_service_v1_hall_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_hall_service_proto_rawDesc = "" +
 	"\n" +
-	"#fesmu/service/v1/hall.service.proto\x12\x13contract.service.v1\x1a!fesmu/entity/v1/hall.entity.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\x12\n" +
+	"#fesmu/service/v1/hall.service.proto\x12\x13contract.service.v1\x1a!fesmu/entity/v1/hall.entity.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"f\n" +
+	"\x13HallRoomLinkRequest\x12\x17\n" +
+	"\ahall_id\x18\x01 \x01(\x03R\x06hallId\x12\x17\n" +
+	"\aroom_id\x18\x02 \x01(\tR\x06roomId\x12\x1d\n" +
+	"\n" +
+	"class_room\x18\x03 \x01(\tR\tclassRoom\"\xcc\x04\n" +
+	"\tHallRules\x12%\n" +
+	"\x0elogin_required\x18\x01 \x01(\bR\rloginRequired\x12'\n" +
+	"\x0fapplicant_roles\x18\x02 \x03(\tR\x0eapplicantRoles\x12)\n" +
+	"\x10applicant_groups\x18\x03 \x03(\x03R\x0fapplicantGroups\x12\x1c\n" +
+	"\treviewers\x18\x04 \x03(\tR\treviewers\x12'\n" +
+	"\x0freviewer_groups\x18\x05 \x03(\x03R\x0ereviewerGroups\x12!\n" +
+	"\freview_hours\x18\x06 \x01(\x05R\vreviewHours\x12'\n" +
+	"\x0fallow_competing\x18\a \x01(\bR\x0eallowCompeting\x12!\n" +
+	"\fowner_cancel\x18\b \x01(\bR\vownerCancel\x120\n" +
+	"\x14disable_staff_cancel\x18\t \x01(\bR\x12disableStaffCancel\x12!\n" +
+	"\fcancel_hours\x18\n" +
+	" \x01(\x05R\vcancelHours\x12'\n" +
+	"\x0freason_required\x18\v \x01(\bR\x0ereasonRequired\x12)\n" +
+	"\x10private_calendar\x18\f \x01(\bR\x0fprivateCalendar\x12\x1d\n" +
+	"\n" +
+	"hide_title\x18\r \x01(\bR\thideTitle\x12\x1f\n" +
+	"\vhide_review\x18\x0e \x01(\bR\n" +
+	"hideReview\x12%\n" +
+	"\x0eclass_priority\x18\x0f \x01(\bR\rclassPriority\"\x92\x02\n" +
+	"\fHallSettings\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12:\n" +
+	"\bdefaults\x18\x02 \x01(\v2\x1e.contract.service.v1.HallRulesR\bdefaults\x12N\n" +
+	"\toverrides\x18\x03 \x03(\v20.contract.service.v1.HallSettings.OverridesEntryR\toverrides\x1a\\\n" +
+	"\x0eOverridesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x03R\x03key\x124\n" +
+	"\x05value\x18\x02 \x01(\v2\x1e.contract.service.v1.HallRulesR\x05value:\x028\x01\"\x12\n" +
 	"\x10HallFetchRequest\"A\n" +
 	"\x11HallFetchResponse\x12,\n" +
 	"\x04list\x18\x01 \x03(\v2\x18.contract.entity.v1.HallR\x04list\"h\n" +
 	"\x17HallBookingFetchRequest\x12\x17\n" +
 	"\ahall_id\x18\x01 \x01(\x03R\x06hallId\x12\x1b\n" +
 	"\tdate_from\x18\x02 \x01(\tR\bdateFrom\x12\x17\n" +
-	"\adate_to\x18\x03 \x01(\tR\x06dateTo\"O\n" +
-	"\x18HallBookingFetchResponse\x123\n" +
-	"\x04list\x18\x01 \x03(\v2\x1f.contract.entity.v1.HallBookingR\x04list\"\x83\x02\n" +
-	"\x18HallBookingCreateRequest\x12\x17\n" +
+	"\adate_to\x18\x03 \x01(\tR\x06dateTo\"\x95\x01\n" +
+	"\rClassInterval\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\x03R\tsessionId\x12\x17\n" +
+	"\ahall_id\x18\x02 \x01(\x03R\x06hallId\x12\x12\n" +
+	"\x04date\x18\x03 \x01(\tR\x04date\x12\x1d\n" +
+	"\n" +
+	"time_start\x18\x04 \x01(\tR\ttimeStart\x12\x19\n" +
+	"\btime_end\x18\x05 \x01(\tR\atimeEnd\"4\n" +
+	"\n" +
+	"HallWindow\x12\x14\n" +
+	"\x05start\x18\x01 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x02 \x01(\tR\x03end\"\x7f\n" +
+	"\vHallFreeDay\x123\n" +
+	"\x04free\x18\x01 \x03(\v2\x1f.contract.service.v1.HallWindowR\x04free\x12;\n" +
+	"\breserved\x18\x02 \x03(\v2\x1f.contract.service.v1.HallWindowR\breserved\"\xd2\x02\n" +
+	"\x10HallAvailability\x125\n" +
+	"\x05hours\x18\x01 \x01(\v2\x1f.contract.service.v1.HallWindowR\x05hours\x12>\n" +
+	"\bclosures\x18\x02 \x03(\v2\".contract.service.v1.HallDateRangeR\bclosures\x12C\n" +
+	"\x04days\x18\x03 \x03(\v2/.contract.service.v1.HallAvailability.DaysEntryR\x04days\x12'\n" +
+	"\x0freserve_pending\x18\x04 \x01(\bR\x0ereservePending\x1aY\n" +
+	"\tDaysEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x126\n" +
+	"\x05value\x18\x02 \x01(\v2 .contract.service.v1.HallFreeDayR\x05value:\x028\x01\"E\n" +
+	"\rHallDateRange\x12\x1b\n" +
+	"\tdate_from\x18\x01 \x01(\tR\bdateFrom\x12\x17\n" +
+	"\adate_to\x18\x02 \x01(\tR\x06dateTo\"\xda\x02\n" +
+	"\x18HallBookingFetchResponse\x12c\n" +
+	"\favailability\x18\x03 \x03(\v2?.contract.service.v1.HallBookingFetchResponse.AvailabilityEntryR\favailability\x12<\n" +
+	"\aclasses\x18\x02 \x03(\v2\".contract.service.v1.ClassIntervalR\aclasses\x123\n" +
+	"\x04list\x18\x01 \x03(\v2\x1f.contract.entity.v1.HallBookingR\x04list\x1af\n" +
+	"\x11AvailabilityEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\x03R\x03key\x12;\n" +
+	"\x05value\x18\x02 \x01(\v2%.contract.service.v1.HallAvailabilityR\x05value:\x028\x01\"\xa1\x02\n" +
+	"\x18HallBookingCreateRequest\x12\x1c\n" +
+	"\tequipment\x18\t \x03(\tR\tequipment\x12\x17\n" +
 	"\ahall_id\x18\x01 \x01(\x03R\x06hallId\x12\x12\n" +
 	"\x04date\x18\x02 \x01(\tR\x04date\x12\x1d\n" +
 	"\n" +
@@ -634,8 +1308,9 @@ const file_fesmu_service_v1_hall_service_proto_rawDesc = "" +
 	"\x19HallBookingCreateResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12&\n" +
-	"\x0fhall_booking_id\x18\x03 \x01(\x03R\rhallBookingId\"*\n" +
-	"\x18HallBookingDeleteRequest\x12\x0e\n" +
+	"\x0fhall_booking_id\x18\x03 \x01(\x03R\rhallBookingId\"B\n" +
+	"\x18HallBookingDeleteRequest\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"O\n" +
 	"\x19HallBookingDeleteResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
@@ -646,8 +1321,14 @@ const file_fesmu_service_v1_hall_service_proto_rawDesc = "" +
 	"\x0ereview_comment\x18\x03 \x01(\tR\rreviewComment\";\n" +
 	"\x1fHallBookingStatusUpdateResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"\x1d\n" +
-	"\x1bHallBookingMineFetchRequest2\xb9\x06\n" +
-	"\vHallService\x12Z\n" +
+	"\x1bHallBookingMineFetchRequest2\xab\n" +
+	"\n" +
+	"\vHallService\x12]\n" +
+	"\x11HallSettingsFetch\x12%.contract.service.v1.HallFetchRequest\x1a!.contract.service.v1.HallSettings\x12X\n" +
+	"\x10HallSettingsSave\x12!.contract.service.v1.HallSettings\x1a!.contract.service.v1.HallSettings\x12p\n" +
+	"\x0fHallOwnerCancel\x12-.contract.service.v1.HallBookingDeleteRequest\x1a..contract.service.v1.HallBookingDeleteResponse\x12c\n" +
+	"\x12HallRoomLinksFetch\x12%.contract.service.v1.HallFetchRequest\x1a&.contract.service.v1.HallFetchResponse\x12`\n" +
+	"\fHallRoomLink\x12(.contract.service.v1.HallRoomLinkRequest\x1a&.contract.service.v1.HallFetchResponse\x12Z\n" +
 	"\tHallFetch\x12%.contract.service.v1.HallFetchRequest\x1a&.contract.service.v1.HallFetchResponse\x12o\n" +
 	"\x10HallBookingFetch\x12,.contract.service.v1.HallBookingFetchRequest\x1a-.contract.service.v1.HallBookingFetchResponse\x12u\n" +
 	"\x16HallBookingPublicFetch\x12,.contract.service.v1.HallBookingFetchRequest\x1a-.contract.service.v1.HallBookingFetchResponse\x12r\n" +
@@ -669,46 +1350,79 @@ func file_fesmu_service_v1_hall_service_proto_rawDescGZIP() []byte {
 	return file_fesmu_service_v1_hall_service_proto_rawDescData
 }
 
-var file_fesmu_service_v1_hall_service_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_fesmu_service_v1_hall_service_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_fesmu_service_v1_hall_service_proto_goTypes = []any{
-	(*HallFetchRequest)(nil),                // 0: contract.service.v1.HallFetchRequest
-	(*HallFetchResponse)(nil),               // 1: contract.service.v1.HallFetchResponse
-	(*HallBookingFetchRequest)(nil),         // 2: contract.service.v1.HallBookingFetchRequest
-	(*HallBookingFetchResponse)(nil),        // 3: contract.service.v1.HallBookingFetchResponse
-	(*HallBookingCreateRequest)(nil),        // 4: contract.service.v1.HallBookingCreateRequest
-	(*HallBookingCreateResponse)(nil),       // 5: contract.service.v1.HallBookingCreateResponse
-	(*HallBookingDeleteRequest)(nil),        // 6: contract.service.v1.HallBookingDeleteRequest
-	(*HallBookingDeleteResponse)(nil),       // 7: contract.service.v1.HallBookingDeleteResponse
-	(*HallBookingStatusUpdateRequest)(nil),  // 8: contract.service.v1.HallBookingStatusUpdateRequest
-	(*HallBookingStatusUpdateResponse)(nil), // 9: contract.service.v1.HallBookingStatusUpdateResponse
-	(*HallBookingMineFetchRequest)(nil),     // 10: contract.service.v1.HallBookingMineFetchRequest
-	(*v1.Hall)(nil),                         // 11: contract.entity.v1.Hall
-	(*v1.HallBooking)(nil),                  // 12: contract.entity.v1.HallBooking
-	(v11.HallBookingStatus)(0),              // 13: contract.enum.v1.HallBookingStatus
+	(*HallRoomLinkRequest)(nil),             // 0: contract.service.v1.HallRoomLinkRequest
+	(*HallRules)(nil),                       // 1: contract.service.v1.HallRules
+	(*HallSettings)(nil),                    // 2: contract.service.v1.HallSettings
+	(*HallFetchRequest)(nil),                // 3: contract.service.v1.HallFetchRequest
+	(*HallFetchResponse)(nil),               // 4: contract.service.v1.HallFetchResponse
+	(*HallBookingFetchRequest)(nil),         // 5: contract.service.v1.HallBookingFetchRequest
+	(*ClassInterval)(nil),                   // 6: contract.service.v1.ClassInterval
+	(*HallWindow)(nil),                      // 7: contract.service.v1.HallWindow
+	(*HallFreeDay)(nil),                     // 8: contract.service.v1.HallFreeDay
+	(*HallAvailability)(nil),                // 9: contract.service.v1.HallAvailability
+	(*HallDateRange)(nil),                   // 10: contract.service.v1.HallDateRange
+	(*HallBookingFetchResponse)(nil),        // 11: contract.service.v1.HallBookingFetchResponse
+	(*HallBookingCreateRequest)(nil),        // 12: contract.service.v1.HallBookingCreateRequest
+	(*HallBookingCreateResponse)(nil),       // 13: contract.service.v1.HallBookingCreateResponse
+	(*HallBookingDeleteRequest)(nil),        // 14: contract.service.v1.HallBookingDeleteRequest
+	(*HallBookingDeleteResponse)(nil),       // 15: contract.service.v1.HallBookingDeleteResponse
+	(*HallBookingStatusUpdateRequest)(nil),  // 16: contract.service.v1.HallBookingStatusUpdateRequest
+	(*HallBookingStatusUpdateResponse)(nil), // 17: contract.service.v1.HallBookingStatusUpdateResponse
+	(*HallBookingMineFetchRequest)(nil),     // 18: contract.service.v1.HallBookingMineFetchRequest
+	nil,                                     // 19: contract.service.v1.HallSettings.OverridesEntry
+	nil,                                     // 20: contract.service.v1.HallAvailability.DaysEntry
+	nil,                                     // 21: contract.service.v1.HallBookingFetchResponse.AvailabilityEntry
+	(*v1.Hall)(nil),                         // 22: contract.entity.v1.Hall
+	(*v1.HallBooking)(nil),                  // 23: contract.entity.v1.HallBooking
+	(v11.HallBookingStatus)(0),              // 24: contract.enum.v1.HallBookingStatus
 }
 var file_fesmu_service_v1_hall_service_proto_depIdxs = []int32{
-	11, // 0: contract.service.v1.HallFetchResponse.list:type_name -> contract.entity.v1.Hall
-	12, // 1: contract.service.v1.HallBookingFetchResponse.list:type_name -> contract.entity.v1.HallBooking
-	13, // 2: contract.service.v1.HallBookingStatusUpdateRequest.status:type_name -> contract.enum.v1.HallBookingStatus
-	0,  // 3: contract.service.v1.HallService.HallFetch:input_type -> contract.service.v1.HallFetchRequest
-	2,  // 4: contract.service.v1.HallService.HallBookingFetch:input_type -> contract.service.v1.HallBookingFetchRequest
-	2,  // 5: contract.service.v1.HallService.HallBookingPublicFetch:input_type -> contract.service.v1.HallBookingFetchRequest
-	4,  // 6: contract.service.v1.HallService.HallBookingCreate:input_type -> contract.service.v1.HallBookingCreateRequest
-	6,  // 7: contract.service.v1.HallService.HallBookingDelete:input_type -> contract.service.v1.HallBookingDeleteRequest
-	8,  // 8: contract.service.v1.HallService.HallBookingStatusUpdate:input_type -> contract.service.v1.HallBookingStatusUpdateRequest
-	10, // 9: contract.service.v1.HallService.HallBookingMineFetch:input_type -> contract.service.v1.HallBookingMineFetchRequest
-	1,  // 10: contract.service.v1.HallService.HallFetch:output_type -> contract.service.v1.HallFetchResponse
-	3,  // 11: contract.service.v1.HallService.HallBookingFetch:output_type -> contract.service.v1.HallBookingFetchResponse
-	3,  // 12: contract.service.v1.HallService.HallBookingPublicFetch:output_type -> contract.service.v1.HallBookingFetchResponse
-	5,  // 13: contract.service.v1.HallService.HallBookingCreate:output_type -> contract.service.v1.HallBookingCreateResponse
-	7,  // 14: contract.service.v1.HallService.HallBookingDelete:output_type -> contract.service.v1.HallBookingDeleteResponse
-	9,  // 15: contract.service.v1.HallService.HallBookingStatusUpdate:output_type -> contract.service.v1.HallBookingStatusUpdateResponse
-	3,  // 16: contract.service.v1.HallService.HallBookingMineFetch:output_type -> contract.service.v1.HallBookingFetchResponse
-	10, // [10:17] is the sub-list for method output_type
-	3,  // [3:10] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	1,  // 0: contract.service.v1.HallSettings.defaults:type_name -> contract.service.v1.HallRules
+	19, // 1: contract.service.v1.HallSettings.overrides:type_name -> contract.service.v1.HallSettings.OverridesEntry
+	22, // 2: contract.service.v1.HallFetchResponse.list:type_name -> contract.entity.v1.Hall
+	7,  // 3: contract.service.v1.HallFreeDay.free:type_name -> contract.service.v1.HallWindow
+	7,  // 4: contract.service.v1.HallFreeDay.reserved:type_name -> contract.service.v1.HallWindow
+	7,  // 5: contract.service.v1.HallAvailability.hours:type_name -> contract.service.v1.HallWindow
+	10, // 6: contract.service.v1.HallAvailability.closures:type_name -> contract.service.v1.HallDateRange
+	20, // 7: contract.service.v1.HallAvailability.days:type_name -> contract.service.v1.HallAvailability.DaysEntry
+	21, // 8: contract.service.v1.HallBookingFetchResponse.availability:type_name -> contract.service.v1.HallBookingFetchResponse.AvailabilityEntry
+	6,  // 9: contract.service.v1.HallBookingFetchResponse.classes:type_name -> contract.service.v1.ClassInterval
+	23, // 10: contract.service.v1.HallBookingFetchResponse.list:type_name -> contract.entity.v1.HallBooking
+	24, // 11: contract.service.v1.HallBookingStatusUpdateRequest.status:type_name -> contract.enum.v1.HallBookingStatus
+	1,  // 12: contract.service.v1.HallSettings.OverridesEntry.value:type_name -> contract.service.v1.HallRules
+	8,  // 13: contract.service.v1.HallAvailability.DaysEntry.value:type_name -> contract.service.v1.HallFreeDay
+	9,  // 14: contract.service.v1.HallBookingFetchResponse.AvailabilityEntry.value:type_name -> contract.service.v1.HallAvailability
+	3,  // 15: contract.service.v1.HallService.HallSettingsFetch:input_type -> contract.service.v1.HallFetchRequest
+	2,  // 16: contract.service.v1.HallService.HallSettingsSave:input_type -> contract.service.v1.HallSettings
+	14, // 17: contract.service.v1.HallService.HallOwnerCancel:input_type -> contract.service.v1.HallBookingDeleteRequest
+	3,  // 18: contract.service.v1.HallService.HallRoomLinksFetch:input_type -> contract.service.v1.HallFetchRequest
+	0,  // 19: contract.service.v1.HallService.HallRoomLink:input_type -> contract.service.v1.HallRoomLinkRequest
+	3,  // 20: contract.service.v1.HallService.HallFetch:input_type -> contract.service.v1.HallFetchRequest
+	5,  // 21: contract.service.v1.HallService.HallBookingFetch:input_type -> contract.service.v1.HallBookingFetchRequest
+	5,  // 22: contract.service.v1.HallService.HallBookingPublicFetch:input_type -> contract.service.v1.HallBookingFetchRequest
+	12, // 23: contract.service.v1.HallService.HallBookingCreate:input_type -> contract.service.v1.HallBookingCreateRequest
+	14, // 24: contract.service.v1.HallService.HallBookingDelete:input_type -> contract.service.v1.HallBookingDeleteRequest
+	16, // 25: contract.service.v1.HallService.HallBookingStatusUpdate:input_type -> contract.service.v1.HallBookingStatusUpdateRequest
+	18, // 26: contract.service.v1.HallService.HallBookingMineFetch:input_type -> contract.service.v1.HallBookingMineFetchRequest
+	2,  // 27: contract.service.v1.HallService.HallSettingsFetch:output_type -> contract.service.v1.HallSettings
+	2,  // 28: contract.service.v1.HallService.HallSettingsSave:output_type -> contract.service.v1.HallSettings
+	15, // 29: contract.service.v1.HallService.HallOwnerCancel:output_type -> contract.service.v1.HallBookingDeleteResponse
+	4,  // 30: contract.service.v1.HallService.HallRoomLinksFetch:output_type -> contract.service.v1.HallFetchResponse
+	4,  // 31: contract.service.v1.HallService.HallRoomLink:output_type -> contract.service.v1.HallFetchResponse
+	4,  // 32: contract.service.v1.HallService.HallFetch:output_type -> contract.service.v1.HallFetchResponse
+	11, // 33: contract.service.v1.HallService.HallBookingFetch:output_type -> contract.service.v1.HallBookingFetchResponse
+	11, // 34: contract.service.v1.HallService.HallBookingPublicFetch:output_type -> contract.service.v1.HallBookingFetchResponse
+	13, // 35: contract.service.v1.HallService.HallBookingCreate:output_type -> contract.service.v1.HallBookingCreateResponse
+	15, // 36: contract.service.v1.HallService.HallBookingDelete:output_type -> contract.service.v1.HallBookingDeleteResponse
+	17, // 37: contract.service.v1.HallService.HallBookingStatusUpdate:output_type -> contract.service.v1.HallBookingStatusUpdateResponse
+	11, // 38: contract.service.v1.HallService.HallBookingMineFetch:output_type -> contract.service.v1.HallBookingFetchResponse
+	27, // [27:39] is the sub-list for method output_type
+	15, // [15:27] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_service_v1_hall_service_proto_init() }
@@ -722,7 +1436,7 @@ func file_fesmu_service_v1_hall_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_service_v1_hall_service_proto_rawDesc), len(file_fesmu_service_v1_hall_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

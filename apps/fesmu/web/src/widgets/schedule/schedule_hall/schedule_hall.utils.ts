@@ -1,4 +1,3 @@
-import { HALL_DAY_END, HALL_DAY_START, HALL_MIN_SLOT_MINUTES } from "./schedule_hall.schema";
 import type { Hall, HallEvent, HallScheduleFilters } from "./schedule_hall.schema";
 
 /* Pure helpers for the month grid: dates are ISO `YYYY-MM-DD` strings handled in
@@ -60,6 +59,8 @@ export interface HallCalendarEvent {
     timeStart: string;
     timeEnd: string;
     title: string;
+    canCancel?: boolean;
+    status: HallEvent["status"];
     organizer?: string;
     contact?: string;
     hallName: string;
@@ -104,6 +105,8 @@ export const buildMonthWeeks = (
             timeStart: event.timeStart,
             timeEnd: event.timeEnd,
             title: event.title,
+            canCancel: event.canCancel,
+            status: event.status,
             organizer: event.organizer,
             contact: event.contact,
             hallName: hall.name,
@@ -128,13 +131,22 @@ export const buildMonthWeeks = (
         for (let offset = 0; offset < 7; offset++) {
             const date = new Date(time + offset * MS_PER_DAY);
             const iso = toIso(date);
+            const eventsToday = eventsByDate.get(iso) ?? [];
+            for (const hall of halls) {
+                if ((filters.hallId && hall.id !== filters.hallId) || !isClosed(hall, iso)) continue;
+                const hours = hall.availability?.hours;
+                if (hours) eventsToday.unshift({
+                    id: "closed-" + hall.id, timeStart: hours.start, timeEnd: hours.end,
+                    hallName: hall.name, tone: hall.tone, title: "Помещение закрыто", status: "approved",
+                });
+            }
             days.push({
                 iso,
                 day: date.getUTCDate(),
                 inCurrentMonth: date.getUTCMonth() === cursor.month,
                 isToday: iso === today,
                 isWeekend: isoWeekday(date) >= 6,
-                events: eventsByDate.get(iso) ?? [],
+                events: eventsToday,
             });
         }
         weeks.push({ id: toIso(new Date(time)), days });
@@ -143,12 +155,12 @@ export const buildMonthWeeks = (
     return weeks;
 };
 
-export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value: hall.id, label: hall.name }));
+export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value: hall.id, label: [hall.name, hall.building, hall.capacity ? hall.capacity + " мест" : ""].filter(Boolean).join(" · "), hall }));
 
 /* Occupancy of one hall on one day: which intervals are taken and which are
  * still free inside the working day. HH:MM strings compare in time order. */
 
-const toMinutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+export const isOccupyingBooking = (event: HallEvent, reserve = true) => (reserve && event.status === "pending") || event.status === "approved";
 
 export interface HallInterval {
     start: string;
@@ -161,29 +173,23 @@ export const bookingsOn = (events: HallEvent[], hallId: string, date: string) =>
         .filter((event) => event.hallId === hallId && event.date === date)
         .sort((a, b) => a.timeStart.localeCompare(b.timeStart));
 
-/** Gaps of at least HALL_MIN_SLOT_MINUTES between the day's bookings. */
-export const freeIntervals = (dayBookings: HallEvent[]): HallInterval[] => {
-    const free: HallInterval[] = [];
-    let cursor = HALL_DAY_START;
+export const isClosed = (hall: Hall, date: string) =>
+    hall.availability?.closures.some(range => range.dateFrom <= date && date <= range.dateTo);
 
-    const pushGap = (end: string) => {
-        if (toMinutes(end) - toMinutes(cursor) >= HALL_MIN_SLOT_MINUTES) free.push({ start: cursor, end });
-    };
-
-    for (const booking of dayBookings) {
-        if (booking.timeStart > cursor) pushGap(booking.timeStart < HALL_DAY_END ? booking.timeStart : HALL_DAY_END);
-        if (booking.timeEnd > cursor) cursor = booking.timeEnd;
-    }
-    if (cursor < HALL_DAY_END) pushGap(HALL_DAY_END);
-
-    return free;
+// The server sends a default window plus exceptions, including empty days.
+export const freeIntervals = (hall: Hall | undefined, date: string): HallInterval[] => {
+    const calendar = hall?.availability;
+    if (!hall || !calendar?.hours || !date || isClosed(hall, date)) return [];
+    return calendar.days[date]?.free ?? [calendar.hours];
 };
 
 export type HallDayLoad = "free" | "partial" | "full";
 
-export const dayLoad = (dayBookings: HallEvent[]): HallDayLoad => {
-    if (dayBookings.length === 0) return "free";
-    return freeIntervals(dayBookings).length === 0 ? "full" : "partial";
+export const dayLoad = (hall: Hall, date: string): HallDayLoad => {
+    const free = freeIntervals(hall, date);
+    if (!free.length) return "full";
+    const hours = hall.availability?.hours;
+    return free.length === 1 && free[0].start === hours?.start && free[0].end === hours.end ? "free" : "partial";
 };
 
 export const formatInterval = ({ start, end }: HallInterval) => `${start}–${end}`;

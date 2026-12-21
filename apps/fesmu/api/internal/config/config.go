@@ -64,16 +64,18 @@ type GRPCConfig struct {
 }
 
 type PackagesConfig struct {
-	MDM             string `yaml:"package_mdm" env:"PACKAGE_MDM"`
-	Auth            string `yaml:"package_auth" env:"PACKAGE_AUTH"`
-	Files           string `yaml:"package_files" env:"PACKAGE_FILES"`
-	Tasks           string `yaml:"package_tasks" env:"PACKAGE_TASKS"`
-	Requests        string `yaml:"package_requests" env:"PACKAGE_REQUESTS"`
-	Analytics       string `yaml:"package_analytics" env:"PACKAGE_ANALYTICS"`
-	Schedula        string `yaml:"package_schedula" env:"PACKAGE_SCHEDULA"`
-	Facilities      string `env:"PACKAGE_FACILITIES"`
-	FacilitiesToken string `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
-	SchedulaToken   string `yaml:"-" env:"SCHEDULA_INTERNAL_TOKEN"`
+	MDM               string `yaml:"package_mdm" env:"PACKAGE_MDM"`
+	Auth              string `yaml:"package_auth" env:"PACKAGE_AUTH"`
+	Files             string `yaml:"package_files" env:"PACKAGE_FILES"`
+	Tasks             string `yaml:"package_tasks" env:"PACKAGE_TASKS"`
+	Requests          string `yaml:"package_requests" env:"PACKAGE_REQUESTS"`
+	Analytics         string `yaml:"package_analytics" env:"PACKAGE_ANALYTICS"`
+	Schedula          string `yaml:"package_schedula" env:"PACKAGE_SCHEDULA"`
+	Facilities        string `env:"PACKAGE_FACILITIES"`
+	HallGroupsToken   string `env:"MDM_GROUPS_TOKEN" yaml:"-"`
+	FacilitiesToken   string `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
+	RoomCalendarToken string `yaml:"-" env:"ROOM_CALENDAR_TOKEN"`
+	SchedulaToken     string `yaml:"-" env:"SCHEDULA_INTERNAL_TOKEN"`
 }
 
 type DatabasesConfig struct {

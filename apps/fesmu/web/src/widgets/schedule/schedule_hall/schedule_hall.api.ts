@@ -15,6 +15,8 @@ const fromHallMessage = (message: HallMessage, index: number): Hall =>
         id: message.id.toString(),
         name: message.name,
         building: message.building,
+        calendarHidden: message.calendarHidden,
+        roomId: message.roomId, equipment: message.equipment, capacity: message.capacity, unavailable: message.unavailable, classRoom: message.classRoom,
         tone: scheduleToneSchema.safeParse(message.tone).data ?? scheduleToneSchema.options[index % scheduleToneSchema.options.length],
     });
 
@@ -25,7 +27,7 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
         date: message.date,
         timeStart: message.timeStart,
         timeEnd: message.timeEnd,
-        title: message.title,
+        title: message.title, equipment: message.equipment,
         organizer: message.organizer || undefined,
         contact: message.contact || undefined,
         status: ({
@@ -34,25 +36,52 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
             [HallBookingStatus.REJECTED]: "rejected",
             [HallBookingStatus.CANCELLED]: "cancelled",
         } as Record<number, "pending" | "approved" | "rejected" | "cancelled">)[message.status] ?? "approved",
+        cancellationReason: message.cancellationReason || undefined,
+        cancelledAt: message.cancelledAt ? new Date(Number(message.cancelledAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
+        canCancel: message.canCancel,
+        reasonRequired: message.reasonRequired,
+        reviewDue: message.reviewDueAt ? new Date(Number(message.reviewDueAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
         reviewComment: message.reviewComment || undefined,
         reviewedBy: message.reviewedBy || undefined,
     });
 
-/** Who is looking: staff see who booked a hall, everyone else only when. */
-export type HallViewer = "staff" | "public" | "applicant";
+/** Staff get the review queue and applicant details. Other viewers get occupancy. */
+export type HallViewer = "staff" | "public";
 
 /** The only place the hall widgets talk to the hall service. */
 export const hallApi = {
+    fetchLinks: async () => (await client.hallRoomLinksFetch({})).list.map(fromHallMessage),
+    linkRoom: (hallId: bigint, roomId: string, classRoom: string) => client.hallRoomLink({ hallId, roomId, classRoom }),
     async fetchHalls(): Promise<Hall[]> {
         const response = await client.hallFetch({});
         return response.list.map(fromHallMessage);
     },
 
-    async fetchBookings(viewer: HallViewer): Promise<HallEvent[]> {
-        if (viewer === "applicant") return [];
+    async fetchBookings(viewer: HallViewer) {
         const response =
             viewer === "staff" ? await client.hallBookingFetch({}) : await client.hallBookingPublicFetch({});
-        return response.list.map(fromBookingMessage);
+        const events = [
+            ...response.list.map(fromBookingMessage),
+            ...response.classes.map((item, index) => hallEventSchema.parse({
+                id: item.sessionId ? "class-" + item.sessionId : "published-" + index,
+                hallId: String(item.hallId),
+                date: item.date,
+                timeStart: item.timeStart,
+                timeEnd: item.timeEnd,
+                title: item.sessionId ? "Занятие или тестирование" : "Учебное занятие",
+            })),
+        ];
+        if (viewer === "public") {
+            for (const [hallId, calendar] of Object.entries(response.availability)) {
+                for (const [date, day] of Object.entries(calendar.days)) {
+                    day.reserved.forEach((slot, index) => events.push(hallEventSchema.parse({
+                        id: `hold-${hallId}-${date}-${index}`, hallId, date,
+                        timeStart: slot.start, timeEnd: slot.end, title: "Временный резерв",
+                    })));
+                }
+            }
+        }
+        return { events, availability: response.availability };
     },
     async fetchMine(): Promise<HallEvent[]> {
         const response = await client.hallBookingMineFetch({});
@@ -65,14 +94,15 @@ export const hallApi = {
             date: values.date,
             timeStart: values.timeStart,
             timeEnd: values.timeEnd,
-            title: values.title,
+            title: values.title, equipment: values.equipment,
             organizer: values.organizer,
             contact: values.contact,
         });
     },
 
-    async removeBooking(id: string): Promise<void> {
-        await client.hallBookingDelete({ id: BigInt(id) });
+    cancelMine: (id: string, reason: string) => client.hallOwnerCancel({ id: BigInt(id), reason }),
+    async removeBooking(id: string, reason: string): Promise<void> {
+        await client.hallBookingDelete({ reason, id: BigInt(id) });
     },
     async updateStatus(id: string, status: "approved" | "rejected", reviewComment = ""): Promise<void> {
         await client.hallBookingStatusUpdate({ id: BigInt(id), status: status === "approved" ? HallBookingStatus.APPROVED : HallBookingStatus.REJECTED, reviewComment });

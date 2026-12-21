@@ -1,6 +1,10 @@
+import { HallSettingsPanel } from "@/widgets/schedule/schedule_hall/hall-settings";
+import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
+import { LinkRoom } from "@/widgets/schedule/schedule_hall/room-picker";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlusIcon, CheckIcon, XIcon } from "lucide-react";
-import { FormProvider } from "react-hook-form";
+import { FormProvider, useWatch } from "react-hook-form";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { Button } from "@/shared/ui/button";
@@ -10,11 +14,15 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { PermissionAction, PermissionSection, permsFor } from "@/shared/config/permissions";
 import { HallBookingFields, HallBookingModal, HallScheduleCalendar, HallScheduleToolbar, useScheduleHall } from "@/widgets/schedule/schedule_hall";
 import { hallApi } from "@/widgets/schedule/schedule_hall/schedule_hall.api";
+import { useHallAlternatives } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.fn";
+import { HallAlternatives, HallDayAvailability } from "@/widgets/schedule/schedule_hall/schedule_hall.booking.ui";
 import type { HallEvent } from "@/widgets/schedule/schedule_hall/schedule_hall.schema";
+import { bookingsOn, freeIntervals, todayIso } from "@/widgets/schedule/schedule_hall/schedule_hall.utils";
 
 const fullName = (first = "", last = "") => [last, first].filter(Boolean).join(" ");
 
 export default function ScheduleHallPage() {
+    const admin = useUserProvider(s => s.hasRole(UserRole.ADMIN));
     const hasPermission = useUserProvider((s) => s.hasPermission);
     const profile = useUserProvider((s) => s.profile);
     const canManageHalls = hasPermission(...permsFor(PermissionSection.HALLS, PermissionAction.POST));
@@ -25,7 +33,10 @@ export default function ScheduleHallPage() {
         if (isReviewer) return;
         try { setMyRequests(await hallApi.fetchMine()); } catch (error) { console.error("Не удалось загрузить мои заявки:", error); }
     }, [isReviewer]);
-    const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "applicant", onBooked: fetchMine });
+    const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
+    const [hallId, date] = useWatch({ control: scheduleHall.bookingForm.form.control, name: ["hallId", "date"] });
+    const { conflict, alternatives } = useHallAlternatives(scheduleHall.bookingForm, scheduleHall.hallOptions);
+    const dayBookings = bookingsOn(scheduleHall.occupied, hallId, date);
 
     useEffect(() => {
         void scheduleHall.fetch();
@@ -49,8 +60,12 @@ export default function ScheduleHallPage() {
         try {
             await hallApi.updateStatus(event.id, status, reason);
             await scheduleHall.fetch();
-        } catch {
-            window.alert("Не удалось изменить статус заявки");
+        } catch (error) {
+            const code = ConnectError.from(error).code;
+            await scheduleHall.fetch();
+            window.alert(code === Code.FailedPrecondition ? "По заявке уже принято решение. Список обновлён."
+                : code === Code.AlreadyExists ? "Время уже занято. Выберите другой интервал."
+                : "Не удалось изменить статус заявки");
         }
     };
 
@@ -67,6 +82,9 @@ export default function ScheduleHallPage() {
                 </Button>
             ) : undefined}
         >
+            {admin && <HallSettingsPanel halls={scheduleHall.halls} reload={scheduleHall.fetch} />}
+            {isReviewer && hasPermission(...permsFor(PermissionSection.INFRASTRUCTURE, PermissionAction.FETCH)) &&
+                <LinkRoom reload={scheduleHall.fetch} />}
             {isReviewer ? (
                 <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
                     <div className="flex flex-col gap-6">
@@ -92,7 +110,11 @@ export default function ScheduleHallPage() {
                             <FormProvider {...scheduleHall.bookingForm.form}>
                                 <form onSubmit={scheduleHall.bookingForm.handleSubmit} className="flex flex-col gap-4">
                                     <HallBookingFields hallOptions={scheduleHall.hallOptions} readOnlyApplicant />
-                                    <Button type="submit" className="w-fit" disabled={scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
+                                    {hallId && date >= todayIso() && (
+                                        <HallDayAvailability bookings={dayBookings} free={freeIntervals(scheduleHall.halls.find(h => h.id === hallId), date)} pickInterval={scheduleHall.bookingForm.pickInterval} />
+                                    )}
+                                    {conflict && <HallAlternatives alternatives={alternatives} onSelect={value => scheduleHall.bookingForm.form.setValue("hallId", value, { shouldValidate: true })} />}
+                                    <Button type="submit" className="w-fit" disabled={conflict || scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
                                 </form>
                             </FormProvider>
                             <section className="space-y-3">
@@ -101,7 +123,18 @@ export default function ScheduleHallPage() {
                                     <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
                                         <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
                                         <p>{request.title}</p>
+                                        {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
+                                        {request.canCancel && <Button variant="outline" type="button" onClick={async () => {
+                                            const reason = window.prompt("Отменить заявку? Причина " + (request.reasonRequired ? "(обязательно)" : "(необязательно)"), "");
+                                            if (reason === null) return;
+                                            try {
+                                                await hallApi.cancelMine(request.id, reason.trim());
+                                                await Promise.all([fetchMine(), scheduleHall.fetch()]);
+                                            } catch (error) { window.alert(ConnectError.from(error).rawMessage); }
+                                        }}>Отменить</Button>}
+                                        {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
+                                        {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
                                         {request.reviewComment && <p className="text-muted-foreground">Комментарий: {request.reviewComment}</p>}
                                     </CardContent></Card>
                                 ))}
@@ -122,8 +155,10 @@ function RequestCard({ request, hallName, onDecision, canReview }: { request: Ha
         <div className="min-w-0 space-y-1 text-sm">
             <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {hallName}</p>
             <p>{request.title}</p>
+            {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
             <p className="text-muted-foreground">Заявитель: {request.organizer || "не указан"}{request.contact ? ` · ${request.contact}` : ""}</p>
             <Badge variant="secondary">На проверке</Badge>
+            {request.reviewDue && <p>Рассмотреть до {request.reviewDue}</p>}
         </div>
         {canReview && <div className="flex shrink-0 gap-2">
             <Button size="sm" onClick={() => onDecision(request, "approved")}><CheckIcon className="size-4" />Одобрить</Button>

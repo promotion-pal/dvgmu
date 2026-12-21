@@ -27,7 +27,7 @@ const useHallBookingPage = () => {
     const [today] = useState(todayIso);
     const [month, setMonth] = useState(() => isoToLocalDate(today));
 
-    const bookingForm = useHallBookingForm({ defaultDate: today, onBooked: fetch });
+    const bookingForm = useHallBookingForm({ defaultDate: today, onBooked: fetch, onConflict: fetch });
     const { control, setValue } = bookingForm.form;
     const hallId = useWatch({ control, name: "hallId" });
     const date = useWatch({ control, name: "date" });
@@ -38,16 +38,18 @@ const useHallBookingPage = () => {
     /** Load of each upcoming day of the viewed month, for the day picker's colours. */
     const loadByDay = useMemo(() => {
         const load: Record<HallDayLoad, Date[]> = { free: [], partial: [], full: [] };
-        if (!hallId) return load;
+        if (!hall || hall.calendarHidden) return load;
         for (const iso of daysOfMonth(month)) {
             if (iso < today) continue;
-            load[dayLoad(bookingsOn(events, hallId, iso))].push(isoToLocalDate(iso));
+            load[dayLoad(hall, iso)].push(isoToLocalDate(iso));
         }
         return load;
-    }, [events, hallId, month, today]);
+    }, [hall, month, today]);
 
     const dayBookings = useMemo(() => (hallId && date ? bookingsOn(events, hallId, date) : []), [events, hallId, date]);
-    const dayFree = useMemo(() => freeIntervals(dayBookings), [dayBookings]);
+    const dayFree = freeIntervals(hall, date);
+
+    const { conflict, alternatives } = useHallAlternatives(bookingForm, hallOptions);
 
     const selectDate = (day: Date | undefined) => {
         if (!day) return;
@@ -71,8 +73,29 @@ const useHallBookingPage = () => {
         loadByDay,
         dayBookings,
         dayFree,
+        conflict,
+        alternatives,
         bookingForm,
     };
 };
 
 export { useHallBookingPage };
+
+export function useHallAlternatives(bookingForm: ReturnType<typeof useHallBookingForm>, hallOptions: ReturnType<typeof buildHallOptions>) {
+    const { control } = bookingForm.form;
+    const [hallId, date] = useWatch({ control, name: ["hallId", "date"] });
+    const hall = hallOptions.find(item => item.value === hallId)?.hall;
+    const dayFree = freeIntervals(hall, date);
+    const start = useWatch({ control, name: "timeStart" });
+    const end = useWatch({ control, name: "timeEnd" });
+    const equipment = useWatch({ control, name: "equipment" });
+    const fits = (slot: { start: string; end: string }) => slot.start <= start && end <= slot.end;
+    const conflict = !!date && !!hall && !hall.calendarHidden && !!start && !!end && start < end && !dayFree.some(fits);
+    const alternatives = conflict ? hallOptions.filter(({ hall: other }) =>
+        other.id !== hallId && !other.calendarHidden && !other.unavailable &&
+        (equipment ?? []).every(name => other.equipment?.includes(name)) &&
+        freeIntervals(other, date).some(fits)
+    ) : [];
+
+    return { conflict, alternatives };
+}

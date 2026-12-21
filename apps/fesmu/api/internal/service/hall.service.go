@@ -12,7 +12,7 @@ import (
 
 type HallSaver interface {
 	HallBookingCreate(ctx context.Context, booking *models.HallBooking) (int64, error)
-	HallBookingDelete(ctx context.Context, id int64) error
+	HallBookingDelete(ctx context.Context, id int64, actor, reason string) error
 	HallBookingStatusUpdate(ctx context.Context, id int64, status, comment, reviewer string) error
 }
 
@@ -92,11 +92,11 @@ func (s *HallService) HallBookingCreate(ctx context.Context, params models.HallB
 	return id, nil
 }
 
-func (s *HallService) HallBookingDelete(ctx context.Context, id int64) error {
+func (s *HallService) HallBookingDelete(ctx context.Context, id int64, actor, reason string) error {
 	const op = "Hall.HallBookingDelete"
 	log := s.log.With(slog.String("op", op), slog.Int64("hall_booking_id", id))
 
-	if err := s.saver.HallBookingDelete(ctx, id); err != nil {
+	if err := s.saver.HallBookingDelete(ctx, id, actor, reason); err != nil {
 		if errors.Is(err, models.ErrHallBookingNotFound) {
 			log.Warn(utils.MSGNotFoundError("hall booking", id))
 			return err

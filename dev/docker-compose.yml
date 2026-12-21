@@ -140,6 +140,8 @@ services:
       SCHEDULA_LECTURE_HALL_IDS: "${SCHEDULA_LECTURE_HALL_IDS-demo-schedula-hall}"
       PACKAGE_FACILITIES: http://facilities:4000
       FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+      ROOM_CALENDAR_PORTAL: http://api:4000
+      ROOM_CALENDAR_TOKEN: dev-room-calendar-token
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
     depends_on: { schedula-db: { condition: service_healthy }, facilities: { condition: service_healthy } }
     healthcheck:
@@ -228,9 +230,11 @@ services:
       POSTGRES_USER_LIBRARY: postgres
       POSTGRES_PASSWORD_LIBRARY: postgres
       POSTGRES_DB_LIBRARY: fesmu_library
+      MDM_GROUPS_TOKEN: dev-groups-token
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_FACILITIES: http://facilities:4000
       FACILITIES_INTERNAL_TOKEN: dev-facilities-write
+      ROOM_CALENDAR_TOKEN: dev-room-calendar-token
       PACKAGE_SCHEDULA: http://schedula:4000
       SCHEDULA_INTERNAL_TOKEN: dev-schedula-token
       PACKAGE_AUTH: http://auth:4000

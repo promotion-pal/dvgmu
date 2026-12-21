@@ -7,7 +7,39 @@ import "fesmu/enum/v1/hall.enum.proto";
 
 option go_package = "service_v1;service_pb";
 
+message HallRoomLinkRequest {
+    int64 hall_id = 1;
+    string room_id = 2;
+    string class_room = 3;
+}
+message HallRules {
+    bool login_required = 1;
+    repeated string applicant_roles = 2;
+    repeated int64 applicant_groups = 3;
+    repeated string reviewers = 4;
+    repeated int64 reviewer_groups = 5;
+    int32 review_hours = 6;
+    bool allow_competing = 7;
+    bool owner_cancel = 8;
+    bool disable_staff_cancel = 9;
+    int32 cancel_hours = 10;
+    bool reason_required = 11;
+    bool private_calendar = 12;
+    bool hide_title = 13;
+    bool hide_review = 14;
+    bool class_priority = 15;
+}
+message HallSettings {
+    int64 version = 1;
+    HallRules defaults = 2;
+    map<int64, HallRules> overrides = 3;
+}
 service HallService {
+    rpc HallSettingsFetch (HallFetchRequest) returns (HallSettings);
+    rpc HallSettingsSave (HallSettings) returns (HallSettings);
+    rpc HallOwnerCancel (HallBookingDeleteRequest) returns (HallBookingDeleteResponse);
+    rpc HallRoomLinksFetch (HallFetchRequest) returns (HallFetchResponse);
+    rpc HallRoomLink (HallRoomLinkRequest) returns (HallFetchResponse);
     rpc HallFetch (HallFetchRequest) returns (HallFetchResponse);
 
     // Staff view: every field, organizer and contact included.
@@ -35,11 +67,47 @@ message HallBookingFetchRequest {
     string date_to = 3;
 }
 
+message ClassInterval {
+    int64 session_id = 1;
+    int64 hall_id = 2;
+    string date = 3;
+    string time_start = 4;
+    string time_end = 5;
+}
+
+message HallWindow {
+    string start = 1;
+    string end = 2;
+}
+
+message HallFreeDay {
+    repeated HallWindow free = 1;
+    // Anonymous holds, without applicant or request identifiers.
+    repeated HallWindow reserved = 2;
+}
+
+message HallAvailability {
+    // Missing hours means the room is unavailable. Days without entries
+    // use hours, except for inclusive ISO date ranges in closures.
+    HallWindow hours = 1;
+    repeated HallDateRange closures = 2;
+    map<string, HallFreeDay> days = 3;
+    bool reserve_pending = 4;
+}
+
+message HallDateRange {
+    string date_from = 1;
+    string date_to = 2;
+}
+
 message HallBookingFetchResponse {
+    map<int64, HallAvailability> availability = 3;
+    repeated ClassInterval classes = 2;
     repeated contract.entity.v1.HallBooking list = 1;
 }
 
 message HallBookingCreateRequest {
+    repeated string equipment = 9;
     int64 hall_id = 1;
     string date = 2;
     string time_start = 3;
@@ -59,6 +127,7 @@ message HallBookingCreateResponse {
 }
 
 message HallBookingDeleteRequest {
+    string reason = 2;
     int64 id = 1;
 }
 

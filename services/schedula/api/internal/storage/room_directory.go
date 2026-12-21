@@ -51,7 +51,7 @@ func (s *Storage) ReadWithRooms(ctx context.Context, fn func(*Storage) error) er
 		return err
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		return fn(&Storage{db: tx, directory: s.directory})
+		return fn(&Storage{db: tx, directory: s.directory, portal: s.portal})
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 }
 

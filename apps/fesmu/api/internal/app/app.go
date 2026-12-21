@@ -80,8 +80,13 @@ func New(
 	scheduleCollectHandler := grpc.ScheduleCollectNewController(scheduleCollectService)
 
 	hallStorage := storage.HallStorageNew(db)
+	hallStorage.ConfigureSchedule(cfg.Packages.Schedula, cfg.Packages.RoomCalendarToken)
+	hallStorage.ConfigureRooms(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken)
 	hallService := service.NewHallService(log, hallStorage, hallStorage)
 	hallHandler := grpc.HallNewController(hallService)
+	hallHandler.LinkRoom = hallStorage.LinkRoom
+	hallHandler.Settings = hallStorage
+	hallStorage.ConfigureGroups(cfg.Packages.MDM, cfg.Packages.HallGroupsToken)
 
 	computerClassStorage := storage.ComputerClassStorageNew(db)
 	computerClassService := service.NewComputerClassService(log, computerClassStorage, computerClassStorage)
@@ -179,8 +184,9 @@ func New(
 		// removing a sign-up need a login.
 		authInterceptor.Skip[serviceconnect.VaccinationServiceVaccinationDayFetchProcedure] = true
 		authInterceptor.Skip[serviceconnect.VaccinationServiceVaccinationSignupCreateProcedure] = true
-		authInterceptor.Skip[serviceconnect.HallServiceHallFetchProcedure] = true
-		authInterceptor.Skip[serviceconnect.HallServiceHallBookingPublicFetchProcedure] = true
+		authInterceptor.Optional[serviceconnect.HallServiceHallFetchProcedure] = true
+		authInterceptor.Optional[serviceconnect.HallServiceHallBookingPublicFetchProcedure] = true
+		authInterceptor.Optional[serviceconnect.HallServiceHallOwnerCancelProcedure] = true
 		authInterceptor.Optional[serviceconnect.HallServiceHallBookingCreateProcedure] = true
 		authInterceptor.Optional[serviceconnect.HallServiceHallBookingMineFetchProcedure] = true
 		// Students take a test by its session link, without a login; these
@@ -346,6 +352,7 @@ func New(
 		campus.New(db, cfg.Packages.MDM, authInterceptor),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
 		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
+		hallStorage,
 		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
 	)
 

@@ -8,9 +8,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	pb "fesmu/contract/fesmu/service/v1"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 // memoryHallStorage is an in-memory HallSaver/HallProvider with one hall (id 1).
@@ -51,7 +51,7 @@ func (m *memoryHallStorage) HallBookingCreate(_ context.Context, b *models.HallB
 	return b.ID, nil
 }
 
-func (m *memoryHallStorage) HallBookingDelete(_ context.Context, id int64) error {
+func (m *memoryHallStorage) HallBookingDelete(_ context.Context, id int64, _, _ string) error {
 	if _, ok := m.bookings[id]; !ok {
 		return models.ErrHallBookingNotFound
 	}
@@ -61,7 +61,9 @@ func (m *memoryHallStorage) HallBookingDelete(_ context.Context, id int64) error
 
 func (m *memoryHallStorage) HallBookingStatusUpdate(_ context.Context, id int64, status, comment, reviewer string) error {
 	booking, ok := m.bookings[id]
-	if !ok || booking.Status != "PENDING" { return models.ErrHallBookingNotFound }
+	if !ok || booking.Status != "PENDING" {
+		return models.ErrHallBookingNotFound
+	}
 	booking.Status, booking.ReviewComment, booking.ReviewedBy = status, comment, reviewer
 	return nil
 }

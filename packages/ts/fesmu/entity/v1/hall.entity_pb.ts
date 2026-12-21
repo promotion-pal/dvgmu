@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file fesmu/entity/v1/hall.entity.proto.
  */
 export const file_fesmu_entity_v1_hall_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiFmZXNtdS9lbnRpdHkvdjEvaGFsbC5lbnRpdHkucHJvdG8SEmNvbnRyYWN0LmVudGl0eS52MSKgAQoESGFsbBIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhAKCGJ1aWxkaW5nGAMgASgJEgwKBHRvbmUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAinAMKC0hhbGxCb29raW5nEgoKAmlkGAEgASgDEg8KB2hhbGxfaWQYAiABKAMSDAoEZGF0ZRgDIAEoCRISCgp0aW1lX3N0YXJ0GAQgASgJEhAKCHRpbWVfZW5kGAUgASgJEg0KBXRpdGxlGAYgASgJEhEKCW9yZ2FuaXplchgHIAEoCRIPCgdjb250YWN0GAggASgJEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjMKBnN0YXR1cxgLIAEoDjIjLmNvbnRyYWN0LmVudW0udjEuSGFsbEJvb2tpbmdTdGF0dXMSFgoOYXBwbGljYW50X3JvbGUYDCABKAkSFgoOcmV2aWV3X2NvbW1lbnQYDSABKAkSEwoLcmV2aWV3ZWRfYnkYDiABKAkSLwoLcmV2aWV3ZWRfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQrwBChZjb20uY29udHJhY3QuZW50aXR5LnYxQg9IYWxsRW50aXR5UHJvdG9QAVonZmVzbXUvY29udHJhY3QvZmVzbXUvZW50aXR5L3YxO2VudGl0eXYxogIDQ0VYqgISQ29udHJhY3QuRW50aXR5LlYxygISQ29udHJhY3RcRW50aXR5XFYx4gIeQ29udHJhY3RcRW50aXR5XFYxXEdQQk1ldGFkYXRh6gIUQ29udHJhY3Q6OkVudGl0eTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_fesmu_enum_v1_hall_enum]);
+  fileDesc("CiFmZXNtdS9lbnRpdHkvdjEvaGFsbC5lbnRpdHkucHJvdG8SEmNvbnRyYWN0LmVudGl0eS52MSKYAgoESGFsbBIXCg9jYWxlbmRhcl9oaWRkZW4YDCABKAgSDwoHcm9vbV9pZBgHIAEoCRIQCghjYXBhY2l0eRgIIAEoBRIRCgllcXVpcG1lbnQYCSADKAkSEwoLdW5hdmFpbGFibGUYCiABKAgSEgoKY2xhc3Nfcm9vbRgLIAEoCRIKCgJpZBgBIAEoAxIMCgRuYW1lGAIgASgJEhAKCGJ1aWxkaW5nGAMgASgJEgwKBHRvbmUYBCABKAkSLgoKY3JlYXRlZF9hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi3gQKC0hhbGxCb29raW5nEjEKDXJldmlld19kdWVfYXQYEyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhIKCmNhbl9jYW5jZWwYFCABKAgSFwoPcmVhc29uX3JlcXVpcmVkGBUgASgIEhEKCWVxdWlwbWVudBgSIAMoCRIKCgJpZBgBIAEoAxIPCgdoYWxsX2lkGAIgASgDEgwKBGRhdGUYAyABKAkSEgoKdGltZV9zdGFydBgEIAEoCRIQCgh0aW1lX2VuZBgFIAEoCRINCgV0aXRsZRgGIAEoCRIRCglvcmdhbml6ZXIYByABKAkSDwoHY29udGFjdBgIIAEoCRIuCgpjcmVhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIzCgZzdGF0dXMYCyABKA4yIy5jb250cmFjdC5lbnVtLnYxLkhhbGxCb29raW5nU3RhdHVzEhYKDmFwcGxpY2FudF9yb2xlGAwgASgJEhYKDnJldmlld19jb21tZW50GA0gASgJEhMKC3Jldmlld2VkX2J5GA4gASgJEi8KC3Jldmlld2VkX2F0GA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIbChNjYW5jZWxsYXRpb25fcmVhc29uGBAgASgJEjAKDGNhbmNlbGxlZF9hdBgRIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCvAEKFmNvbS5jb250cmFjdC5lbnRpdHkudjFCD0hhbGxFbnRpdHlQcm90b1ABWidmZXNtdS9jb250cmFjdC9mZXNtdS9lbnRpdHkvdjE7ZW50aXR5djGiAgNDRViqAhJDb250cmFjdC5FbnRpdHkuVjHKAhJDb250cmFjdFxFbnRpdHlcVjHiAh5Db250cmFjdFxFbnRpdHlcVjFcR1BCTWV0YWRhdGHqAhRDb250cmFjdDo6RW50aXR5OjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_fesmu_enum_v1_hall_enum]);
 
 /**
  * Hall is a bookable lecture hall / auditorium.
@@ -22,6 +22,36 @@ export const file_fesmu_entity_v1_hall_entity: GenFile = /*@__PURE__*/
  * @generated from message contract.entity.v1.Hall
  */
 export type Hall = Message<"contract.entity.v1.Hall"> & {
+  /**
+   * @generated from field: bool calendar_hidden = 12;
+   */
+  calendarHidden: boolean;
+
+  /**
+   * @generated from field: string room_id = 7;
+   */
+  roomId: string;
+
+  /**
+   * @generated from field: int32 capacity = 8;
+   */
+  capacity: number;
+
+  /**
+   * @generated from field: repeated string equipment = 9;
+   */
+  equipment: string[];
+
+  /**
+   * @generated from field: bool unavailable = 10;
+   */
+  unavailable: boolean;
+
+  /**
+   * @generated from field: string class_room = 11;
+   */
+  classRoom: string;
+
   /**
    * @generated from field: int64 id = 1;
    */
@@ -72,6 +102,26 @@ export const HallSchema: GenMessage<Hall> = /*@__PURE__*/
  * @generated from message contract.entity.v1.HallBooking
  */
 export type HallBooking = Message<"contract.entity.v1.HallBooking"> & {
+  /**
+   * @generated from field: google.protobuf.Timestamp review_due_at = 19;
+   */
+  reviewDueAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool can_cancel = 20;
+   */
+  canCancel: boolean;
+
+  /**
+   * @generated from field: bool reason_required = 21;
+   */
+  reasonRequired: boolean;
+
+  /**
+   * @generated from field: repeated string equipment = 18;
+   */
+  equipment: string[];
+
   /**
    * @generated from field: int64 id = 1;
    */
@@ -160,6 +210,16 @@ export type HallBooking = Message<"contract.entity.v1.HallBooking"> & {
    * @generated from field: google.protobuf.Timestamp reviewed_at = 15;
    */
   reviewedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string cancellation_reason = 16;
+   */
+  cancellationReason: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp cancelled_at = 17;
+   */
+  cancelledAt?: Timestamp | undefined;
 };
 
 /**

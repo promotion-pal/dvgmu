@@ -13,6 +13,7 @@ import { HallScheduleCalendar, HallScheduleToolbar, useScheduleHall } from "@/wi
 export default function PublicScheduleHallPage() {
     const scheduleHall = useScheduleHall({ viewer: "public" });
 
+    const visible = scheduleHall.hallOptions.filter(o => !o.hall.calendarHidden);
     useEffect(() => {
         scheduleHall.fetch();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,19 +33,19 @@ export default function PublicScheduleHallPage() {
             }
         >
             <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
-                <div className="flex flex-col gap-4">
+                {visible.length === 0 ? <p>Войдите, чтобы посмотреть занятость помещений.</p> : <div className="flex flex-col gap-4">
                     <HallScheduleToolbar
                         monthTitle={scheduleHall.monthTitle}
                         isCurrentMonth={scheduleHall.isCurrentMonth}
                         onPrev={scheduleHall.goPrevMonth}
                         onNext={scheduleHall.goNextMonth}
                         onToday={scheduleHall.goToday}
-                        hallOptions={scheduleHall.hallOptions}
+                        hallOptions={visible}
                         hallId={scheduleHall.filters.hallId}
                         onChangeHall={scheduleHall.changeHall}
                     />
                     <HallScheduleCalendar weeks={scheduleHall.weeks} />
-                </div>
+                </div>}
             </CommonControlState>
         </CommonWrapper>
     );
