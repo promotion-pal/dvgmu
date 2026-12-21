@@ -14,7 +14,7 @@ export default function ScheduleEditorPage() {
             title={editor.isEditing ? "Редактирование расписания" : "Новое расписание"}
             description="Заполните разделы по порядку: данные, сетка времени, предметы, занятия. Во вкладке «Предпросмотр» видно, как расписание будет выглядеть."
             action={
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="outline">
                         <Link to={ROUTE.STUDY.SCHEDULE}>Отмена</Link>
                     </Button>

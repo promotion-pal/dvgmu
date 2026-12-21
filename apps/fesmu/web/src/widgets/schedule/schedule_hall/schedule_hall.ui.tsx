@@ -37,19 +37,19 @@ const HallScheduleToolbar: FC<HallScheduleToolbarProps> = ({
     hallId,
     onChangeHall,
 }) => (
-    <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={onToday} disabled={isCurrentMonth}>
+    <div className="portal-filters flex flex-wrap items-center gap-3 rounded-2xl bg-muted p-4">
+        <Button type="button" variant="outline" onClick={onToday} disabled={isCurrentMonth}>
             Сегодня
         </Button>
         <div className="flex items-center gap-1">
-            <Button type="button" variant="ghost" size="icon-sm" onClick={onPrev} aria-label="Предыдущий месяц">
+            <Button type="button" variant="ghost" size="icon" className="text-brand hover:bg-background" onClick={onPrev} aria-label="Предыдущий месяц">
                 <ChevronLeftIcon className="size-4" />
             </Button>
-            <Button type="button" variant="ghost" size="icon-sm" onClick={onNext} aria-label="Следующий месяц">
+            <Button type="button" variant="ghost" size="icon" className="text-brand hover:bg-background" onClick={onNext} aria-label="Следующий месяц">
                 <ChevronRightIcon className="size-4" />
             </Button>
         </div>
-        <h3 className="min-w-40 text-base font-semibold capitalize">{monthTitle}</h3>
+        <h3 aria-live="polite" className="text-lg font-semibold capitalize">{monthTitle}</h3>
 
         <CommonFilterSelect
             label="Аудитория"
@@ -57,7 +57,7 @@ const HallScheduleToolbar: FC<HallScheduleToolbarProps> = ({
             onChange={onChangeHall}
             options={hallOptions}
             allLabel="Все аудитории"
-            className="ml-auto"
+            className="max-w-full @min-[45rem]/page:ml-auto"
         />
         {hallOptions.filter(option => option.value === hallId).map(({ hall }) => (
             <p key={hall.id} className="w-full text-sm text-muted-foreground">
@@ -91,15 +91,15 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
     return (
         <div className="flex flex-col gap-3">
             {days.map((day) => (
-                <section key={day.iso} className="overflow-hidden rounded-xl border">
-                    <header className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
+                <section key={day.iso} className="@container overflow-hidden rounded-xl border wrap-anywhere">
+                    <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-4 py-3">
                         <h3 className="font-semibold capitalize">{formatHallDay(day.iso)}</h3>
                         <span className="text-xs text-muted-foreground">Событий за день — {day.events.length}</span>
                     </header>
                     <ul className="divide-y">
                         {day.events.map((event) => (
-                            <li key={event.id} className="group flex items-start gap-3 p-4 sm:items-center">
-                                <div className="flex w-24 shrink-0 flex-col rounded-lg bg-muted/40 px-3 py-2 text-center tabular-nums">
+                            <li key={event.id} className="flex flex-wrap items-start gap-3 p-4 @min-[22rem]:items-center">
+                                <div className="flex w-full flex-wrap gap-x-2 rounded-lg bg-muted px-3 py-2 font-mono text-brand tabular-nums @min-[22rem]:w-24 @min-[22rem]:flex-col">
                                     <time className="font-semibold">{event.timeStart}</time>
                                     <span className="text-xs text-muted-foreground">до {event.timeEnd}</span>
                                 </div>
@@ -111,7 +111,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                                         <p className="text-xs text-muted-foreground">На проверке</p>
                                     )}
                                     {(event.organizer || event.contact) && (
-                                        <p className="mt-1 truncate text-xs text-muted-foreground">
+                                        <p className="mt-1 text-sm text-muted-foreground">
                                             {[event.organizer, event.contact].filter(Boolean).join(" · ")}
                                         </p>
                                     )}
@@ -120,7 +120,7 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
                                     <button
                                         type="button"
                                         onClick={() => onRemove(event.id)}
-                                        className="shrink-0 rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        className="grid size-11 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                                         aria-label={`Отменить бронирование: ${event.title}`}
                                     >
                                         <XIcon className="size-4" />
@@ -158,12 +158,12 @@ const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate =
     return (
         <>
             {withHall && <RoomPicker options={hallOptions} />}
-            {!!room?.equipment?.length && <fieldset className="flex flex-wrap gap-3" key={selected}>
+            {!!room?.equipment?.length && <fieldset className="flex min-w-0 flex-wrap gap-3" key={selected}>
                 <legend className="mb-1 font-medium">Необходимое оснащение</legend>
                 {room.equipment.map(name => <label key={name}><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
             </fieldset>}
 
-            <div className={cn("grid gap-4", withDate ? "sm:grid-cols-3" : "grid-cols-2")}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
                 {withDate && <FieldInput name="date" label="Дата" type="date" />}
                 <FieldInput name="timeStart" label="Начало" type="time" />
                 <FieldInput name="timeEnd" label="Окончание" type="time" />
@@ -171,7 +171,7 @@ const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate =
 
             <FieldInput name="title" label="Мероприятие" placeholder="Например: Учёный совет" maxLength={255} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
                 <FieldInput name="organizer" label="Кто бронирует" placeholder="ФИО, подразделение" maxLength={255} readOnly={readOnlyApplicant} />
                 <FieldInput name="contact" label="Телефон или e-mail" placeholder="+7 900 000-00-00" maxLength={255} readOnly={readOnlyApplicant} />
             </div>
@@ -208,7 +208,7 @@ const HallBookingModal: FC<HallBookingModalProps> = ({ modal, bookingForm, hallO
                     <HallBookingFields hallOptions={hallOptions} readOnlyApplicant={readOnlyApplicant} />
 
                     {showSlots && <div className="flex flex-wrap gap-2 text-sm">
-                        {free.map(slot => <Button key={slot.start} type="button" variant="outline" size="sm" onClick={() => pickInterval(slot)}>{formatInterval(slot)}</Button>)}
+                        {free.map(slot => <Button key={slot.start} type="button" variant="outline" className="font-mono" onClick={() => pickInterval(slot)}>{formatInterval(slot)}</Button>)}
                         {blocked && <p role="status">{isClosed(room, date) ? "Помещение закрыто." : "Выбранное время недоступно."}</p>}
                     </div>}
                     <Button type="submit" className="ml-auto w-fit" disabled={form.formState.isSubmitting || blocked}>
