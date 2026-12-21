@@ -47,6 +47,7 @@ service HallService {
     // Public view (no login): what is booked and when, without who booked it.
     rpc HallBookingPublicFetch (HallBookingFetchRequest) returns (HallBookingFetchResponse);
     rpc HallBookingCreate (HallBookingCreateRequest) returns (HallBookingCreateResponse);
+    rpc HallConflictResolve (HallConflictResolveRequest) returns (HallBookingStatusUpdateResponse);
     rpc HallBookingDelete (HallBookingDeleteRequest) returns (HallBookingDeleteResponse);
     rpc HallBookingStatusUpdate (HallBookingStatusUpdateRequest) returns (HallBookingStatusUpdateResponse);
     rpc HallBookingMineFetch (HallBookingMineFetchRequest) returns (HallBookingFetchResponse);
@@ -124,6 +125,13 @@ message HallBookingCreateResponse {
     bool success = 1;
     string message = 2;
     int64 hall_booking_id = 3;
+}
+
+message HallConflictResolveRequest {
+    int64 conflict_id = 1;
+    int64 booking_id = 2;
+    bool cancel_booking = 3;
+    string reason = 4;
 }
 
 message HallBookingDeleteRequest {

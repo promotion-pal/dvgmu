@@ -24,7 +24,7 @@ func (s *HallStorage) ConfigureSchedule(url, token string) {
 func (s *HallStorage) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string {
 	if s.schedule != nil {
 		rc.Handle(mux, rc.Bookings, s.schedule.Token, s.calendarBookings)
-		rc.Handle(mux, rc.Cancel, s.schedule.Token, s.displaceBookings)
+
 	}
 	return nil
 }
@@ -68,6 +68,17 @@ func (s *HallStorage) calendarBookings(ctx context.Context, in rc.Request) (out 
 		if e = q.Find(&rows).Error; e != nil {
 			return e
 		}
+		type slotKey struct{ room, date string }
+		attempts := map[slotKey][]rc.Lesson{}
+		if in.Guard {
+			for _, l := range in.Lessons {
+				if l.EventID == "" || l.Start < 0 || l.End > 1440 || l.Start >= l.End {
+					return errors.New("invalid lesson")
+				}
+				k := slotKey{l.Room, l.Date}
+				attempts[k] = append(attempts[k], l)
+			}
+		}
 		for _, b := range rows {
 			r := HallRulesFor(cfg, b.HallID)
 			pending := b.Status == "PENDING"
@@ -82,20 +93,36 @@ func (s *HallStorage) calendarBookings(ctx context.Context, in rc.Request) (out 
 			if e != nil {
 				return e
 			}
-			out = append(out, rc.Slot{Room: rooms[b.HallID], BookingID: b.ID, Date: b.Date, Start: int32(start.Hour()*60 + start.Minute()), End: int32(end.Hour()*60 + end.Minute()), Pending: pending})
+			slot := rc.Slot{Room: rooms[b.HallID], BookingID: b.ID, Date: b.Date, Start: int32(start.Hour()*60 + start.Minute()), End: int32(end.Hour()*60 + end.Minute()), Pending: pending}
+			out = append(out, slot)
+			if pending {
+				continue
+			}
+			for _, l := range attempts[slotKey{slot.Room, slot.Date}] {
+				if slot.Start >= l.End || slot.End <= l.Start {
+					continue
+				}
+				result := tx.Exec(`INSERT INTO hall_schedule_conflicts(booking_id,event_id,start_minute,end_minute)
+ SELECT id,?,?,? FROM hall_bookings WHERE id=? AND status IN ('APPROVED','')
+ ON CONFLICT DO NOTHING`, l.EventID, l.Start, l.End, b.ID)
+				if result.Error != nil {
+					return result.Error
+				}
+				if result.RowsAffected == 0 {
+					var kept int64
+					if err := tx.Table("hall_schedule_conflicts").Where("booking_id=? AND event_id=? AND start_minute=? AND end_minute=? AND decision='KEEP'", b.ID, l.EventID, l.Start, l.End).Count(&kept).Error; err != nil {
+						return err
+					}
+					if kept > 0 {
+						out[len(out)-1].Kept = true
+					}
+				}
+			}
+
 		}
 		return nil
 	})
 	return
-}
-
-func (s *HallStorage) displaceBookings(ctx context.Context, in rc.Request) ([]rc.Slot, error) {
-	if len(in.IDs) == 0 {
-		return nil, errors.New("empty displacement")
-	}
-	// Delivery may be retried after a lost response. Never overwrite an earlier cancellation.
-	return nil, s.db.WithContext(ctx).Model(&models.HallBooking{}).Where("id IN ? AND status IN ?", in.IDs, []string{"", "APPROVED"}).
-		Updates(map[string]any{"status": "CANCELLED", "status_before_cancel": gorm.Expr("status"), "cancelled_at": gorm.Expr("NOW()"), "cancelled_by": "schedula", "cancellation_reason": "Кафедра назначила учебное занятие на это время. Выберите другое время или помещение."}).Error
 }
 
 func (s *HallStorage) published(ctx context.Context, rooms map[string]int64, f *pb.HallBookingFetchRequest, guard bool) ([]*pb.ClassInterval, error) {

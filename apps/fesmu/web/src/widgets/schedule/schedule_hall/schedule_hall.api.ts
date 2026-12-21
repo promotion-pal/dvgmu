@@ -38,6 +38,7 @@ const fromBookingMessage = (message: HallBookingMessage): HallEvent =>
         } as Record<number, "pending" | "approved" | "rejected" | "cancelled">)[message.status] ?? "approved",
         cancellationReason: message.cancellationReason || undefined,
         cancelledAt: message.cancelledAt ? new Date(Number(message.cancelledAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
+        conflicts: message.conflicts.map(c => ({ id: String(c.id), start: c.timeStart, end: c.timeEnd })),
         canCancel: message.canCancel,
         reasonRequired: message.reasonRequired,
         reviewDue: message.reviewDueAt ? new Date(Number(message.reviewDueAt.seconds) * 1000).toLocaleString("ru-RU") : undefined,
@@ -100,6 +101,8 @@ export const hallApi = {
         });
     },
 
+    resolveConflict: (booking: string, conflict: string, cancelBooking: boolean, reason: string) =>
+        client.hallConflictResolve({ bookingId: BigInt(booking), conflictId: BigInt(conflict), cancelBooking, reason }),
     cancelMine: (id: string, reason: string) => client.hallOwnerCancel({ id: BigInt(id), reason }),
     async removeBooking(id: string, reason: string): Promise<void> {
         await client.hallBookingDelete({ reason, id: BigInt(id) });

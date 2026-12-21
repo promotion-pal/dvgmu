@@ -366,10 +366,71 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 			t.Fatal(rows, err)
 		}
 		id := response.Msg.HallBookingId
-		for range 2 {
-			if _, err = c.Call(ctx, rc.Cancel, rc.Request{IDs: []int64{id}}); err != nil {
+		staff := auth.WithUser(ctx, &auth.User{UUID: "manager", Permissions: []string{"halls.post"}})
+		guest := auth.WithUser(ctx, &auth.User{UUID: "other"})
+		filter := connect.NewRequest(&pb.HallBookingFetchRequest{HallId: hall.ID, DateFrom: "2099-09-01", DateTo: "2099-09-01"})
+		conflicts := func(want int) int64 {
+			t.Helper()
+			res, err := h.HallBookingFetch(staff, filter)
+			if err != nil {
 				t.Fatal(err)
 			}
+			for _, item := range res.Msg.List {
+				if item.Id == id {
+					if len(item.Conflicts) != want {
+						t.Fatal("unexpected conflicts", item)
+					}
+					if want > 0 {
+						return item.Conflicts[0].Id
+					}
+					return 0
+				}
+			}
+			t.Fatal("missing booking")
+			return 0
+		}
+		attempt := func(name string) {
+			t.Helper()
+			_, err := c.Call(ctx, rc.Bookings, rc.Request{Rooms: []string{"lab"}, Guard: true, Lessons: []rc.Lesson{{EventID: name, Room: "lab", Date: "2099-09-01", Start: 910, End: 970}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		attempt("one")
+		attempt("one")
+		req := &pb.HallConflictResolveRequest{BookingId: id, ConflictId: conflicts(1)}
+		pub, err := h.HallBookingPublicFetch(ctx, filter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, b := range pub.Msg.List {
+			if len(b.Conflicts) > 0 {
+				t.Fatal("public conflict")
+			}
+		}
+		if _, err = h.HallConflictResolve(guest, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatal(err)
+		}
+		if _, err = h.HallConflictResolve(staff, connect.NewRequest(req)); err != nil {
+			t.Fatal(err)
+		}
+		attempt("one")
+		conflicts(0)
+		if _, err = create("15:15", "15:45"); connect.CodeOf(err) != connect.CodeAlreadyExists {
+			t.Fatal("kept booking lost", err)
+		}
+		attempt("two")
+		req.ConflictId = conflicts(1)
+		req.CancelBooking = true
+		if _, err = h.HallConflictResolve(staff, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatal(err)
+		}
+		req.Reason = "Пересечение с парой"
+		if _, err = h.HallConflictResolve(staff, connect.NewRequest(req)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = h.HallConflictResolve(staff, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatal(err)
 		}
 		var cancelled models.HallBooking
 		if err = db.First(&cancelled, id).Error; err != nil || cancelled.Status != "CANCELLED" || cancelled.CancellationReason == "" {

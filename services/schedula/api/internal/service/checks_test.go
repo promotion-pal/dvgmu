@@ -255,6 +255,18 @@ func TestSlotOrderUsesTimeAndOffersAlternativeRoom(t *testing.T) {
 	}
 }
 
+func TestPortalBookingNotOfferedAsFreeSlot(t *testing.T) {
+	day, _ := date("2026-11-24")
+	room := models.Room{ID: "reserved", Capacity: 30, OpensAt: 480, ClosesAt: 720}
+	c := catalog{}
+	c.Rooms = []models.Room{room}
+	c.bookings = map[time.Time][]models.Booking{day: {{RoomID: room.ID, StartMinute: 480, DurationMinutes: 240, PortalReservation: true}}}
+	result := c.availableSlots(models.Event{DurationMinutes: 60, ExpectedAttendance: 20, InstructorID: "teacher"}, models.Event{}, day, day, nil, nil, slotScope{})
+	if len(result.Slots) != 0 {
+		t.Fatal("reserved room offered", result)
+	}
+}
+
 func TestAcademicStartsIncludeEveningSlots(t *testing.T) {
 	for _, tc := range []struct {
 		duration  int32

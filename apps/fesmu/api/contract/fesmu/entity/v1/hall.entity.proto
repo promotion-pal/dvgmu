@@ -30,7 +30,14 @@ message Hall {
 // HallBooking is a request for a hall and, once approved, one entry on the
 // hall's calendar: a lecture, a meeting, a record slot — whatever holds the
 // room from time_start to time_end. Only APPROVED bookings hold the room.
+message HallConflict {
+  int64 id = 1;
+  string time_start = 2;
+  string time_end = 3;
+}
+
 message HallBooking {
+  repeated HallConflict conflicts = 22;
   google.protobuf.Timestamp review_due_at = 19;
   bool can_cancel = 20;
   bool reason_required = 21;

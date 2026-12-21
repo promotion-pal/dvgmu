@@ -11,7 +11,6 @@ import (
 	"connectrpc.com/connect"
 
 	"dvgmu/schedula/internal/service"
-	"dvgmu/schedula/internal/storage"
 	portal "fesmu/contract/fesmu/enum/v1"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdm "fesmu/contract/mdm/service"
@@ -45,7 +44,6 @@ func Authenticate(token string, users mdmconnect.UserServiceClient, directory md
 			if err != nil {
 				return nil, err
 			}
-			ctx = storage.WithDepartments(ctx, actor.Departments)
 			return next(context.WithValue(ctx, actorKey{}, actor), req)
 		}
 	}

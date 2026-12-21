@@ -82,7 +82,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	)
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)
-	store.ConnectPortal(ctx, mux, cfg.RoomsPortal, cfg.RoomCalendarToken)
+	store.ConnectPortal(mux, cfg.RoomsPortal, cfg.RoomCalendarToken)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		ping, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()

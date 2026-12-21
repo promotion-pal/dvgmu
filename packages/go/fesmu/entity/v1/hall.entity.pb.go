@@ -161,8 +161,69 @@ func (x *Hall) GetUpdatedAt() *timestamppb.Timestamp {
 // HallBooking is a request for a hall and, once approved, one entry on the
 // hall's calendar: a lecture, a meeting, a record slot — whatever holds the
 // room from time_start to time_end. Only APPROVED bookings hold the room.
+type HallConflict struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	TimeStart     string                 `protobuf:"bytes,2,opt,name=time_start,json=timeStart,proto3" json:"time_start,omitempty"`
+	TimeEnd       string                 `protobuf:"bytes,3,opt,name=time_end,json=timeEnd,proto3" json:"time_end,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HallConflict) Reset() {
+	*x = HallConflict{}
+	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HallConflict) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HallConflict) ProtoMessage() {}
+
+func (x *HallConflict) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HallConflict.ProtoReflect.Descriptor instead.
+func (*HallConflict) Descriptor() ([]byte, []int) {
+	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *HallConflict) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *HallConflict) GetTimeStart() string {
+	if x != nil {
+		return x.TimeStart
+	}
+	return ""
+}
+
+func (x *HallConflict) GetTimeEnd() string {
+	if x != nil {
+		return x.TimeEnd
+	}
+	return ""
+}
+
 type HallBooking struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
+	Conflicts      []*HallConflict        `protobuf:"bytes,22,rep,name=conflicts,proto3" json:"conflicts,omitempty"`
 	ReviewDueAt    *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=review_due_at,json=reviewDueAt,proto3" json:"review_due_at,omitempty"`
 	CanCancel      bool                   `protobuf:"varint,20,opt,name=can_cancel,json=canCancel,proto3" json:"can_cancel,omitempty"`
 	ReasonRequired bool                   `protobuf:"varint,21,opt,name=reason_required,json=reasonRequired,proto3" json:"reason_required,omitempty"`
@@ -198,7 +259,7 @@ type HallBooking struct {
 
 func (x *HallBooking) Reset() {
 	*x = HallBooking{}
-	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[1]
+	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -210,7 +271,7 @@ func (x *HallBooking) String() string {
 func (*HallBooking) ProtoMessage() {}
 
 func (x *HallBooking) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[1]
+	mi := &file_fesmu_entity_v1_hall_entity_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,7 +284,14 @@ func (x *HallBooking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HallBooking.ProtoReflect.Descriptor instead.
 func (*HallBooking) Descriptor() ([]byte, []int) {
-	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{1}
+	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *HallBooking) GetConflicts() []*HallConflict {
+	if x != nil {
+		return x.Conflicts
+	}
+	return nil
 }
 
 func (x *HallBooking) GetReviewDueAt() *timestamppb.Timestamp {
@@ -394,8 +462,14 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc7\x06\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"X\n" +
+	"\fHallConflict\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
+	"\n" +
+	"time_start\x18\x02 \x01(\tR\ttimeStart\x12\x19\n" +
+	"\btime_end\x18\x03 \x01(\tR\atimeEnd\"\x87\a\n" +
 	"\vHallBooking\x12>\n" +
+	"\tconflicts\x18\x16 \x03(\v2 .contract.entity.v1.HallConflictR\tconflicts\x12>\n" +
 	"\rreview_due_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\vreviewDueAt\x12\x1d\n" +
 	"\n" +
 	"can_cancel\x18\x14 \x01(\bR\tcanCancel\x12'\n" +
@@ -438,27 +512,29 @@ func file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP() []byte {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescData
 }
 
-var file_fesmu_entity_v1_hall_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_fesmu_entity_v1_hall_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_fesmu_entity_v1_hall_entity_proto_goTypes = []any{
 	(*Hall)(nil),                  // 0: contract.entity.v1.Hall
-	(*HallBooking)(nil),           // 1: contract.entity.v1.HallBooking
-	(*timestamppb.Timestamp)(nil), // 2: google.protobuf.Timestamp
-	(v1.HallBookingStatus)(0),     // 3: contract.enum.v1.HallBookingStatus
+	(*HallConflict)(nil),          // 1: contract.entity.v1.HallConflict
+	(*HallBooking)(nil),           // 2: contract.entity.v1.HallBooking
+	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
+	(v1.HallBookingStatus)(0),     // 4: contract.enum.v1.HallBookingStatus
 }
 var file_fesmu_entity_v1_hall_entity_proto_depIdxs = []int32{
-	2, // 0: contract.entity.v1.Hall.created_at:type_name -> google.protobuf.Timestamp
-	2, // 1: contract.entity.v1.Hall.updated_at:type_name -> google.protobuf.Timestamp
-	2, // 2: contract.entity.v1.HallBooking.review_due_at:type_name -> google.protobuf.Timestamp
-	2, // 3: contract.entity.v1.HallBooking.created_at:type_name -> google.protobuf.Timestamp
-	2, // 4: contract.entity.v1.HallBooking.updated_at:type_name -> google.protobuf.Timestamp
-	3, // 5: contract.entity.v1.HallBooking.status:type_name -> contract.enum.v1.HallBookingStatus
-	2, // 6: contract.entity.v1.HallBooking.reviewed_at:type_name -> google.protobuf.Timestamp
-	2, // 7: contract.entity.v1.HallBooking.cancelled_at:type_name -> google.protobuf.Timestamp
-	8, // [8:8] is the sub-list for method output_type
-	8, // [8:8] is the sub-list for method input_type
-	8, // [8:8] is the sub-list for extension type_name
-	8, // [8:8] is the sub-list for extension extendee
-	0, // [0:8] is the sub-list for field type_name
+	3, // 0: contract.entity.v1.Hall.created_at:type_name -> google.protobuf.Timestamp
+	3, // 1: contract.entity.v1.Hall.updated_at:type_name -> google.protobuf.Timestamp
+	1, // 2: contract.entity.v1.HallBooking.conflicts:type_name -> contract.entity.v1.HallConflict
+	3, // 3: contract.entity.v1.HallBooking.review_due_at:type_name -> google.protobuf.Timestamp
+	3, // 4: contract.entity.v1.HallBooking.created_at:type_name -> google.protobuf.Timestamp
+	3, // 5: contract.entity.v1.HallBooking.updated_at:type_name -> google.protobuf.Timestamp
+	4, // 6: contract.entity.v1.HallBooking.status:type_name -> contract.enum.v1.HallBookingStatus
+	3, // 7: contract.entity.v1.HallBooking.reviewed_at:type_name -> google.protobuf.Timestamp
+	3, // 8: contract.entity.v1.HallBooking.cancelled_at:type_name -> google.protobuf.Timestamp
+	9, // [9:9] is the sub-list for method output_type
+	9, // [9:9] is the sub-list for method input_type
+	9, // [9:9] is the sub-list for extension type_name
+	9, // [9:9] is the sub-list for extension extendee
+	0, // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_entity_v1_hall_entity_proto_init() }
@@ -472,7 +548,7 @@ func file_fesmu_entity_v1_hall_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_entity_v1_hall_entity_proto_rawDesc), len(file_fesmu_entity_v1_hall_entity_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

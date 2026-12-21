@@ -24,8 +24,7 @@ func New(db *gorm.DB) *Storage {
 }
 
 func (s *Storage) Write(ctx context.Context, fn func(*Storage) error) error {
-	var queued bool
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(731445253)").Error; err != nil {
 			return err
 		}
@@ -33,14 +32,8 @@ func (s *Storage) Write(ctx context.Context, fn func(*Storage) error) error {
 		if err := fn(unit); err != nil {
 			return err
 		}
-		var err error
-		queued, err = unit.guardPublication(ctx)
-		return err
+		return unit.guardPublication(ctx)
 	})
-	if err == nil && queued {
-		s.DeliverHallCancellations(ctx)
-	}
-	return err
 }
 
 func (s *Storage) Event(ctx context.Context, id string) (models.Event, error) {

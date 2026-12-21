@@ -170,7 +170,7 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                     <div className="flex flex-wrap gap-2">
                         {canEdit && <Button type="submit" disabled={busy}>Сохранить черновик</Button>}
                         <Button type="button" variant="outline" onClick={check} disabled={busy || dirty}>Проверить сохранённое</Button>
-                        {canPublish && <p className="text-sm text-muted-foreground">Если занятие вашей кафедры займёт её аудиторию, пересекающаяся бронь будет отменена. Для серии это правило действует на каждую дату.</p>}
+                        {canPublish && <p className="text-sm text-muted-foreground">При пересечении с бронью публикация остановится. Ответственный увидит конфликт в разделе бронирования. После освобождения времени повторите публикацию.</p>}
                         {canPublish && <Button type="button" variant="outline" onClick={() => publish()} disabled={busy || dirty}>Опубликовать</Button>}
                         {canPublish && event.seriesId && <Button type="button" variant="outline" onClick={() => publish(true)} disabled={busy || dirty}>Опубликовать серию</Button>}
                     </div>
