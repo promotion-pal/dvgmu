@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	fileenum "fesmu/contract/file/enum"
 	mdm "fesmu/contract/mdm/entity"
 	tasks "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/proto"
@@ -30,14 +31,21 @@ func NewStudyDocuments(tasksURL, token string) *StudyDocuments {
 		return nil
 	}
 	return &StudyDocuments{
-		endpoint: strings.TrimRight(tasksURL, "/") + "/internal/certificate-orders/study-document",
+		endpoint: strings.TrimRight(tasksURL, "/") + "/internal/certificate-orders/",
 		token:    token,
 		client:   &http.Client{Timeout: 20 * time.Second},
 	}
 }
 
-func (s *StudyDocuments) fields(ctx context.Context) (*tasks.DocumentPrintFields, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.endpoint, nil)
+func (s *StudyDocuments) documentURL(kind fileenum.FileGenerateType) string {
+	if kind == enrollmentType {
+		return s.endpoint + "enrollment-document"
+	}
+	return s.endpoint + "study-document"
+}
+
+func (s *StudyDocuments) fields(ctx context.Context, kind fileenum.FileGenerateType) (*tasks.DocumentPrintFields, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.documentURL(kind), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +85,7 @@ func (v printValues) empty() bool {
 	return len(v.Manual.GetFields()) == 0 && v.VersionID == 0 && len(v.Requisites) == 0
 }
 
-func (s *StudyDocuments) render(ctx context.Context, profile *mdm.UserFull, values printValues) (*renderedDoc, error) {
+func (s *StudyDocuments) render(ctx context.Context, kind fileenum.FileGenerateType, profile *mdm.UserFull, values printValues) (*renderedDoc, error) {
 	user, student := profile.GetUser(), profile.GetStudent()
 	if user == nil || student == nil {
 		return nil, errors.New("не удалось найти данные студента")
@@ -99,7 +107,7 @@ func (s *StudyDocuments) render(ctx context.Context, profile *mdm.UserFull, valu
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.endpoint, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.documentURL(kind), bytes.NewReader(data))
 	if err != nil {
 		return nil, err
 	}
@@ -134,5 +142,9 @@ func (s *StudyDocuments) render(ctx context.Context, profile *mdm.UserFull, valu
 	if len(pdf) > maxPDF || !bytes.HasPrefix(pdf, []byte("%PDF-")) {
 		return nil, errors.New("некорректный PDF")
 	}
-	return &renderedDoc{template: true, fileName: "Справка_об_обучении.pdf", content: pdf}, nil
+	name := "Справка_об_обучении.pdf"
+	if kind == enrollmentType {
+		name = "Справка_о_зачислении.pdf"
+	}
+	return &renderedDoc{template: true, fileName: name, content: pdf}, nil
 }

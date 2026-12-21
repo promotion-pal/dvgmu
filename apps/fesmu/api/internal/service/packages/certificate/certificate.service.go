@@ -29,11 +29,13 @@ import (
 	tasks "fesmu/contract/tasks/service"
 )
 
+const (
+	studyType      = fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE
+	enrollmentType = fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT
+)
+
 // Only these are certificates; the files service renders other documents too.
-var orderable = map[fileenum.FileGenerateType]bool{
-	fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE:                  true,
-	fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT: true,
-}
+var orderable = map[fileenum.FileGenerateType]bool{studyType: true, enrollmentType: true}
 
 const (
 	maxCopies       = 10
@@ -312,12 +314,15 @@ func (s *Service) CertificatePrintFields(ctx context.Context, req *pb.Certificat
 	if !orderable[req.GetType()] {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("такой справки нет"))
 	}
-	if s.study == nil || req.GetType() != fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE {
+	if s.study == nil {
+		if req.GetType() == enrollmentType {
+			return nil, connect.NewError(connect.CodeUnavailable, errors.New("сервис шаблонов справок не настроен"))
+		}
 		return &tasks.DocumentPrintFields{}, nil
 	}
-	fields, err := s.study.fields(ctx)
+	fields, err := s.study.fields(ctx, req.GetType())
 	if err != nil {
-		s.log.Error("study certificate fields lookup failed", "error", err)
+		s.log.Error("certificate fields lookup failed", "error", err)
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось загрузить поля для печати"))
 	}
 	return fields, nil
@@ -483,10 +488,10 @@ type renderedDoc struct {
 }
 
 func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType, values printValues) (*renderedDoc, *pb.CertificateOrderResponse) {
-	if s.study != nil && kind == fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE {
-		doc, err := s.study.render(ctx, profile, values)
+	if s.study != nil && orderable[kind] {
+		doc, err := s.study.render(ctx, kind, profile, values)
 		if err != nil {
-			log.Error("study certificate generation failed", "error", err)
+			log.Error("certificate generation failed", "error", err)
 			if errors.Is(err, errStudyRequisites) {
 				return nil, &pb.CertificateOrderResponse{Message: err.Error()}
 			}
@@ -495,6 +500,9 @@ func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.
 		if doc != nil {
 			return doc, nil
 		}
+	}
+	if kind == enrollmentType {
+		return nil, &pb.CertificateOrderResponse{Message: "для справки о зачислении нет опубликованного шаблона"}
 	}
 	if !values.empty() {
 		return nil, &pb.CertificateOrderResponse{Message: "для услуги нет опубликованного шаблона с реквизитами"}

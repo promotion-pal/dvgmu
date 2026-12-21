@@ -1,7 +1,6 @@
 import { CatalogSettings } from "@/features/certificate/catalog";
 import { useEffect, useState } from "react";
 import { FilePlusIcon } from "lucide-react";
-import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -87,10 +86,7 @@ export default function CertificatesPage() {
                         list={journal.orders.list}
                         canIssue={canIssue}
                         busy={journal.busy}
-                        onPrint={order => {
-                            if (order.type === FileGenerateType.WORD_GEN_STUDY_CERTIFICATE) setPrinting(order);
-                            else void journal.print(order);
-                        }}
+                        onPrint={setPrinting}
                         onIssue={journal.issue}
                         onCancel={setCancelling}
                         isLoading={journal.orders.loading}

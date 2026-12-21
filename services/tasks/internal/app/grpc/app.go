@@ -55,6 +55,8 @@ func New(
 	mux.Handle("POST /internal/certificate-orders/refusal", certificates)
 	mux.Handle("GET /internal/certificate-orders/study-document", studyCertificate)
 	mux.Handle("POST /internal/certificate-orders/study-document", studyCertificate)
+	mux.Handle("GET /internal/certificate-orders/enrollment-document", studyCertificate)
+	mux.Handle("POST /internal/certificate-orders/enrollment-document", studyCertificate)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
 	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
 	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog.Services, catalogAuth))

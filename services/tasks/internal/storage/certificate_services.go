@@ -6,12 +6,10 @@ import (
 	fileenum "fesmu/contract/file/enum"
 )
 
-func (s DocumentTemplates) HasStudyCertificateService(ctx context.Context, serviceIDs []int64) (bool, error) {
-	var exists bool
-	err := s.DB.WithContext(ctx).Raw(`SELECT EXISTS (
-		SELECT 1 FROM certificate_services WHERE type_id = ? AND service_id IN ?
-	)`, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE, serviceIDs).Scan(&exists).Error
-	return exists, err
+func (s DocumentTemplates) CertificateTypes(ctx context.Context, serviceIDs []int64) ([]fileenum.FileGenerateType, error) {
+	var kinds []fileenum.FileGenerateType
+	err := s.DB.WithContext(ctx).Table("certificate_services").Where("service_id IN ?", serviceIDs).Pluck("type_id", &kinds).Error
+	return kinds, err
 }
 
 func (s DocumentTemplates) CertificateServiceIDs(ctx context.Context) ([]int64, error) {

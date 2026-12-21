@@ -33,10 +33,18 @@ func (r studyRenderer) GetStudyCertificateValues(_ context.Context, req *connect
 	if req.Msg.Profile.GetStudent().GetGroup() != "A-1" {
 		r.t.Error("missing profile")
 	}
-	return connect.NewResponse(&files.GetStudyCertificateValuesResponse{Values: map[string]string{"birthday": "29.02.2004"}}), nil
+	return connect.NewResponse(&files.GetStudyCertificateValuesResponse{Values: map[string]string{"last_name": req.Msg.Profile.GetUser().GetLastName(), "birthday": "29.02.2004"}}), nil
 }
 
 func (r studyRenderer) RenderDocument(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
+	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{order_number}}") {
+		values := make(map[string]string)
+		for _, field := range req.Msg.Fields {
+			values[field.Name] = field.Value
+		}
+		content := "%PDF-test " + values["last_name"] + " " + values["order_number"] + " " + values["order_date"]
+		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte(content)}), nil
+	}
 	if !req.Msg.ValidateOnly {
 		want := []string{"A-1", "29.02.2004", "Нет", "0", "2025", "Иванов П.", "Тестова А.", "Р-18", "01.09.2026", "2", "Справка", "Учёба", "Нет", "Иванов Пётр"}
 		if len(req.Msg.Fields) != len(want) {
@@ -74,8 +82,8 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	must(tx.Exec(`CREATE TABLE directions(id BIGINT PRIMARY KEY, name TEXT, code TEXT);
 		INSERT INTO directions VALUES (1, 'Учёба', 'study');
 		CREATE TABLE services(id BIGINT PRIMARY KEY, direction_id BIGINT, name TEXT, code TEXT, description TEXT);
-		INSERT INTO services VALUES (1, 1, 'Справка', 'docs', 'Описание'), (2, 1, 'Талон', 'ticket', 'Описание')`).Error)
-	must(tx.Exec("CREATE TABLE certificate_services(type_id INTEGER PRIMARY KEY, service_id BIGINT); INSERT INTO certificate_services VALUES (6,1)").Error)
+		INSERT INTO services VALUES (1, 1, 'Справка', 'docs', 'Описание'), (2, 1, 'Талон', 'ticket', 'Описание'), (3, 1, 'Зачисление', 'certificate-7', 'Описание')`).Error)
+	must(tx.Exec("CREATE TABLE certificate_services(type_id INTEGER PRIMARY KEY, service_id BIGINT); INSERT INTO certificate_services VALUES (6,1),(7,3)").Error)
 	for _, name := range []string{
 		"00006_create_service_form_versions.sql",
 		"00051_document_templates.sql",
@@ -85,6 +93,8 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 		"00055_document_sources.sql",
 		"00057_document_task_source.sql",
 		"00058_document_template_binding_publication.sql",
+		"00059_study_scholarship_default.sql",
+		"00062_enrollment_certificate.sql",
 	} {
 		data, err := tasks.MigrationsFS.ReadFile("db/migrations/task/" + name)
 		must(err)
@@ -126,9 +136,10 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	template, err = templates.Publish(ctx, template.Id, template.Revision, "admin")
 	must(err)
 	handler := studyCertificateDocument(tx, templates, "test", slog.Default())
+	path := "/internal/certificate-orders/study-document"
 	request := func(method, body string, status int) []byte {
 		t.Helper()
-		req := httptest.NewRequest(method, "/", strings.NewReader(body))
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer test")
 		if method == http.MethodPost {
 			req.Header.Set("Content-Type", "application/json")
@@ -172,7 +183,7 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	rejected, err := templates.Save(ctx, certificateDraft)
 	must(err)
 	if _, err := templates.Publish(ctx, rejected.Id, rejected.Revision, "admin"); connect.CodeOf(err) != connect.CodeInvalidArgument ||
-		!strings.Contains(err.Error(), "«Поле заявки» недоступен для справки об обучении") {
+		!strings.Contains(err.Error(), "«Поле заявки» недоступен для справок из журнала деканата") {
 		t.Fatalf("accepted a task field for the study certificate: %v", err)
 	}
 	if string(post(form.VersionId, valid, 200)) != "%PDF-test" {
@@ -208,4 +219,48 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 			t.Fatalf("published incompatible or unknown source %q: %v", key, err)
 		}
 	}
+
+	path = "/internal/certificate-orders/enrollment-document"
+	enrollment := &api.DocumentPrintFields{}
+	must(proto.Unmarshal(request("GET", "", 200), enrollment))
+	if enrollment.VersionId == form.VersionId {
+		t.Fatal("enrollment returned the study publication")
+	}
+	for name, kind := range map[string]string{"order_number": "text", "order_date": "date"} {
+		if !slices.ContainsFunc(enrollment.Fields, func(f *api.DocumentField) bool {
+			return f.Name == name && f.Type == kind && f.Required && f.DefaultValue == nil
+		}) {
+			t.Fatalf("missing required manual field %s: %v", name, enrollment.Fields)
+		}
+	}
+	post(enrollment.VersionId, `{"order_date":"2026-08-03"}`, 400)
+	post(enrollment.VersionId, `{"order_number":"П-1"}`, 400)
+	post(form.VersionId, `{"order_number":"П-1","order_date":"2026-08-03"}`, 400)
+	for _, tc := range []struct{ surname, number, date, formatted string }{
+		{"Иванов", "П-1", "2026-08-03", "03.08.2026"},
+		{"Петров", "Б-22", "2025-09-11", "11.09.2025"},
+	} {
+		body := fmt.Sprintf(`{"profile":{"user":{"last_name":%q},"student":{"group":"A-1"}},
+			"context":{"registry.number":"101","registry.date":"01.09.2026"},
+			"versionId":%d,"manual":{"order_number":%q,"order_date":%q}}`, tc.surname, enrollment.VersionId, tc.number, tc.date)
+		if got := string(request("POST", body, 200)); got != "%PDF-test "+tc.surname+" "+tc.number+" "+tc.formatted {
+			t.Fatalf("unexpected enrollment render: %q", got)
+		}
+	}
+	draft, err := templates.Get(ctx, 2)
+	must(err)
+	for _, f := range draft.Draft.Fields {
+		if f.Name == "order_date" {
+			f.Required = false
+		}
+	}
+	draft, err = templates.Save(ctx, draft)
+	must(err)
+	if _, err := templates.Publish(ctx, draft.Id, draft.Revision, "admin"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "order_date") {
+		t.Fatalf("published enrollment with optional date: %v", err)
+	}
+	must(tx.Exec("UPDATE service_document_templates SET published = FALSE WHERE service_id = 3").Error)
+	request("GET", "", 204)
+	post(0, "{}", 204)
+	post(enrollment.VersionId, `{"order_number":"П-1","order_date":"2026-08-03"}`, 400)
 }

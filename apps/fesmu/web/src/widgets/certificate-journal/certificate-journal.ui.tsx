@@ -289,13 +289,12 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
     onClose: () => void;
     onSubmit: (values?: PrintValues) => Promise<void>;
 }) {
-    const study = type === FileGenerateType.WORD_GEN_STUDY_CERTIFICATE;
+    const enrollment = type === FileGenerateType.WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT;
     const [form, setForm] = useState<PrintValues & { fields: DocumentField[] }>();
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
-        if (!study) return;
         const controller = new AbortController();
         const { signal } = controller;
         certificateClient.certificatePrintFields({ type }, { signal, timeoutMs: 10000 }).then(
@@ -305,16 +304,19 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
             () => { if (!signal.aborted) setFailed(true); },
         );
         return () => controller.abort();
-    }, [type, study, attempt]);
+    }, [type, attempt]);
 
     const missing = form?.fields.filter(field => field.required && emptyPrintValue(form.manual[field.name])) ?? [];
-    const blocked = busy || (study && !form) || missing.length > 0;
+    const unpublished = enrollment && form && !form.versionId;
+    const blocked = busy || !form || !!unpublished || missing.length > 0;
     return (
         <form className="grid min-w-0 gap-4" onSubmit={event => {
             event.preventDefault();
             if (!blocked) void onSubmit(form?.versionId ? { versionId: form.versionId, manual: form.manual } : undefined);
         }}>
-            {study && (
+            {unpublished ? (
+                <p role="alert" className="text-destructive">Для справки о зачислении нет опубликованного шаблона. Обратитесь к администратору.</p>
+            ) : (
                 <CommonControlState isLoading={!form} isError={failed} isEmpty={false} styleWrapper="min-h-0"
                     loading={<p role="status">Загружаем поля справки…</p>}
                     error={<CommonServiceError service="шаблонов" onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} />}>
@@ -352,7 +354,7 @@ function StudyPrintDialog({ order, busy, onClose, onSubmit }: {
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Печать справки</DialogTitle>
-                    <DialogDescription>{order.studentName} · Об обучении</DialogDescription>
+                    <DialogDescription>{order.studentName} · {typeLabel(order.type)}</DialogDescription>
                 </DialogHeader>
                 <PrintForm key={order.id.toString()} type={order.type} busy={busy} onClose={onClose}
                     onSubmit={async values => { if (await onSubmit(values)) onClose(); }} />

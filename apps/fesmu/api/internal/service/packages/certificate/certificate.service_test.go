@@ -196,7 +196,7 @@ func code(err error) connect.Code { return connect.CodeOf(err) }
 
 func mustOrder(t *testing.T, s *Service, who string) {
 	t.Helper()
-	resp, err := s.CertificateOrder(as(who), &pb.CertificateOrderRequest{Type: enrollment, Copies: 1})
+	resp, err := s.CertificateOrder(as(who), &pb.CertificateOrderRequest{Type: studyType, Copies: 1})
 	if err != nil || !resp.GetSuccess() {
 		t.Fatalf("order as %s: %v %v", who, resp, err)
 	}
@@ -243,7 +243,7 @@ func TestOrder_SelfOnlyWithoutRight(t *testing.T) {
 
 func TestOrder_OnBehalfIssuedWithFile(t *testing.T) {
 	s, store := newService()
-	resp, err := s.CertificateOrder(as("u-clerk", post), &pb.CertificateOrderRequest{UserId: otherID, Type: enrollment, Copies: 1})
+	resp, err := s.CertificateOrder(as("u-clerk", post), &pb.CertificateOrderRequest{UserId: otherID, Type: studyType, Copies: 1})
 	if err != nil || !resp.GetSuccess() || len(resp.GetContent()) == 0 {
 		t.Fatalf("on behalf: %v %v", resp, err)
 	}

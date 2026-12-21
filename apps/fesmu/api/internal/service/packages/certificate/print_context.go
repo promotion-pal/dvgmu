@@ -12,7 +12,6 @@ import (
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/faculty"
 	pb "fesmu/contract/fesmu/service/v1"
-	fileenum "fesmu/contract/file/enum"
 	entity "fesmu/contract/mdm/entity"
 	mdmpb "fesmu/contract/mdm/service"
 )
@@ -70,7 +69,7 @@ func addOrderValues(values map[string]string, o *models.CertificateOrder) {
 }
 
 func (s *Service) renderAndSave(ctx context.Context, log *slog.Logger, profile *entity.UserFull, me *actor, order *models.CertificateOrder, values printValues) (*renderedDoc, *pb.CertificateOrderResponse, error) {
-	if s.study == nil || order.Type != fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE {
+	if s.study == nil || !orderable[order.Type] {
 		doc, failed := s.render(ctx, log, profile, order.Type, values)
 		if failed != nil {
 			return nil, failed, nil

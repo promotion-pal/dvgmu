@@ -62,11 +62,15 @@ func studyCertificateDocument(db *gorm.DB, templates service.DocumentTemplates, 
 			return
 		}
 		ctx := r.Context()
+		kind := fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE
+		if r.URL.Path == "/internal/certificate-orders/enrollment-document" {
+			kind = fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT
+		}
 		var entry struct{ ServiceID int64 }
 		if err := db.WithContext(ctx).Table("certificate_services").
-			Where("type_id = ?", fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE).
+			Where("type_id = ?", kind).
 			Take(&entry).Error; err != nil {
-			log.Error("study certificate service lookup failed", "error", err)
+			log.Error("certificate service lookup failed", "error", err)
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
@@ -77,7 +81,7 @@ func studyCertificateDocument(db *gorm.DB, templates service.DocumentTemplates, 
 				return
 			}
 			if err != nil {
-				log.Error("study certificate fields lookup failed", "error", err)
+				log.Error("certificate fields lookup failed", "error", err)
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
@@ -90,13 +94,13 @@ func studyCertificateDocument(db *gorm.DB, templates service.DocumentTemplates, 
 			w.Write(data)
 			return
 		}
-		pdf, err := templates.GenerateStudyCertificate(ctx, entry.ServiceID, versionID, profile, manual, attributes)
+		pdf, err := templates.GenerateCertificate(ctx, kind, entry.ServiceID, versionID, profile, manual, attributes)
 		if connect.CodeOf(err) == connect.CodeInvalidArgument {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		if err != nil {
-			log.Error("study certificate generation failed", "error", err)
+			log.Error("certificate generation failed", "error", err)
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}

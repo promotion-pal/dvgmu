@@ -27,21 +27,25 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 		name       string
 		kind       fileenum.FileGenerateType
 		status     int
-		usesTasks  bool
 		wantPDF    bool
 		wantError  bool
 		requisites map[string]string
 	}{
-		{name: "published", kind: study, status: http.StatusOK, usesTasks: true, wantPDF: true},
-		{name: "requisites", kind: study, status: http.StatusOK, usesTasks: true, wantPDF: true, requisites: map[string]string{"order_number": "Т-42", "order_date": "2026-08-28"}},
-		{name: "unbound", kind: study, status: http.StatusNoContent, usesTasks: true},
-		{name: "renderer unavailable", kind: study, status: http.StatusServiceUnavailable, usesTasks: true, wantError: true},
-		{name: "enrollment", kind: enrollment},
+		{name: "published", kind: study, status: http.StatusOK, wantPDF: true},
+		{name: "requisites", kind: study, status: http.StatusOK, wantPDF: true, requisites: map[string]string{"order_number": "Т-42", "order_date": "2026-08-28"}},
+		{name: "unbound", kind: study, status: http.StatusNoContent},
+		{name: "renderer unavailable", kind: study, status: http.StatusServiceUnavailable, wantError: true},
+		{name: "enrollment", kind: enrollment, status: http.StatusOK, wantPDF: true, requisites: map[string]string{"order_number": "П-9", "order_date": "2026-09-01"}},
+		{name: "unpublished enrollment", kind: enrollment, status: http.StatusNoContent, wantError: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			path, filename := "study-document", "Справка_об_обучении.pdf"
+			if test.kind == enrollment {
+				path, filename = "enrollment-document", "Справка_о_зачислении.pdf"
+			}
 			received := make(chan *mdm.UserFull, 1)
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != http.MethodPost || r.URL.Path != "/internal/certificate-orders/study-document" ||
+				if r.Method != http.MethodPost || r.URL.Path != "/internal/certificate-orders/"+path ||
 					r.Header.Get("Authorization") != "Bearer test-certificate-token" {
 					http.Error(w, "unexpected request", http.StatusBadRequest)
 					return
@@ -58,10 +62,6 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 					return
 				}
 				received <- payload.Profile
-				if !test.usesTasks {
-					w.WriteHeader(http.StatusBadRequest)
-					return
-				}
 				w.WriteHeader(test.status)
 				if test.wantPDF {
 					io.WriteString(w, "%PDF-1.7\n")
@@ -75,17 +75,13 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 			store.rows[0].TaskNumber = "Z-1"
 			s.directory = testDirectory{t: t, position: "  "}
 			result, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, Requisites: test.requisites})
-			if test.usesTasks {
-				select {
-				case profile := <-received:
-					if profile.GetStudent().GetRecordBook() == "" || profile.GetUser().GetLastName() == "" || profile.GetUser().GetId() != 0 {
-						t.Fatalf("unexpected profile projection: %v", profile)
-					}
-				default:
-					t.Fatal("print did not request the service template")
+			select {
+			case profile := <-received:
+				if profile.GetStudent().GetRecordBook() == "" || profile.GetUser().GetLastName() == "" || profile.GetUser().GetId() != 0 {
+					t.Fatalf("unexpected profile projection: %v", profile)
 				}
-			} else if len(received) != 0 {
-				t.Fatal("enrollment used the study certificate template")
+			default:
+				t.Fatal("print did not request the service template")
 			}
 			if (store.rows[0].RegistryNumber != "") != test.wantPDF || (store.rows[0].RegisteredAt != nil) != test.wantPDF {
 				t.Fatalf("unexpected registration: %+v", store.rows[0])
@@ -99,7 +95,7 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if test.wantPDF && (result.FileName != "Справка_об_обучении.pdf" || string(result.Content) != "%PDF-1.7\n") {
+			if test.wantPDF && (result.FileName != filename || string(result.Content) != "%PDF-1.7\n") {
 				t.Fatalf("service PDF was not returned: %v", result)
 			}
 			if !test.wantPDF && len(result.Content) == 0 {
@@ -119,6 +115,10 @@ func TestCertificatePrintFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/internal/certificate-orders/enrollment-document" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/internal/certificate-orders/study-document" ||
 			r.Header.Get("Authorization") != "Bearer test-certificate-token" {
 			http.Error(w, "unexpected request", http.StatusBadRequest)
@@ -232,5 +232,18 @@ func TestStudyCertificateNoFallbackWithPrintValues(t *testing.T) {
 		if _, err := s.CertificatePrint(staff, req); err == nil || store.rows[0].Status != statusOrdered {
 			t.Fatalf("fallback dropped template or fields: %v %v", req, err)
 		}
+	}
+}
+
+func TestEnrollmentWithoutTemplateClient(t *testing.T) {
+	s, store := newService()
+	mustOrder(t, s, "u-student")
+	store.rows[0].Type = enrollment
+	ctx := as("u-meddean", post)
+	if _, err := s.CertificatePrintFields(ctx, &pb.CertificatePrintFieldsRequest{Type: enrollment}); code(err) != connect.CodeUnavailable {
+		t.Fatalf("expected unavailable print fields: %v", err)
+	}
+	if _, err := s.CertificatePrint(ctx, &pb.CertificatePrintRequest{Id: 1}); code(err) != connect.CodeUnavailable || store.rows[0].Status != statusOrdered {
+		t.Fatalf("unexpected enrollment fallback: %v", err)
 	}
 }

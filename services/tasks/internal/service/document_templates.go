@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/storage"
+	fileenum "fesmu/contract/file/enum"
 	files "fesmu/contract/file/service"
 	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/proto"
@@ -56,13 +57,20 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 	if err := s.validateSources(ctx, m.Draft.Fields, serviceIDs); err != nil {
 		return nil, err
 	}
-	if fieldErr := validateStudyCertificateFields(m.Draft.Fields); fieldErr != nil && len(serviceIDs) > 0 {
-		hasStudyCertificate, err := s.HasStudyCertificateService(ctx, serviceIDs)
+	if len(serviceIDs) > 0 {
+		kinds, err := s.CertificateTypes(ctx, serviceIDs)
 		if err != nil {
 			return nil, err
 		}
-		if hasStudyCertificate {
-			return nil, fieldErr
+		if len(kinds) > 0 {
+			if err := validateStudyCertificateFields(m.Draft.Fields); err != nil {
+				return nil, err
+			}
+		}
+		if slices.Contains(kinds, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT) {
+			if err := validateEnrollmentFields(m.Draft.Fields); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if len(m.Draft.AutoPdfServiceIds) > 0 {
@@ -100,11 +108,22 @@ func validateStudyCertificateFields(fields []*api.DocumentField) error {
 	for _, f := range fields {
 		switch f.SourceKey {
 		case "task.field":
-			return invalidField(f, "источник «Поле заявки» недоступен для справки об обучении")
+			return invalidField(f, "источник «Поле заявки» недоступен для справок из журнала деканата")
 		case "order.task_number":
 			if needsRequiredTaskAnswer(f) {
 				return invalidField(f, "при оформлении справки за студента номер заявки отсутствует, сделайте поле необязательным или задайте значение по умолчанию")
 			}
+		}
+	}
+	return nil
+}
+
+func validateEnrollmentFields(fields []*api.DocumentField) error {
+	for _, order := range []struct{ name, kind string }{{"order_number", "text"}, {"order_date", "date"}} {
+		if !slices.ContainsFunc(fields, func(f *api.DocumentField) bool {
+			return f.Name == order.name && f.Type == order.kind && f.Required && !automatic(f) && f.DefaultValue == nil
+		}) {
+			return invalidDocument("для справки о зачислении требуется обязательное ручное поле " + order.name + " (" + order.kind + ") без значения по умолчанию")
 		}
 	}
 	return nil
