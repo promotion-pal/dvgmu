@@ -5,7 +5,6 @@ import {
   CalendarDays,
   ChevronDown,
   RefreshCw,
-  Search,
   UserRound,
 } from "lucide-react";
 import {
@@ -23,6 +22,8 @@ import {
 import { LessonForm } from "../../LessonForm";
 import { useRemoteList } from "@/features/campus/shared/lib/remote-list.fn";
 import { portal } from "@/features/campus/widgets/session";
+import { Button } from "@/shared/ui/button";
+import { CommonSearchInput } from "@/shared/components/filter";
 import { Card } from "@/shared/ui/card";
 import {
   CommonWrapper,
@@ -62,16 +63,16 @@ export function DeanEducationPage() {
         title="Ведомости"
         description="Успеваемость и посещаемость студентов."
         actions={
-          <button
+          <Button
             onClick={() => reload()}
             disabled={loading}
             type="button"
             aria-label="Обновить ведомость"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted disabled:opacity-60"
+            variant="outline"
           >
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
             <span>Обновить</span>
-          </button>
+          </Button>
         }
       />
 
@@ -169,17 +170,14 @@ export function DeanEducationPage() {
                 {filtered.length}
               </span>
             </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted px-3">
-                <Search className="size-4 shrink-0 text-muted-foreground" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Фамилия студента"
-                  aria-label="Поиск по фамилии студента"
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                />
-              </label>
+            <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
+              <CommonSearchInput
+                className="w-full"
+                value={query}
+                onChange={setQuery}
+                placeholder="Фамилия студента"
+                aria-label="Поиск по фамилии студента"
+              />
               <select
                 value={facultyFilter}
                 onChange={(event) => {
@@ -187,7 +185,7 @@ export function DeanEducationPage() {
                   setGroupFilter("all");
                 }}
                 aria-label="Фильтр по факультету"
-                className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
+                className="w-full min-w-0 border border-input"
               >
                 <option value="all">Все факультеты</option>
                 {facultyOptions.map((code) => (
@@ -202,7 +200,7 @@ export function DeanEducationPage() {
                 value={groupFilter}
                 onChange={(event) => setGroupFilter(event.target.value)}
                 aria-label="Фильтр по группе"
-                className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
+                className="w-full min-w-0 border border-input"
               >
                 <option value="all">Все группы</option>
                 {groups.map((group) => (

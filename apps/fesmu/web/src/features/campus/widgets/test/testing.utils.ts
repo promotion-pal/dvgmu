@@ -100,7 +100,7 @@ export function questionNumber(index: number, padded: boolean) {
 }
 
 export const inputClass =
-  "h-10 w-full min-w-0 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800 disabled:opacity-50";
+  "min-h-11 w-full min-w-0 max-w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground disabled:opacity-50";
 
 type SessionWindowState = "scheduled" | "open" | "finished" | "closed";
 

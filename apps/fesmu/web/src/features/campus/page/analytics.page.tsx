@@ -5,7 +5,6 @@ import {
   ClipboardList,
   MessageSquareText,
   RefreshCw,
-  Search,
 } from "lucide-react";
 import {
   AnalyticType,
@@ -15,6 +14,8 @@ import {
   type AnalyticType as AnalyticTypeValue,
 } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
+import { Button } from "@/shared/ui/button";
+import { CommonSearchInput } from "@/shared/components/filter";
 import { Card } from "@/shared/ui/card";
 import {
   CommonWrapper,
@@ -137,15 +138,15 @@ export function AnalyticsPage() {
       <CommonWrapperTitle
         title="Аналитика"
         actions={
-          <button
+          <Button
             onClick={() => void refetch()}
             type="button"
             disabled={loading}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted disabled:opacity-60"
+            variant="outline"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />
             Обновить данные
-          </button>
+          </Button>
         }
       />
 
@@ -197,36 +198,36 @@ export function AnalyticsPage() {
             ["week", "7 дней"],
             ["custom", "Свои даты"],
           ].map(([value, label]) => (
-            <button
+            <Button
               key={value}
               type="button"
               onClick={() => setDatePreset(value as typeof datePreset)}
               aria-pressed={datePreset === value}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${datePreset === value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
+              variant={datePreset === value ? "default" : "outline"}
             >
               {label}
-            </button>
+            </Button>
           ))}
           {datePreset === "custom" && (
             <>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 С{" "}
                 <input
                   type="date"
                   value={dateFrom}
                   max={dateTo || undefined}
                   onChange={(event) => setDateFrom(event.target.value)}
-                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
+                  className="min-h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-3 py-1.5 text-base text-foreground"
                 />
               </label>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 До{" "}
                 <input
                   type="date"
                   value={dateTo}
                   min={dateFrom || undefined}
                   onChange={(event) => setDateTo(event.target.value)}
-                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
+                  className="min-h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-3 py-1.5 text-base text-foreground"
                 />
               </label>
             </>
@@ -336,7 +337,7 @@ export function AnalyticsPage() {
                               >
                                 {metric.value}
                               </span>
-                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                              <span className="mt-0.5 block text-sm text-muted-foreground">
                                 {metric.detail}
                               </span>
                             </dd>
@@ -364,29 +365,27 @@ export function AnalyticsPage() {
                 {filtered.length}
               </span>
             </div>
-            <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted px-3 focus-within:border-blue-400 focus-within:bg-card">
-              <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Название, корпус или QR"
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                aria-label="Поиск по опросам"
-              />
-            </label>
+            <CommonSearchInput
+              className="w-full"
+              value={search}
+              onChange={setSearch}
+              placeholder="Название, корпус или QR"
+              aria-label="Поиск по опросам"
+            />
             <div
-              className="hide-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1"
+              className="mt-3 flex flex-wrap gap-2"
               aria-label="Фильтр по типу опроса"
             >
               {filters.map((filter) => (
-                <button
+                <Button
                   key={filter.value}
                   onClick={() => setActiveType(filter.value)}
                   type="button"
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeType === filter.value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
+                  aria-pressed={activeType === filter.value}
+                  variant={activeType === filter.value ? "default" : "outline"}
                 >
                   {filter.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -501,7 +500,7 @@ function SurveyListItem({
           </span>
           {analytic.ratings.length > 0 && (
             <span
-              className={`rounded-full px-2 py-1 text-[10px] font-semibold ${average === null ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : averageTone(average)}`}
+              className={`rounded-full px-2 py-1 text-sm font-semibold ${average === null ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : averageTone(average)}`}
             >
               {average === null
                 ? `${issueCount} ${issueLabel}`

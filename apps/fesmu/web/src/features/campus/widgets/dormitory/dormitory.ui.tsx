@@ -67,8 +67,6 @@ interface DormitoryViewProps {
   updateDuty: (input: { id: bigint; dutyDate: string }) => Promise<boolean>;
 }
 
-const inputClass =
-  "mt-1.5 min-h-10 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15";
 const labelClass = "block text-sm font-medium text-foreground";
 const scheduleMonths = [
   "Январь",
@@ -203,7 +201,6 @@ export function DormitoryView({
     <CommonWrapper>
       <CommonWrapperTitle
         icon={<Building2 aria-hidden="true" className="size-5" />}
-        iconClassName="bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
         title="Дежурства"
         description="Расписание и запись на дежурство"
         actions={
@@ -238,11 +235,11 @@ export function DormitoryView({
       <Card>
         <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-border sm:flex-row sm:items-center sm:gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-brand">
               <CalendarDays aria-hidden="true" className="size-4" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-base font-semibold capitalize text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 График на {scheduleMonthLabel}
               </h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -264,7 +261,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${event.target.value}-${scheduleMonthNumber}`)
                   }
-                  className="h-10 min-w-24 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
+                  className="min-h-11 max-w-full rounded-control border border-input bg-background px-4 text-base"
                 >
                   {availableScheduleYears.map((year) => (
                     <option key={year} value={year}>
@@ -281,7 +278,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${scheduleYearText}-${event.target.value}`)
                   }
-                  className="h-10 min-w-36 rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
+                  className="min-h-11 max-w-full rounded-control border border-input bg-background px-4 text-base"
                 >
                   {scheduleMonths.map((month, index) => (
                     <option key={month} value={String(index + 1).padStart(2, "0")}>
@@ -386,7 +383,7 @@ export function DormitoryView({
 
           {canRegisterDuty && (
             <Card
-              className={`h-full ${hasPersonalDutiesCard ? "" : "lg:col-span-2 lg:w-full lg:max-w-2xl"}`}
+              className={`h-full ${hasPersonalDutiesCard ? "" : "lg:col-span-2"}`}
             >
               <CardHeader className="border-b border-border">
                 <div>
@@ -434,7 +431,7 @@ export function DormitoryView({
                       </p>
                     )}
                     <Button
-                      className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-secondary disabled:text-muted-foreground"
+                      className="w-full"
                       size="lg"
                       type="submit"
                       disabled={!student || !residence || !dutyDate || calendarLoading || calendarError || saving}
@@ -480,7 +477,8 @@ export function DormitoryView({
                   <span className="sr-only">ФИО, группа или номер зачётки</span>
                   <div className="relative">
                     <input
-                      className={`${inputClass} pr-10`}
+                      className="mt-1.5 min-h-11 w-full rounded-control border border-input bg-card px-4 py-2 text-base"
+                      type="search"
                       value={userQuery}
                       onChange={(event) => {
                         setUserQuery(event.target.value);
@@ -489,7 +487,6 @@ export function DormitoryView({
                       placeholder="ФИО, группа или номер зачётки"
                       minLength={2}
                     />
-                    <Search className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
                 </label>
                 <Button

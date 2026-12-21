@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { ClipboardCheck, ChevronRight, X } from "lucide-react";
 import { sessionCountTitle, inputClass } from "./testing.utils";
 import type { DatePreset } from "./testing-filters";
@@ -72,7 +73,7 @@ export function TestListFilters({
   onDateToChange: (value: string) => void;
 }) {
   return (
-    <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2">
+    <section aria-label="Фильтры тестов" className="portal-filters flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4 *:min-w-0 *:max-w-full">
       <EducationFilterSelects
         faculty={faculty}
         course={course}
@@ -95,7 +96,7 @@ export function TestListFilters({
         Порядок
         <select
           aria-label="Сортировка по дате создания"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={sort}
           onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}
         >
@@ -128,7 +129,7 @@ export function EducationFilterSelects({
         Факультет
         <select
           aria-label="Фильтр по факультету"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={faculty}
           onChange={(event) => onFacultyChange(event.target.value)}
         >
@@ -144,7 +145,7 @@ export function EducationFilterSelects({
         Курс
         <select
           aria-label="Фильтр по курсу"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={course}
           onChange={(event) => onCourseChange(event.target.value)}
         >
@@ -183,7 +184,7 @@ function DateRangeControl({
       <div className="flex flex-wrap items-end gap-1.5">
         <select
           aria-label={label}
-          className={`${inputClass} h-9 !w-40 px-2.5 text-xs`}
+          className={`${inputClass} w-40 max-w-full`}
           value={preset}
           onChange={(event) => onPresetChange(event.target.value as DatePreset)}
         >
@@ -195,22 +196,22 @@ function DateRangeControl({
         </select>
         {preset === "custom" && (
           <>
-            <label className="flex h-9 items-center gap-1 text-xs text-muted-foreground">
+            <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               С{" "}
               <input
                 aria-label="Дата начала периода"
-                className="h-9 w-32 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 max={dateTo || undefined}
                 type="date"
                 value={dateFrom}
                 onChange={(event) => onDateFromChange(event.target.value)}
               />
             </label>
-            <label className="flex h-9 items-center gap-1 text-xs text-muted-foreground">
+            <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               По{" "}
               <input
                 aria-label="Дата окончания периода"
-                className="h-9 w-32 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 min={dateFrom || undefined}
                 type="date"
                 value={dateTo}
@@ -255,16 +256,16 @@ export function TabButton({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <Button
       aria-selected={active}
-      className={`rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300" : "text-muted-foreground hover:bg-muted"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+      variant={active ? "default" : "ghost"}
       disabled={disabled}
       onClick={onClick}
       role="tab"
       type="button"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -310,14 +311,14 @@ export function Notice({
       role="status"
     >
       <span>{children}</span>
-      <button
+      <Button
         aria-label="Закрыть сообщение"
-        className="opacity-70 hover:opacity-100"
+        variant="ghost" size="icon" className="shrink-0"
         onClick={onClose}
         type="button"
       >
         <X className="size-4" />
-      </button>
+      </Button>
     </div>
   );
 }

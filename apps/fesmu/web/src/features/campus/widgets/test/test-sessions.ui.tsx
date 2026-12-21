@@ -131,7 +131,7 @@ function ManagerSessions({
 
   return (
     <div className="space-y-5" aria-label="Выданные сессии">
-      <label className="flex items-center gap-2 text-sm">
+      <label className="portal-filters grid w-full min-w-0 max-w-sm gap-1 text-sm font-medium text-muted-foreground">
         Категория
         <select
           className={inputClass}
@@ -231,8 +231,8 @@ function ManagerSessions({
                 aria-label="Фильтры сессий"
                 className={
                   focusedExamSection
-                    ? "border-t border-border pt-3"
-                    : "flex flex-col gap-2 rounded-xl border border-border bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    ? "portal-filters border-t border-border pt-3"
+                    : "portal-filters flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4"
                 }
               >
                 {!focusedExamSection && (
@@ -240,12 +240,12 @@ function ManagerSessions({
                     Период сессий
                   </h2>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="w-40 space-y-1.5 text-xs font-medium text-muted-foreground">
+                <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">
+                  <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                     Даты
                     <select
                       aria-label="Период сессий"
-                      className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+                      className={inputClass}
                       value={datePreset}
                       onChange={(event) => updateFilters({ datePreset: event.target.value as DatePreset })}
                     >
@@ -258,22 +258,22 @@ function ManagerSessions({
                   </label>
                   {datePreset === "custom" && (
                     <>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         С{" "}
                         <input
                           aria-label="Дата начала периода"
-                          className="h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                          className={inputClass}
                           max={dateTo || undefined}
                           type="date"
                           value={dateFrom}
                           onChange={(event) => updateFilters({ dateFrom: event.target.value })}
                         />
                       </label>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         По{" "}
                         <input
                           aria-label="Дата окончания периода"
-                          className="h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                          className={inputClass}
                           min={dateFrom || undefined}
                           type="date"
                           value={dateTo}
@@ -288,7 +288,7 @@ function ManagerSessions({
                     onFacultyChange={(value) => updateFilters({ facultyFilter: value, courseFilter: "all" })}
                     onCourseChange={(value) => updateFilters({ courseFilter: value })}
                   />
-                  <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                  <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                     Порядок
                     <select
                       aria-label="Порядок сессий по дате"
