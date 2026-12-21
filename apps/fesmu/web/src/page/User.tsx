@@ -1,7 +1,10 @@
 import { CommonServiceError } from "@/shared/components/state";
 import { CommonWrapper } from "@/shared/components/wrapper";
-import { CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
-import { UserList, exportUsersToWord, useUser } from "@/widgets/user";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
+import { CommonFilterSelect, CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
+import { ROLES, ROLE_LABEL } from "@/widgets/role-admin";
+import { filterDirectory } from "@/widgets/user/directory-filter";
+import { USER_STATUS_LABEL, UserList, exportUsersToWord, useUser } from "@/widgets/user";
 import { FileDownIcon, PlusIcon, SquareCheckBigIcon, Trash2Icon } from "lucide-react";
 import { UserImportButton } from "@/widgets/user-import";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
@@ -16,6 +19,12 @@ import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { TaskAccessAdmin } from "./tasks/TaskAccessAdmin";
 
 const PayrollPermissions = payrollServer && lazy(payrollServer.permissions.load);
+
+const STATUS_OPTIONS = Object.entries(USER_STATUS_LABEL).map(([value, label]) => ({ value, label }));
+const ROLE_OPTIONS = [
+    ...ROLES.map((role) => ({ value: String(role), label: ROLE_LABEL[role] })),
+    { value: "none", label: "Без роли" },
+];
 
 export default function UserPage() {
     const payroll = usePayrollAccess();
@@ -36,28 +45,28 @@ export default function UserPage() {
 
     return (
         <div className="flex flex-col gap-2">
-            <nav aria-label="Разделы управления пользователями" className="flex flex-wrap gap-2 px-4 pt-4 sm:px-6">
-                <Button aria-pressed={section === "directory"} variant={section === "directory" ? "default" : "outline"} onClick={() => setSection("directory")}>
+            <SectionNav label="Разделы управления пользователями" className="mx-(--gutter) pt-4">
+                <SectionButton active={section === "directory"} onClick={() => setSection("directory")}>
                     Пользователи
-                </Button>
-                <Button aria-pressed={section === "roles"} variant={section === "roles" ? "default" : "outline"} onClick={() => setSection("roles")}>
+                </SectionButton>
+                <SectionButton active={section === "roles"} onClick={() => setSection("roles")}>
                     Роли и группы прав
-                </Button>
-                <Button aria-pressed={section === "permissions"} variant={section === "permissions" ? "default" : "outline"} onClick={() => setSection("permissions")}>
+                </SectionButton>
+                <SectionButton active={section === "permissions"} onClick={() => setSection("permissions")}>
                     Права по функциям
-                </Button>
+                </SectionButton>
                 {ENV.LOCAL_TASKS && (
-                    <Button aria-pressed={section === "tasks"} variant={section === "tasks" ? "default" : "outline"} onClick={() => setSection("tasks")}>
+                    <SectionButton active={section === "tasks"} onClick={() => setSection("tasks")}>
                         Права на заявки
-                    </Button>
+                    </SectionButton>
                 )}
                 {canManagePayroll && (
-                    <Button aria-pressed={section === "salaria"} variant={section === "salaria" ? "default" : "outline"} onClick={() => setSection("salaria")}>
+                    <SectionButton active={section === "salaria"} onClick={() => setSection("salaria")}>
                         Права Salaria
-                    </Button>
+                    </SectionButton>
                 )}
-            </nav>
-            {section === "tasks" && <div className="p-4 sm:px-6"><TaskAccessAdmin /></div>}
+            </SectionNav>
+            {section === "tasks" && <TaskAccessAdmin />}
             {checkingPayroll && (payroll?.status === "error"
                 ? <CommonServiceError onRetry={payroll.refresh} />
                 : <p role="status">Загрузка…</p>)}
@@ -79,37 +88,25 @@ function UserDirectory() {
         selectedIds, toggleSelected, clearSelected, selectAll, removeSelected,
     } = useUser();
     const [search, setSearch] = useState("");
+    const [role, setRole] = useState<string>();
+    const [status, setStatus] = useState<string>();
+    const filtered = Boolean(search.trim() || role || status);
 
     useEffect(() => {
         fetch();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const filteredList = useMemo(() => {
-        const query = search.trim().toLowerCase();
-        if (!query) return list;
-
-        return list.filter((item) => {
-            const fullName = `${item.lastName} ${item.firstName} ${item.patronymic ?? ""}`.toLowerCase();
-            return (
-                fullName.includes(query) ||
-                item.email?.toLowerCase().includes(query) ||
-                item.phone?.toLowerCase().includes(query)
-            );
-        });
-    }, [list, search]);
-
-    const { pageItems, paginationProps } = usePagination(filteredList, { resetKey: search });
-
-    const allSelected = filteredList.length > 0 && filteredList.every((item) => selectedIds.has(item.id));
-
-    const handleExport = () => {
-        const target =
-            selectedIds.size > 0
-                ? filteredList.filter((item) => selectedIds.has(item.id))
-                : filteredList;
-
-        exportUsersToWord(target);
+    const filteredList = useMemo(() => filterDirectory(list, search, status, role), [list, search, status, role]);
+    const { pageItems, paginationProps } = usePagination(filteredList, { resetKey: JSON.stringify([search, role, status]) });
+    const selection = filteredList.filter((item) => selectedIds.has(item.id));
+    const hiddenSelection = selectedIds.size - selection.length;
+    const exportTarget = selectedIds.size ? selection : filteredList;
+    const allSelected = filteredList.length > 0 && selection.length === filteredList.length;
+    const resetFilters = () => {
+        setSearch("");
+        setRole(undefined);
+        setStatus(undefined);
     };
 
     return (
@@ -119,18 +116,19 @@ function UserDirectory() {
             action={
                 <div className="flex max-w-full flex-wrap items-center gap-2">
                     <UserImportButton />
-                    {selectedIds.size > 0 && (
+                    {selection.length > 0 && (
                         <Button variant="outline"
                             className="gap-1 text-destructive"
-                            onClick={removeSelected}
-                            aria-label={`Удалить выбранных (${selectedIds.size})`}
+                            onClick={() => removeSelected(selection.map((item) => item.id))}
+                            aria-label={`Удалить выбранных (${selection.length})`}
                         >
                             <Trash2Icon className="size-4" />
-                            {selectedIds.size}
+                            {selection.length}
                         </Button>
                     )}
                     <Button variant="outline"
                         size="icon"
+                        disabled={!filteredList.length}
                         onClick={() => (allSelected ? clearSelected() : selectAll(filteredList.map((item) => item.id)))}
                         aria-label={allSelected ? "Снять выделение" : `Выбрать всех (${filteredList.length})`}
                     >
@@ -138,10 +136,11 @@ function UserDirectory() {
                     </Button>
                     <Button variant="outline"
                         size="icon"
-                        onClick={handleExport}
+                        disabled={!exportTarget.length}
+                        onClick={() => exportUsersToWord(exportTarget)}
                         aria-label={
                             selectedIds.size > 0
-                                ? `Экспорт выбранных (${selectedIds.size}) в Word`
+                                ? `Экспорт выбранных (${selection.length}) в Word`
                                 : "Экспорт всех в Word"
                         }
                     >
@@ -154,18 +153,38 @@ function UserDirectory() {
             }
             filter={{
                 render: {
-                    count: filteredList.length,
-                    children: (
+                    count: loading || error ? undefined : filteredList.length,
+                    defaultExpanded: false,
+                    onReset: filtered ? resetFilters : undefined,
+                    collapsedSummary: [
+                        STATUS_OPTIONS.find((option) => option.value === status)?.label,
+                        ROLE_OPTIONS.find((option) => option.value === role)?.label,
+                    ].filter(Boolean).join(" · "),
+                    search: (
                         <CommonSearchInput
                             value={search}
                             onChange={setSearch}
                             placeholder="Поиск по ФИО, email или телефону"
                         />
                     ),
+                    children: (
+                        <>
+                            <CommonFilterSelect label="Статус" allLabel="Все статусы" options={STATUS_OPTIONS}
+                                value={status} onChange={setStatus} />
+                            <CommonFilterSelect label="Роль" allLabel="Все роли" options={ROLE_OPTIONS}
+                                value={role} onChange={setRole} />
+                        </>
+                    ),
                 },
             }}
         >
             <>
+                {hiddenSelection > 0 && (
+                    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        <span role="status">За пределами фильтра осталось выбранных пользователей — {hiddenSelection}. Действия применяются только к найденным.</span>
+                        <Button type="button" variant="outline" onClick={clearSelected}>Снять всё выделение</Button>
+                    </div>
+                )}
                 <UserList
                     list={pageItems}
                     userModal={userModal}
@@ -174,7 +193,7 @@ function UserDirectory() {
                     toggleSelected={toggleSelected}
                     isLoading={loading}
                     isError={!!error}
-                    filtered={!!search.trim()}
+                    filtered={filtered}
                     isEmpty={empty || !filteredList.length}
                 />
 
