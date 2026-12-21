@@ -58,6 +58,7 @@ interface CommonSearchInputProps {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
+    "aria-label"?: string;
     className?: string;
 }
 
@@ -65,13 +66,14 @@ export const CommonSearchInput: FC<CommonSearchInputProps> = ({
     value,
     onChange,
     placeholder = "Поиск...",
+    "aria-label": label = placeholder,
     className,
 }) => (
     <div className={cn("relative w-[23rem] min-w-0 max-w-full", className)}>
         <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
             type="search"
-            aria-label={placeholder}
+            aria-label={label}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}

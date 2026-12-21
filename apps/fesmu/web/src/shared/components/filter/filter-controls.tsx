@@ -158,7 +158,7 @@ export function CommonFilterChips<T extends string | number>({ label, options, v
                             type="button"
                             aria-pressed={active}
                             variant={active ? "default" : "outline"}
-                            className="px-3"
+                            className="min-w-11 px-3"
                             onClick={() => toggle(option.value)}
                         >
                             {option.label}

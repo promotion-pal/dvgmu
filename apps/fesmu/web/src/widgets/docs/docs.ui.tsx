@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { DocFile } from "./docs.blocks";
 import { DOCS, type ResolvedDoc } from "./docs.data";
@@ -11,7 +11,7 @@ export function DocsItem({ doc }: { doc: ResolvedDoc }) {
             <p className="text-sm text-muted-foreground mb-1">
                 {doc.category.title} / {doc.group.title}
             </p>
-            <h1 className="h2 mb-2">{doc.entry.title}</h1>
+            <h1 className="h1 mb-2">{doc.entry.title}</h1>
             {doc.entry.summary && (
                 <p className="text-muted-foreground mb-4">{doc.entry.summary}</p>
             )}
@@ -71,15 +71,15 @@ export function DocsList({
                     <Card key={category.id} className="mb-4 min-w-0 break-inside-avoid gap-4">
                         <CardHeader>
                             <button
-                                className="group flex items-center gap-3 text-left cursor-pointer disabled:cursor-default"
+                                className="group flex min-h-11 min-w-0 items-center gap-3 text-left cursor-pointer disabled:cursor-default"
                                 disabled={single}
                                 onClick={() => open(`cat=${encodeURIComponent(category.id)}`)}
                             >
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-brand">
                                     <category.icon className="size-5" />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <CardTitle className="group-enabled:group-hover:text-primary transition-colors">
+                                    <CardTitle className="group-enabled:group-hover:text-brand transition-colors">
                                         {category.title}
                                     </CardTitle>
                                     <span className="text-xs text-muted-foreground">
@@ -87,7 +87,7 @@ export function DocsList({
                                     </span>
                                 </span>
                                 {!single && (
-                                    <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                                    <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
                                 )}
                             </button>
                         </CardHeader>
@@ -105,15 +105,15 @@ export function DocsList({
                                 const rest = group.items.length - items.length;
                                 return (
                                     <div key={group.title}>
-                                        <p className="px-2 mb-1 text-xs font-medium text-muted-foreground/80 uppercase tracking-wide">
+                                        <p className="px-2 mb-1 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                                             {group.title}
                                         </p>
                                         <ul className="flex flex-col">
                                             {items.map((item) => (
                                                 <li key={item.id}>
-                                                    <button
-                                                        className="group flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm cursor-pointer transition-colors hover:bg-muted"
-                                                        onClick={() => open(`doc=${item.id}`)}
+                                                    <Link
+                                                        className="group flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-sm transition-colors hover:bg-muted focus-visible:bg-muted"
+                                                        to={`${ROUTE.DOCS.COMMON}?doc=${item.id}`}
                                                     >
                                                         <span className="min-w-0 flex-1">
                                                             {item.title}
@@ -123,14 +123,14 @@ export function DocsList({
                                                                 </span>
                                                             )}
                                                         </span>
-                                                        <ChevronRightIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                                                    </button>
+                                                        <ChevronRightIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                                                    </Link>
                                                 </li>
                                             ))}
                                         </ul>
                                         {rest > 0 && (
                                             <button
-                                                className="mt-1 px-2 text-xs font-medium text-primary hover:underline cursor-pointer"
+                                                className="mt-1 min-h-11 px-2 text-sm font-medium text-brand hover:underline cursor-pointer"
                                                 onClick={() =>
                                                     open(
                                                         `cat=${encodeURIComponent(category.id)}&grp=${encodeURIComponent(group.title)}`,

@@ -273,6 +273,9 @@
 [data-slot="dialog-content"] :is(form, fieldset) {
   min-inline-size: 0;
 }
+.dark [data-slot="dialog-content"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  background-color: var(--background);
+}
 [data-slot="popover-content"],
 [data-slot="dropdown-menu-content"] {
   overflow-y: auto;
@@ -325,7 +328,7 @@
   container: page / inline-size;
 }
 /* Filter controls share the search field profile. Form fields keep a tighter radius. */
-.portal-filters :is([data-slot="select-trigger"], [data-slot="input"], input[type="text"], [data-slot="popover-trigger"], select) {
+.portal-filters :is([data-slot="select-trigger"], [data-slot="input"], input[type="text"], input[type="date"], [data-slot="popover-trigger"], select) {
   min-block-size: 2.75rem;
   border-radius: var(--radius-control);
   padding-inline: 1rem;
