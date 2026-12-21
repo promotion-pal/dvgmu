@@ -1,3 +1,4 @@
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
@@ -194,29 +195,29 @@ function Workspace({ reload, drafts, setDrafts }: {
     if (id && period === p && view === "docs") focusSlip(id);
   };
   const nav = (info.canMonitor || info.canAudit) && (
-    <nav className={s.bar} aria-label="Разделы">
+    <SectionNav label="Разделы расчётных листков" className="mb-4">
       {!info.canAnswerQuestions && info.periods.length > 0 && (
-        <Button variant="ghost" onClick={() => setParams({})}>
+        <SectionButton active={view === "docs"} onClick={() => setParams({})}>
           Мои листки
-        </Button>
+        </SectionButton>
       )}
       {info.canMonitor && (
-        <Button
-          variant={view === "monitor" ? "secondary" : "ghost"}
+        <SectionButton
+          active={view === "monitor"}
           onClick={() => setParams({ view: "monitor" })}
         >
           Контроль обмена
-        </Button>
+        </SectionButton>
       )}
       {info.canAudit && (
-        <Button
-          variant={view === "audit" ? "secondary" : "ghost"}
+        <SectionButton
+          active={view === "audit"}
           onClick={() => setParams({ view: "audit" })}
         >
           Аудит доступа
-        </Button>
+        </SectionButton>
       )}
-    </nav>
+    </SectionNav>
   );
   const myQuestions = (
     <Button variant="ghost" onClick={() => setParams({ view: "questions", ...(period ? { period } : {}) })}>
@@ -433,6 +434,7 @@ export default function ServerPayslipsPage() {
   return (
     <section className={s.page} aria-label="Расчётные листки">
       <div className={s.bar}>
+        <h1 className="h1">Расчётные листки</h1>
         <Button className="ml-auto" variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
           <RefreshCw />
         </Button>

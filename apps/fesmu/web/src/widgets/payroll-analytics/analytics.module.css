@@ -1,22 +1,18 @@
 .root,
 .dialog {
-  --accent-money: #6723d2;
-  --withheld: #a34a08;
-  --payable: #157447;
+  --accent-money: var(--brand);
+  --withheld: var(--warning);
+  --payable: var(--success);
   --tint: color-mix(in srgb, var(--accent-money) 8%, var(--card));
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
-}
-:global(.dark) :is(.root, .dialog) {
-  --accent-money: #bf9bff;
-  --withheld: #ffb570;
-  --payable: #71dca7;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 .root {
-  max-width: 1250px;
+  max-width: 76.25rem;
   width: 100%;
   min-width: 0;
-  padding: 24px clamp(16px, 3vw, 42px) 48px;
+  padding: 1rem var(--gutter) 3rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -25,7 +21,7 @@
   scroll-margin-top: 78px;
 }
 .root h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.28;
@@ -56,7 +52,6 @@
   flex-wrap: wrap;
 }
 .head {
-  flex-wrap: nowrap;
   margin-block: -6px;
 }
 .profile,
@@ -70,15 +65,27 @@
 .scope,
 .change,
 .notice,
-.tabs,
 .part,
 .readout > div {
   display: flex;
   align-items: center;
   gap: 8px;
 }
+.actions,
+.scope {
+  flex-wrap: wrap;
+}
+.scope > div {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.month,
+.back {
+  min-height: 2.75rem;
+  max-width: 100%;
+}
 .month {
-  font-size: clamp(21px, 3cqi, 28px);
+  font-size: clamp(1.3125rem, 3cqi, 1.75rem);
   font-weight: 680;
   letter-spacing: -0.035em;
 }
@@ -88,7 +95,7 @@
 .staffHead,
 .fieldLabel,
 .change {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--muted-foreground);
   font-weight: 450;
 }
@@ -116,9 +123,8 @@
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: clamp(14px, 2cqi, 23px);
-  box-shadow: 0 2px 6px #00000005;
+  border-radius: 1.25rem;
+  padding: clamp(0.875rem, 2cqi, 1.4375rem);
 }
 .panel h2 + p,
 .head + p {
@@ -152,7 +158,7 @@
   margin-top: 12px;
 }
 .chip {
-  font-size: 12px;
+  font-size: 0.875rem;
   display: inline-block;
   padding: 2px 7px;
   margin-top: 5px;
@@ -170,17 +176,17 @@
   margin-top: 19px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 12px;
+  gap: 1rem;
 }
 .metrics dd,
 .readout strong {
-  font-size: clamp(17px, 1.68cqi, 22px);
+  font-size: clamp(1.0625rem, 1.68cqi, 1.375rem);
   font-weight: 670;
   letter-spacing: -0.03em;
   margin-top: 4px;
 }
 .metrics dd.note {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 530;
 }
 .panels {
@@ -201,11 +207,11 @@
   border-radius: 9px;
 }
 .rankLine {
-  font-size: 13px;
+  font-size: 0.875rem;
   gap: 3px 10px;
 }
 .rankLine b {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 .track,
@@ -234,7 +240,7 @@
   gap: 4px 12px;
 }
 .readout strong {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .change {
   gap: 5px;
@@ -245,7 +251,7 @@
 .plot {
   position: relative;
   container-type: inline-size;
-  padding-bottom: 24px;
+  padding-bottom: 2.25rem;
 }
 .chart {
   width: 100%;
@@ -265,25 +271,11 @@
   justify-content: center;
   border-radius: 5px;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .points [data-current="true"] {
   color: var(--accent-money);
   font-weight: 650;
-}
-.tabs {
-  width: fit-content;
-  max-width: 100%;
-  flex-wrap: wrap;
-  gap: 2px;
-  background: var(--muted);
-  border-radius: 10px;
-  padding: 4px;
-}
-.tabs [aria-pressed="true"] {
-  background: var(--card);
-  color: var(--accent-money);
-  box-shadow: 0 1px 3px #0001;
 }
 .search {
   position: relative;
@@ -291,11 +283,13 @@
 .search svg {
   position: absolute;
   left: 10px;
-  top: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--muted-foreground);
 }
 .search input {
-  padding-left: 34px;
+  padding-left: 2.25rem;
+  border-radius: var(--radius-control);
 }
 .staff,
 .staffHead {
@@ -351,7 +345,7 @@
 .part b,
 .total b {
   margin-left: auto;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .total {
   font-weight: 620;
@@ -363,7 +357,7 @@
 }
 .part {
   font-weight: 560;
-  font-size: 13px;
+  font-size: 0.875rem;
   margin-top: 6px;
 }
 .form {
@@ -381,9 +375,8 @@
 }
 .select span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: block !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .method dd {
   margin: 5px 0 16px;
@@ -402,7 +395,7 @@
 }
 .table {
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 0.875rem;
   width: 100%;
 }
 .table :is(td, th) {
@@ -412,13 +405,13 @@
 }
 .table :is(td, th):last-child {
   text-align: right;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .table .chip {
   display: block;
   width: fit-content;
 }
-@container (width > 580px) {
+@container (min-width: 30rem) {
   .metrics > div {
     display: grid;
     grid-row: span 3;
@@ -432,20 +425,17 @@
     justify-self: start;
   }
 }
-@container (580px < width < 980px) {
-  .metrics > div:nth-child(n + 4) {
-    padding-top: 18px;
+@container (30rem <= width < 45rem) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (min-width:980px) {
-  .metrics[data-personal="false"] {
-    grid-template-columns: repeat(3, 1.1fr) 0.72fr 1fr;
-  }
+@container (min-width: 61.25rem) {
   .panels {
-    grid-template-columns: 1fr 1.05fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   }
 }
-@container (max-width:740px) {
+@container (max-width: 46.25rem) {
   .staffHead {
     display: none;
   }
@@ -471,7 +461,7 @@
     margin-top: 18px;
   }
 }
-@container (max-width:580px) {
+@container (width < 30rem) {
   .metrics,
   .staff {
     grid-template-columns: 1fr;
@@ -503,10 +493,6 @@
   .icon {
     padding: 7px;
   }
-  .scope h2,
-  .root h2 {
-    font-size: 16px;
-  }
   .readout {
     min-height: 84px;
   }
@@ -522,24 +508,20 @@
     padding-inline: 2px;
   }
 }
-@container (max-width:405px) {
-  .points[data-annual="true"] button {
-    font-size: 9px;
+@container (max-width: 25.3125rem) {
+  .points button span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
   }
   .points [data-skip="true"] span {
     visibility: hidden;
-  }
-  .tabs button {
-    padding-inline: 8px;
-    font-size: 12px;
-    gap: 4px;
   }
   .scope .icon {
     display: none;
   }
 }
 
-@container (max-width: 400px) {
+@container (max-width: 25.0rem) {
   .rankLine {
     flex-direction: column;
     align-items: flex-start;
@@ -553,7 +535,7 @@
 .categoryTable {
   border-collapse: collapse;
   width: 100%;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .categoryTable :is(th, td) {

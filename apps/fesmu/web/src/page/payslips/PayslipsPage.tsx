@@ -110,6 +110,7 @@ export default function PayslipsPage() {
   );
   return (
     <section className={s.page} aria-label="Расчётные листки">
+      <h1 className="h1 mb-4">Расчётные листки</h1>
       <div className={s.bar}>
         {inbox ? (
           back

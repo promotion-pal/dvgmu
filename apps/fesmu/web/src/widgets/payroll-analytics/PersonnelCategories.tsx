@@ -26,7 +26,7 @@ export function PersonnelCategories({ rows, annual, coverage }: {
     <section className={c.panel} aria-label={title}>
       <h2>{title}</h2>
       {rows.length ? <>
-        <div className={c.categoryScroll} tabIndex={0} role="region" aria-label="Показатели по категориям">
+        <div className={c.categoryScroll} data-slot="table-container" tabIndex={0} role="region" aria-label="Показатели по категориям">
           <table className={c.categoryTable} aria-label={title}>
             <thead><tr>
               <th scope="col">Категория</th><th scope="col">Начислено</th><th scope="col">Удержано</th>

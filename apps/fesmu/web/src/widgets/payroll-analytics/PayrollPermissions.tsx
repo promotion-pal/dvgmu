@@ -293,12 +293,12 @@ function AccessDirectory({ scope }: { scope: string }) {
   };
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-b pb-2" role="group" aria-label="Разделы управления доступом">
         {Object.entries(views).map(([id, label]) => (
-          <Button key={id} size="sm" disabled={busy} variant={view === id ? "default" : "outline"}
+          <Button key={id} disabled={busy} variant={view === id ? "default" : "ghost"}
             aria-pressed={view === id} onClick={() => setView(id)}>{label}</Button>
         ))}
-        <Button size="sm" disabled={busy} variant="ghost" onClick={() => {
+        <Button disabled={busy} variant="ghost" onClick={() => {
           setFeedback("");
           setError("");
           reload();
