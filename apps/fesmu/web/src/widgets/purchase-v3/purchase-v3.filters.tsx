@@ -10,7 +10,7 @@ import type { PurchaseFilters, PurchaseV3State } from "./purchase-v3.fn";
 import { LOT_STAGES, PHASE_LABEL, PurchaseItemType, PurchaseLotStatus, PurchaseRequestStatus, REQUEST_STATUS } from "./purchase-v3.schema";
 import { FIELD_CLASS } from "./purchase-v3.ui";
 
-const SELECT = cn(FIELD_CLASS, "w-full sm:w-auto sm:max-w-56");
+const SELECT = cn(FIELD_CLASS, "w-full max-w-full border-input sm:w-auto sm:max-w-56");
 
 const REQUEST_STATUSES = [
     PurchaseRequestStatus.HEAD_REVIEW,
@@ -38,14 +38,14 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
     const curators = state.overview?.curators ?? [];
 
     return (
-        <Card className="gap-2 p-3">
+        <Card className="portal-filters gap-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
                 <CommonSearchInput className="min-w-0 flex-[1_1_12rem] [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
-                <Button size="sm" variant="outline" aria-expanded={open} className="sm:hidden" onClick={() => setOpen((o) => !o)}>
+                <Button variant="outline" aria-expanded={open} className="sm:hidden" onClick={() => setOpen((o) => !o)}>
                     <FilterIcon className="size-4" /> Фильтры{state.activeFilters > 0 && ` (${state.activeFilters})`}
                 </Button>
                 {state.activeFilters > 0 && (
-                    <Button size="sm" variant="ghost" className="hidden shrink-0 sm:inline-flex" onClick={state.resetFilters}>
+                    <Button variant="ghost" className="hidden shrink-0 sm:inline-flex" onClick={state.resetFilters}>
                         <XIcon className="size-4" /> Сбросить ({state.activeFilters})
                     </Button>
                 )}
@@ -121,10 +121,10 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                 {state.view === "lots" && (
                     <>
                         <label className="flex items-center gap-1.5 text-sm text-muted-foreground">Сумма от, ₽
-                            <input className={cn(FIELD_CLASS, "w-32")} type="text" inputMode="decimal" placeholder="0,00" value={f.minAmount} onChange={(e) => set({ minAmount: e.target.value })} aria-label="Сумма от" />
+                            <input className={cn(FIELD_CLASS, "w-32 border-input")} type="text" inputMode="decimal" placeholder="0,00" value={f.minAmount} onChange={(e) => set({ minAmount: e.target.value })} aria-label="Сумма от" />
                         </label>
                         <label className="flex items-center gap-1.5 text-sm text-muted-foreground">до, ₽
-                            <input className={cn(FIELD_CLASS, "w-32")} type="text" inputMode="decimal" placeholder="0,00" value={f.maxAmount} onChange={(e) => set({ maxAmount: e.target.value })} aria-label="Сумма до" />
+                            <input className={cn(FIELD_CLASS, "w-32 border-input")} type="text" inputMode="decimal" placeholder="0,00" value={f.maxAmount} onChange={(e) => set({ maxAmount: e.target.value })} aria-label="Сумма до" />
                         </label>
                     </>
                 )}
@@ -158,7 +158,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                     </label>
                 )}
                 {state.activeFilters > 0 && (
-                    <Button size="sm" variant="ghost" className="sm:hidden" onClick={state.resetFilters}>
+                    <Button variant="ghost" className="sm:hidden" onClick={state.resetFilters}>
                         <XIcon className="size-4" /> Сбросить
                     </Button>
                 )}

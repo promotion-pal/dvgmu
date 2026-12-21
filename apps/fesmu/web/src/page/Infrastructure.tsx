@@ -3,7 +3,7 @@ import { CommonModal } from "@/shared/components/modal";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { urlCodec, useUrlState } from "@/features/lib/url-state";
 import type { UrlStateSchema } from "@/features/lib/url-state";
-import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { InfrastructureList, filterInfrastructureMap, indexInfrastructureRooms, useInfrastructure, useInfrastructureFilter } from "@/widgets/infrastructure";
 import { LOCATION_COMMON_TYPE_LABEL } from "@/widgets/infrastructure/infrastructure.fn";
@@ -15,7 +15,7 @@ import { useInventory } from "@/widgets/inventory";
 import { LocationCommonType } from "@fesmu/contract/fesmu/enum/v1/location.enum_pb";
 import { BoxIcon, ListIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
 import type { FC } from "react";
-import { Suspense, lazy, useEffect, useMemo } from "react";
+import { Suspense, lazy, useEffect, useEffectEvent, useMemo } from "react";
 
 // three.js is heavy; it is loaded only when someone opens the model.
 const InfrastructureModel = lazy(() => import("@/widgets/infrastructure/infrastructure.model"));
@@ -47,8 +47,9 @@ export default function InfrastructurePage() {
         [map.plan, itemsByKey, facilities, filter]);
     const closeRoom = () => setView(current => ({ ...current, roomId: undefined, facilityId: undefined }));
 
+    const loadRooms = useEffectEvent(infrastructureRes.fetch);
     useEffect(() => {
-        infrastructureRes.fetch();
+        void loadRooms();
     }, []);
 
     const selectedId = roomId !== undefined ? BigInt(roomId) : undefined;
@@ -60,25 +61,31 @@ export default function InfrastructurePage() {
             title="Инфраструктура"
             description="Управление помещениями и инфраструктурой"
             action={
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
-                    <PlusIcon
-                        className="size-4 cursor-pointer"
-                        onClick={() => infrastructureModal.openModal("create")}
-                    />
+                    <Button type="button" onClick={() => infrastructureModal.openModal("create")}>
+                        <PlusIcon />Добавить помещение
+                    </Button>
                 </div>
             }
             filter={{
                 render: {
                     count: view === "model" ? mapFilter.highlighted.size : filtered.length,
+                    collapsedSummary: [
+                        filter.floors.length > 0 && `Этажи ${filter.floors.join(", ")}`,
+                        LOCATION_OPTIONS.find((v) => v.value === String(filter.location))?.label,
+                    ].filter(Boolean).join(" · "),
+                    onReset: filter.search || filter.floors.length || filter.location !== undefined
+                        ? () => setFilter({ search: "", floors: [] }) : undefined,
+                    search: (
+                        <CommonSearchInput
+                            value={filter.search}
+                            onChange={(search) => setFilter((current) => ({ ...current, search }))}
+                            placeholder="Номер или название помещения"
+                        />
+                    ),
                     children: (
                         <div className="flex flex-wrap items-end gap-4">
-                            <CommonSearchInput
-                                value={filter.search}
-                                onChange={(search) => setFilter((current) => ({ ...current, search }))}
-                                placeholder="Номер или название помещения"
-                            />
-
                             <CommonFilterChips
                                 label="Этаж"
                                 options={view === "model" ? mapFilter.floorOptions : floorOptions}
@@ -129,7 +136,7 @@ export default function InfrastructurePage() {
                         {facility && <Card className="grid gap-3 p-4">
                             <div className="flex items-center justify-between gap-2">
                                 <Link className="text-sm underline" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
-                                <button type="button" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon className="size-4" /></button>
+                                <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon /></Button>
                             </div>
                             <RoomDetails room={facility} site={map.data?.site} types={map.data?.types} />
                         </Card>}
@@ -161,20 +168,13 @@ const ViewToggle: FC<{ view: InfrastructureView; onChange: (view: Infrastructure
     ];
 
     return (
-        <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
+        <div role="group" aria-label="Вид помещений" className="flex flex-wrap gap-2">
             {options.map(({ key, label, icon: Icon }) => (
-                <button
-                    key={key}
-                    type="button"
-                    onClick={() => onChange(key)}
-                    className={cn(
-                        "icon-inline gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors",
-                        view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                    )}
-                >
-                    <Icon className="size-3.5" />
+                <Button key={key} type="button" variant={view === key ? "default" : "outline"}
+                    aria-pressed={view === key} onClick={() => onChange(key)}>
+                    <Icon />
                     {label}
-                </button>
+                </Button>
             ))}
         </div>
     );
@@ -205,8 +205,8 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
 
     return (
         <Card className="h-fit p-4 flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-2">
-                <div>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-[1_1_10rem]">
                     <p className="font-semibold text-base">{room.title}</p>
                     <p className="text-xs text-muted-foreground">
                         {[room.floor ? `${room.floor} этаж` : "", room.location !== LocationCommonType.UNSPECIFIED ? LOCATION_COMMON_TYPE_LABEL[room.location] : ""]
@@ -214,9 +214,9 @@ const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
                             .join(" · ")}
                     </p>
                 </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                    <PencilIcon className="size-4 cursor-pointer hover:text-foreground" onClick={() => onEdit(room.id)} />
-                    <XIcon className="size-4 cursor-pointer hover:text-foreground" onClick={onClose} />
+                <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
+                    <Button type="button" variant="ghost" size="icon" aria-label="Изменить помещение" onClick={() => onEdit(room.id)}><PencilIcon /></Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={onClose}><XIcon /></Button>
                 </div>
             </div>
 

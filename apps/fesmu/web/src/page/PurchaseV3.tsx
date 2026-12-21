@@ -4,6 +4,7 @@ import { ROUTE } from "@/shared/config/path";
 import { ArrowLeftIcon, BookMarkedIcon, BookOpenIcon, ClipboardListIcon, InboxIcon, LandmarkIcon, LayersIcon, PieChartIcon, PlayCircleIcon, RefreshCwIcon, UsersIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { CommonControlState } from "@/shared/components/state/control-state";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -94,27 +95,19 @@ export default function PurchaseV3Page() {
                 <div className="flex flex-col gap-4">
                     <PurchaseMeCard state={state} />
 
-                    <nav className="flex flex-wrap gap-1 border-b pb-2" aria-label="Разделы закупок">
+                    <SectionNav label="Разделы закупок">
                         {tabs
                             .filter((t) => t.shown)
                             .map((t) => (
-                                <button
-                                    key={t.key}
-                                    type="button"
-                                    onClick={() => setView(t.key)}
-                                    className={cn(
-                                        "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors",
-                                        view === t.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
-                                    )}
-                                >
+                                <SectionButton key={t.key} active={view === t.key} onClick={() => setView(t.key)}>
                                     <t.icon className="size-4" />
                                     {t.label}
                                     {t.count !== undefined && t.count > 0 && (
                                         <span className={cn("rounded-full px-1.5 text-xs", view === t.key ? "bg-primary-foreground/20" : "bg-muted")}>{t.count}</span>
                                     )}
-                                </button>
+                                </SectionButton>
                             ))}
-                    </nav>
+                    </SectionNav>
 
                     {(listView || view === "summary") && <PurchaseFilterBar state={state} />}
                     {listView && (

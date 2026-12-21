@@ -75,16 +75,18 @@ export function DebtorAdmin() {
             }
             filter={{
                 render: {
-                    count: filtered.length,
+                    count: debtors.loading || debtors.error ? undefined : filtered.length,
+                    collapsedSummary: [range.from, range.to, onlyDebt && "Только с долгом"].filter(Boolean).join(" · "),
                     className: "w-full",
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder={kind === "organization" ? "Поиск по организации, договору, ИНН" : "Поиск по ФИО, договору, ИНН"}
+                        />
+                    ),
                     children: (
                         <>
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder={kind === "organization" ? "Поиск по организации, договору, ИНН" : "Поиск по ФИО, договору, ИНН"}
-                                className="self-end"
-                            />
                             <CommonFilterDateRange
                                 label="Период"
                                 from={range.from}

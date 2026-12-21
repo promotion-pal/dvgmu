@@ -48,21 +48,25 @@ export default function InventoryPage() {
             }
             filter={{
                 render: {
-                    count: filteredList.length,
+                    count: loading || error ? undefined : filteredList.length,
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder="Поиск по ШК, серийному номеру или названию"
+                        />
+                    ),
+                    collapsedSummary: selectedLocationId !== undefined ? locationLabelById.get(selectedLocationId) : undefined,
+                    onReset: search || selectedLocationId !== undefined ? () => {
+                        setSearch("");
+                        setSelectedLocationId(undefined);
+                    } : undefined,
                     children: (
-                        <div className="flex flex-wrap items-center gap-3">
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="Поиск по ШК, серийному номеру или названию"
-                            />
-
-                            <InfrastructurePicker
-                                list={infrastructureRes.list}
-                                value={selectedLocationId}
-                                onChange={setSelectedLocationId}
-                            />
-                        </div>
+                        <InfrastructurePicker
+                            list={infrastructureRes.list}
+                            value={selectedLocationId}
+                            onChange={setSelectedLocationId}
+                        />
                     ),
                 },
             }}

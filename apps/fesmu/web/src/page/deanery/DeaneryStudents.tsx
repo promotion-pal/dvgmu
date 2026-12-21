@@ -69,14 +69,23 @@ export default function DeaneryStudentsPage() {
             }
             filter={{
                 render: {
-                    count: d.filtered.length,
+                    count: d.students.loading || d.students.error ? undefined : d.filtered.length,
+                    collapsedSummary: [
+                        d.filters.course && `${d.filters.course} курс`,
+                        d.filters.group,
+                        d.filters.onlyIssuable && "Только кому можно выдать код",
+                    ].filter(Boolean).join(" · "),
+                    onReset: d.filters.search || d.filters.group || d.filters.course || d.filters.onlyIssuable
+                        ? () => d.changeFilters({ search: "", course: undefined, group: undefined, onlyIssuable: false }) : undefined,
+                    search: (
+                        <CommonSearchInput
+                            value={d.filters.search}
+                            onChange={(search) => d.changeFilters({ search })}
+                            placeholder="ФИО, логин, зачётка, группа"
+                        />
+                    ),
                     children: (
                         <>
-                            <CommonSearchInput
-                                value={d.filters.search}
-                                onChange={(search) => d.changeFilters({ search })}
-                                placeholder="ФИО, логин, зачётка, группа"
-                            />
                             <CommonFilterSelect
                                 label="Курс"
                                 value={d.filters.course ? String(d.filters.course) : undefined}
