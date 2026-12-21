@@ -373,3 +373,44 @@ test("collapsed lessons keep a count and preview distinct subjects in both calen
         assert.equal(duplicate.match(/Анатомия/g)?.length, 1);
     }
 });
+
+test("the linear calendar keeps the full event label, time range and a room-change marker", async () => {
+    const { EventCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const { EventStatus, ChangeType, EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const subject = "Молекулярно-генетическая диагностика инфекционных заболеваний";
+    const render = (status: number) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(EventCard, {
+        timeline: true,
+        event: {
+            $typeName: "contract.schedula.entity.Event", id: "lesson", status, change: ChangeType.ROOM,
+            subject: { name: subject }, details: { type: EventType.CLASS, date: "2026-12-07", startMinute: 540, durationMinutes: 45, audiences: [{ group: "201" }] },
+            room: { name: "312", roomNumber: "312", site: { name: "Корпус №2" } }, roomAllocations: [],
+        },
+        to: { search: "?layout=list", hash: "event=lesson" },
+    })));
+    const moved = render(EventStatus.PUBLISHED);
+    assert.ok(moved.includes(subject));
+    assert.match(moved, /09:00.*09:45/);
+    assert.match(moved, /layout=list#event=lesson/);
+    assert.match(moved, /data-change="true".*201.*Смена аудитории.*ауд\. 312/);
+    assert.doesNotMatch(moved, /→/);
+    const cancelled = render(EventStatus.CANCELLED);
+    assert.match(cancelled, /Отменено/);
+    assert.doesNotMatch(cancelled, /Смена аудитории/);
+});
+
+test("room changes only use approved history matching the current venue", async (t) => {
+    const { fetchPreviousRoom } = await vite.ssrLoadModule("/src/widgets/schedula/room-change.ts");
+    const { schedulaClient } = await vite.ssrLoadModule("/src/widgets/schedula/schedula.api.ts");
+    const { EventStatus, ChangeType, ChangeStatus } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const event = { id: "lecture", change: ChangeType.ROOM, status: EventStatus.PUBLISHED, room: { id: "312" } };
+    const previous = { room: { id: "108" } };
+    const change = { type: ChangeType.ROOM, status: ChangeStatus.APPROVED, before: previous, after: event };
+    const history = t.mock.method(schedulaClient, "changeHistoryFetch", async () => ({
+        changes: [change, { ...change, status: ChangeStatus.PENDING, before: { room: { id: "101" } } }],
+    }));
+    const { signal } = new AbortController();
+    assert.equal(await fetchPreviousRoom({ ...event, status: EventStatus.CANCELLED }, signal), undefined);
+    assert.equal(history.mock.callCount(), 0);
+    assert.deepEqual(await fetchPreviousRoom(event, signal), previous);
+    assert.equal(await fetchPreviousRoom({ ...event, room: { id: "other" } }, signal), undefined);
+});

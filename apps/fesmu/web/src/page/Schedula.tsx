@@ -11,7 +11,7 @@ export default function SchedulaPage() {
         return <Navigate replace to={{ pathname: ROUTE.SCHEDULA_WORKLOAD, search }} />;
     }
     return (
-        <div className="w-full min-w-0 px-4 py-4 sm:px-6">
+        <div className="portal-page w-full min-w-0 px-(--gutter) py-4">
             <Schedula />
         </div>
     );

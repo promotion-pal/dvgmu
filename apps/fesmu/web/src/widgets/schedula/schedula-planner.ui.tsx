@@ -33,10 +33,11 @@ export function SchedulaPlanner() {
     const update = (values: Record<string, string | string[]>) =>
         setParams(current => plannerParams(current, values), { replace: !("stage" in values || "tab" in values) });
     const to = (values: Record<string, string>) => ({ search: plannerParams(params, values).toString() });
-    if (access?.error) return <CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} />;
-    if (!permissions) return <p role="status">Загружаем шахматку…</p>;
+    const heading = <h1 className="h1 mb-4">Шахматка</h1>;
+    if (access?.error) return <>{heading}<CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} /></>;
+    if (!permissions) return <>{heading}<p role="status">Загружаем шахматку…</p></>;
     const allowed = permissions.assignmentDepartments;
-    if (!permissions.canEdit && !allowed.length) return <p>Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p>;
+    if (!permissions.canEdit && !allowed.length) return <>{heading}<p role="status">Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p></>;
     const department = allowed.length > 0 && (!permissions.canEdit || params.get("stage") === "department");
     const requests = (department || permissions.canReviewChanges) && params.get("tab") === "transfers";
     const makeups = department && params.get("tab") === "makeups";
@@ -47,7 +48,8 @@ export function SchedulaPlanner() {
     const cycleDepartment = cycleDepartments.includes(wantedCycleDepartment) ? wantedCycleDepartment : cycleDepartments[0];
     const wanted = Number(params.get("department"));
     const dep = allowed.includes(wanted) ? wanted : allowed[0];
-    return <main className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
+    return <div className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
+        {!planningDesktop && heading}
         <header className="stage-nav">
             <nav className="min-w-0 flex-1" aria-label="Рабочее место">
                 <Link aria-current={!requests && !cycles && !makeups ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
@@ -73,5 +75,5 @@ export function SchedulaPlanner() {
             <SchedulaEducation allowed={allowed} params={params} update={update} canPublish={permissions.canPublish} canEditCatalog={permissions.canEditCatalog}
                 openDepartment={allowed.length ? (event, semester) => update({ semester: semester ? String(semester) : "", stage: "department", tab: "", department: String(event.departmentId),
                     lesson: event.seriesId || event.id, workload: event.details!.termId, chartDate: event.details!.date, departmentWeeks: "", view: "resources" }) : undefined} />}
-    </main>;
+    </div>;
 }

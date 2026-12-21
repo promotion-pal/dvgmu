@@ -286,8 +286,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         }
     };
 
-    const renderEvent = (event: CalendarEvent) => <EventCard key={event.id} event={event} hideAudience={makeupsView || !groupView && personalTabs && student && !teacher}
+    const renderEntry = (event: CalendarEvent, timeline: boolean) => <EventCard key={event.id} event={event}
+        timeline={timeline} canReadHistory={internal?.canOpenChangeQueue} hideAudience={makeupsView || !groupView && personalTabs && student && !teacher}
         to={eventLink(event)} onOpen={(trigger) => { cardTrigger.current = trigger; }} />;
+    const renderEvent = (event: CalendarEvent) => renderEntry(event, true);
     const workloads = new Map<string, { name: string; hours: number; unknown: number }>();
     const report = !mobileDayView && !upcoming && weekRange && internal?.canViewReports ? internal : undefined;
     for (const item of report?.events ?? []) {
@@ -329,7 +331,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         return <Button size="sm" variant={active ? "secondary" : "ghost"} aria-pressed={active}
             onClick={() => changeView(view)}>{label}</Button>;
     };
-    const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) && <div className="flex flex-wrap gap-2"
+    const viewTabs = (personalTabs || controls?.canOpenChangeQueue || controls?.canSearchSlots || workspaceView) && <div className="schedule-tabs flex w-fit max-w-full flex-wrap gap-1 rounded-3xl bg-muted p-1"
         role="group" aria-label="Представление расписания">
         {personalTabs ? <>
             {viewButton("mine", "Моё расписание")}
@@ -344,6 +346,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             aria-pressed={slotsView} onClick={() => { if (!slotsView) changeTab("slots"); }}>Подбор слота</Button>}
     </div>;
     if (workspaceView && !planningDesktop) return <div data-schedula className="min-w-0 space-y-5">
+        <h1 className="h1">{slotsView ? "Подбор свободного слота" : "Заявки на изменения и слоты"}</h1>
         {viewTabs}
         <SchedulaDesktopNotice />
     </div>;
@@ -426,25 +429,25 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 onList={changeLayout} paging={page?.paged ? page : undefined}
                 onToday={() => selectRange(calendarDay)} canLeaveRange={oneDay || weekRange} />}
             {!mobile && !upcoming && <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1">
-                    <Button size="icon-sm" variant="ghost" aria-label="Предыдущий период"
+                <div className="schedule-period">
+                    <Button size="icon" aria-label="Предыдущий период"
                         disabled={page?.paged ? !page.previous : !oneDay && !weekRange}
                         onClick={() => page?.paged ? selectPage(page.previous) : move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>
-                    <strong className="w-64 text-center text-sm tabular-nums">
+                    <span className="w-64" aria-live="polite">
                         {firstDay && lastDay && firstDay <= lastDay && (firstDay === lastDay ? dateLabel(firstDay) : `${dateLabel(firstDay)} – ${dateLabel(lastDay)}`)}
-                    </strong>
-                    <Button size="icon-sm" variant="ghost" aria-label="Следующий период"
+                    </span>
+                    <Button size="icon" aria-label="Следующий период"
                         disabled={page?.paged ? !page.next : !oneDay && !weekRange}
                         onClick={() => page?.paged ? selectPage(page.next) : move(oneDay ? 1 : 7)}><ChevronRightIcon /></Button>
                 </div>
                 <Button size="sm" variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Масштаб расписания">
+                <div className="schedule-controls flex flex-wrap gap-1 rounded-3xl bg-muted p-1" role="group" aria-label="Масштаб расписания">
                     <Button size="sm" variant={oneDay ? "secondary" : "ghost"} aria-pressed={oneDay}
                         onClick={() => selectRange(skipSunday(from ?? calendarDay))}>День</Button>
                     <Button size="sm" variant={weekRange ? "secondary" : "ghost"} aria-pressed={weekRange}
                         onClick={() => jumpToWeek(from ?? calendarDay)}>Неделя</Button>
                 </div>
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Вид расписания">
+                <div className="schedule-controls flex flex-wrap gap-1 rounded-3xl bg-muted p-1" role="group" aria-label="Вид расписания">
                     <Button size="sm" variant={showGrid ? "secondary" : "ghost"} aria-pressed={showGrid}
                         onClick={() => !list && !weekRange ? jumpToWeek(from ?? calendarDay) : changeLayout(false)}>Сетка</Button>
                     <Button size="sm" variant={!showGrid ? "secondary" : "ghost"} aria-pressed={!showGrid}
@@ -453,7 +456,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 <CollapsibleTrigger asChild>
                     <Button type="button" variant="outline" size="sm"><SlidersHorizontalIcon />Фильтры</Button>
                 </CollapsibleTrigger>
-                <div className="flex h-8 w-56 items-center">
+                <div className="flex min-w-0 items-center empty:hidden">
                     {week > 0 && (oneDay || weekRange) && <Badge variant="outline">{week}-я учебная неделя · {week % 2 === 0 ? "чётная" : "нечётная"}</Badge>}
                 </div>
             </div>}
@@ -509,14 +512,19 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                         : "За выбранный период расписания нет."}</p> : emptySchedule}
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
                 {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} desktop={desktop} eventOpen={Boolean(selectedId)}
-                    onDay={selectRange} renderEvent={renderEvent} /> :
-                    visibleDays.length > 0 && <div className="@container/list max-w-4xl space-y-4">
-                        {visibleDays.map(([day, items]) => <section key={day} className="min-w-0 space-y-2">
-                            <h2 className="text-sm font-semibold">{dateLabel(day, !!upcoming)}</h2>
-                            {day && !makeupsView ? [...calendarEventsByStart(items)].map(([start, events]) =>
-                                <CalendarEventGroup key={start ?? "untimed"} date={day} start={start} events={events} desktop={desktop} eventOpen={Boolean(selectedId)}>
-                                    {events.map(renderEvent)}
-                                </CalendarEventGroup>) : items.map(renderEvent)}
+                    onDay={selectRange} renderEvent={(event, inGroup) => renderEntry(event, !!inGroup)} /> :
+                    visibleDays.length > 0 && <div className="max-w-4xl space-y-5">
+                        {visibleDays.map(([day, items]) => <section key={day} className="min-w-0">
+                            <h2 className="border-b pb-2 text-lg font-semibold first-letter:uppercase">{dateLabel(day, !!upcoming)}</h2>
+                            <div className="schedule-timeline">
+                                {day && !makeupsView ? [...calendarEventsByStart(items)]
+                                    .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+                                    .map(([start, events]) => (
+                                        <CalendarEventGroup timeline key={start ?? "untimed"} date={day} start={start} events={events} desktop={desktop} eventOpen={Boolean(selectedId)}>
+                                            {events.map(renderEvent)}
+                                        </CalendarEventGroup>
+                                    )) : items.map(renderEvent)}
+                            </div>
                         </section>)}
                     </div>}
                 {!visibleDays.length && <div className={cn(showGrid && "mt-3")}>{emptySchedule}</div>}
@@ -529,7 +537,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 </details>}
                 {visibleTransfers.length > 0 && <section className="mt-6 space-y-2">
                     <h2 className="font-semibold">Перенос</h2>
-                    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{visibleTransfers.map(renderEvent)}</div>
+                    <div className="schedule-timeline max-w-4xl">{visibleTransfers.map(renderEvent)}</div>
                 </section>}
             </CommonControlState>
 
@@ -543,7 +551,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     }
                 }}>
                     <DialogHeader>
-                        <DialogTitle className="pr-8 wrap-anywhere">{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
+                        <DialogTitle className="wrap-anywhere">{selected?.subject?.name || listedEvent?.subject?.name || (loadingDetails ? "Загрузка занятия" : "Занятие недоступно")}</DialogTitle>
                         <DialogDescription>
                             {selected ? dateLabel(calendarEventTiming(selected)?.date ?? "", !!upcoming) : loadingDetails ? "Загружаем занятие." :
                                 detail.current?.error ? "Не удалось загрузить занятие." : "Проверьте ссылку или откройте занятие из расписания."}
@@ -551,7 +559,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     </DialogHeader>
                     {detail.current?.error && <CommonServiceError service="schedula" hint={detail.current.error.rawMessage} onRetry={detail.retry} />}
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
-                        event={selected} audienceLink={groupView || upcoming ? undefined : audienceLink} venueLink={groupView || upcoming ? undefined : venueLink}
+                        event={selected} canReadHistory={internal?.canOpenChangeQueue} audienceLink={groupView || upcoming ? undefined : audienceLink} venueLink={groupView || upcoming ? undefined : venueLink}
                         withWorkload={planningDesktop && !makeup && !upcoming && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
                         canGoRemote={planningDesktop && !upcoming && !groupView && !!item &&
                             canGoRemote(item, !!internal?.canPublish, !!internal?.canEdit)}
