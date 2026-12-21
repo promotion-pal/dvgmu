@@ -1,9 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- перенесено из старого dvgmu (shared/models_v2) как есть, в проде работает */
 import type { FC } from "react";
-import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
-
 import { cn } from "@/shared/lib/utils";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/ui/chart";
 
 export interface FieldDistributionBucket {
   label: string;
@@ -11,9 +7,6 @@ export interface FieldDistributionBucket {
   /** 0–100 */
   percent: number;
 }
-
-const truncateLabel = (label: string, max = 26): string =>
-  label.length > max ? `${label.slice(0, max - 1)}…` : label;
 
 interface FieldDistributionChartProps {
   buckets: FieldDistributionBucket[];
@@ -35,8 +28,9 @@ export const FieldDistributionChart: FC<FieldDistributionChartProps> = ({
   if (!buckets.length) {
     return (
       <div
+        role="status"
         className={cn(
-          "flex h-[140px] flex-col items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground",
+          "flex min-h-32 flex-col items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground",
           className,
         )}
       >
@@ -45,57 +39,38 @@ export const FieldDistributionChart: FC<FieldDistributionChartProps> = ({
     );
   }
 
-  // Высота растёт вместе с числом строк, а не остаётся фиксированной — иначе
-  // при 1–2 бакетах столбец растягивается на всю карточку.
-  const height = Math.min(280, Math.max(120, buckets.length * 44 + 32));
-
   return (
-    <ChartContainer
-      config={{}}
-      className={cn("w-full", className)}
-      style={{ height }}
-    >
-      <BarChart
-        accessibilityLayer
-        data={buckets}
-        layout="vertical"
-        margin={{ left: 0, right: 44 }}
-        barSize={24}
+    <figure className={cn("@container min-w-0 text-sm tabular-nums", className)}>
+      <figcaption className="font-medium">Число ответов и доля ответивших</figcaption>
+      <div
+        aria-hidden
+        className="mt-2 flex justify-between border-b border-input text-muted-foreground"
       >
-        <YAxis
-          width={150}
-          dataKey="label"
-          type="category"
-          tickLine={false}
-          tickMargin={10}
-          axisLine={false}
-          tickFormatter={(value) => truncateLabel(String(value))}
-        />
-        <XAxis dataKey="percent" type="number" hide domain={[0, 100]} />
-        <ChartTooltip
-          cursor={false}
-          content={
-            <ChartTooltipContent
-              formatter={(_value, _name, item) => (
-                <span className="font-mono font-medium tabular-nums text-foreground">
-                  {item.payload.count} · {item.payload.percent}%
-                </span>
-              )}
-            />
-          }
-        />
-        <Bar dataKey="percent" radius={5} fill="var(--primary)">
-          <LabelList
-            dataKey="percent"
-            position="right"
-            offset={10}
-            className="fill-foreground"
-            fontSize={12}
-            fontWeight={600}
-            formatter={(value: any) => `${value}%`}
-          />
-        </Bar>
-      </BarChart>
-    </ChartContainer>
+        <span>0%</span>
+        <span>50%</span>
+        <span>100%</span>
+      </div>
+      <dl className="space-y-4 pt-3">
+        {buckets.map(({ label, count, percent }) => (
+          <div
+            key={label}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+          >
+            <dt className="min-w-0 wrap-anywhere">{label}</dt>
+            <dd className="ms-auto text-end font-semibold">
+              <span className="sr-only">Ответов </span>
+              {count.toLocaleString("ru-RU")}
+              <span className="text-muted-foreground"> · {percent.toLocaleString("ru-RU")}%</span>
+            </dd>
+            <dd className="h-3 w-full rounded-full bg-muted" aria-hidden>
+              <span
+                className="block h-full rounded-full bg-brand"
+                style={{ width: `${percent}%` }}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </figure>
   );
 };
