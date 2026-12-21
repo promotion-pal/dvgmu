@@ -177,9 +177,6 @@
 .recent-links a:is(:hover, :focus-visible) {
   background: var(--primary-hover);
 }
-.dark .recent-links a {
-  border: 1px solid var(--border);
-}
 .day-schedule {
   container: day / inline-size;
 }
