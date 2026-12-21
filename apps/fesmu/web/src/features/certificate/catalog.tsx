@@ -1,19 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { ENV } from "@/shared/config/env";
+import { catalogUrl, useCatalog, type Kind } from "./use-catalog";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Checkbox } from "@/shared/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 
-type Kind = {
-  type: FileGenerateType;
-  label: string;
-  archived: boolean;
-  destination: number;
-  revision: number;
-};
-const url = ENV.API + "/certificate-catalog";
 const destinations = new Map([
   [-1, "Деканат факультета студента"],
   [0, "Общий журнал (доступ ко всем факультетам)"],
@@ -24,45 +17,6 @@ const destinations = new Map([
   [71, "Медико-гуманитарный факультет"],
 ]);
 
-export function useCatalog() {
-  const [items, setItems] = useState<Kind[]>([]);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    let controller = new AbortController();
-    function load() {
-      controller.abort();
-      controller = new AbortController();
-      const { signal } = controller;
-      fetch(url, { credentials: "include", signal })
-        .then(async (res) => {
-          if (!res.ok) throw Error();
-          const data = await res.json();
-          if (!signal.aborted) {
-            setItems(data);
-            setError(false);
-          }
-        })
-        .catch(() => {
-          if (!signal.aborted) setError(true);
-        });
-    }
-    load();
-    window.addEventListener("catalog-updated", load);
-    window.addEventListener("focus", load);
-    return () => {
-      controller.abort();
-      window.removeEventListener("catalog-updated", load);
-      window.removeEventListener("focus", load);
-    };
-  }, []);
-  return {
-    items,
-    error,
-    active: items.filter((i) => !i.archived),
-    label: (id: number) => items.find((i) => i.type === id)?.label,
-  };
-}
-
 function KindEditor({ item }: { item: Kind }) {
   const [draft, setDraft] = useState(item);
   const [message, setMessage] = useState("");
@@ -70,7 +24,7 @@ function KindEditor({ item }: { item: Kind }) {
   async function save() {
     setBusy(true);
     try {
-      const response = await fetch(url, {
+      const response = await fetch(catalogUrl, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -89,35 +43,36 @@ function KindEditor({ item }: { item: Kind }) {
     }
   }
   return (
-    <div className="flex flex-wrap items-end gap-3 border-t py-4">
-      <label className="grid flex-1 gap-1">
+    <div className="grid grid-cols-1 items-end gap-3 border-t py-4 @min-[45rem]/page:grid-cols-2 @min-[56rem]/page:grid-cols-[1fr_1fr_auto_auto]">
+      <label className="grid min-w-0 grid-cols-1 gap-1">
         Название · ID {item.type}
         <Input
-          className="min-w-44"
           maxLength={120}
           value={draft.label}
           onChange={(e) => setDraft({ ...draft, label: e.target.value })}
         />
       </label>
-      <label className="grid min-w-0 flex-1 gap-1">
-        Получатель новых заказов
-        <select
-          className="h-9 w-full min-w-48 rounded-md border bg-background px-2"
-          value={draft.destination}
-          onChange={(e) => setDraft({ ...draft, destination: Number(e.target.value) })}
+      <div className="grid min-w-0 grid-cols-1 gap-1">
+        <label htmlFor={`destination-${item.type}`}>Получатель новых заказов</label>
+        <Select
+          value={String(draft.destination)}
+          onValueChange={(value) => setDraft({ ...draft, destination: Number(value) })}
         >
-          {[...destinations].map(([code, text]) => (
-            <option key={code} value={code}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex h-9 items-center gap-2">
-        <input
-          type="checkbox"
+          <SelectTrigger id={`destination-${item.type}`} className="w-full text-left">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[...destinations].map(([code, text]) => (
+              <SelectItem key={code} value={String(code)}>{text}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2">
+        <Checkbox
+          aria-label={`В архиве · ${item.label}`}
           checked={draft.archived}
-          onChange={(e) => setDraft({ ...draft, archived: e.target.checked })}
+          onCheckedChange={(checked) => setDraft({ ...draft, archived: checked === true })}
         />
         В архиве
       </label>
@@ -127,7 +82,7 @@ function KindEditor({ item }: { item: Kind }) {
       >
         Сохранить
       </Button>
-      {message && <p role="alert">{message}</p>}
+      {message && <p role="alert" className="col-span-full text-destructive">{message}</p>}
     </div>
   );
 }
@@ -136,9 +91,9 @@ export function CatalogSettings() {
   const { items, error } = useCatalog();
   if (!admin) return null;
   return (
-    <details className="mb-4 rounded-lg border px-4 text-sm">
-      <summary className="cursor-pointer py-3 font-semibold">Виды справок и маршруты</summary>
-      {error && <p role="alert">Справочник недоступен</p>}
+    <details className="mb-4 min-w-0 rounded-xl border px-4 text-sm wrap-anywhere">
+      <summary className="cursor-pointer py-3 font-semibold hover:text-brand">Виды справок и маршруты</summary>
+      {error && <p role="alert" className="text-destructive">Справочник недоступен</p>}
       {items.map((item) => (
         <KindEditor key={item.type + "-" + item.revision} item={item} />
       ))}

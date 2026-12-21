@@ -27,7 +27,7 @@ interface DebtorRefreshButtonProps {
     onClick: () => void;
 }
 const DebtorRefreshButton: FC<DebtorRefreshButtonProps> = ({ loading, onClick }) => (
-    <Button variant="outline" size="sm" onClick={onClick} disabled={loading}>
+    <Button variant="outline" onClick={onClick} disabled={loading}>
         <RefreshCwIcon className={cn(loading && "animate-spin")} />
         {loading ? "Загрузка из 1С…" : "Обновить"}
     </Button>
@@ -37,25 +37,22 @@ interface DebtorKindTabsProps {
     value: DebtorKindFilter;
     onChange: (value: DebtorKindFilter) => void;
     /** Число записей на каждой вкладке с учётом остальных фильтров. */
-    counts: Record<DebtorKindFilter, number>;
+    counts?: Record<DebtorKindFilter, number>;
 }
 const DebtorKindTabs: FC<DebtorKindTabsProps> = ({ value, onChange, counts }) => (
-    <div role="tablist" className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
+    <div role="group" aria-label="Вид контрагента" className="flex min-w-0 flex-wrap gap-1 rounded-2xl bg-muted p-1">
         {(Object.keys(DEBTOR_KIND_LABEL) as DebtorKindFilter[]).map((key) => (
-            <button
+            <Button
                 key={key}
                 type="button"
-                role="tab"
-                aria-selected={value === key}
+                variant={value === key ? "default" : "ghost"}
+                aria-pressed={value === key}
                 onClick={() => onChange(key)}
-                className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors",
-                    value === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
+                className="flex-auto px-3"
             >
                 {DEBTOR_KIND_LABEL[key]}
-                <span className="text-xs text-muted-foreground tabular-nums">{counts[key]}</span>
-            </button>
+                {counts && <span className="tabular-nums">{counts[key]}</span>}
+            </Button>
         ))}
     </div>
 );
@@ -65,8 +62,8 @@ interface DebtorOnlyDebtProps {
     onChange: (checked: boolean) => void;
 }
 const DebtorOnlyDebt: FC<DebtorOnlyDebtProps> = ({ checked, onChange }) => (
-    <label className="flex items-center gap-2 self-end h-9 text-sm cursor-pointer select-none">
-        <Checkbox checked={checked} onCheckedChange={(value) => onChange(value === true)} />
+    <label className="flex items-center gap-2 self-end min-h-11 text-sm cursor-pointer select-none">
+        <Checkbox aria-label="Только с суммой к оплате" checked={checked} onCheckedChange={(value) => onChange(value === true)} />
         Только с суммой к оплате
     </label>
 );
@@ -74,8 +71,8 @@ const DebtorOnlyDebt: FC<DebtorOnlyDebtProps> = ({ checked, onChange }) => (
 /** Предупреждения: какие данные 1С не получены (графики, квитанции). */
 const DebtorWarnings: FC<{ warnings: string[] }> = ({ warnings }) =>
     warnings.length === 0 ? null : (
-        <div className="mb-4 flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-            <TriangleAlertIcon className="size-4 shrink-0 text-amber-600 mt-0.5" />
+        <div role="status" className="mb-4 flex gap-2 rounded-xl border border-warning bg-muted p-3 text-sm wrap-anywhere">
+            <TriangleAlertIcon className="size-4 shrink-0 text-warning mt-0.5" />
             <div className="flex flex-col gap-1">
                 {warnings.map((w) => (
                     <p key={w}>{w}</p>
@@ -85,10 +82,10 @@ const DebtorWarnings: FC<{ warnings: string[] }> = ({ warnings }) =>
     );
 
 const SummaryTile: FC<{ label: string; value: string; hint?: string; accent?: boolean }> = ({ label, value, hint, accent }) => (
-    <div className={cn("rounded-lg border border-border p-3 min-w-0", accent && "border-primary/40 bg-primary/5")}>
+    <div className={cn("rounded-xl border p-4 min-w-0 wrap-anywhere", accent && "border-brand bg-muted")}>
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-lg font-semibold tabular-nums truncate">{value}</p>
-        {hint && <p className="text-xs text-muted-foreground truncate">{hint}</p>}
+        <p className="text-lg font-semibold tabular-nums">{value}</p>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
 );
 
@@ -99,7 +96,7 @@ interface DebtorSummaryProps {
 }
 const DebtorSummary: FC<DebtorSummaryProps> = ({ count, totals, fetchedAt }) => (
     <div className="flex flex-col gap-2 mb-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 @min-[30rem]/page:grid-cols-2 @min-[60rem]/page:grid-cols-4">
             <SummaryTile label="К оплате сейчас" value={formatDebtorAmount(totals.due)} hint={`Договоров: ${count}`} accent />
             <SummaryTile label="Остаток по договорам за весь срок" value={formatDebtorAmount(totals.current)} />
             <SummaryTile label="Оплачено за период" value={formatDebtorAmount(totals.credit)} hint={`Начислено ${formatDebtorAmount(totals.debit)}`} />
@@ -123,7 +120,7 @@ const DebtorColumnHead: FC<{ column: DebtorColumn; kind: DebtorKindFilter }> = (
         {column.titleByKind?.[kind] ?? column.title}
         <Tooltip>
             <TooltipTrigger asChild>
-                <button type="button" aria-label={`Как получается «${column.title}»`} className="text-muted-foreground hover:text-foreground">
+                <button type="button" aria-label={`Как получается «${column.title}»`} className="inline-flex size-8 shrink-0 items-center justify-center text-muted-foreground hover:text-brand">
                     <InfoIcon className="size-3.5" />
                 </button>
             </TooltipTrigger>
@@ -166,14 +163,14 @@ const DebtorOperations: FC<{ contractRef: string }> = ({ contractRef }) => {
             </p>
         );
     }
-    if (error) return <p className="text-sm text-destructive whitespace-pre-wrap break-words">{error}</p>;
+    if (error) return <p role="alert" className="text-sm text-destructive whitespace-pre-wrap wrap-anywhere">{error}</p>;
     if (operations.length === 0) return <p className="text-sm text-muted-foreground">Операций по договору в 1С нет.</p>;
 
     // Нарастающий остаток после каждой операции.
     const balances = operations.reduce<number[]>((acc, op) => [...acc, (acc.at(-1) ?? 0) + op.debit - op.credit], []);
     return (
-        <div className="overflow-x-auto rounded-lg border border-border bg-background">
-            <Table>
+        <div className="min-w-0 rounded-xl bg-background">
+            <Table aria-label="Операции по договору">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Дата</TableHead>
@@ -206,8 +203,8 @@ const DebtorOperations: FC<{ contractRef: string }> = ({ contractRef }) => {
 
 /** Полная информация по договору — в раскрытой строке. */
 const DebtorDetails: FC<{ item: Debtor; today: string }> = ({ item, today }) => (
-    <div className="grid gap-4 p-3 lg:grid-cols-3 bg-muted/30 rounded-lg">
-        <section className="flex flex-col gap-2 lg:col-span-3">
+    <div className="grid grid-cols-1 gap-4 rounded-xl bg-muted/30 p-3 wrap-anywhere @min-[60rem]/page:grid-cols-3">
+        <section className="flex flex-col min-w-0 gap-2 col-span-full">
             <h4 className="text-sm font-medium">Операции по договору (счёт 205.31)</h4>
             {item.contractRef ? (
                 <DebtorOperations contractRef={item.contractRef} />
@@ -234,9 +231,9 @@ const DebtorDetails: FC<{ item: Debtor; today: string }> = ({ item, today }) => 
                     {item.schedule.map((p, i) => {
                         const due = p.until <= today;
                         return (
-                            <li key={i} className="flex justify-between gap-3">
+                            <li key={i} className="flex flex-wrap justify-between gap-3">
                                 <span className="tabular-nums">до {formatDebtorDate(p.until)}</span>
-                                <span className="flex items-center gap-2">
+                                <span className="flex flex-wrap items-center gap-2">
                                     <span className="tabular-nums">{formatDebtorAmount(p.amount)}</span>
                                     <Badge variant={due ? "secondary" : "outline"}>{due ? "срок наступил" : "предстоит"}</Badge>
                                 </span>
@@ -294,10 +291,10 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
     return (
         <CommonControlState
             {...state}
-            error={<CommonError title="1С не ответила" description={errorMessage} onRetry={onRetry} />}
+            error={<CommonError title="Не удалось загрузить задолженность" description={errorMessage} onRetry={onRetry} />}
         >
             <TooltipProvider delayDuration={150}>
-                <Table>
+                <Table aria-label="Задолженность по договорам" className="wrap-anywhere">
                     <TableHeader>
                         <TableRow>
                             {ROW_COLUMNS.map((column) => (
@@ -305,7 +302,7 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
                                     <DebtorColumnHead column={column} kind={kind} />
                                 </TableHead>
                             ))}
-                            <TableHead className="w-8" />
+                            <TableHead className="w-8" aria-label="Подробности" />
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -329,7 +326,19 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
                                         <TableCell className="whitespace-normal align-top">{item.contract || "—"}</TableCell>
                                         <TableCell className="text-right align-top"><DueCell item={item} /></TableCell>
                                         <TableCell className="align-top text-muted-foreground">
-                                            <ChevronDownIcon className={cn("size-4 transition-transform", expanded && "rotate-180")} />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                aria-expanded={expanded}
+                                                aria-label={`Подробности по договору ${item.contract || item.kontragent}`}
+                                                onClick={(event) => {
+                                                    event.stopPropagation();
+                                                    toggle(key);
+                                                }}
+                                            >
+                                                <ChevronDownIcon className={cn("transition-transform", expanded && "rotate-180")} />
+                                            </Button>
                                         </TableCell>
                                     </TableRow>
                                     {expanded && (
@@ -347,7 +356,7 @@ const DebtorTable: FC<DebtorTableProps> = ({ list, kind, offset, totals, errorMe
                         <TableRow>
                             <TableCell colSpan={3} className="font-medium">Итого по фильтру</TableCell>
                             <TableCell className="text-right"><Amount value={totals.due} className="font-semibold" /></TableCell>
-                            <TableCell colSpan={3} className="text-xs text-muted-foreground">
+                            <TableCell className="text-xs text-muted-foreground">
                                 Остаток за весь срок: {formatDebtorAmount(totals.current)}
                             </TableCell>
                         </TableRow>

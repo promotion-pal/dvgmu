@@ -18,9 +18,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
 };
 
 const Row: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
-    <div className="grid grid-cols-1 gap-1 border-b py-3 last:border-b-0 sm:grid-cols-[200px_1fr]">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="break-all">{children}</span>
+    <div className="grid grid-cols-1 gap-1 border-b py-3 last:border-b-0 @min-[45rem]/page:grid-cols-[12.5rem_minmax(0,1fr)]">
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd className="min-w-0 text-base wrap-anywhere">{children}</dd>
     </div>
 );
 
@@ -52,42 +52,44 @@ export default function ProfilePage() {
         >
             <Card>
                 <CardContent className="py-2">
-                    <Row label="ФИО">{fullName || "—"}</Row>
-                    <Row label="Логин (AD)"><span className="font-mono">{profile?.username || "—"}</span></Row>
-                    <Row label="Email">{profile?.email || "—"}</Row>
-                    <Row label="Роли">
-                        {user && user.roles.length > 0 ? (
-                            <span className="flex flex-wrap gap-2">
-                                {user.roles.map((role) => (
-                                    <Badge key={role} variant="secondary">{ROLE_LABEL[role]}</Badge>
-                                ))}
-                            </span>
-                        ) : (
-                            <span className="text-muted-foreground">нет — назначает администратор в «Роли»</span>
+                    <dl>
+                        <Row label="ФИО">{fullName || "—"}</Row>
+                        <Row label="Логин (AD)"><span className="font-mono">{profile?.username || "—"}</span></Row>
+                        <Row label="Email">{profile?.email || "—"}</Row>
+                        <Row label="Роли">
+                            {user && user.roles.length > 0 ? (
+                                <span className="flex flex-wrap gap-2">
+                                    {user.roles.map((role) => (
+                                        <Badge key={role} variant="secondary">{ROLE_LABEL[role]}</Badge>
+                                    ))}
+                                </span>
+                            ) : (
+                                <span className="text-muted-foreground">нет — назначает администратор в «Роли»</span>
+                            )}
+                        </Row>
+                        <Row label="Права">
+                            {isAdmin ? (
+                                <span>все (администратор)</span>
+                            ) : user && user.permissions.length > 0 ? (
+                                <span className="flex flex-wrap gap-2">
+                                    {summarizePermissions(user.permissions).map((label) => (
+                                        <Badge key={label} variant="outline">
+                                            {label}
+                                        </Badge>
+                                    ))}
+                                </span>
+                            ) : (
+                                <span className="text-muted-foreground">нет</span>
+                            )}
+                        </Row>
+                        {isAdmin && (
+                            <>
+                                <Row label="UUID (MDM)"><span className="font-mono text-xs">{user?.uuid || "—"}</span></Row>
+                                <Row label="ID в MDM"><span className="font-mono text-xs">{user?.mdmId ? user.mdmId.toString() : "—"}</span></Row>
+                                <Row label="Вход">Доменная учётная запись (AD) через auth.fesmu.ru</Row>
+                            </>
                         )}
-                    </Row>
-                    <Row label="Права">
-                        {isAdmin ? (
-                            <span>все (администратор)</span>
-                        ) : user && user.permissions.length > 0 ? (
-                            <span className="flex flex-wrap gap-2">
-                                {summarizePermissions(user.permissions).map((label) => (
-                                    <Badge key={label} variant="outline">
-                                        {label}
-                                    </Badge>
-                                ))}
-                            </span>
-                        ) : (
-                            <span className="text-muted-foreground">нет</span>
-                        )}
-                    </Row>
-                    {isAdmin && (
-                        <>
-                            <Row label="UUID (MDM)"><span className="font-mono text-xs">{user?.uuid || "—"}</span></Row>
-                            <Row label="ID в MDM"><span className="font-mono text-xs">{user?.mdmId ? user.mdmId.toString() : "—"}</span></Row>
-                            <Row label="Вход">Доменная учётная запись (AD) через auth.fesmu.ru</Row>
-                        </>
-                    )}
+                    </dl>
                 </CardContent>
             </Card>
         </CommonWrapper>

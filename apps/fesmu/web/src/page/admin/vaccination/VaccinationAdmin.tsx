@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { PlusIcon } from "lucide-react";
+import { Button } from "@/shared/ui/button";
 import { CommonShareLink } from "@/shared/components/share";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -20,12 +21,15 @@ export default function VaccinationAdminPage() {
             title="Запись на вакцинацию"
             description="Дни вакцинации и списки записавшихся"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2">
                     <CommonShareLink label="Ссылка" />
-                    <PlusIcon className="size-4 cursor-pointer" onClick={state.openCreateDay} aria-label="Добавить день" />
+                    <Button type="button" onClick={state.openCreateDay}>
+                        <PlusIcon />
+                        Добавить день
+                    </Button>
                 </div>
             }
-            filter={{ render: { className: "w-full", children: <VaccinationDayFilter state={state} /> } }}
+            filter={state.days.length ? { render: { children: <VaccinationDayFilter state={state} /> } } : undefined}
         >
             <CommonControlState isLoading={state.loading && state.days.length === 0} isError={state.error} isEmpty={false}>
                 <VaccinationBoard state={state} />

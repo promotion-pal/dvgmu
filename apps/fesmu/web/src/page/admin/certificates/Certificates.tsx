@@ -6,7 +6,7 @@ import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/cer
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { Button } from "@/shared/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { CommonFilterSelect } from "@/shared/components/filter";
 import { useCan } from "@/features/access";
 import { CancelDialog, CertificateJournalTable, OrderForDialog, StudyPrintDialog, STATUS_LABEL, useCertificateJournal, useStudentPicker } from "@/widgets/certificate-journal";
 
@@ -61,18 +61,17 @@ export default function CertificatesPage() {
                 canView
                     ? {
                           render: {
-                              count: journal.orders.list.length,
+                              count: journal.orders.loading || journal.orders.error ? undefined : journal.orders.list.length,
                               children: (
-                                  <Select value={String(journal.status)} onValueChange={(v) => journal.changeStatus(Number(v) as CertificateOrderStatus)}>
-                                      <SelectTrigger className="w-auto min-w-48"><SelectValue /></SelectTrigger>
-                                      <SelectContent>
-                                          {STATUSES.map((s) => (
-                                              <SelectItem key={s} value={String(s)}>
-                                                  {s === CertificateOrderStatus.UNSPECIFIED ? "Все" : STATUS_LABEL[s]}
-                                              </SelectItem>
-                                          ))}
-                                      </SelectContent>
-                                  </Select>
+                                  <CommonFilterSelect
+                                      label="Статус заказа"
+                                      value={String(journal.status)}
+                                      onChange={(v) => journal.changeStatus(Number(v) as CertificateOrderStatus)}
+                                      options={STATUSES.map((s) => ({
+                                          value: String(s),
+                                          label: s === CertificateOrderStatus.UNSPECIFIED ? "Все" : STATUS_LABEL[s],
+                                      }))}
+                                  />
                               ),
                           },
                       }
@@ -92,6 +91,7 @@ export default function CertificatesPage() {
                         isLoading={journal.orders.loading}
                         isError={journal.orders.error}
                         isEmpty={journal.orders.list.length === 0}
+                        filtered={journal.status !== CertificateOrderStatus.UNSPECIFIED}
                     />
                 )}
                 {printing && (

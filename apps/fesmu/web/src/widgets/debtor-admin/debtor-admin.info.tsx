@@ -17,7 +17,7 @@ import { DEBTOR_COLUMN_ORIGIN, DEBTOR_COLUMNS } from "./debtor-admin.columns";
 const CONTENT = "h-auto [&_p:not(:last-child)]:mb-0";
 
 const Code: FC<{ children: ReactNode }> = ({ children }) => (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{children}</code>
+    <code className="rounded bg-muted px-1 wrap-anywhere py-0.5 font-mono text-xs text-foreground">{children}</code>
 );
 
 const Section: FC<{ value: string; title: string; children: ReactNode }> = ({ value, title, children }) => (
@@ -177,11 +177,11 @@ interface DebtorInfoProps {
 }
 
 const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
-    <Accordion type="single" collapsible className="mb-4 rounded-lg border border-border px-4">
+    <Accordion type="single" collapsible className="mb-4 rounded-xl border px-4 wrap-anywhere">
         <AccordionItem value="info">
             <AccordionTrigger className="py-3">
                 <span className="flex items-center gap-2">
-                    <InfoIcon className="size-4 text-primary" />
+                    <InfoIcon className="size-4 shrink-0 text-brand" />
                     Справочная информация: источники данных и методика расчёта
                 </span>
             </AccordionTrigger>
@@ -202,7 +202,7 @@ const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
                         </p>
                         <p>Пояснение к каждой колонке также доступно по значку рядом с её заголовком в таблице.</p>
                         <div className="overflow-x-auto">
-                            <Table>
+                            <Table aria-label="Описание колонок задолженности">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Колонка</TableHead>
@@ -252,7 +252,7 @@ const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
 
                     <Section value="tables" title="Структура исходных данных 1С">
                         <div className="overflow-x-auto">
-                            <Table>
+                            <Table aria-label="Структура исходных данных 1С">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Таблица</TableHead>
