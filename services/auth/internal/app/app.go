@@ -38,7 +38,10 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 				return nil, fmt.Errorf("production AD FS WS-Trust endpoint must be a valid HTTPS URL")
 			}
 		}
-		client, err := adfs.NewClientWithCA(cfg.ADFSWSTrustURL, cfg.ADFSRelyingParty, cfg.ADFSTimeout, cfg.ADFSCACertFile)
+		if cfg.ADFSInsecureSkipVerify {
+			log.Warn("AD FS TLS certificate verification disabled by AUTH_ADFS_INSECURE_SKIP_VERIFY")
+		}
+		client, err := adfs.NewClientWithTLS(cfg.ADFSWSTrustURL, cfg.ADFSRelyingParty, cfg.ADFSTimeout, cfg.ADFSCACertFile, cfg.ADFSInsecureSkipVerify)
 		if err != nil {
 			return nil, fmt.Errorf("configure AD FS authenticator: %w", err)
 		}

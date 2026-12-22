@@ -6,22 +6,23 @@ import (
 )
 
 type Config struct {
-	RuntimeEnv       string
-	Port             string
-	Provider         string
-	JWTSecret        string
-	JWTIssuer        string
-	MDMURL           string
-	MDMInternalToken string
-	CookieSecure     bool
-	CookieDomain     string
-	ADFSMode         string
-	ADFSWSTrustURL   string
-	ADFSRelyingParty string
-	ADFSCACertFile   string
-	ADFSTimeout      time.Duration
-	ADFSMockPassword string
-	Database         Database
+	RuntimeEnv             string
+	Port                   string
+	Provider               string
+	JWTSecret              string
+	JWTIssuer              string
+	MDMURL                 string
+	MDMInternalToken       string
+	CookieSecure           bool
+	CookieDomain           string
+	ADFSMode               string
+	ADFSWSTrustURL         string
+	ADFSRelyingParty       string
+	ADFSCACertFile         string
+	ADFSInsecureSkipVerify bool
+	ADFSTimeout            time.Duration
+	ADFSMockPassword       string
+	Database               Database
 }
 
 type Database struct {
@@ -35,21 +36,22 @@ type Database struct {
 
 func Load() Config {
 	return Config{
-		RuntimeEnv:       env("AUTH_RUNTIME_ENV", "local"),
-		Port:             env("AUTH_PORT", "4000"),
-		Provider:         env("AUTH_PROVIDER", "auth-test-db"),
-		JWTSecret:        os.Getenv("JWT_SECRET"),
-		JWTIssuer:        env("JWT_ISSUER", "dvgmu-auth"),
-		MDMURL:           env("AUTH_MDM_URL", "http://dvgmu_mdm_api:4000"),
-		MDMInternalToken: os.Getenv("AUTH_MDM_INTERNAL_TOKEN"),
-		CookieSecure:     envBool("AUTH_COOKIE_SECURE", os.Getenv("ENV") == "production"),
-		CookieDomain:     os.Getenv("AUTH_COOKIE_DOMAIN"),
-		ADFSMode:         env("AUTH_ADFS_MODE", "ws-trust"),
-		ADFSWSTrustURL:   os.Getenv("AUTH_ADFS_WSTRUST_URL"),
-		ADFSRelyingParty: os.Getenv("AUTH_ADFS_RELYING_PARTY_ID"),
-		ADFSCACertFile:   os.Getenv("AUTH_ADFS_CA_FILE"),
-		ADFSTimeout:      envDuration("AUTH_ADFS_TIMEOUT", 10*time.Second),
-		ADFSMockPassword: os.Getenv("AUTH_ADFS_MOCK_PASSWORD"),
+		RuntimeEnv:             env("AUTH_RUNTIME_ENV", "local"),
+		Port:                   env("AUTH_PORT", "4000"),
+		Provider:               env("AUTH_PROVIDER", "auth-test-db"),
+		JWTSecret:              os.Getenv("JWT_SECRET"),
+		JWTIssuer:              env("JWT_ISSUER", "dvgmu-auth"),
+		MDMURL:                 env("AUTH_MDM_URL", "http://dvgmu_mdm_api:4000"),
+		MDMInternalToken:       os.Getenv("AUTH_MDM_INTERNAL_TOKEN"),
+		CookieSecure:           envBool("AUTH_COOKIE_SECURE", os.Getenv("ENV") == "production"),
+		CookieDomain:           os.Getenv("AUTH_COOKIE_DOMAIN"),
+		ADFSMode:               env("AUTH_ADFS_MODE", "ws-trust"),
+		ADFSWSTrustURL:         os.Getenv("AUTH_ADFS_WSTRUST_URL"),
+		ADFSRelyingParty:       os.Getenv("AUTH_ADFS_RELYING_PARTY_ID"),
+		ADFSCACertFile:         os.Getenv("AUTH_ADFS_CA_FILE"),
+		ADFSInsecureSkipVerify: envBool("AUTH_ADFS_INSECURE_SKIP_VERIFY", false),
+		ADFSTimeout:            envDuration("AUTH_ADFS_TIMEOUT", 10*time.Second),
+		ADFSMockPassword:       os.Getenv("AUTH_ADFS_MOCK_PASSWORD"),
 		Database: Database{
 			Host:     env("DB_HOST", "dvgmu_auth_db"),
 			Port:     env("DB_PORT", "5432"),

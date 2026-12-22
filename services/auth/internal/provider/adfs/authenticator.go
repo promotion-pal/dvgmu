@@ -34,6 +34,10 @@ func NewClient(url, relyingPartyID string, timeout time.Duration) (*Client, erro
 }
 
 func NewClientWithCA(url, relyingPartyID string, timeout time.Duration, caCertFile string) (*Client, error) {
+	return NewClientWithTLS(url, relyingPartyID, timeout, caCertFile, false)
+}
+
+func NewClientWithTLS(url, relyingPartyID string, timeout time.Duration, caCertFile string, skipVerify bool) (*Client, error) {
 	if strings.TrimSpace(url) == "" || strings.TrimSpace(relyingPartyID) == "" {
 		return nil, errors.New("AD FS WS-Trust URL and relying party ID are required")
 	}
@@ -41,7 +45,9 @@ func NewClientWithCA(url, relyingPartyID string, timeout time.Duration, caCertFi
 		timeout = 10 * time.Second
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	if strings.TrimSpace(caCertFile) != "" {
+	if skipVerify {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
+	} else if strings.TrimSpace(caCertFile) != "" {
 		caCert, err := os.ReadFile(caCertFile)
 		if err != nil {
 			return nil, fmt.Errorf("read AD FS CA certificate: %w", err)
@@ -63,7 +69,7 @@ func NewClientWithCA(url, relyingPartyID string, timeout time.Duration, caCertFi
 		}
 		transport.TLSClientConfig = tlsConfig
 	}
-	return &Client{url: url, relyingPartyID: relyingPartyID, http: &http.Client{Timeout: timeout, Transport: transport}}, nil
+	return &Client{url: url, relyingPartyID: relyingPartyID, http: &http.Client{Timeout: timeout, Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func (c *Client) Authenticate(ctx context.Context, login, password string) error {

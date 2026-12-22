@@ -28,9 +28,7 @@ type Provider struct {
 
 type EmployeeResolver interface {
 	IsEmployee(context.Context, int64) (bool, error)
-}
 
-type EmployeeEmailResolver interface {
 	FindEmployeeByEmail(context.Context, string) (int64, bool, error)
 }
 
@@ -62,35 +60,34 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 			http.Error(w, "login and password are required", http.StatusBadRequest)
 			return
 		}
+		login = strings.ToLower(strings.TrimSpace(login))
+		if isCorporateEmail(login) {
+			userID, found, err := p.employees.FindEmployeeByEmail(r.Context(), login)
+			if err != nil {
+				slog.Error("MDM employee email lookup failed", slog.String("error", err.Error()))
+				http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			if found {
+				if p.adfs == nil {
+					http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				if err := p.adfs.Authenticate(r.Context(), login, input.Password); err != nil {
+					if errors.Is(err, adfs.ErrInvalidCredentials) {
+						http.Error(w, "invalid credentials", http.StatusUnauthorized)
+					} else {
+						slog.Error("AD FS authentication failed", slog.String("error", err.Error()))
+						http.Error(w, "identity provider unavailable", http.StatusBadGateway)
+					}
+					return
+				}
+				complete(w, r, auth.ExternalIdentity{Issuer: "adfs", Subject: login, MDMUserID: userID})
+				return
+			}
+		}
 		identity, err := p.identities.ByLogin(r.Context(), login)
 		if errors.Is(err, utils.ErrIdentityNotFound) {
-			if isCorporateEmail(login) {
-				if resolver, ok := p.employees.(EmployeeEmailResolver); ok {
-					userID, found, lookupErr := resolver.FindEmployeeByEmail(r.Context(), login)
-					if lookupErr != nil {
-						slog.Error("MDM employee email lookup failed", slog.String("error", lookupErr.Error()))
-						http.Error(w, "identity provider unavailable", http.StatusServiceUnavailable)
-						return
-					}
-					if found {
-						if p.adfs == nil {
-							http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
-							return
-						}
-						if authErr := p.adfs.Authenticate(r.Context(), login, input.Password); authErr != nil {
-							if !errors.Is(authErr, adfs.ErrInvalidCredentials) {
-								slog.Error("AD FS authentication failed", slog.String("error", authErr.Error()))
-								http.Error(w, "identity provider unavailable", http.StatusBadGateway)
-								return
-							}
-							http.Error(w, "invalid credentials", http.StatusUnauthorized)
-							return
-						}
-						complete(w, r, auth.ExternalIdentity{Issuer: "adfs", MDMUserID: userID})
-						return
-					}
-				}
-			}
 			http.Error(w, "invalid credentials", http.StatusUnauthorized)
 			return
 		}
@@ -114,20 +111,8 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 				return
 			}
 			if isEmployee {
-				if p.adfs == nil {
-					http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
-					return
-				}
-				if err := p.adfs.Authenticate(r.Context(), login, input.Password); err != nil {
-					if !errors.Is(err, adfs.ErrInvalidCredentials) {
-						slog.Error("AD FS authentication failed", slog.String("error", err.Error()))
-						http.Error(w, "identity provider unavailable", http.StatusBadGateway)
-						return
-					}
-					http.Error(w, "invalid credentials", http.StatusUnauthorized)
-					return
-				}
-				complete(w, r, auth.ExternalIdentity{Issuer: "adfs", Subject: identity.Subject})
+				// A stale local identity must never authenticate an employee.
+				http.Error(w, "invalid credentials", http.StatusUnauthorized)
 				return
 			}
 		}
@@ -159,7 +144,7 @@ func NewMapper(identities *storage.IdentityStore) *Mapper {
 }
 
 func (m *Mapper) ResolveUserID(ctx context.Context, identity auth.ExternalIdentity) (int64, error) {
-	if identity.Issuer != "auth-test-db" && identity.Issuer != "adfs" {
+	if identity.Issuer != "auth-test-db" {
 		return 0, utils.ErrUnsupportedIdentityIssuer
 	}
 	linked, err := m.identities.BySubject(ctx, identity.Subject)

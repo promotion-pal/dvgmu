@@ -32,7 +32,8 @@ services:
       - ${AUTH_DNS_SERVER_2:-192.168.2.96}
     volumes:
       - type: bind
-        source: ${AUTH_ADFS_CA_CERT_PATH:?Set AUTH_ADFS_CA_CERT_PATH}
+        # Empty source disables custom CA loading. Compose still needs a bind source.
+        source: ${AUTH_ADFS_CA_CERT_PATH:-/dev/null}
         target: /run/adfs-ca.pem
         read_only: true
         bind:
@@ -46,7 +47,8 @@ services:
       AUTH_ADFS_MODE: ws-trust
       AUTH_ADFS_WSTRUST_URL: ${AUTH_ADFS_WSTRUST_URL:?Set AUTH_ADFS_WSTRUST_URL}
       AUTH_ADFS_RELYING_PARTY_ID: ${AUTH_ADFS_RELYING_PARTY_ID:?Set AUTH_ADFS_RELYING_PARTY_ID}
-      AUTH_ADFS_CA_FILE: /run/adfs-ca.pem
+      AUTH_ADFS_CA_FILE: "${AUTH_ADFS_CA_CERT_PATH:+/run/adfs-ca.pem}"
+      AUTH_ADFS_INSECURE_SKIP_VERIFY: "${AUTH_ADFS_INSECURE_SKIP_VERIFY:-false}"
       AUTH_ADFS_TIMEOUT: ${AUTH_ADFS_TIMEOUT:-10s}
       AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}

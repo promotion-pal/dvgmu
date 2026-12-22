@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"dvgmu/auth/internal/utils"
@@ -242,9 +243,11 @@ func (s *Service) employeeOnlyAccount(ctx context.Context, userID int64) (bool, 
 }
 
 func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external ExternalIdentity) {
-	userID := external.MDMUserID
+	var userID int64
 	var err error
-	if userID <= 0 {
+	if external.Issuer == "adfs" {
+		userID = external.MDMUserID
+	} else {
 		userID, err = s.mapper.ResolveUserID(r.Context(), external)
 	}
 	if err != nil || userID <= 0 {
@@ -255,6 +258,10 @@ func (s *Service) completeLogin(w http.ResponseWriter, r *http.Request, external
 	if err != nil {
 		s.log.Error("could not fetch MDM user", slog.Int64("user_id", userID), slog.String("error", err.Error()))
 		http.Error(w, "could not load user profile", http.StatusBadGateway)
+		return
+	}
+	if external.Issuer == "adfs" && (external.Subject == "" || !strings.EqualFold(strings.TrimSpace(user.Email), external.Subject)) {
+		http.Error(w, "invalid credentials", http.StatusUnauthorized)
 		return
 	}
 	if !user.Active {
