@@ -175,10 +175,9 @@
   background: var(--muted);
 }
 .metrics {
-  margin-top: 19px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  column-gap: 1rem;
 }
 .metrics dd,
 .readout strong {
@@ -424,12 +423,18 @@
     grid-row: span 3;
     grid-template-rows: subgrid;
     align-items: start;
+    padding-top: 0.875rem;
   }
   .metrics dd {
     align-self: baseline;
   }
   .metrics .chip {
     justify-self: start;
+  }
+}
+@container (min-width: 63rem) {
+  .metrics[data-personal="false"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @container (30rem <= width < 45rem) {
@@ -469,6 +474,9 @@
   }
 }
 @container (width < 30rem) {
+  .metrics {
+    margin-top: 0.5rem;
+  }
   .metrics,
   .staff {
     grid-template-columns: 1fr;

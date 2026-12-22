@@ -11,7 +11,7 @@
 .docActions .outline svg {width:16px;height:16px}
 .salary {color:var(--secondary-text);font-size:0.875rem;margin-top:10px}
 .salary b {color:var(--text);margin-left:4px;font-weight:550}
-.slip {--split:59%;--pad:20px;container-type:inline-size}
+.slip {--split:59%;--pad:20px;container-type:inline-size;overflow:clip}
 .slip .paperHead {padding:20px 0 14px}
 .headMain,.detail,.debt {display:grid;grid-template-columns:var(--split) minmax(0,1fr)}
 .headMain {align-items:center}
@@ -20,7 +20,7 @@
 .terms {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .terms h3 {font-size:1.0625rem;letter-spacing:-.02em}
 .terms .salary {margin-top:4px}
-.due {text-align:right;font-size:0.875rem;color:var(--secondary-text);font-weight:530}
+.due {flex-shrink:0;max-width:100%;text-align:right;font-size:0.875rem;color:var(--secondary-text);font-weight:530}
 .due strong {display:block;font-size:clamp(1.3125rem, 2.3cqi, 1.75rem);letter-spacing:-.035em;line-height:1.3;font-weight:680}
 .slip .meta {margin:14px var(--pad) 0}
 .paperHead .banner {margin:14px var(--pad) 0}
@@ -35,7 +35,7 @@
 .group col.when {width:83px}
 .group col.days {width:calc(40px + var(--work-gap))}
 .group col.hours {width:calc(48px + var(--work-gap))}
-.group col.paidTime {width:75px}
+.group col.paidTime {width:5.25rem}
 .group col.amount {width:112px}
 .group col.question {width:33px}
 .group td,.group th {text-align:left;padding:0 var(--cell-pad);vertical-align:middle}
@@ -83,7 +83,7 @@
  .group {--cell-pad:3px;font-size:0.875rem}
  .group col.amount {width:101px}
  .group col.when {width:76px}
- .group col.paidTime {width:66px}
+ .group col.paidTime {width:5rem}
  .group .band>* {font-size:0.875rem}
 }
 @container (max-width: 61.25rem){
@@ -174,7 +174,7 @@
   --warn:var(--warning);
   --warn-bg:color-mix(in srgb,var(--warning) 8%,var(--surface));
   --payable:var(--success);
-  width:100%;max-width:76.25rem;min-width:0;padding:1rem var(--gutter) 3rem;
+  width:100%;max-width:76.25rem;min-width:0;margin-inline:auto;padding:1rem var(--gutter) 3rem;
   overflow-wrap:anywhere;container-type:inline-size;
   font-size:1rem;line-height:1.5;
 }
