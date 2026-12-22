@@ -120,19 +120,15 @@ export function ComparisonRows({ rows, month, year = 2026, select }: {
       <div className={c.ranks}>
         {rows.map(({ id, name, label, amount, partial }) => (
           <button key={id} title={name} className={c.rank} onClick={() => select(id)}>
-            <span>
-              <span className={c.rankLine}>
-                <span>{label}</span>
-                <b className={c.add}>{money(amount)}</b>
+            <span className={c.rankLabel}>{label}</span>
+            <b className={c.add}>{money(amount)}</b>
+            <ChevronRight size={16} aria-hidden="true" />
+            {amount !== null && (
+              <span className={c.track}>
+                <span style={{ width: (max ? Math.max(0, 100 * Number(amount) / max) : 0) + "%" }} />
               </span>
-              {partial && <span className={c.chip}>Неполные данные</span>}
-              {amount !== null && (
-                <span className={c.track}>
-                  <span style={{ width: (max ? Math.max(0, 100 * Number(amount) / max) : 0) + "%" }} />
-                </span>
-              )}
-            </span>
-            <ChevronRight size={16} />
+            )}
+            {partial && <span className={c.chip}>Неполные данные</span>}
           </button>
         ))}
       </div>
