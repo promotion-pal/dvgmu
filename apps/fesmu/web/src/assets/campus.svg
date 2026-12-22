@@ -16,7 +16,7 @@
       --gold: #ffedba;
       --steps: #725566;
       --ink: #081127;
-      --sign: #e2e8ff;
+      --sign: #b6c8ff;
       --hills: #263453;
       --leaves: #122443;
       --foliage: #203359;
@@ -214,11 +214,28 @@
   <path d="M388 265H612M383 269H617M378 273H622" stroke-width="5" stroke="var(--steps, #e6d3b4)"/>
   <path d="M388 267H612M383 271H617M378 275H622" stroke="var(--shadow, #586479)" stroke-width="1.5"/>
 
-  <g transform="translate(277 129)">
-    <path d="M0 8V19M26 8V19M54 8V19M82 8V19" stroke="#667384" stroke-width="1.5"/>
-    <circle r="11"/><circle class="lights" r="10.5" stroke="#bfcfff" fill="#223470"/>
-    <use href="#emblem" color="#fff4dd"/>
-    <text fill="var(--sign, #132a52)" x="15" y="8" font-family="Times New Roman, serif" font-weight="bold" font-size="21" letter-spacing="1">ДВГМУ</text>
+  <!-- Rooftop sign. Keep the seal and lettering in the same plane as the facade. -->
+  <g transform="translate(266 124)">
+    <path d="M-12 17H115M-10 4V20M9 4V20M24 7V20M46 7V20M64 7V20M85 7V20M105 7V20" stroke="#54637d" stroke-width="1.5"/>
+    <circle r="16.5" fill="#12275b"/>
+    <circle r="14" fill="#14388a" stroke="var(--sign, #eef5ff)" stroke-width="3.6"/>
+    <path id="seal-ring" d="M-3.5 13.95A14.4 14.4 0 1 1 3.5 13.95" fill="none"/>
+    <text font-family="serif" font-size="2.55" font-weight="bold" fill="#102964" text-anchor="middle">
+      <textPath href="#seal-ring" startOffset="50%" textLength="81" lengthAdjust="spacingAndGlyphs">ДАЛЬНЕВОСТОЧНЫЙ ГОСУДАРСТВЕННЫЙ МЕДИЦИНСКИЙ УНИВЕРСИТЕТ</textPath>
+    </text>
+    <circle cy="14" r=".9" fill="#102964"/>
+    <g fill="none" stroke="var(--sign, #eef5ff)" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Open book, serpent and bowl -->
+      <path d="M-9-2Q-5-4-2-3L3 5Q0 4-5 6ZM-8 1L-5 8Q0 6 3 6L9 4L7 0M-6-1Q-4-2-3-1M-5 1Q-3 0-2 1M-4 3L-1 2" stroke-width=".85"/>
+      <path d="M2-8Q-1-12-3-8C-6-2 6 0 3 5M0-5H9Q8-1 4.5-1Q1-1 0-5ZM4.5-1V7M1 8L4.5 7L7 8Z" stroke-width="1.15"/>
+    </g>
+    <!-- ДВГМУ -->
+    <path fill="var(--sign, #142d66)" fill-rule="evenodd" d="
+      M20 10V7H22L28-9H32L38 7H40V10ZM26 7H34L30-5Z
+      M44-9H51C59-9 60-2 55 0C62 2 59 10 52 10H44ZM48-6V-1H51C55-1 55-6 51-6ZM48 2V7H52C56 7 56 2 52 2Z
+      M63 10V-9H76V-6H67V10Z
+      M79 10V-9H83L90 4L97-9H101V10H97V-2L91 10H89L83-2V10Z
+      M104-9H108L113 0L117-9H121L112 10H108L111 4Z"/>
   </g>
   <use href="#lamp" x="345"/><use href="#lamp" x="655"/>
   <use href="#grove"/>
