@@ -1,3 +1,4 @@
+import { SuggestionInput } from "@/shared/ui/suggestion-input"
 import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { CommonInfo } from "@/shared/components/info";
 import { cn } from "@/shared/lib/utils";
@@ -17,7 +18,7 @@ interface PromFieldInputProps<T extends FieldValues> {
   maxLength?: number;
   info?: ComponentProps<typeof CommonInfo>;
   type?: "text" | "email" | "tel" | "password" | "date" | "time";
-  /** Suggestions offered while typing (a <datalist>); any other value is allowed too. */
+  /** Suggestions offered while typing; any other value is allowed too. */
   suggestions?: string[];
   readOnly?: boolean;
   required?: boolean;
@@ -43,7 +44,7 @@ export const PromFieldInput = <T extends FieldValues>({
   const lastValidValue = useRef<string>("");
 
   const isPassword = type === "password";
-  const Control = type === "time" || type === "date" ? DateTimeInput : "input";
+  const Control = type === "time" || type === "date" ? DateTimeInput : suggestions ? SuggestionInput : "input";
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let incomingValue = e.target.value;
@@ -86,15 +87,8 @@ export const PromFieldInput = <T extends FieldValues>({
           onChange={handleChange}
           placeholder={placeholder}
           className={cn(className, isPassword && "pr-10")}
-          list={suggestions?.length ? `${name}-suggestions` : undefined}
+          {...(suggestions && { suggestions })}
         />
-        {suggestions && suggestions.length > 0 && (
-          <datalist id={`${name}-suggestions`}>
-            {suggestions.map((suggestion) => (
-              <option key={suggestion} value={suggestion} />
-            ))}
-          </datalist>
-        )}
 
         {isPassword && (
           <button

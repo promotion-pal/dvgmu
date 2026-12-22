@@ -140,8 +140,7 @@ export const LibraryItemFormModal: FC<{ state: LibraryCatalogState }> = ({ state
                     </div>
                     <div className="grid gap-1.5">
                         <Label htmlFor="library-discipline">Дисциплина</Label>
-                        <Input id="library-discipline" value={v.discipline} onChange={(e) => set({ discipline: e.target.value })} list="library-disciplines" placeholder="Анатомия" />
-                        <datalist id="library-disciplines">{state.disciplines.map((d) => <option key={d} value={d} />)}</datalist>
+                        <Input id="library-discipline" value={v.discipline} onChange={(e) => set({ discipline: e.target.value })} suggestions={state.disciplines} placeholder="Анатомия" />
                     </div>
                     <div className="grid gap-1.5">
                         <Label htmlFor="library-publisher">Издательство</Label>

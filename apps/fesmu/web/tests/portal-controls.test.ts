@@ -83,3 +83,19 @@ test("shared search fields have a visible caption alongside the specific search 
     assert.match(html, /<label[^>]*>.*>Поиск<.*<input[^>]*type="search".*<\/label>/);
     assert.ok(html.includes('placeholder="Название, автор…"'));
 });
+
+test("suggestions preserve free text and only expose a combobox when choices are available", async (t) => {
+    const vite = await loadPortal(t);
+    const { Input } = await vite.ssrLoadModule("/src/shared/ui/input.tsx");
+    for (const suggestions of [[], [""], ["Физиология", "Анатомия"]]) {
+        const html = renderToStaticMarkup(createElement(Input, {
+            name: "discipline", defaultValue: "Своя дисциплина", required: true, suggestions,
+        }));
+        assert.match(html, /name="discipline"/);
+        assert.match(html, /value="Своя дисциплина"/);
+        assert.match(html, /required=""/);
+        assert.equal(html.includes('role="combobox"'), suggestions.some(Boolean));
+        assert.equal(html.includes('aria-expanded="false"'), suggestions.some(Boolean));
+        assert.doesNotMatch(html, /<datalist| suggestions=/);
+    }
+});

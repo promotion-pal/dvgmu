@@ -1,3 +1,4 @@
+import { SuggestionInput } from "@/shared/ui/suggestion-input"
 import { statementDocument, statementStudents } from "./exam-v2/statement";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -851,17 +852,12 @@ export default function ExamV2Page({assessmentKind = ""}: {assessmentKind?: stri
                 <div className="portal-pair">
                   <label>
                     Специальность
-                    <input
-                      list="exam-specialties"
+                    <SuggestionInput
+                      suggestions={[...specialties, ...banks.map((b) => b.specialty)]}
                       className={field}
                       value={bank.specialty}
                       onChange={(e) => patch({ specialty: e.target.value })}
                     />
-                    <datalist id="exam-specialties">
-                      {[...new Set([...specialties, ...banks.map((b) => b.specialty)])].map((s) => (
-                        <option key={s} value={s} />
-                      ))}
-                    </datalist>
                   </label>
                   <label>
                     Факультет

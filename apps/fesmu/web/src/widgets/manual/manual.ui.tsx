@@ -90,8 +90,7 @@ export const ManualCardFields: FC<{ card: ManualCard; onChange: (card: ManualCar
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                     <Label htmlFor="manual-discipline">Дисциплина</Label>
-                    <Input id="manual-discipline" value={card.discipline} onChange={(e) => set({ discipline: e.target.value })} list="manual-disciplines" placeholder="Анатомия человека" required />
-                    <datalist id="manual-disciplines">{disciplines.map((d) => <option key={d} value={d} />)}</datalist>
+                    <Input id="manual-discipline" value={card.discipline} onChange={(e) => set({ discipline: e.target.value })} suggestions={disciplines} placeholder="Анатомия человека" required />
                 </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="manual-specialty">Специальность</Label>

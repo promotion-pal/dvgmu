@@ -1,12 +1,14 @@
+import { SuggestionInput } from "@/shared/ui/suggestion-input"
 import { DateTimeInput } from "./date-time-input"
 import * as React from "react"
 
 import { cn } from "@/shared/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  const Control = type === "date" || type === "time" || type === "datetime-local" ? DateTimeInput : "input"
+function Input({ className, type, suggestions, ...props }: React.ComponentProps<"input"> & { suggestions?: readonly string[] }) {
+  const Control = type === "date" || type === "time" || type === "datetime-local" ? DateTimeInput : suggestions ? SuggestionInput : "input"
   return (
     <Control
+      {...(suggestions && { suggestions })}
       type={type}
       data-slot="input"
       className={cn(
