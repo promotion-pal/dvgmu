@@ -29,8 +29,10 @@ test-seed-down:
 
 .PHONY: dev-up dev-seed dev-seed-students dev-down dev-logs dev-import
 
+DEV_COMPOSE = docker compose -f dev/docker-compose.yml -f dev/docker-compose.override.yml
+
 dev-up:
-	@docker compose -f dev/docker-compose.yml up -d --build
+	@$(DEV_COMPOSE) up -d --build
 	@echo "$(GREEN)веб http://localhost:18300 · api :18200 · auth :18201$(NC) — затем make dev-seed"
 
 dev-seed:
@@ -39,18 +41,18 @@ dev-seed:
 
 # Загружает постоянный student-roster.csv в локальный MDM.
 dev-seed-students:
-	@docker compose --profile tools -f dev/docker-compose.yml build seed-students
-	@docker compose --profile tools -f dev/docker-compose.yml run --rm seed-students
+	@$(DEV_COMPOSE) --profile tools build seed-students
+	@$(DEV_COMPOSE) --profile tools run --rm seed-students
 
 # Копия боевой базы в локальный портал: make dev-import DB=analytics FILE=~/Downloads/analytics.dump
 dev-import:
 	@dev/import.sh $(DB) $(FILE)
 
 dev-logs:
-	@docker compose -f dev/docker-compose.yml logs -f --tail=50
+	@$(DEV_COMPOSE) logs -f --tail=50
 
 dev-down:
-	@docker compose -f dev/docker-compose.yml down
+	@$(DEV_COMPOSE) down
 
 # Сервер: весь портал — сервисы из services/ и fesmu (базы, api, веб).
 # Имена проектов, контейнеров и томов берутся из .env каждого сервиса (STAND).

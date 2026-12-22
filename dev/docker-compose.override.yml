@@ -1,0 +1,39 @@
+services:
+  # Separate synthetic payroll data, served through the main portal's API and identity.
+  salaria-db:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - salaria-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+
+  salaria-migrate:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: migration }
+    environment: { ENV: local, PGHOST: salaria-db, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: fesmu_salaria }
+    depends_on: { salaria-db: { condition: service_healthy } }
+    entrypoint: [sh, -ec, "psql -X -v ON_ERROR_STOP=1 -f /fixtures/migrate.sql && exec /loader reclassify-corrections"]
+
+  salaria-exchange:
+    build: { context: .., dockerfile: dev/salaria/Dockerfile, target: exchange }
+    environment:
+      ENV: local
+      SALARIA_LOCAL_DSN: postgres://salaria_writer:local@salaria-db/fesmu_salaria?sslmode=disable
+    depends_on: { salaria-migrate: { condition: service_completed_successfully } }
+
+  api:
+    environment:
+      SALARIA_LOCAL_DSN: postgres://salaria_reader:local@salaria-db/fesmu_salaria?sslmode=disable
+    depends_on:
+      salaria-exchange: { condition: service_completed_successfully }
+
+  web:
+    build:
+      args:
+        VITE_SALARIA_LOCAL: "${VITE_SALARIA_LOCAL:-1}"
+
+volumes:
+  salaria-pgdata:
