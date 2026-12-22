@@ -615,7 +615,7 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
         buttons.push({
             move: PurchaseMove.FORWARD,
             label: REQUEST_NEXT[r.status] ?? "Продолжить",
-            disabled: (pickDirection && !direction) || (r.status === PurchaseRequestStatus.CURATOR_REVIEW && !implementing),
+            disabled: pickDirection && !direction,
         });
     if (moves.includes(PurchaseMove.RETURN)) buttons.push({ move: PurchaseMove.RETURN, label: "Вернуть на прошлый этап" });
     if (moves.includes(PurchaseMove.REJECT)) buttons.push({ move: PurchaseMove.REJECT, label: "Отклонить" });

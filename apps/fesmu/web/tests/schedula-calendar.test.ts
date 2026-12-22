@@ -99,7 +99,6 @@ test("a personal deep link assigns distinct React keys to event details and feed
         `;
         if (id.endsWith("/schedula.fn.ts")) return `
             export const usePlanningDesktop = () => false, useSchedulaMobile = () => false, useSchedulaDesktop = () => true;
-            export const useCanViewGeneralCalendar = () => false;
             export const useCalendarEvent = () => ({});
             const event = { $typeName: "contract.schedula.entity.Event", id: "cycle", revision: 2, status: 2,
                 cycleId: "c", roomAllocations: [], details: { date: "2027-01-12", audiences: [], startMinute: 570, durationMinutes: 90 } };

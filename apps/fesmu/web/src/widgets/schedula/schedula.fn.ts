@@ -4,9 +4,7 @@ import { ConnectError } from "@connectrpc/connect";
 import type { ChangeType, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event, Room, ScheduleFilterSchema } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { ChangeOptionsFetchResponse, CatalogFetchResponse, PublicScheduleFetchResponse, ScheduleFetchResponse, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { useCan } from "@/features/access";
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
-import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { schedulaClient } from "./schedula.api";
 import { addDays, calendarAudiencesCodec, calendarRequestStart, calendarRoomIdsCodec, calendarViews, calendarWeekDates, calendarWeekPage, mobileCalendarRange, scheduleDate, scheduleWeek, shouldFetchCalendarWeek, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { workloadWithRemainingFirst } from "./schedula-lecture.utils";
@@ -35,13 +33,6 @@ export function usePlanningDesktop() {
 
 export function useSchedulaMobile() {
     return useSyncExternalStore(subscribeToMobile, () => window.matchMedia(mobileQuery).matches, () => false);
-}
-
-export function useCanViewGeneralCalendar() {
-    const canEdit = useCan(PermissionSection.SCHEDULE_DRAFTS);
-    const canPublish = useCan(PermissionSection.SCHEDULE_PUBLICATION);
-    const canViewReports = useCan(PermissionSection.SCHEDULE_REPORTS, PermissionAction.FETCH);
-    return canEdit || canPublish || canViewReports;
 }
 
 interface FilterState {

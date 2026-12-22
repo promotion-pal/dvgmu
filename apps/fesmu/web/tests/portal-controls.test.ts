@@ -3,7 +3,6 @@ import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
 import { createServer } from "vite";
 
 async function loadPortal(t: TestContext) {
@@ -15,21 +14,6 @@ async function loadPortal(t: TestContext) {
     t.after(() => vite.close());
     return vite;
 }
-
-test("Excel import follows the directory even when the path ends with a slash", async (t) => {
-    const vite = await loadPortal(t);
-    for (const [page, path, kind] of [
-        ["Student", "/lk/students", "Студенты"],
-        ["Employee", "/lk/employees", "Сотрудники"],
-        ["User", "/lk/users", "Сотрудники"],
-    ]) {
-        const { default: Directory } = await vite.ssrLoadModule(`/src/page/${page}.tsx`);
-        for (const url of [path, path + "/"]) {
-            const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(Directory)));
-            assert.ok(html.includes(`aria-label="Загрузить из Excel: ${kind}"`), url);
-        }
-    }
-});
 
 test("purchase layout highlights the visible view when returning from a code tree", async (t) => {
     const vite = await loadPortal(t);
@@ -48,7 +32,7 @@ test("purchase layout highlights the visible view when returning from a code tre
     }
 });
 
-test("purchase decisions require a department and deletion follows the request permissions", async (t) => {
+test("purchase deletion follows the request permissions", async (t) => {
     const vite = await loadPortal(t);
     const { RequestDetail } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.ui.tsx");
     const { usePurchaseV3 } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.fn.ts");
@@ -66,9 +50,6 @@ test("purchase decisions require a department and deletion follows the request p
             }
             const html = renderToStaticMarkup(createElement(Detail));
             assert.equal(html.includes('aria-label="Удалить заявку №42"'), remove);
-            const forward = html.match(/<button[^>]*>Согласовать → в реализующий отдел/);
-            assert.ok(forward);
-            assert.equal(forward[0].includes("disabled="), !suggestedDepartment);
         }
     }
 });

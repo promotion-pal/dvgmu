@@ -115,7 +115,7 @@ function UserDirectory() {
             description="Список пользователей (MDM)"
             action={
                 <div className="flex max-w-full flex-wrap items-center gap-2">
-                    <UserImportButton kind="employee" />
+                    <UserImportButton />
                     {selection.length > 0 && (
                         <Button variant="outline"
                             className="gap-1 text-destructive"

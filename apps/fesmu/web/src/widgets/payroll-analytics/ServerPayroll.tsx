@@ -319,7 +319,8 @@ export function ServerPayroll() {
     </div>
   );
   return (
-    <PayrollPage title="Аналитика зарплаты">
+    <PayrollPage title="Аналитика зарплаты"
+      profile={university ? "Ректор" : "Руководитель подразделения"}>
       {person && <button type="button" className={c.back} onClick={() => choosePerson("")}><ArrowLeft size={16} />К подразделению</button>}
       {!person && university && !!unitId && (
         <button type="button" className={c.back} onClick={() => chooseUnit("")}><ArrowLeft size={16} />К университету</button>
