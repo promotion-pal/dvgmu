@@ -31,7 +31,12 @@ services:
       - ${AUTH_DNS_SERVER_1:-192.168.2.222}
       - ${AUTH_DNS_SERVER_2:-192.168.2.96}
     volumes:
-      - ${AUTH_ADFS_CA_CERT_PATH:?Set AUTH_ADFS_CA_CERT_PATH}:/run/adfs-ca.pem:ro
+      - type: bind
+        source: ${AUTH_ADFS_CA_CERT_PATH:?Set AUTH_ADFS_CA_CERT_PATH}
+        target: /run/adfs-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       AUTH_PORT: "${API_INTERNAL_PORT:-4000}"
       AUTH_COOKIE_SECURE: "${AUTH_COOKIE_SECURE:-true}"
