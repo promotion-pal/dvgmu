@@ -13,11 +13,14 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
 
 var ErrInvalidCredentials = errors.New("AD FS rejected credentials")
+
+var faultCodePattern = regexp.MustCompile(`\bMSIS[0-9]{4,8}\b`)
 
 type Authenticator interface {
 	Authenticate(context.Context, string, string) error
@@ -100,10 +103,11 @@ func (c *Client) Authenticate(ctx context.Context, login, password string) error
 	}
 	if hasXMLLocalName(response, "Fault") {
 		fault := strings.ToLower(string(response))
+		code := faultCodePattern.FindString(string(response))
 		if strings.Contains(fault, "failedauthentication") || strings.Contains(fault, "incorrect") || strings.Contains(fault, "authentication failure") {
-			return ErrInvalidCredentials
+			return fmt.Errorf("%w (HTTP %d, code %q)", ErrInvalidCredentials, resp.StatusCode, code)
 		}
-		return errors.New("AD FS returned a WS-Trust fault")
+		return fmt.Errorf("AD FS returned a WS-Trust fault (HTTP %d, code %q)", resp.StatusCode, code)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 || !hasXMLLocalName(response, "Assertion") {
 		return fmt.Errorf("AD FS returned HTTP %d without a security assertion", resp.StatusCode)

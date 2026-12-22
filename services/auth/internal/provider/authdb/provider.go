@@ -69,12 +69,14 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 				return
 			}
 			if found {
+				slog.Info("MDM employee matched for AD FS login", slog.Int64("user_id", userID))
 				if p.adfs == nil {
 					http.Error(w, "employee authentication is unavailable", http.StatusServiceUnavailable)
 					return
 				}
 				if err := p.adfs.Authenticate(r.Context(), login, input.Password); err != nil {
 					if errors.Is(err, adfs.ErrInvalidCredentials) {
+						slog.Warn("AD FS rejected employee credentials", slog.Int64("user_id", userID), slog.String("error", err.Error()))
 						http.Error(w, "invalid credentials", http.StatusUnauthorized)
 					} else {
 						slog.Error("AD FS authentication failed", slog.String("error", err.Error()))
@@ -82,9 +84,11 @@ func (p *Provider) RegisterRoutes(mux *http.ServeMux, complete auth.CompleteLogi
 					}
 					return
 				}
+				slog.Info("AD FS employee credentials accepted", slog.Int64("user_id", userID))
 				complete(w, r, auth.ExternalIdentity{Issuer: "adfs", Subject: login, MDMUserID: userID})
 				return
 			}
+			slog.Info("No active MDM employee matches corporate email")
 		}
 		identity, err := p.identities.ByLogin(r.Context(), login)
 		if errors.Is(err, utils.ErrIdentityNotFound) {
