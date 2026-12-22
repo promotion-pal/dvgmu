@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { Fragment, useState } from "react";
 import { ExamAudienceFields } from "./exam-audience.ui";
 import type { FC, ReactNode } from "react";
@@ -69,7 +70,7 @@ const FieldDateTime: FC<{ form: SessionCreate["form"]; name: "opensAt" | "closes
             <label htmlFor={name} className="font-medium">
                 {label}
             </label>
-            <input id={name} type="datetime-local" aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...form.register(name)} className={FIELD_CLASS} />
+            <DateTimeInput id={name} type="datetime-local" aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} {...form.register(name)} className={FIELD_CLASS} />
             <span className="text-xs text-muted-foreground">{hint}</span>
             {error && <span id={`${name}-error`} role="alert" className="text-sm text-destructive">{error}</span>}
         </div>

@@ -218,10 +218,12 @@ const ComputerClassFormModal: FC<{ state: ComputerClass }> = ({ state }) => {
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
-                        <FieldInput name="date" label="Дата" type="date" />
-                        <FieldInput name="timeStart" label="Время с" type="time" />
-                        <FieldInput name="timeEnd" label="Время по" type="time" />
+                    <div className="@container">
+                        <div className="grid grid-cols-2 gap-4 @min-[32rem]:grid-cols-3">
+                            <div className="col-span-full @min-[32rem]:col-span-1"><FieldInput name="date" label="Дата" type="date" /></div>
+                            <FieldInput name="timeStart" label="Время с" type="time" />
+                            <FieldInput name="timeEnd" label="Время по" type="time" />
+                        </div>
                     </div>
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
                         <PromFieldSelect<ComputerClassSessionFormInput>

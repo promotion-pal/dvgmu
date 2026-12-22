@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { Button } from "@/shared/ui/button";
 import { ClipboardCheck, ChevronRight, X } from "lucide-react";
 import { sessionCountTitle, inputClass } from "./testing.utils";
@@ -198,7 +199,7 @@ function DateRangeControl({
           <>
             <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               С{" "}
-              <input
+              <DateTimeInput
                 aria-label="Дата начала периода"
                 className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 max={dateTo || undefined}
@@ -209,7 +210,7 @@ function DateRangeControl({
             </label>
             <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               По{" "}
-              <input
+              <DateTimeInput
                 aria-label="Дата окончания периода"
                 className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 min={dateFrom || undefined}

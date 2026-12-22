@@ -163,10 +163,12 @@ const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate =
                 {room.equipment.map(name => <label key={name} className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 py-1"><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
             </fieldset>}
 
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
-                {withDate && <FieldInput name="date" label="Дата" type="date" />}
-                <FieldInput name="timeStart" label="Начало" type="time" />
-                <FieldInput name="timeEnd" label="Окончание" type="time" />
+            <div className="@container">
+                <div className={withDate ? "grid grid-cols-2 gap-4 @min-[32rem]:grid-cols-3" : "grid grid-cols-2 gap-4"}>
+                    {withDate && <div className="col-span-full @min-[32rem]:col-span-1"><FieldInput name="date" label="Дата" type="date" /></div>}
+                    <FieldInput name="timeStart" label="Начало" type="time" />
+                    <FieldInput name="timeEnd" label="Окончание" type="time" />
+                </div>
             </div>
 
             <FieldInput name="title" label="Мероприятие" placeholder="Например: Учёный совет" maxLength={255} />

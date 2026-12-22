@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useEffect, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { ArrowRightIcon, CalendarIcon, TriangleAlertIcon, CheckCircle2Icon, CircleIcon, DownloadIcon, HourglassIcon, PaperclipIcon, PlusIcon, TrashIcon, Undo2Icon, UploadIcon, XIcon } from "lucide-react";
@@ -299,7 +300,7 @@ const LawForm: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) =
 
 const DateField: FC<{ label: string; value: string; onChange: (v: string) => void }> = ({ label, value, onChange }) => (
     <Field label={label}>
-        <input type="date" className={FIELD_CLASS} value={value} onChange={(e) => onChange(e.target.value)} />
+        <DateTimeInput type="date" className={FIELD_CLASS} value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
 );
 
@@ -784,7 +785,7 @@ const Deadline: FC<{ state: PurchaseV3State; l: PurchaseLot; mayEdit: boolean }>
     }
     return (
         <span className="flex flex-wrap items-center gap-2">
-            <input type="date" aria-label="Срок" className={`${FIELD_CLASS} w-auto`} value={due} onChange={(e) => setDue(e.target.value)} />
+            <DateTimeInput type="date" aria-label="Срок" className={`${FIELD_CLASS} w-auto`} value={due} onChange={(e) => setDue(e.target.value)} />
             <input className={`${FIELD_CLASS} w-auto flex-[1_1_12rem]`} aria-label="Почему такой срок" placeholder="Почему такой срок" value={comment} onChange={(e) => setComment(e.target.value)} />
             <Button
                 size="sm"

@@ -1,5 +1,5 @@
 :is([data-schedula], .staged-planner) {
-    :is([data-schedula-field], label:has(> :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), textarea, select)),
+    :is([data-schedula-field], label:has(> :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), .portal-date-input, textarea, select)),
         .flex-col:has(> [data-slot=popover-trigger], > [data-slot=select-trigger])) {
         min-width: 0;
         max-width: 100%;

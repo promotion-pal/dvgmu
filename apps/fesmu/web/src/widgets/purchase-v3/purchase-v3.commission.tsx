@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useState } from "react";
 import type { FC } from "react";
 import { DownloadIcon, FileCheck2Icon, UploadIcon } from "lucide-react";
@@ -159,7 +160,7 @@ const Agenda: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             <input className={FIELD_CLASS} value={number} onChange={(e) => setNumber(e.target.value)} />
                         </Field>
                         <Field label="Дата заседания *">
-                            <input type="date" className={FIELD_CLASS} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
+                            <DateTimeInput type="date" className={FIELD_CLASS} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
                         </Field>
                         <Field label="Председатель">
                             <input className={FIELD_CLASS} value={chairman} onChange={(e) => setChairman(e.target.value)} />

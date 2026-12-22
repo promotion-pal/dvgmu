@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import {
   type CatalogCategory,
   useSessionFilters,
@@ -260,7 +261,7 @@ function ManagerSessions({
                     <>
                       <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         С{" "}
-                        <input
+                        <DateTimeInput
                           aria-label="Дата начала периода"
                           className={inputClass}
                           max={dateTo || undefined}
@@ -271,7 +272,7 @@ function ManagerSessions({
                       </label>
                       <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         По{" "}
-                        <input
+                        <DateTimeInput
                           aria-label="Дата окончания периода"
                           className={inputClass}
                           min={dateFrom || undefined}

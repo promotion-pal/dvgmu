@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import type { FC } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -275,7 +276,7 @@ export const AnalyticCategoryReport: FC = () => {
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm text-muted-foreground">
                   С даты
-                  <input
+                  <DateTimeInput
                     type="date"
                     aria-invalid={invalidRange}
                     aria-describedby={invalidRange ? "period-range-error" : undefined}
@@ -287,7 +288,7 @@ export const AnalyticCategoryReport: FC = () => {
                 </label>
                 <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm text-muted-foreground">
                   По дату
-                  <input
+                  <DateTimeInput
                     type="date"
                     aria-invalid={invalidRange}
                     aria-describedby={invalidRange ? "period-range-error" : undefined}

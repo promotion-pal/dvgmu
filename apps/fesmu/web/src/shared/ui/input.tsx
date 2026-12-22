@@ -1,10 +1,12 @@
+import { DateTimeInput } from "./date-time-input"
 import * as React from "react"
 
 import { cn } from "@/shared/lib/utils"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const Control = type === "date" || type === "time" || type === "datetime-local" ? DateTimeInput : "input"
   return (
-    <input
+    <Control
       type={type}
       data-slot="input"
       className={cn(

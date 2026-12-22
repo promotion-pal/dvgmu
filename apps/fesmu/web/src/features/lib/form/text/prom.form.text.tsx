@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { CommonInfo } from "@/shared/components/info";
 import { cn } from "@/shared/lib/utils";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
@@ -42,6 +43,7 @@ export const PromFieldInput = <T extends FieldValues>({
   const lastValidValue = useRef<string>("");
 
   const isPassword = type === "password";
+  const Control = type === "time" || type === "date" ? DateTimeInput : "input";
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let incomingValue = e.target.value;
@@ -73,7 +75,7 @@ export const PromFieldInput = <T extends FieldValues>({
         </label>
       )}
       <div className="relative w-full flex gap-3">
-        <input
+        <Control
           id={name}
           type={isPassword ? (passwordVisible ? "text" : "password") : type}
           {...register}

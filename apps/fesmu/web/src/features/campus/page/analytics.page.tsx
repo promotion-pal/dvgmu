@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useMemo, useState } from "react";
 import {
   Activity,
@@ -212,7 +213,7 @@ export function AnalyticsPage() {
             <>
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 С{" "}
-                <input
+                <DateTimeInput
                   type="date"
                   value={dateFrom}
                   max={dateTo || undefined}
@@ -222,7 +223,7 @@ export function AnalyticsPage() {
               </label>
               <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 До{" "}
-                <input
+                <DateTimeInput
                   type="date"
                   value={dateTo}
                   min={dateFrom || undefined}

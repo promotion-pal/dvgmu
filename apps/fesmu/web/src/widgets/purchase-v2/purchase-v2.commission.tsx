@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { Fragment, useMemo, useState } from "react";
 import type { FC } from "react";
 import { FileDownIcon } from "lucide-react";
@@ -151,7 +152,7 @@ export const PurchaseCommissionBoard: FC<{ state: PurchaseV2State }> = ({ state 
                         </Button>
                     )}
                     <Field label="Заседание от">
-                        <input type="date" className={FIELD_CLASS} value={protocolDate} onChange={(e) => setProtocolDate(e.target.value)} />
+                        <DateTimeInput type="date" className={FIELD_CLASS} value={protocolDate} onChange={(e) => setProtocolDate(e.target.value)} />
                     </Field>
                     <Button size="sm" variant="outline" onClick={exportProtocol}>
                         <FileDownIcon className="size-4" /> Протокол (Word)

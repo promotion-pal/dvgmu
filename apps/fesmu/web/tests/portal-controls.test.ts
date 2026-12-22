@@ -53,3 +53,33 @@ test("purchase deletion follows the request permissions", async (t) => {
         }
     }
 });
+
+test("portal date and time pickers preserve native form values, bounds and disabled state", async (t) => {
+    const vite = await loadPortal(t);
+    const { Input } = await vite.ssrLoadModule("/src/shared/ui/input.tsx");
+    for (const [type, min, max, label] of [
+        ["date", "2026-12-01", "2026-12-31", "Выбрать дату"],
+        ["time", "08:30", "18:45", "Выбрать время"],
+        ["datetime-local", "2026-12-01T08:30:10", "2026-12-31T18:45:59", "Выбрать дату и время"],
+    ]) {
+        const html = renderToStaticMarkup(createElement(Input, {
+            type, name: "start", min, max, defaultValue: min, step: 1, required: true, readOnly: true,
+        }));
+        for (const attr of [`type="${type}"`, 'name="start"', `value="${min}"`, `min="${min}"`, `max="${max}"`, 'step="1"', 'required=""']) {
+            assert.ok(html.includes(attr), attr);
+        }
+        assert.match(html, /<button[^>]*disabled=/);
+        assert.ok(html.includes(`aria-label="${label}"`));
+    }
+    assert.doesNotMatch(renderToStaticMarkup(createElement(Input, { type: "text" })), /<button/);
+});
+
+test("shared search fields have a visible caption alongside the specific search hint", async (t) => {
+    const vite = await loadPortal(t);
+    const { CommonSearchInput } = await vite.ssrLoadModule("/src/shared/components/filter/filter.tsx");
+    const html = renderToStaticMarkup(createElement(CommonSearchInput, {
+        value: "", placeholder: "Название, автор…", onChange() {},
+    }));
+    assert.match(html, /<label[^>]*>.*>Поиск<.*<input[^>]*type="search".*<\/label>/);
+    assert.ok(html.includes('placeholder="Название, автор…"'));
+});
