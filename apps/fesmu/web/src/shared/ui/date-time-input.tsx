@@ -1,3 +1,4 @@
+import { setInputValue } from "./set-input-value"
 import { useImperativeHandle, useRef, useState, type ComponentProps } from "react"
 import { CalendarIcon, ClockIcon } from "lucide-react"
 import { Calendar } from "./calendar"
@@ -11,7 +12,7 @@ const parseDay = (iso: string) => (iso ? new Date(iso + "T00:00:00") : undefined
 const clamp = (value: string, min: string, max: string) =>
   min && value < min ? min : max && value > max ? max : value
 
-function TimeColumn({
+export function TimeColumn({
   label,
   value,
   min,
@@ -177,9 +178,7 @@ export function DateTimeInput({ ref, onKeyDown, onClick, ...props }: ComponentPr
   const open = (next: boolean) => setActive(next && !locked ? field.current : null)
   function commit(value: string) {
     if (!active || locked) return
-    // Use the native setter so React observes the same input event as typing.
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(active, value)
-    active.dispatchEvent(new Event("input", { bubbles: true }))
+    setInputValue(active, value)
     open(false)
   }
   return (
