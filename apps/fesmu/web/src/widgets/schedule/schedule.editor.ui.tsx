@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
-import { ChevronDownIcon, CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { CommonFilterChips } from "@/shared/components/filter";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
@@ -287,7 +287,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
 
     return (
         <details open={defaultOpen || undefined} className="group rounded-xl border bg-card">
-            <summary className="portal-action-row flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 group-open:rounded-b-none">
+            <summary className="portal-action-row flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 group-open:rounded-b-none">
                 <span className={cn("h-8 w-1.5 shrink-0 rounded-full", tone.accent)} />
                 <div className="min-w-0 flex-1">
                     <p className="wrap-anywhere text-sm font-medium">
@@ -301,7 +301,6 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                         {entry.dates?.length ? ` · ${entry.dates.length} дат` : ""}
                     </p>
                 </div>
-                <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-brand transition-transform group-open:rotate-180" />
             </summary>
 
             <div className="flex flex-col gap-4 border-t p-3">

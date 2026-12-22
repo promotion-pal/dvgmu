@@ -1,5 +1,4 @@
 import { useContext, useEffect, useState } from "react";
-import { Search } from "lucide-react";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -168,11 +167,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
               <div className="portal-pair items-end rounded-2xl bg-muted p-4">
                 <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
                   Поиск по названию услуги
-                  <span className="relative">
-                    <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-brand" />
-                    <Input type="search" className="rounded-full bg-background ps-10 pe-4 font-normal text-foreground"
-                      value={search} onChange={(event) => setSearch(event.target.value)} />
-                  </span>
+                  <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
                 </label>
                 <CommonFilterSelect
                   label="Направление"

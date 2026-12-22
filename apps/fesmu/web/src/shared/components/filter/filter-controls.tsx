@@ -1,6 +1,6 @@
 import { handleOptionKeys } from "./option-keys";
 import { useId, useRef, useState, type FC, type ReactNode } from "react";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -111,10 +111,10 @@ export function SearchableFilterSelect({
         }}>
             <PopoverTrigger asChild>
                 <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
-                    className={cn("justify-between rounded-md font-normal text-base", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]", triggerClassName)}
+                    className={cn("justify-between gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]", triggerClassName)}
                     aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined} aria-describedby={invalid && !values[0] && open ? errorId : undefined}>
                     <span className="min-w-0 text-start wrap-anywhere">{inputLabel}</span>
-                    <ChevronsUpDownIcon className="text-muted-foreground" />
+                    <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="portal-picker" aria-label={label}

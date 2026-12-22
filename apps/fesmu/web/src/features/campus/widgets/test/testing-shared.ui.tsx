@@ -93,7 +93,7 @@ export function TestListFilters({
         onDateToChange={onDateToChange}
         label="Дата создания"
       />
-      <label className="w-36 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
         Порядок
         <select
           aria-label="Сортировка по дате создания"
@@ -126,7 +126,7 @@ export function EducationFilterSelects({
       : (educationCoursesByFaculty[Number(faculty) as UserStudentFaculty] ?? []);
   return (
     <>
-      <label className="w-56 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid w-56 min-w-0 max-w-full gap-1 text-sm font-medium text-muted-foreground">
         Факультет
         <select
           aria-label="Фильтр по факультету"
@@ -142,7 +142,7 @@ export function EducationFilterSelects({
           ))}
         </select>
       </label>
-      <label className="w-32 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid min-w-0 max-w-full gap-1 text-sm font-medium text-muted-foreground">
         Курс
         <select
           aria-label="Фильтр по курсу"
@@ -181,11 +181,11 @@ function DateRangeControl({
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</legend>
+      <legend className="mb-1 text-sm font-medium text-muted-foreground">{label}</legend>
       <div className="flex flex-wrap items-end gap-1.5">
         <select
           aria-label={label}
-          className={`${inputClass} w-40 max-w-full`}
+          className="max-w-full border border-input"
           value={preset}
           onChange={(event) => onPresetChange(event.target.value as DatePreset)}
         >

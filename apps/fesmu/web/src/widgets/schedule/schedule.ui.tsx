@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { CalendarSearchIcon, ChevronDownIcon, DownloadIcon, FilterXIcon } from "lucide-react";
+import { CalendarSearchIcon, DownloadIcon, FilterXIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
@@ -121,9 +121,8 @@ const ScheduleOverview: FC<ScheduleOverviewProps> = ({ timetable, view }) => {
             <SchedulePeriods periods={view.periods} />
 
             <details className="group rounded-xl bg-muted text-sm">
-                <summary className="portal-action-row flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium text-brand [&::-webkit-details-marker]:hidden">
+                <summary className="portal-action-row flex cursor-pointer items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium text-brand">
                     Экзамены, зачёты и утверждение
-                    <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
 
                 <div className="flex flex-col gap-4 px-4 pb-4">

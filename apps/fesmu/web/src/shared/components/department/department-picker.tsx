@@ -25,7 +25,7 @@ const DepartmentList: FC<{
 
     return (
         <div className="flex min-h-0 flex-col gap-2" onKeyDown={handleOptionKeys}>
-            <Input autoFocus aria-label="Поиск подразделения" placeholder="Поиск…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Input type="search" autoFocus aria-label="Поиск подразделения" placeholder="Поиск…" value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="max-h-72 overflow-y-auto p-1">
                 {!query && top}
                 {options.length === 0 && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
@@ -80,7 +80,7 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
                     className={cn("h-auto min-h-8 max-w-64 justify-between gap-1 px-2 py-1 text-left font-normal", className)}
                 >
                     <span className={cn("wrap-anywhere whitespace-normal", value.length === 0 && "text-muted-foreground")}>{summary}</span>
-                    <ChevronDownIcon className="size-3.5 shrink-0 opacity-50" />
+                    <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" aria-label="Выбор подразделения" className="portal-picker">
@@ -117,7 +117,7 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto h-auto rounded-md text-base min-w-[min(12rem,100%)] max-w-[min(18rem,100%)] justify-between text-left font-normal", className)}>
+                <Button id={id} type="button" title={label} variant="outline" className={cn("w-auto h-auto gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base min-w-[min(12rem,100%)] max-w-[min(18rem,100%)] justify-between text-left font-normal", className)}>
                     <span className="min-w-0 wrap-anywhere">{label}</span>
                     <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>

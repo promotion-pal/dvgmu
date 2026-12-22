@@ -349,11 +349,11 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <label className="portal-filters inline-flex max-w-full flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
                     Группа
                     <select
                       aria-label="Фильтр по группе"
-                      className="h-9 min-w-36 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground"
+                      className="max-w-full border border-input"
                       value={groupFilter}
                       onChange={(event) => {
                         setGroupFilter(event.target.value);

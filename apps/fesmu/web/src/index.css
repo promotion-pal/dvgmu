@@ -7,6 +7,7 @@
 
 :root {
   --background: #fff;
+  --select-chevron: url("./assets/chevron-down.svg");
   --foreground: #000c1f;
   --card: var(--background);
   --card-foreground: var(--foreground);
@@ -141,6 +142,17 @@
   }
   button:disabled {
     cursor: not-allowed;
+  }
+  input:is([type="checkbox"], [type="radio"]) {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: var(--brand);
+    cursor: pointer;
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
   }
   input,
   textarea,
@@ -338,12 +350,113 @@
   container: page / inline-size;
 }
 /* Filter controls share the search field profile. Form fields keep a tighter radius. */
-.portal-filters :is([data-slot="select-trigger"], [data-slot="input"], input[type="text"], input[type="date"], [data-slot="popover-trigger"], select) {
+.portal-filters :is([data-slot="select-trigger"], [data-slot="input"]:where(:not([type="search"])), input:not([type], .sr-only), input[type="text"], input[type="date"], [data-slot="popover-trigger"], select) {
+  --filter-padding: 1rem;
   min-block-size: 2.75rem;
   border-radius: var(--radius-control);
-  padding-inline: 1rem;
+  padding-inline: var(--filter-padding);
   background-color: var(--background);
   font-size: 1rem;
+  font-weight: 400;
+  color: var(--foreground);
+}
+.portal-filters :is([data-slot="popover-trigger"], [data-slot="select-trigger"]) {
+  gap: 0.375rem;
+  text-align: start;
+}
+/* Search and picker icons follow the portal theme, including manual theme changes. */
+input[type="search"], select, summary {
+  color-scheme: light;
+}
+.dark :is(input[type="search"], select, summary) {
+  color-scheme: dark;
+}
+input[type="search"] {
+  min-block-size: 2.75rem;
+  border-radius: var(--radius-control);
+  padding-inline: 2.5rem 1rem;
+  background: var(--background) url("./assets/search.svg") left 1rem center / 1rem 1rem no-repeat;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+input[type="search"]::placeholder {
+  color: var(--muted-foreground);
+}
+
+@media not (forced-colors: active) {
+  details > summary {
+    position: relative;
+    list-style: none;
+    padding-inline-end: 2.5rem;
+    overflow-wrap: anywhere;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  details > summary::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 1rem;
+    top: 50%;
+    width: 1rem;
+    height: 1rem;
+    background: var(--select-chevron) center / contain no-repeat;
+    transform: translateY(-50%);
+    transition: transform 150ms;
+  }
+  details[open] > summary::after {
+    transform: translateY(-50%) rotate(180deg);
+  }
+  /* Keep form submission, labels and keyboard controls native. Hidden inputs
+     backing Radix controls and switches have their own visible indicators. */
+  input:is([type="checkbox"], [type="radio"]):not(.sr-only, [aria-hidden="true"], [role="switch"]) {
+    appearance: none;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    color: var(--primary-foreground);
+    .dark & {
+      background-color: color-mix(in srgb, var(--border) 30%, transparent);
+    }
+    &:checked, &[type="checkbox"]:indeterminate {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+    &[type="checkbox"]:checked::before {
+      content: "";
+      display: block;
+      margin: 20% auto;
+      width: 60%;
+      height: 35%;
+      border: solid currentColor;
+      border-width: 0 0 2px 2px;
+      transform: rotate(-45deg);
+    }
+    &[type="checkbox"]:indeterminate {
+      background-image: linear-gradient(currentColor, currentColor);
+      background-position: center;
+      background-size: 60% 2px;
+      background-repeat: no-repeat;
+    }
+    &[type="radio"] {
+      border-radius: 50%;
+      &:checked {
+        background-image: radial-gradient(circle, currentColor 35%, transparent 40%);
+      }
+    }
+    &[aria-invalid="true"] { border-color: var(--destructive); }
+  }
+  /* Match SelectTrigger's chevron and gap without replacing the native picker. */
+  select:not([multiple], [size]:not([size="1"]), [aria-hidden="true"]) {
+    --chevron-inset: var(--filter-padding, 0.5rem);
+    appearance: none;
+    padding-inline-end: calc(var(--chevron-inset) + 1rem + 0.375rem);
+    background-image: var(--select-chevron);
+    background-repeat: no-repeat;
+    background-position: right var(--chevron-inset) center;
+    background-size: 1rem 1rem;
+    text-overflow: ellipsis;
+  }
 }
 .portal-filters :is([data-slot="select-trigger"], [data-slot="popover-trigger"], select):enabled:hover {
   background-color: var(--action-hover);
@@ -393,6 +506,13 @@
   }
 }
 @media (forced-colors: active) {
+  details > summary {
+    display: list-item;
+  }
+  input[type="search"] {
+    background-image: none;
+    padding-inline-start: 1rem;
+  }
   :focus-visible {
     outline-color: Highlight !important;
   }

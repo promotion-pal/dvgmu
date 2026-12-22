@@ -4,7 +4,7 @@ import { handleOptionKeys } from "@/shared/components/filter/option-keys";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { FC } from "react";
 import { useMemo, useRef, useState } from "react";
 import { floorLabel, groupByFloor, matchesSearch, sortInfrastructure } from "./infrastructure.filter";
@@ -71,14 +71,12 @@ const InfrastructurePicker: FC<InfrastructurePickerProps> = ({
             <PopoverContent onKeyDown={handleOptionKeys} aria-label="Выбор помещения" align="start"
                 className="portal-picker"
                 onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}>
-                <div className="relative shrink-0">
-                    <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <div className="shrink-0">
                     <Input
                         ref={searchRef} type="search" aria-label="Поиск помещения"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         placeholder="Номер или название"
-                        className="pl-8"
                     />
                 </div>
 

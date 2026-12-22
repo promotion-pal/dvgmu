@@ -70,6 +70,7 @@ function Directory({ close }: { close: () => void }) {
   return (
     <div className="grid min-w-0 gap-3" onKeyDown={handleOptionKeys}>
       <Input
+        type="search"
         aria-label="Поиск по разделам"
         placeholder="Найти сервис или действие"
         value={query}

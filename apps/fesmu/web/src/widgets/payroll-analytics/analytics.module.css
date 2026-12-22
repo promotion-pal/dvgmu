@@ -288,20 +288,6 @@
   color: var(--accent-money);
   font-weight: 650;
 }
-.search {
-  position: relative;
-}
-.search svg {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted-foreground);
-}
-.search input {
-  padding-left: 2.25rem;
-  border-radius: var(--radius-control);
-}
 .staff,
 .staffHead {
   display: grid;

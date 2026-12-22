@@ -14,7 +14,11 @@
         }
     }
 
-    :where(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), select, textarea,
+    .portal-filters :is(label:has(> input, > .portal-date-input), .flex-col > span:first-child, [data-schedula-field] > label) {
+        color: var(--muted-foreground);
+    }
+
+    :where(input:not(.sr-only, [type=search], [type=hidden], [type=radio], [type=checkbox]), select, textarea,
         [data-schedula-field] > [data-slot=popover-trigger], .flex-col > [data-slot=popover-trigger], [data-slot=select-trigger]) {
         width: 100%;
         min-width: 0;
@@ -28,7 +32,7 @@
         font-weight: 400;
         line-height: 1.5;
         &:disabled {
-            background: var(--muted);
+            background-color: var(--muted);
             color: var(--muted-foreground);
             opacity: 1;
         }

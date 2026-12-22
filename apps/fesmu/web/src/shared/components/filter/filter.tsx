@@ -1,5 +1,5 @@
 import { useId, useState, type FC, type PropsWithChildren, type ReactNode } from "react";
-import { ChevronDown, SearchIcon, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 
@@ -71,16 +71,13 @@ export const CommonSearchInput: FC<CommonSearchInputProps> = ({
 }) => (
     <label className={cn("flex w-[23rem] min-w-0 max-w-full flex-col gap-1", className)}>
         <span className="text-xs font-medium text-muted-foreground">Поиск</span>
-        <span className="relative">
-            <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-                type="search"
-                aria-label={label}
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                placeholder={placeholder}
-                className="min-h-11 w-full rounded-control border border-input bg-background py-2 ps-10 pe-4 text-base placeholder:text-muted-foreground"
-            />
-        </span>
+        <input
+            type="search"
+            aria-label={label}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder={placeholder}
+            className="w-full border border-input py-2"
+        />
     </label>
 );

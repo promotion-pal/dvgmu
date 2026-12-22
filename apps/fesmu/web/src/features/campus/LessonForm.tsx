@@ -1,6 +1,5 @@
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -51,9 +50,8 @@ export function LessonForm({
   }
   return (
     <details className="group min-w-0 rounded-2xl border bg-card">
-      <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold sm:p-5">
+      <summary className="portal-action-row flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold sm:p-5">
         Добавить занятие
-        <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <form
         className="portal-pair items-end border-t p-4 text-sm font-medium sm:p-5 [&_label]:grid [&_label]:gap-1.5"

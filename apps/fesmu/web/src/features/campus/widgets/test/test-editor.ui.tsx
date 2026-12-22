@@ -1222,7 +1222,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({
             <input
               aria-label={`Вариант ${optionIndex + 1} правильный`}
               checked={option.isCorrect}
-              className="size-4 accent-blue-700"
+              className="size-4 accent-primary"
               name={singleAnswer ? `correct-answer-${question.id}` : undefined}
               onChange={() => onToggleCorrect(question.id, optionIndex)}
               type={singleAnswer ? "radio" : "checkbox"}

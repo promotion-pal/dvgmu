@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import {
   Building2,
   CalendarDays,
-  ChevronDown,
   FileText,
   Pencil,
   Printer,
@@ -249,7 +248,7 @@ export function DormitoryView({
               </p>
             </div>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          <div className="portal-filters flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
             {canViewRegistrations && (
               <>
                 <label className="sr-only" htmlFor="duty-schedule-year">
@@ -261,7 +260,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${event.target.value}-${scheduleMonthNumber}`)
                   }
-                  className="min-h-11 max-w-full rounded-control border border-input bg-background px-4 text-base"
+                  className="max-w-full border border-input"
                 >
                   {availableScheduleYears.map((year) => (
                     <option key={year} value={year}>
@@ -278,7 +277,7 @@ export function DormitoryView({
                   onChange={(event) =>
                     setScheduleMonth(`${scheduleYearText}-${event.target.value}`)
                   }
-                  className="min-h-11 max-w-full rounded-control border border-input bg-background px-4 text-base"
+                  className="max-w-full border border-input"
                 >
                   {scheduleMonths.map((month, index) => (
                     <option key={month} value={String(index + 1).padStart(2, "0")}>
@@ -477,7 +476,7 @@ export function DormitoryView({
                   <span className="sr-only">ФИО, группа или номер зачётки</span>
                   <div className="relative">
                     <input
-                      className="mt-1.5 min-h-11 w-full rounded-control border border-input bg-card px-4 py-2 text-base"
+                      className="mt-1.5 w-full border border-input py-2"
                       type="search"
                       value={userQuery}
                       onChange={(event) => {
@@ -717,12 +716,8 @@ function DutyScheduleTable({
       {sortedBuildings.map(([building, floors]) => {
         const total = [...floors.values()].reduce((count, items) => count + items.length, 0);
         return <details className="group" key={building}>
-          <summary className="portal-action-row flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 border-b px-2 py-2 text-sm font-semibold text-foreground marker:hidden">
+          <summary className="portal-action-row flex min-h-11 cursor-pointer items-center justify-between gap-3 border-b px-2 py-2 text-sm font-semibold text-foreground">
             <span className="flex items-center gap-2">
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 transition-transform group-open:rotate-180"
-              />
               {building === "—" ? "Общежитие не указано" : `Общежитие ${building}`}
             </span>
             <span className="text-xs font-normal text-muted-foreground">

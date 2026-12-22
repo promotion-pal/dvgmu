@@ -32,11 +32,11 @@ export function Pagination({
         <span>
           Показано {firstItem}–{lastItem} из {totalItems}
         </span>
-        <label className="flex flex-wrap items-center gap-2">
+        <label className="portal-filters flex flex-wrap items-center gap-2">
           <span>На странице</span>
           <select
             aria-label="Количество записей на странице"
-            className="min-h-11 rounded-control border border-input bg-card px-3 text-base text-foreground"
+            className="max-w-full border border-input"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
           >

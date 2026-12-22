@@ -476,7 +476,7 @@ export function SessionIssueForm({
                       <input
                         checked={selected}
                         disabled={!selectable}
-                        className="mt-0.5 size-4 shrink-0 accent-blue-700"
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
                         onChange={(event) => {
                           const checked = event.currentTarget.checked;
                           setSelectedStudents((current) => selectEnrollment(current, student, checked));
@@ -533,7 +533,7 @@ export function SessionIssueForm({
                   >
                     <input
                       checked={selectedGroups.includes(group)}
-                      className="size-4 accent-blue-700"
+                      className="size-4 accent-primary"
                       onChange={(event) =>
                         setSelectedGroups((current) =>
                           event.target.checked
@@ -760,7 +760,7 @@ export function SessionIssueForm({
           <label className="portal-action-card flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
             <input
               checked={showResult}
-              className="mt-0.5 size-4 shrink-0 accent-blue-700"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
               onChange={(event) => setShowResult(event.target.checked)}
               type="checkbox"
             />

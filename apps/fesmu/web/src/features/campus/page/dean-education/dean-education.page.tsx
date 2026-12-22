@@ -3,7 +3,6 @@ import {
   Activity,
   BookOpenCheck,
   CalendarDays,
-  ChevronDown,
   RefreshCw,
   UserRound,
 } from "lucide-react";
@@ -113,12 +112,8 @@ export function DeanEducationPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 p-0">
           <details>
-            <summary className="portal-action-row flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-foreground sm:p-5">
+            <summary className="portal-action-row flex cursor-pointer items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-foreground sm:p-5">
               <span>Причины пропусков и оценки</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground transition-transform open:rotate-180"
-              />
             </summary>
             <div className="border-t p-4 sm:p-5">
               {reasonCounts.length ? (
