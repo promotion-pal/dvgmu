@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -43,7 +44,7 @@ async function loadCatalog(signal: AbortSignal, roomId: string) {
   for (const service of services.filter(({ active }) => active).sort(byCatalogOrder)) {
     byDirection.get(service.directionId)?.push(service);
   }
-  return { groups: room ? groups.filter(({ services }) => services.length > 0) : groups, room };
+  return { groups: groups.filter(({ services }) => services.length > 0), room };
 }
 
 export default function TasksPage() {
@@ -59,6 +60,8 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   const [directionId, setDirectionId] = useState("");
   const [pendingRequests, setPendingRequests] = useState(() => new Map<string, TaskSubmission>());
   const applicantId = useUserProvider((state) => state.user?.uuid);
+  const isStudent = useUserProvider((state) => state.user?.roles.includes(UserRole.STUDENT));
+  const showCertificates = isStudent && !roomId;
   const draft = useContext(QuickTaskDraftContext);
 
   useEffect(() => {
@@ -137,6 +140,9 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
             </Button>
           )}
           <Button asChild variant="outline"><Link to={ROUTE.MY_TASKS}>Мои заявки</Link></Button>
+          {showCertificates && (
+            <Button asChild><Link to={ROUTE.MY.CERTIFICATE}>Заказать справку</Link></Button>
+          )}
         </div>}
       />
 
@@ -163,7 +169,12 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
             />
           }
         >
-          {state.status === "ready" && (
+          {state.status === "ready" && groups.length === 0 && (
+            <p role="status" className="text-muted-foreground">
+              {showCertificates ? "Справки оформляются в личном кабинете. Других доступных услуг пока нет." : "Нет доступных услуг."}
+            </p>
+          )}
+          {state.status === "ready" && groups.length > 0 && (
             <div className="grid gap-4">
               <div className="portal-pair items-end rounded-2xl bg-muted p-4">
                 <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
