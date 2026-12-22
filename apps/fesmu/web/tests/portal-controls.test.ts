@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { createServer } from "vite";
+
+async function loadPortal(t: TestContext) {
+    const vite = await createServer({
+        root: fileURLToPath(new URL("../", import.meta.url)),
+        optimizeDeps: { noDiscovery: true },
+        server: { middlewareMode: true, ws: false },
+    });
+    t.after(() => vite.close());
+    return vite;
+}
+
+test("Excel import follows the directory even when the path ends with a slash", async (t) => {
+    const vite = await loadPortal(t);
+    for (const [page, path, kind] of [
+        ["Student", "/lk/students", "Студенты"],
+        ["Employee", "/lk/employees", "Сотрудники"],
+        ["User", "/lk/users", "Сотрудники"],
+    ]) {
+        const { default: Directory } = await vite.ssrLoadModule(`/src/page/${page}.tsx`);
+        for (const url of [path, path + "/"]) {
+            const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(Directory)));
+            assert.ok(html.includes(`aria-label="Загрузить из Excel: ${kind}"`), url);
+        }
+    }
+});
+
+test("purchase layout highlights the visible view when returning from a code tree", async (t) => {
+    const vite = await loadPortal(t);
+    const { PurchaseFilterBar } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.filters.tsx");
+    const { usePurchaseV3 } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.fn.ts");
+    for (const [lotLayout, label] of [["ktru", "По кодам КТРУ"], ["okpd2", "По кодам ОКПД2"], ["list", "Списком"]]) {
+        for (const view of ["lots", "requests", "tasks"]) {
+            function Filters() {
+                const state = { ...usePurchaseV3(), view, lotLayout };
+                return createElement(PurchaseFilterBar, { state });
+            }
+            const html = renderToStaticMarkup(createElement(Filters));
+            const selected = Array.from(html.matchAll(/<button[^>]*aria-pressed="true"[^>]*>([^<]+)<\/button>/g), m => m[1]);
+            assert.deepEqual(selected, [view === "lots" ? label : "Карточками"], view + "/" + lotLayout);
+        }
+    }
+});
