@@ -207,8 +207,30 @@ func (h *HallHandler) hallBookingFetch(
 		}
 		resp.List = append(resp.List, out)
 	}
-
+	if !approvedOnly && h.Settings != nil {
+		if err := h.Settings.AttachConflicts(ctx, resp.List); err != nil {
+			return nil, hallRPCError(err)
+		}
+	}
 	return connect.NewResponse(resp), nil
+}
+
+func (h *HallHandler) HallConflictResolve(ctx context.Context, req *connect.Request[pb.HallConflictResolveRequest]) (*connect.Response[pb.HallBookingStatusUpdateResponse], error) {
+	if err := auth.RequireCan(ctx, auth.SectionHalls, auth.ActionPost); err != nil {
+		return nil, err
+	}
+	user, ok := auth.UserFromContext(ctx)
+	if !ok || user.UUID == "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("Необходим вход"))
+	}
+	m := req.Msg
+	if h.Settings == nil || m.ConflictId <= 0 || m.BookingId <= 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("Укажите бронь и конфликт"))
+	}
+	if err := h.Settings.ResolveConflict(ctx, m.BookingId, m.ConflictId, user.UUID, m.CancelBooking, strings.TrimSpace(m.Reason)); err != nil {
+		return nil, hallRPCError(err)
+	}
+	return connect.NewResponse(&pb.HallBookingStatusUpdateResponse{Success: true}), nil
 }
 
 func (h *HallHandler) HallBookingCreate(

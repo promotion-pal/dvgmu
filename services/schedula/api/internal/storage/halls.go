@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+
 	"net/http"
 	"slices"
 	"time"
@@ -16,40 +16,22 @@ import (
 	"gorm.io/gorm"
 )
 
-type deptKey struct{}
-
-func WithDepartments(ctx context.Context, ids []int32) context.Context {
-	return context.WithValue(ctx, deptKey{}, ids)
-}
-
-func (s *Storage) ConnectPortal(ctx context.Context, mux *http.ServeMux, url, token string) {
+func (s *Storage) ConnectPortal(mux *http.ServeMux, url, token string) {
 	if url == "" || token == "" {
 		return
 	}
 	s.portal = &rc.Client{URL: url, Token: token}
 	rc.Handle(mux, rc.Published, token, s.publishedRooms)
-	go func() {
-		ticker := time.NewTicker(15 * time.Second)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				s.DeliverHallCancellations(ctx)
-			}
-		}
-	}()
 }
 
 type lecture struct {
-	Room, Date                     string
-	Start, EndMinute, DepartmentID int32
+	EventID, Room, Date string
+	Start, EndMinute    int32
 }
 
 func publishedQuery(db *gorm.DB) *gorm.DB {
 	// Allocations replace the primary room when a lesson spans multiple rooms.
-	return db.Table("events e").Select("COALESCE(a.room_id,e.room_id) AS room, to_char(e.date,'YYYY-MM-DD') AS date,e.start_minute AS start,e.start_minute+e.duration_minutes AS end_minute,e.department_id").
+	return db.Table("events e").Select("e.id AS event_id, COALESCE(a.room_id,e.room_id) AS room, to_char(e.date,'YYYY-MM-DD') AS date,e.start_minute AS start,e.start_minute+e.duration_minutes AS end_minute").
 		Joins("LEFT JOIN event_rooms a ON a.event_id=e.id").
 		Where("e.deleted_at IS NULL AND e.status=? AND e.start_minute IS NOT NULL AND COALESCE(a.room_id,e.room_id) IS NOT NULL AND NOT EXISTS (SELECT 1 FROM holidays h WHERE h.date=e.date)", enums.EventStatus_EVENT_STATUS_PUBLISHED)
 }
@@ -89,22 +71,6 @@ func (s *Storage) publishedRooms(ctx context.Context, in rc.Request) (out []rc.S
 	return
 }
 
-// Only the sole owning department can displace a booking. Use actual MDM
-// membership, never the expanded list of departments visible to an admin.
-func (s *Storage) owners(ctx context.Context) (map[string]int32, error) {
-	ids, _ := ctx.Value(deptKey{}).([]int32)
-	var rows []DepartmentRoom
-	if err := s.db.WithContext(ctx).Table("department_rooms").Select("room_id,min(department_id) AS department_id").Group("room_id").Having("count(*)=1").Scan(&rows).Error; err != nil {
-		return nil, err
-	}
-	out := map[string]int32{}
-	for _, r := range rows {
-		if slices.Contains(ids, r.DepartmentID) {
-			out[r.RoomID] = r.DepartmentID
-		}
-	}
-	return out, nil
-}
 func (s *Storage) bookings(ctx context.Context, request rc.Request) ([]rc.Slot, error) {
 	rows, err := s.portal.Call(ctx, rc.Bookings, request)
 	if err != nil {
@@ -122,10 +88,6 @@ func (s *Storage) appendHalls(ctx context.Context, dates []time.Time, c *Catalog
 	if err != nil || len(slots) == 0 {
 		return err
 	}
-	owners, err := s.owners(ctx)
-	if err != nil {
-		return err
-	}
 	for _, slot := range slots {
 		d, ok := byDate[slot.Date]
 		if !ok {
@@ -133,26 +95,22 @@ func (s *Storage) appendHalls(ctx context.Context, dates []time.Time, c *Catalog
 		}
 		b := models.Booking{ID: fmt.Sprintf("hall-%d", slot.BookingID), RoomID: slot.Room, Date: d, StartMinute: slot.Start, DurationMinutes: slot.End - slot.Start, Title: "Бронирование помещения"}
 		if !slot.Pending {
-			b.PriorityDepartment = owners[slot.Room]
+			b.PortalReservation = true
 		}
 		c.Bookings = append(c.Bookings, b)
 	}
 	return nil
 }
 
-// Validate final rows, including moves and multi-room lessons, in the same
-// transaction as publication. Only committed changes can trigger cancellation.
-func (s *Storage) guardPublication(ctx context.Context) (bool, error) {
+// Run only on real publication attempts, never on a preview. Record
+// conflicts in the portal while rolling back the unpublished schedule.
+func (s *Storage) guardPublication(ctx context.Context) error {
 	if s.portal == nil || len(s.changed) == 0 {
-		return false, nil
+		return nil
 	}
 	var lessons []lecture
 	if err := publishedQuery(s.db).Where("e.id IN ?", s.changed).Scan(&lessons).Error; err != nil || len(lessons) == 0 {
-		return false, err
-	}
-	owners, err := s.owners(ctx)
-	if err != nil {
-		return false, err
+		return err
 	}
 	req := rc.Request{Guard: true, From: lessons[0].Date}
 	type key struct{ room, date string }
@@ -161,6 +119,7 @@ func (s *Storage) guardPublication(ctx context.Context) (bool, error) {
 	for _, l := range lessons {
 		k := key{l.Room, l.Date}
 		bySlot[k] = append(bySlot[k], l)
+		req.Lessons = append(req.Lessons, rc.Lesson{EventID: l.EventID, Room: l.Room, Date: l.Date, Start: l.Start, End: l.EndMinute})
 		if !seen[l.Room] {
 			req.Rooms = append(req.Rooms, l.Room)
 			seen[l.Room] = true
@@ -168,45 +127,22 @@ func (s *Storage) guardPublication(ctx context.Context) (bool, error) {
 		req.From = min(req.From, l.Date)
 		req.To = max(req.To, l.Date)
 	}
-	if err = s.db.Exec("SELECT pg_advisory_xact_lock(731445254)").Error; err != nil {
-		return false, err
+	if err := s.db.Exec("SELECT pg_advisory_xact_lock(731445254)").Error; err != nil {
+		return err
 	}
 	slots, err := s.bookings(ctx, req)
 	if err != nil {
-		return false, err
+		return err
 	}
-	queued := false
 	for _, b := range slots {
 		for _, l := range bySlot[key{b.Room, b.Date}] {
-			if l.Start >= b.End || b.Start >= l.EndMinute {
-				continue
+			if l.Start < b.End && b.Start < l.EndMinute {
+				if b.Kept {
+					return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("Ответственный сохранил бронь на %s. Выберите другое время или помещение.", b.Date))
+				}
+				return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("На %s с %02d:%02d помещение занято. Публикация заблокирована. Обратитесь к ответственному за бронирование или выберите другое время.", b.Date, b.Start/60, b.Start%60))
 			}
-			if b.Pending || l.DepartmentID <= 0 || owners[b.Room] != l.DepartmentID {
-				return false, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("На %s помещение зарезервировано. Выберите другое время или аудиторию.", l.Date))
-			}
-			if err = s.db.Exec("INSERT INTO hall_displacements(booking_id) VALUES (?) ON CONFLICT DO NOTHING", b.BookingID).Error; err != nil {
-				return false, err
-			}
-			queued = true
 		}
 	}
-	return queued, nil
-}
-
-func (s *Storage) DeliverHallCancellations(ctx context.Context) {
-	if s.portal == nil {
-		return
-	}
-	var ids []int64
-	db := s.db.WithContext(ctx)
-	err := db.Table("hall_displacements").Order("created_at").Limit(500).Pluck("booking_id", &ids).Error
-	if err == nil && len(ids) > 0 {
-		_, err = s.portal.Call(ctx, rc.Cancel, rc.Request{IDs: ids})
-		if err == nil {
-			err = db.Exec("DELETE FROM hall_displacements WHERE booking_id IN ?", ids).Error
-		}
-	}
-	if err != nil && ctx.Err() == nil {
-		slog.Warn("hall cancellation delivery deferred", "error", err)
-	}
+	return nil
 }

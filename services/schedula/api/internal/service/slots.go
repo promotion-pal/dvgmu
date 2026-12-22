@@ -14,7 +14,7 @@ import (
 )
 
 type slotScope struct {
-	reportDisplacement bool
+	reportConflict     bool
 	includeDrafts      bool
 	move               bool
 	departmentMove     bool
@@ -142,6 +142,7 @@ func eventsByDate(events []models.Event) map[time.Time][]models.Event {
 }
 
 func (c catalog) availableSlots(details, original models.Event, from, to time.Time, days map[time.Time][]models.Event, roster map[time.Time]placementAttendance, scope slotScope) *rpc.SlotsFetchResponse {
+	scope.reportConflict = true
 	rooms := slices.DeleteFunc(slices.Clone(c.Rooms), func(room models.Room) bool { return room.Remote() && !original.Room.Remote() })
 	if details.RoomID != nil {
 		rooms = []models.Room{details.Room}

@@ -69,6 +69,25 @@ export default function ScheduleHallPage() {
         }
     };
 
+    const [resolving, setResolving] = useState(false);
+    const conflicts = scheduleHall.events.flatMap(booking =>
+        (booking.conflicts ?? []).map(conflict => ({ booking, conflict })));
+    const resolve = async (booking: HallEvent, conflict: string, cancel: boolean) => {
+        if (resolving) return;
+        const reason = cancel ? window.prompt("Почему нужно отменить бронь? Заявитель увидит причину в личном кабинете.")?.trim() : "";
+        if (cancel && !reason) return;
+        if (!cancel && !window.confirm("Сохранить бронь? Для занятия потребуется другое время или помещение.")) return;
+        setResolving(true);
+        try {
+            await hallApi.resolveConflict(booking.id, conflict, cancel, reason ?? "");
+        } catch (error) {
+            window.alert(ConnectError.from(error).rawMessage || "Не удалось сохранить решение");
+        } finally {
+            await scheduleHall.fetch();
+            setResolving(false);
+        }
+    };
+
     const pending = scheduleHall.events.filter((event) => event.status === "pending");
 
     return (
@@ -89,6 +108,26 @@ export default function ScheduleHallPage() {
                 <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
                     <div className="flex flex-col gap-6">
                         <section className="flex flex-col gap-4">
+                            {conflicts.length > 0 && <>
+                                <h2 className="text-lg font-semibold">Конфликты с расписанием ({conflicts.length})</h2>
+                                <p className="text-sm text-muted-foreground">Занятие не опубликовано. Если отмените бронь, составителю расписания нужно будет повторить публикацию.</p>
+                                {conflicts.map(({ booking, conflict }) => (
+                                    <Card key={conflict.id}>
+                                        <CardContent className="space-y-2">
+                                            <h3 className="font-medium">{scheduleHall.halls.find(h => h.id === booking.hallId)?.name} · {booking.date}</h3>
+                                            <p>Бронь · {booking.timeStart}–{booking.timeEnd} · {booking.title}</p>
+                                            <p className="text-sm">{[booking.organizer, booking.contact].filter(Boolean).join(" · ")}</p>
+                                            <p>Занятие · {conflict.start}–{conflict.end}</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button size="sm" disabled={resolving} onClick={() => resolve(booking, conflict.id, false)}>Сохранить бронь</Button>
+                                                {booking.canCancel
+                                                    ? <Button size="sm" variant="destructive" disabled={resolving} onClick={() => resolve(booking, conflict.id, true)}>Отменить бронь с причиной</Button>
+                                                    : <span className="text-sm">Отмена недоступна по правилам помещения</span>}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </>}
                             <h2 className="text-lg font-semibold">Общее расписание</h2>
                             <HallScheduleToolbar monthTitle={scheduleHall.monthTitle} isCurrentMonth={scheduleHall.isCurrentMonth} onPrev={scheduleHall.goPrevMonth} onNext={scheduleHall.goNextMonth} onToday={scheduleHall.goToday} hallOptions={scheduleHall.hallOptions} hallId={scheduleHall.filters.hallId} onChangeHall={scheduleHall.changeHall} />
                             <HallScheduleCalendar weeks={scheduleHall.weeks} onRemove={canReview ? scheduleHall.removeBooking : undefined} />

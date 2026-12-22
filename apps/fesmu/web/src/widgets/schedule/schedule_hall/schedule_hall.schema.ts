@@ -37,6 +37,7 @@ export const hallEventSchema = z.object({
     status: z.enum(["pending", "approved", "rejected", "cancelled"]).default("approved"),
     cancellationReason: z.string().optional(),
     cancelledAt: z.string().optional(),
+    conflicts: z.array(z.object({ id: z.string(), start: clockTime, end: clockTime })).optional(),
     canCancel: z.boolean().optional(),
     reasonRequired: z.boolean().optional(),
     reviewDue: z.string().optional(),

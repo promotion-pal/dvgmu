@@ -108,6 +108,7 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 		if before.IsMakeup() || before.CycleID != nil {
 			scope = departmentMoveSlots
 		}
+		scope.reportConflict = true
 		occupied, err := tx.OccupiedEvents(ctx, dates, scope.includeDrafts)
 		if err != nil {
 			return err

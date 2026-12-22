@@ -165,8 +165,24 @@ func (s *HallStorage) CancelHall(ctx context.Context, id int64, actor, reason st
 		if r.ReasonRequired && reason == "" {
 			return connect.NewError(connect.CodeInvalidArgument, errors.New("Укажите причину отмены"))
 		}
-		return tx.Model(&b).Updates(map[string]any{
-			"status": "CANCELLED", "status_before_cancel": gorm.Expr("status"), "cancelled_by": actor, "cancellation_reason": reason, "cancelled_at": gorm.Expr("NOW()"),
-		}).Error
+		if !owner {
+			var n int64
+			if err := tx.Table("hall_schedule_conflicts").Where("booking_id=? AND decision IS NULL", id).Count(&n).Error; err != nil {
+				return err
+			}
+			if n > 0 {
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New("Примите решение в разделе конфликтов с расписанием"))
+			}
+		}
+		return cancelBooking(tx, &b, actor, reason)
 	})
+}
+
+func cancelBooking(tx *gorm.DB, b *models.HallBooking, actor, reason string) error {
+	if err := tx.Table("hall_schedule_conflicts").Where("booking_id=? AND decision IS NULL", b.ID).Updates(map[string]any{"decision": "CANCEL", "decided_by": actor, "decided_at": gorm.Expr("now()")}).Error; err != nil {
+		return err
+	}
+	return tx.Model(b).Updates(map[string]any{
+		"status": "CANCELLED", "status_before_cancel": gorm.Expr("status"), "cancelled_by": actor, "cancellation_reason": reason, "cancelled_at": gorm.Expr("NOW()"),
+	}).Error
 }
