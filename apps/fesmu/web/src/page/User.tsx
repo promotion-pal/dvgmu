@@ -116,14 +116,14 @@ function UserDirectory() {
             action={
                 <div className="flex max-w-full flex-wrap items-center gap-2">
                     <UserImportButton />
-                    {selection.length > 0 && (
+                    {selectedIds.size > 0 && (
                         <Button variant="outline"
                             className="gap-1 text-destructive"
-                            onClick={() => removeSelected(selection.map((item) => item.id))}
-                            aria-label={`Удалить выбранных (${selection.length})`}
+                            onClick={removeSelected}
+                            aria-label={`Удалить выбранных (${selectedIds.size})`}
                         >
                             <Trash2Icon className="size-4" />
-                            {selection.length}
+                            {selectedIds.size}
                         </Button>
                     )}
                     <Button variant="outline"
@@ -181,7 +181,7 @@ function UserDirectory() {
             <>
                 {hiddenSelection > 0 && (
                     <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                        <span role="status">За пределами фильтра осталось выбранных пользователей — {hiddenSelection}. Действия применяются только к найденным.</span>
+                        <span role="status">За пределами фильтра осталось выбранных пользователей — {hiddenSelection}. Удаление затронет всех выбранных, включая скрытых. В Word попадут только найденные.</span>
                         <Button type="button" variant="outline" onClick={clearSelected}>Снять всё выделение</Button>
                     </div>
                 )}
