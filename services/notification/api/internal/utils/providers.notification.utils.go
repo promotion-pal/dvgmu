@@ -80,7 +80,13 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 		}
 	}
 
-	if ok, _ := c.Extension("AUTH"); ok {
+	if p.password != "" {
+		if _, ok := c.TLSConnectionState(); !ok {
+			return fmt.Errorf("SMTP server did not negotiate TLS")
+		}
+		if ok, _ := c.Extension("AUTH"); !ok {
+			return fmt.Errorf("SMTP server does not support authentication")
+		}
 		if err := c.Auth(smtp.PlainAuth("", p.from, p.password, p.host)); err != nil {
 			return err
 		}
@@ -104,7 +110,9 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 		return err
 	}
 
-	return c.Quit()
+	// DATA was accepted. A failed QUIT must not trigger a duplicate delivery.
+	_ = c.Quit()
+	return nil
 }
 
 func stripCRLF(s string) string {

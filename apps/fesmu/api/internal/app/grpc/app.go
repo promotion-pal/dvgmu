@@ -87,6 +87,7 @@ func New(
 			"Cookie",
 			"X-Grpc-Web",
 			"X-User-Agent",
+			"X-Notification-Account",
 		},
 		ExposedHeaders: []string{
 			"Connect-Content-Encoding",

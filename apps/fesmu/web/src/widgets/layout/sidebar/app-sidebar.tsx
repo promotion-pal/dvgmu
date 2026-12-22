@@ -1,3 +1,4 @@
+import { useCanSendMailings } from "@/widgets/notifications";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { Link, matchPath, useLocation } from "react-router-dom";
 import type { ComponentProps } from "react";
@@ -36,7 +37,8 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
     const roles = useUserProvider((s) => s.user?.roles);
     const payroll = usePayrollAccess();
     const tasks = useTaskAccess();
-    const groups = visibleGroups(hasRole, hasPermission, roles, payroll, tasks?.rights);
+    const canSend = useCanSendMailings();
+    const groups = visibleGroups(hasRole, hasPermission, roles, payroll, tasks?.rights, canSend);
     const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
 
     return (
@@ -72,7 +74,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
                                         isActive={activeUrl === item.url || (!item.end && activeUrl.startsWith(`${item.url}/`))}
                                         tooltip={item.title}
                                     >
-                                        <Link to={item.url}>
+                                        <Link to={item.url} data-close-drawer={item.url === ROUTE.MAILINGS || undefined} aria-current={activeUrl === item.url ? "page" : undefined}>
                                             <item.icon className="size-4" />
                                             <span>{item.title}</span>
                                         </Link>

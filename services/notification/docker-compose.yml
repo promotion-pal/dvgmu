@@ -1,12 +1,32 @@
 services:
+  notification-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: notification
+      POSTGRES_DB: notification
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set NOTIFICATION_DB_PASSWORD}
+    volumes:
+      - notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U notification"]
+      interval: 3s
+      retries: 30
+
   dvgmu_apps_notification_api:
-    container_name: "dvgmu_apps_notification_api"
+    container_name: "dvgmu_apps${STAND:+_${STAND}}_notification_api"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/notification/api/Dockerfile"
       network: host
     restart: unless-stopped
     environment:
+      NOTIFICATION_DATABASE_URL: postgres://notification:${NOTIFICATION_DB_PASSWORD}@notification-db:5432/notification?sslmode=disable
+      PACKAGE_MDM: ${PACKAGE_MDM:?set PACKAGE_MDM}
+      NOTIFICATION_PORTAL_URL: ${NOTIFICATION_PORTAL_URL:?set NOTIFICATION_PORTAL_URL}
+      NOTIFICATION_PORTAL_TOKEN: ${NOTIFICATION_PORTAL_TOKEN:?set NOTIFICATION_PORTAL_TOKEN}
+      NOTIFICATION_LEGACY_TOKEN: ${NOTIFICATION_LEGACY_TOKEN:-}
+      NOTIFICATION_SOURCES: ${NOTIFICATION_SOURCES:-[]}
       GRPC_PORT: "4000"
       CORS_ALLOWED_ORIGINS: ${NOTIFICATION_CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       SMTP_HOST: ${SMTP_HOST}
@@ -15,8 +35,14 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SMTP_TLS_SKIP_VERIFY: ${SMTP_TLS_SKIP_VERIFY:-false}
       TZ: ${NOTIFICATION_TZ:-Asia/Vladivostok}
+    depends_on:
+      notification-db: { condition: service_healthy }
     networks:
+      - default
       - traefik-network
+
+volumes:
+  notification-data:
 
 networks:
   traefik-network:

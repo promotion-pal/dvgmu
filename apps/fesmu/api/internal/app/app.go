@@ -23,6 +23,7 @@ import (
 	"dvgmu/api/internal/modules/examv2"
 	"dvgmu/api/internal/modules/facilities"
 	"dvgmu/api/internal/modules/library"
+	"dvgmu/api/internal/modules/notification"
 	"dvgmu/api/internal/modules/purchase"
 	"dvgmu/api/internal/modules/purchasev3"
 	"dvgmu/api/internal/modules/questionnaire"
@@ -346,6 +347,7 @@ func New(
 		purchaseModule,
 		purchaseV3Module,
 		libraryModule,
+		notification.New(cfg.Packages.Notification, cfg.Packages.NotificationToken, authInterceptor),
 		examV2Module,
 		questionnaire.New(log, cfg.Packages.Analytics),
 		survey.New(log, cfg.Packages.Analytics),

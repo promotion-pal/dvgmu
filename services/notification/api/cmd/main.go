@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -24,17 +25,24 @@ func main() {
 	}))
 	log.Info("starting notification-api", "version", Version)
 
-	application := app.New(log, cfg)
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer cancel()
+	application, err := app.New(ctx, log, cfg)
+	if err != nil {
+		log.Error("notification startup failed", "error", err)
+		os.Exit(1)
+	}
+	defer application.Center.Close()
+	workersDone := make(chan struct{})
+	go func() { defer close(workersDone); application.Center.Run(ctx) }()
 
 	go func() {
 		application.GRPCServer.MustRun()
 	}()
 
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGTERM, syscall.SIGINT)
-
-	<-stop
+	<-ctx.Done()
 
 	application.GRPCServer.Stop()
+	<-workersDone
 	log.Info("Server gracefully stopped")
 }

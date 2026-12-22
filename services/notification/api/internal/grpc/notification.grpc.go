@@ -7,11 +7,11 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/notification/internal/service"
+	"dvgmu/notification/internal/utils"
 	"fesmu/contract/notification/enum"
 	servicepb "fesmu/contract/notification/service"
 	"fesmu/contract/notification/service/serviceconnect"
-	"dvgmu/notification/internal/service"
-	"dvgmu/notification/internal/utils"
 )
 
 type NotificationHandler struct {
@@ -47,7 +47,7 @@ func (h *NotificationHandler) NotificationSend(ctx context.Context, req *connect
 		HTML:      m.GetIsHtml(),
 	})
 	if err != nil {
-		h.log.Error("notification send failed", "channel", channel, "recipient", m.GetRecipient(), "error", err.Error())
+		h.log.Error("notification send failed", "channel", channel)
 		return connect.NewResponse(&servicepb.NotificationSendResponse{
 			Success: false,
 			Message: userMessage(err),

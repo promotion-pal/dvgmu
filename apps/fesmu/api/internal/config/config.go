@@ -70,10 +70,12 @@ type PackagesConfig struct {
 	Tasks             string `yaml:"package_tasks" env:"PACKAGE_TASKS"`
 	Requests          string `yaml:"package_requests" env:"PACKAGE_REQUESTS"`
 	Analytics         string `yaml:"package_analytics" env:"PACKAGE_ANALYTICS"`
+	Notification      string `yaml:"package_notification" env:"PACKAGE_NOTIFICATION"`
 	Schedula          string `yaml:"package_schedula" env:"PACKAGE_SCHEDULA"`
 	Facilities        string `env:"PACKAGE_FACILITIES"`
 	HallGroupsToken   string `env:"MDM_GROUPS_TOKEN" yaml:"-"`
 	FacilitiesToken   string `env:"FACILITIES_INTERNAL_TOKEN" yaml:"-"`
+	NotificationToken string `yaml:"-" env:"NOTIFICATION_PORTAL_TOKEN"`
 	RoomCalendarToken string `yaml:"-" env:"ROOM_CALENDAR_TOKEN"`
 	SchedulaToken     string `yaml:"-" env:"SCHEDULA_INTERNAL_TOKEN"`
 }

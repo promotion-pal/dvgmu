@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useMatch } from "react-router-dom";
+import { ROUTE } from "@/shared/config/path";
+import { NotificationBell } from "@/widgets/notifications";
 import {
   BookOpenIcon,
   CalendarIcon,
@@ -38,6 +41,7 @@ import { Label } from "@/shared/ui/label";
 
 export function StudentCabinet() {
   const { profile, student, status } = useLoadUser();
+  const standalone = useMatch(ROUTE.PUBLIC.CABINET);
   const mine = useMyCertificates();
   const { step, order, reset, receipt } = useCertificateOrder(() => void mine.fetch());
   const [open, setOpen] = useState(false);
@@ -74,7 +78,8 @@ export function StudentCabinet() {
   };
 
   return (
-    <CommonWrapper title="Личный кабинет" description="Ваши персональные данные">
+    <CommonWrapper title="Личный кабинет" description="Ваши персональные данные" action={standalone && <NotificationBell />}
+      headerClassName={standalone ? "grid grid-cols-[minmax(0,1fr)_auto] items-start wrap-anywhere" : undefined}>
       <div className="flex flex-col gap-6 max-w-3xl">
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-4">

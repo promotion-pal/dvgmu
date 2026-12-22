@@ -14,6 +14,7 @@ interface WrapperStudentProps {
     render: ComponentProps<typeof CommonFilter>
   }
   styleChildren?: string;
+  headerClassName?: string;
 }
 const CommonWrapper = ({
   title,
@@ -22,11 +23,12 @@ const CommonWrapper = ({
   children,
   description,
   styleChildren,
+  headerClassName,
 }: WrapperStudentProps) => {
   return (
     <section className="w-full min-w-0 px-4 sm:px-6 py-4 relative">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap justify-between items-center gap-3 w-full">
+        <div className={cn("flex flex-wrap justify-between items-center gap-3 w-full", headerClassName)}>
           <div className="flex flex-col gap-2">
             <div className="flex gap-3 items-center">
               <h2 className="h1">{title}</h2>

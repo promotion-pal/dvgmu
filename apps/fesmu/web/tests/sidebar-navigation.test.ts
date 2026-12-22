@@ -122,3 +122,14 @@ test("LK actions open only their own portal modules", async (t) => {
         assert.deepEqual(urls, page ? [page] : [], permission);
     }
 });
+
+test("уведомления открываются из шапки, рассылки видны только с правом отправки", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    for (const canSend of [false, true]) {
+        const urls = visibleGroups(() => true, () => true, [], null, undefined, canSend)
+            .flatMap(group => group.items.map(item => item.url));
+        assert.equal(urls.includes(ROUTE.NOTIFICATIONS), false);
+        assert.equal(urls.includes(ROUTE.MAILINGS), canSend);
+    }
+});

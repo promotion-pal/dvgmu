@@ -69,7 +69,10 @@ import AuthAdminPage from "./page/admin/auth";
 import DebtorAdminPage from "./page/admin/debtors";
 import VaccinationAdminPage from "./page/admin/vaccination";
 import HomePage from "./page/Home";
+import { MailingAccessProvider } from "@/widgets/notifications";
 
+const MailingsPage = lazy(() => import("./page/Mailings"));
+const NotificationsPage = lazy(() => import("./page/notifications"));
 const LocalPayslips = payslipsDemo && lazy(payslipsDemo.load);
 
 const LocalPayroll = payrollDemo && lazy(payrollDemo.load);
@@ -84,11 +87,12 @@ const Campus = lazy(() => import("@/features/campus/Campus"));
 
 function CabinetLayout() {
   const uuid = useUserProvider((s) => s.user?.uuid);
-  const layout = ENV.LOCAL_TASKS ? (
+  const cabinet = ENV.LOCAL_TASKS ? (
     <TaskAccessProvider key={uuid}>
       <QuickTaskDraftProvider><Layout /></QuickTaskDraftProvider>
     </TaskAccessProvider>
   ) : <Layout />;
+  const layout = <MailingAccessProvider key={uuid}>{cabinet}</MailingAccessProvider>;
   if (!PayrollAccessProvider) return layout;
   return (
     <Suspense fallback={<p role="status">Загрузка…</p>}>
@@ -158,6 +162,8 @@ function App() {
       {/* Личный кабинет (/lk): всё после входа. */}
       <Route element={<UserGate><Outlet /></UserGate>}>
         <Route element={<CabinetLayout />}>
+          <Route path={ROUTE.MAILINGS} element={<Suspense fallback={<p role="status">Загрузка рассылок…</p>}><MailingsPage /></Suspense>} />
+          <Route path={ROUTE.NOTIFICATIONS} element={<Suspense fallback={<p role="status">Загрузка уведомлений…</p>}><NotificationsPage /></Suspense>} />
           <Route element={<PermissionGate permissions={DORMITORY_PERMISSIONS}><Outlet /></PermissionGate>}>
             <Route path={ROUTE.DORMITORY} element={<Suspense fallback="Загрузка…"><Campus mode="dormitory" /></Suspense>} />
           </Route>

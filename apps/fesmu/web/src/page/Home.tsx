@@ -10,6 +10,7 @@ import { summarizePermissions } from "@/shared/config/permissions";
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
+import { useCanSendMailings } from "@/widgets/notifications";
 import { visibleGroups } from "@/widgets/layout/sidebar";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -27,7 +28,8 @@ export default function HomePage() {
   const hasPermission = useUserProvider((state) => state.hasPermission);
   const payroll = usePayrollAccess();
   const tasks = useTaskAccess();
-  const modules = visibleGroups(hasRole, hasPermission, user?.roles, payroll, tasks?.rights);
+  const canSend = useCanSendMailings();
+  const modules = visibleGroups(hasRole, hasPermission, user?.roles, payroll, tasks?.rights, canSend);
   const fullName = [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
 
   return (

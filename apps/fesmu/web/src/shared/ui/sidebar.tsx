@@ -12,6 +12,7 @@ import { Separator } from "@/shared/ui/separator";
 import {
   Sheet,
   SheetContent,
+  SheetClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -50,6 +51,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  drawer,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -58,10 +60,12 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean;
+  drawer?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const isMobile = useIsMobile();
+  const mobile = useIsMobile();
+  const isMobile = drawer ?? mobile;
   const [openMobile, setOpenMobile] = React.useState(false);
 
   // This is the internal state of the sidebar.
@@ -147,6 +151,7 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  drawerClassName,
   className,
   children,
   dir,
@@ -155,6 +160,7 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  drawerClassName?: string;
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
@@ -181,7 +187,11 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className={cn("w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden", drawerClassName)}
+          onCloseAutoFocus={drawerClassName ? (event) => {
+            event.preventDefault();
+            document.querySelector<HTMLElement>('[data-sidebar="trigger"]')?.focus();
+          } : undefined}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -190,10 +200,17 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{drawerClassName ? "Меню портала" : "Sidebar"}</SheetTitle>
+            <SheetDescription>{drawerClassName ? "Разделы личного кабинета" : "Displays the mobile sidebar."}</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          {drawerClassName && <div className="flex justify-end p-2">
+            <SheetClose asChild><Button variant="outline">Закрыть меню</Button></SheetClose>
+          </div>}
+          <div className="flex min-h-0 h-full w-full flex-col" onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest(drawerClassName ? "a" : "a[data-close-drawer]")) {
+              setOpenMobile(false);
+            }
+          }}>{children}</div>
         </SheetContent>
       </Sheet>
     );
@@ -203,6 +220,7 @@ function Sidebar({
     <div
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={state}
+      inert={!!drawerClassName && state === "collapsed" && collapsible === "offcanvas"}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
       data-side={side}
@@ -250,10 +268,11 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile, open, openMobile } = useSidebar();
 
   return (
     <Button
+      aria-expanded={isMobile ? openMobile : open}
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       variant="ghost"

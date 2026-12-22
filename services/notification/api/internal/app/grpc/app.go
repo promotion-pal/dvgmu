@@ -8,13 +8,15 @@ import (
 	"net/http"
 	"time"
 
+	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
+	"dvgmu/notification/internal/center"
 	"github.com/rs/cors"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 
-	"fesmu/contract/notification/service/serviceconnect"
 	"dvgmu/notification/internal/grpc"
+	"fesmu/contract/notification/service/serviceconnect"
 )
 
 type App struct {
@@ -26,7 +28,8 @@ type App struct {
 func New(
 	log *slog.Logger,
 	notificationHandler *grpc.NotificationHandler,
-	port int,
+	notifications *center.Center, credentials *center.Credentials,
+	host string, port int,
 	corsAllowedOrigins []string,
 ) *App {
 	mux := http.NewServeMux()
@@ -57,18 +60,23 @@ func New(
 		AllowCredentials: true,
 	})
 
-	notificationPath, notificationConnectHandler := serviceconnect.NewNotificationServiceHandler(notificationHandler)
-	mux.Handle(notificationPath, notificationConnectHandler)
+	limit := connect.WithReadMaxBytes(4 << 20)
+	mux.Handle(serviceconnect.NewNotificationServiceHandler(notificationHandler, credentials.Legacy(), limit))
+	mux.Handle(serviceconnect.NewNotificationPublisherServiceHandler(notifications, credentials.Publisher(), limit))
+	mux.Handle(serviceconnect.NewNotificationInboxServiceHandler(notifications, credentials.Portal(), limit))
+	mux.Handle(serviceconnect.NewNotificationCampaignServiceHandler(notifications, credentials.Portal(), limit))
 
 	reflector := grpcreflect.NewStaticReflector(
 		serviceconnect.NotificationServiceName,
+		serviceconnect.NotificationPublisherServiceName, serviceconnect.NotificationInboxServiceName, serviceconnect.NotificationCampaignServiceName,
 	)
 	mux.Handle(grpcreflect.NewHandlerV1(reflector))
 	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))
 
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
-		Handler: corsHandler.Handler(h2c.NewHandler(mux, &http2.Server{})),
+		ReadHeaderTimeout: 5 * time.Second,
+		Addr:              fmt.Sprintf("%s:%d", host, port),
+		Handler:           corsHandler.Handler(h2c.NewHandler(mux, &http2.Server{})),
 	}
 
 	return &App{

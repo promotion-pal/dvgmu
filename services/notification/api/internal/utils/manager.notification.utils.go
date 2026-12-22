@@ -51,7 +51,7 @@ func (m *Manager) Send(ctx context.Context, msg Message) error {
 		return err
 	}
 
-	m.log.Info("notification sent", "channel", msg.Channel, "recipient", msg.Recipient)
+	m.log.Info("notification sent", "channel", msg.Channel)
 	return nil
 }
 

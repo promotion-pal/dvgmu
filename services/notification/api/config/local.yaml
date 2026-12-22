@@ -1,6 +1,7 @@
 env: local
 
 grpc:
+  host: 127.0.0.1
   port: 4000
   timeout: 5s
   cors_allowed_origins:

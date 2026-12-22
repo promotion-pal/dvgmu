@@ -195,13 +195,33 @@ services:
       auth: { condition: service_started }
       mdm: { condition: service_started }
 
+  notification-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: notification
+    volumes:
+      - notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+
   notification:
     build: { context: .., dockerfile: services/notification/api/Dockerfile }
     environment:
       GRPC_PORT: "4000"
-      SMTP_HOST: localhost
-      SMTP_PORT: "25"
+      PACKAGE_MDM: http://mdm:4000
+      NOTIFICATION_DATABASE_URL: postgres://postgres:postgres@notification-db:5432/notification?sslmode=disable
+      NOTIFICATION_PORTAL_URL: http://localhost:18300
+      NOTIFICATION_SOURCES: ${NOTIFICATION_SOURCES:-[]}
+      NOTIFICATION_PORTAL_TOKEN: dev-notification-portal
+      SMTP_HOST: ${NOTIFICATION_TEST_SMTP_HOST:-}
+      SMTP_PORT: ${NOTIFICATION_TEST_SMTP_PORT:-1025}
       SMTP_FROM: portal@fesmu.local
+    depends_on:
+      notification-db: { condition: service_healthy }
+      mdm: { condition: service_started }
 
   api:
     build: { context: .., dockerfile: apps/fesmu/api/Dockerfile }
@@ -242,6 +262,8 @@ services:
       PACKAGE_FILES: http://file:4000
       PACKAGE_TASKS: http://tickets:4000
       PACKAGE_REQUESTS: http://tasks:4052
+      PACKAGE_NOTIFICATION: http://notification:4000
+      NOTIFICATION_PORTAL_TOKEN: dev-notification-portal
       CERTIFICATE_TASK_TOKEN: dev-certificates
       AUTH_SERVICE_URL: http://auth:4000
       AUTH_JWKS_URL: http://auth:4000/.well-known/jwks.json
@@ -290,6 +312,7 @@ services:
     depends_on: [api, tasks]
 
 volumes:
+  notification-data:
   pgdata:
   facilities-pgdata:
   tasks-pgdata:

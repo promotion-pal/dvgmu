@@ -2,7 +2,7 @@ import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/perm
 import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { SendIcon, BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
 import { FACILITIES_PERMISSIONS, PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
@@ -32,6 +32,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Навигация",
         items: [
+            { title: "Рассылки", url: ROUTE.MAILINGS, icon: SendIcon },
             // Разделы сотрудников открывают права из наборов доступа.
             { title: "Инвентарь", url: ROUTE.USER.INVENTORY, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.INVENTORY) },
             // Люди — персональные данные: только администратор.
@@ -149,12 +150,14 @@ export const visibleGroups = (
     roles?: UserRole[],
     payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions"> | null,
     tasks?: TaskAccess,
+    canSendMailings = false,
 ) => {
     const groups = NAV_GROUPS
         .map((group) => ({
             ...group,
             items: group.items.filter(
                 (item) =>
+                    (item.url !== ROUTE.MAILINGS || canSendMailings) &&
                     (item.url !== ROUTE.EXAM_TEST || !roles || roles.includes(UserRole.STUDENT)) &&
                     (!item.taskCapability || tasks?.[item.taskCapability]) &&
                     (!item.roles || hasRole(...item.roles)) &&

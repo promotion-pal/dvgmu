@@ -1,0 +1,212 @@
+syntax = "proto3";
+
+package contract.notification.service;
+
+option go_package = "service;service_pb";
+
+// All *_at values are Unix seconds. Zero means absent.
+message Empty {}
+
+message Content {
+    string category = 1;
+    string title = 2;
+    string body = 3;
+    bool important = 4;
+    bool require_ack = 5;
+    string action_label = 6;
+    string action_path = 7;
+    int64 expires_at = 8;
+    int64 due_at = 9;
+}
+
+message Event {
+    string event_id = 1;
+    repeated string recipients = 2;
+    Content content = 3;
+}
+message Events { repeated Event events = 1; }
+message EventKey { string event_id = 1; }
+message DeliveryStatus {
+    string event_id = 1;
+    int32 published = 2;
+    int32 email_pending = 3;
+    int32 email_sent = 4;
+    int32 email_failed = 5;
+    int32 email_skipped = 6;
+}
+message DeliveryStatuses { repeated DeliveryStatus results = 1; }
+
+service NotificationPublisherService {
+    rpc Publish(Event) returns (DeliveryStatus);
+    rpc PublishBatch(Events) returns (DeliveryStatuses);
+    rpc Resolve(EventKey) returns (DeliveryStatus);
+    rpc GetDeliveryStatus(EventKey) returns (DeliveryStatus);
+}
+
+message Notice {
+    int64 id = 1;
+    string source = 2;
+    Content content = 3;
+    int64 created_at = 4;
+    int64 read_at = 5;
+    int64 acknowledged_at = 6;
+    int64 resolved_at = 7;
+    int64 original_id = 8;
+}
+message NoticeKey { int64 id = 1; }
+message InboxQuery {
+    int64 before_id = 1;
+    int32 limit = 2;
+    bool unread_only = 3;
+    bool pending_ack_only = 4;
+    string category = 5;
+    string source = 6;
+    bool bell_only = 7;
+}
+message InboxPage {
+    repeated Notice items = 1;
+    int64 next_before_id = 2;
+    Counts counts = 3;
+}
+message Counts {
+    int32 unread = 1;
+    int32 pending_ack = 2;
+    int64 latest_id = 3;
+    int32 bell_unread = 4;
+}
+message ReadChange {
+    int64 id = 1;
+    bool read = 2;
+}
+message ReadThrough { int64 through_id = 1; }
+message PortalPreferences {
+    repeated string muted_categories = 1;
+    bool manual_read = 2;
+}
+message Preferences {
+    repeated string email_categories = 1;
+    repeated string available_categories = 2;
+    repeated string sources = 3;
+    PortalPreferences portal = 4;
+}
+
+service NotificationInboxService {
+    rpc List(InboxQuery) returns (InboxPage);
+    rpc GetNotice(NoticeKey) returns (Notice);
+    rpc UnreadCount(Empty) returns (Counts);
+    rpc SetRead(ReadChange) returns (Notice);
+    rpc MarkAllRead(ReadThrough) returns (Counts);
+    rpc Acknowledge(NoticeKey) returns (Notice);
+    rpc GetPreferences(Empty) returns (Preferences);
+    rpc UpdatePreferences(Preferences) returns (Preferences);
+}
+
+message Person {
+    string uuid = 1;
+    string name = 2;
+    string detail = 3;
+}
+message Facet {
+    int32 faculty_code = 1;
+    string faculty_name = 2;
+    int32 course = 3;
+    string group = 4;
+}
+message Access {
+    bool admin = 1;
+    bool global = 2;
+    repeated int32 faculty_codes = 3;
+    repeated int32 department_ids = 4;
+}
+message Grant {
+    Person person = 1;
+    Access access = 2;
+}
+message Grants { repeated Grant items = 1; }
+message DirectoryQuery {
+    string query = 1;
+    int32 offset = 2;
+    int32 limit = 3;
+    bool include_facets = 4;
+    bool grant_candidates = 5;
+}
+message Directory {
+    repeated Person people = 1;
+    repeated Facet facets = 2;
+    repeated int32 department_ids = 3;
+    int32 next_offset = 4;
+}
+message Audience {
+    repeated string user_uuids = 1;
+    repeated Facet students = 2;
+    repeated int32 department_ids = 3;
+    bool everyone = 4;
+}
+message Campaign {
+    int64 id = 1;
+    int32 version = 2;
+    Content content = 3;
+    Audience audience = 4;
+    string status = 5;
+    int64 created_at = 6;
+    int64 updated_at = 7;
+    int64 scheduled_at = 8;
+    int64 sent_at = 9;
+    string author_uuid = 10;
+    string last_error = 11;
+    int64 correction_of = 12;
+    int32 recipient_count = 13;
+    repeated Person selected_people = 14;
+}
+message CampaignKey {
+    int64 id = 1;
+    int32 version = 2;
+}
+message CampaignQuery {
+    int64 before_id = 1;
+    int32 limit = 2;
+}
+message CampaignPage {
+    repeated Campaign items = 1;
+    int64 next_before_id = 2;
+}
+message Preview {
+    string token = 1;
+    int32 recipient_count = 2;
+    repeated Person sample = 3;
+    string email_subject = 4;
+    string email_body = 5;
+}
+message Launch {
+    int64 id = 1;
+    int32 version = 2;
+    string token = 3;
+    int64 scheduled_at = 4;
+}
+message AckRecord {
+    Person person = 1;
+    int64 acknowledged_at = 2;
+}
+message Report {
+    Campaign campaign = 1;
+    DeliveryStatus delivery = 2;
+    int32 read_count = 3;
+    int32 acknowledged_count = 4;
+    int32 skipped_count = 5;
+    repeated AckRecord acknowledgements = 6;
+}
+
+service NotificationCampaignService {
+    rpc GetAccess(Empty) returns (Access);
+    rpc SearchDirectory(DirectoryQuery) returns (Directory);
+    rpc ListGrants(Empty) returns (Grants);
+    // Empty access revokes the grant. Administrator status cannot be granted here.
+    rpc SetGrant(Grant) returns (Empty);
+    rpc SaveDraft(Campaign) returns (Campaign);
+    rpc ListCampaigns(CampaignQuery) returns (CampaignPage);
+    rpc GetCampaign(CampaignKey) returns (Campaign);
+    rpc PreviewCampaign(CampaignKey) returns (Preview);
+    rpc LaunchCampaign(Launch) returns (Campaign);
+    rpc CancelCampaign(CampaignKey) returns (Campaign);
+    rpc GetReport(CampaignKey) returns (Report);
+}

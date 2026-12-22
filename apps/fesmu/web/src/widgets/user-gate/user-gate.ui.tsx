@@ -51,7 +51,9 @@ const UserGate: FC<{ children: ReactNode }> = ({ children }) => {
                             <ExternalLinkIcon className="size-4" />
                         </a>
                     </Button>
-                    <Button variant="outline" onClick={() => activate(window.location.origin + ROUTE.USER.PROFILE)}>
+                    <Button variant="outline" onClick={() => activate(
+                        window.location.pathname === ROUTE.NOTIFICATIONS ? window.location.href : window.location.origin + ROUTE.USER.PROFILE
+                    )}>
                         <KeyRoundIcon className="size-4" />
                         Первый вход по коду
                     </Button>

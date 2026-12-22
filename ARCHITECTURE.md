@@ -35,7 +35,7 @@
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **tasks** | `services/tasks` | Каталог услуг, формы и регистрация заявок | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
-| **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
+| **notification** | [services/notification](services/notification/README.md) | Личная лента, ручные рассылки, подтверждения и почта | PostgreSQL | fesmu api |
 | **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api, schedula |
 | **schedula** | [`services/schedula`](services/schedula/README.md) | Учебная нагрузка, назначения, проверки конфликтов и публикация датированных занятий | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
@@ -104,6 +104,8 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 | fesmu api | facilities | `RoomService` | Управление фондом и отчёт по выбранным помещениям |
 | schedula | facilities | `RoomService` | Перенос прежнего фонда, обновление локальных данных для размещения и запись через совместимые RPC расписания |
 | schedula | mdm | `UserService`, `UserDirectoryService` | Эффективные права, группы и численность студентов, справочник преподавателей |
+| fesmu api | notification | Connect RPC со служебным токеном шлюза и UUID из сессии | Личная лента, права на аудитории и управление рассылками |
+| notification | mdm | `UserFetchByUUID`, `UserDirectoryFetch` | Проверка актуальных прав, адресатов и адресов для почты |
 | fesmu api | file | клиент `FilesService` | справки |
 | auth | AD FS | WS-Trust | проверка пароля → objectGUID |
 | auth | mdm | `UserFetchByADObjectID` (служебный токен) | человек и роли по objectGUID |
