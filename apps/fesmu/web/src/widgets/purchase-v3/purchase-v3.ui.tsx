@@ -5,6 +5,7 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import type { PurchaseLog, PurchaseLot, PurchaseRequest, PurchaseSignOff } from "@fesmu/contract/fesmu/entity/v3/purchase.entity_pb";
 import { CommonModal } from "@/shared/components/modal";
 import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -37,9 +38,9 @@ import {
 export const FIELD_CLASS = "min-h-11 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground disabled:opacity-60";
 
 export const StatusBadge: FC<{ label: string; tone: keyof typeof TONE_CLASS }> = ({ label, tone }) => (
-    <span className={cn("inline-flex max-w-full items-center rounded-full border px-2 py-0.5 text-xs font-medium wrap-anywhere", TONE_CLASS[tone])}>
+    <Badge variant="outline" className={cn("wrap-break-word text-left", TONE_CLASS[tone])}>
         {label}
-    </span>
+    </Badge>
 );
 
 export const RequestBadge: FC<{ r: PurchaseRequest }> = ({ r }) => <StatusBadge {...REQUEST_STATUS[r.status]} />;
@@ -234,7 +235,7 @@ export const TermChip: FC<{ label?: string; due?: Timestamp }> = ({ label, due }
     if (!term) return null;
     return (
         <span className={cn("inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs wrap-anywhere", TONE_CLASS[term.tone])}>
-            <ClockIcon className="size-3" />
+            <ClockIcon className="size-3 shrink-0" />
             {label && `${label}: `}
             {term.text}
         </span>

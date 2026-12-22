@@ -4,6 +4,7 @@ import type { FC } from "react";
 import type { PurchaseLot } from "@fesmu/contract/fesmu/entity/v3/purchase.entity_pb";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import type { PurchaseV3State } from "./purchase-v3.fn";
 import { isOverdue, LOT_STAGES, lotKey, lotStage, nearestDue, PurchaseLotStatus, rub, rubShort } from "./purchase-v3.schema";
 import { LotBadge, Section, TermChip } from "./purchase-v3.ui";
@@ -172,19 +173,27 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
             <Section
                 title={`Закупки${bucket ? ` — ${BUCKETS.find((b) => b.key === bucket)?.label.toLowerCase()}` : ""} (${shown.length})`}
                 action={
-                    <div className="portal-filters flex max-w-full flex-wrap gap-2">
-                        <select className="max-w-full border border-input" value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Группировка">
-                            {(Object.keys(GROUP_LABEL) as Group[]).map((g) => (
-                                <option key={g} value={g}>
-                                    {GROUP_LABEL[g]}
-                                </option>
-                            ))}
-                        </select>
-                        <select className="max-w-full border border-input" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Сортировка">
-                            <option value="due">Сначала срочные</option>
-                            <option value="amount">Сначала дорогие</option>
-                            <option value="id">Сначала новые</option>
-                        </select>
+                    <div className="portal-filters flex w-full max-w-full flex-wrap gap-2 sm:w-auto">
+                        <Select value={group} onValueChange={(value) => setGroup(value as Group)}>
+                            <SelectTrigger aria-label="Группировка" className="w-full max-w-full text-left sm:w-68">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {(Object.keys(GROUP_LABEL) as Group[]).map((g) => (
+                                    <SelectItem key={g} value={g}>{GROUP_LABEL[g]}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
+                            <SelectTrigger aria-label="Сортировка" className="w-full max-w-full text-left sm:w-52">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="due">Сначала срочные</SelectItem>
+                                <SelectItem value="amount">Сначала дорогие</SelectItem>
+                                <SelectItem value="id">Сначала новые</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
                 }
             >
@@ -194,13 +203,13 @@ export const SummaryView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                     <CodeTree state={state} lots={shown} mode={group} wide />
                 ) : (
                     <div role="region" aria-label="Сводная таблица закупок" tabIndex={0} data-slot="table-container" className="overflow-x-auto">
-                        <table className="w-full min-w-180 text-sm">
+                        <table className="w-full min-w-224 text-sm">
                             <thead className="text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th scope="col" className="py-1.5 pr-3 font-medium">Закупка</th>
-                                    <th scope="col" className="py-1.5 pr-3 font-medium">{group === "curator" ? "Отдел" : group === "none" ? "Отдел · направление" : "Направление"}</th>
-                                    <th scope="col" className="py-1.5 pr-3 font-medium">Этап</th>
-                                    <th scope="col" className="py-1.5 pr-3 font-medium">Сроки</th>
+                                    <th scope="col" className="w-56 min-w-44 py-1.5 pr-3 font-medium">{group === "curator" ? "Отдел" : group === "none" ? "Отдел · направление" : "Направление"}</th>
+                                    <th scope="col" className="w-44 min-w-44 py-1.5 pr-3 font-medium">Этап</th>
+                                    <th scope="col" className="w-52 min-w-52 py-1.5 pr-3 font-medium">Сроки</th>
                                     <th scope="col" className="py-1.5 text-right font-medium">Сумма</th>
                                 </tr>
                             </thead>
