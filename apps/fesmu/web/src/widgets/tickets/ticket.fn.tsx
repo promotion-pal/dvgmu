@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -30,27 +30,28 @@ const useDormitoryTicket = () => {
     MessageInitShape<typeof TicketDormitoryFetchRequestSchema>
   >({});
 
-  const fetch = async (
+  const { setList, setLoading, setError } = listState;
+  const fetch = useCallback(async (
     query: MessageInitShape<typeof TicketDormitoryFetchRequestSchema> = filter,
   ) => {
-    listState.setLoading(true);
-    listState.setError(false);
+    setLoading(true);
+    setError(false);
     try {
       const res = await dormitoryClient.ticketDormitoryFetch(
         create(TicketDormitoryFetchRequestSchema, query),
       );
-      listState.setList(res.tickets);
+      setList(res.tickets);
     } catch (error) {
       console.error("Ошибка при получении заявок по общежитиям:", error);
-      listState.setError(true);
+      setError(true);
     } finally {
-      listState.setLoading(false);
+      setLoading(false);
     }
-  };
+  }, [filter, setList, setLoading, setError]);
 
   useEffect(() => {
-    fetch(filter);
-  }, [filter]);
+    void fetch();
+  }, [fetch]);
 
   const refetch = () => fetch(filter);
 
@@ -88,7 +89,12 @@ const useDormitoryTicket = () => {
   };
 
   const changeStatus = async (id: bigint, newStatus: TicketStatus) => {
-    const res = await dormitoryClient.ticketDormitoryChangeStatus({ id, newStatus });
+    const res = await dormitoryClient.ticketDormitoryChangeStatus({ id, newStatus }).catch(() => null);
+    if (!res) {
+      toast.error("Не удалось подтвердить смену статуса. Обновляем список заявок.");
+      await refetch();
+      return;
+    }
     if (!res.success) {
       toast.error(res.message || "Не удалось изменить статус");
       return;
@@ -131,27 +137,28 @@ const useBuildTicket = () => {
     MessageInitShape<typeof TicketBuildFetchRequestSchema>
   >({});
 
-  const fetch = async (
+  const { setList, setLoading, setError } = listState;
+  const fetch = useCallback(async (
     query: MessageInitShape<typeof TicketBuildFetchRequestSchema> = filter,
   ) => {
-    listState.setLoading(true);
-    listState.setError(false);
+    setLoading(true);
+    setError(false);
     try {
       const res = await buildClient.ticketBuildFetch(
         create(TicketBuildFetchRequestSchema, query),
       );
-      listState.setList(res.tickets);
+      setList(res.tickets);
     } catch (error) {
       console.error("Ошибка при получении заявок по корпусам:", error);
-      listState.setError(true);
+      setError(true);
     } finally {
-      listState.setLoading(false);
+      setLoading(false);
     }
-  };
+  }, [filter, setList, setLoading, setError]);
 
   useEffect(() => {
-    fetch(filter);
-  }, [filter]);
+    void fetch();
+  }, [fetch]);
 
   const refetch = () => fetch(filter);
 
@@ -189,7 +196,12 @@ const useBuildTicket = () => {
   };
 
   const changeStatus = async (id: bigint, newStatus: TicketStatus) => {
-    const res = await buildClient.ticketBuildChangeStatus({ id, newStatus });
+    const res = await buildClient.ticketBuildChangeStatus({ id, newStatus }).catch(() => null);
+    if (!res) {
+      toast.error("Не удалось подтвердить смену статуса. Обновляем список заявок.");
+      await refetch();
+      return;
+    }
     if (!res.success) {
       toast.error(res.message || "Не удалось изменить статус");
       return;

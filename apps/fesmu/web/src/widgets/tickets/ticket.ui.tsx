@@ -196,6 +196,7 @@ interface BoardShellProps {
   retry: () => void;
   status: number | "all";
   onStatusChange: (v: number | "all") => void;
+  canCreate: boolean;
   onCreate: () => void;
   children: React.ReactNode;
   modalOpen: boolean;
@@ -211,6 +212,7 @@ const BoardShell: FC<BoardShellProps> = ({
   retry,
   status,
   onStatusChange,
+  canCreate,
   onCreate,
   children,
   modalOpen,
@@ -234,7 +236,7 @@ const BoardShell: FC<BoardShellProps> = ({
       },
     }}
     action={
-      <Button onClick={onCreate}>
+      <Button disabled={!canCreate} onClick={onCreate}>
         <PlusIcon className="size-3.5" />
         Создать заявку
       </Button>
@@ -261,7 +263,7 @@ const BoardShell: FC<BoardShellProps> = ({
   </CommonWrapper>
 );
 
-export const DormitoryTicketBoard = ({ userId }: { userId?: bigint }) => {
+export const DormitoryTicketBoard = ({ userId }: { userId: bigint }) => {
   const { ticketRes, ticketModal } = useDormitoryTicket();
   const [status, setStatus] = useState<number | "all">("all");
 
@@ -279,6 +281,7 @@ export const DormitoryTicketBoard = ({ userId }: { userId?: bigint }) => {
       retry={ticketRes.refetch}
       status={status}
       onStatusChange={applyStatus}
+      canCreate={userId > 0n}
       onCreate={() => ticketModal.openModal("create")}
       modalOpen={ticketModal.open}
       onModalOpenChange={ticketModal.onOpenChange}
@@ -286,7 +289,7 @@ export const DormitoryTicketBoard = ({ userId }: { userId?: bigint }) => {
         <TicketCreateForm
           locations={extractLocationDormitory}
           onSubmit={(d) =>
-            ticketRes.createTicket({ userId: userId ?? 0n, ...d })
+            ticketRes.createTicket({ userId, ...d })
           }
         />
       }
@@ -308,7 +311,7 @@ export const DormitoryTicketBoard = ({ userId }: { userId?: bigint }) => {
   );
 };
 
-export const BuildTicketBoard = ({ userId }: { userId?: bigint }) => {
+export const BuildTicketBoard = ({ userId }: { userId: bigint }) => {
   const { ticketRes, ticketModal } = useBuildTicket();
   const [status, setStatus] = useState<number | "all">("all");
 
@@ -326,13 +329,14 @@ export const BuildTicketBoard = ({ userId }: { userId?: bigint }) => {
       retry={ticketRes.refetch}
       status={status}
       onStatusChange={applyStatus}
+      canCreate={userId > 0n}
       onCreate={() => ticketModal.openModal("create")}
       modalOpen={ticketModal.open}
       onModalOpenChange={ticketModal.onOpenChange}
       form={
         <TicketCreateForm
           locations={extractLocationBuild}
-          onSubmit={(d) => ticketRes.createTicket({ userId: userId ?? 0n, ...d })}
+          onSubmit={(d) => ticketRes.createTicket({ userId, ...d })}
         />
       }
     >
