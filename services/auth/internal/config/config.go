@@ -18,6 +18,7 @@ type Config struct {
 	ADFSMode               string
 	ADFSWSTrustURL         string
 	ADFSRelyingParty       string
+	ADFSUPNSuffix          string
 	ADFSCACertFile         string
 	ADFSInsecureSkipVerify bool
 	ADFSTimeout            time.Duration
@@ -48,6 +49,7 @@ func Load() Config {
 		ADFSMode:               env("AUTH_ADFS_MODE", "ws-trust"),
 		ADFSWSTrustURL:         os.Getenv("AUTH_ADFS_WSTRUST_URL"),
 		ADFSRelyingParty:       os.Getenv("AUTH_ADFS_RELYING_PARTY_ID"),
+		ADFSUPNSuffix:          os.Getenv("AUTH_ADFS_UPN_SUFFIX"),
 		ADFSCACertFile:         os.Getenv("AUTH_ADFS_CA_FILE"),
 		ADFSInsecureSkipVerify: envBool("AUTH_ADFS_INSECURE_SKIP_VERIFY", false),
 		ADFSTimeout:            envDuration("AUTH_ADFS_TIMEOUT", 10*time.Second),

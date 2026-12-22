@@ -83,3 +83,29 @@ func TestClientAuthenticateWithAdditionalTrustedCA(t *testing.T) {
 		t.Fatalf("Authenticate with trusted CA: %v", err)
 	}
 }
+
+func TestClientAuthenticateUsesConfiguredDomainUPN(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if !strings.Contains(string(body), "<o:Username>staff@dvgmu.local</o:Username>") {
+			t.Error("request does not contain the expected domain UPN")
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Write([]byte(`<s:Envelope xmlns:s="urn:soap"><s:Body><Assertion xmlns="urn:saml"/></s:Body></s:Envelope>`))
+	}))
+	defer server.Close()
+
+	client, err := NewClientWithTLS(server.URL, "urn:fesmu:staff", time.Second, "", false, "dvgmu.local")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Authenticate(context.Background(), "staff@fesmu.ru", "domain-password"); err != nil {
+		t.Fatalf("Authenticate: %v", err)
+	}
+}
