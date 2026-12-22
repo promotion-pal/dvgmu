@@ -133,23 +133,36 @@ func (s *storage) existingItemIDs(ctx context.Context, ids []int64) (map[int64]b
 	return out, nil
 }
 
-// disciplines named anywhere in the catalog or manuals.
-func (s *storage) disciplines(ctx context.Context) ([]string, error) {
+// manualCards projects the requested version before filtering and sorting.
+// Draft card fields include zero values so clearing a field is preserved.
+func (s *storage) manualCards(ctx context.Context, editor bool) *gorm.DB {
+	q := s.db.WithContext(ctx).Model(&Manual{})
+	if !editor {
+		return q.Select(manualListColumns).Where("status = ?", enum.ManualStatus_MANUAL_STATUS_PUBLISHED)
+	}
+	return q.Select(`id, status, draft_changed, updated_by, created_at, updated_at, published_at,
+		COALESCE(draft->>'discipline', discipline) AS discipline,
+		COALESCE(draft->>'title', title) AS title,
+		COALESCE(draft->>'specialty', specialty) AS specialty,
+		COALESCE((draft->>'course')::int, course) AS course,
+		COALESCE((draft->>'semester')::int, semester) AS semester,
+		COALESCE(draft->>'authors', authors) AS authors,
+		COALESCE(draft->>'annotation', annotation) AS annotation`)
+}
+
+func (s *storage) disciplines(ctx context.Context, editor bool) ([]string, error) {
 	var list []string
 	err := s.db.WithContext(ctx).Raw(`
 		SELECT discipline FROM library_items WHERE discipline <> ''
 		UNION
-		SELECT discipline FROM library_manuals WHERE discipline <> ''
-		ORDER BY 1`).Scan(&list).Error
+		SELECT discipline FROM (?) AS cards WHERE discipline <> ''
+		ORDER BY 1`, s.manualCards(ctx, editor)).Scan(&list).Error
 	return list, err
 }
 
 // manuals lists cards; published only for readers, everything for editors.
 func (s *storage) manuals(ctx context.Context, discipline, query string, publishedOnly bool) ([]*Manual, error) {
-	q := s.db.WithContext(ctx).Select(manualListColumns).Order("discipline, title, id")
-	if publishedOnly {
-		q = q.Where("status = ?", enum.ManualStatus_MANUAL_STATUS_PUBLISHED)
-	}
+	q := s.db.WithContext(ctx).Table("(?) AS cards", s.manualCards(ctx, !publishedOnly)).Order("discipline, title, id")
 	if discipline != "" {
 		q = q.Where("discipline = ?", discipline)
 	}
@@ -198,11 +211,11 @@ func (s *storage) titles(ctx context.Context, kind enum.ReaderSourceKind, ids []
 		Title string
 	}
 	var rows []row
-	var model any = &Item{}
+	q := s.db.WithContext(ctx).Model(&Item{})
 	if kind == enum.ReaderSourceKind_READER_SOURCE_KIND_MANUAL {
-		model = &Manual{}
+		q = s.db.WithContext(ctx).Model(&Manual{}).Where("status = ?", enum.ManualStatus_MANUAL_STATUS_PUBLISHED)
 	}
-	if err := s.db.WithContext(ctx).Model(model).Select("id, title").Where("id IN ?", ids).Scan(&rows).Error; err != nil {
+	if err := q.Select("id, title").Where("id IN ?", ids).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, r := range rows {

@@ -9,12 +9,13 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
+	"dvgmu/api/internal/auth"
 	entity "fesmu/contract/fesmu/entity/v2"
 	enum "fesmu/contract/fesmu/enum/v2"
-	filesenum "fesmu/contract/file/enum"
 	pb "fesmu/contract/fesmu/service/v2"
-	"dvgmu/api/internal/auth"
+	filesenum "fesmu/contract/file/enum"
 )
 
 // Service holds the module's use cases.
@@ -247,7 +248,7 @@ func (s *Service) Disciplines(ctx context.Context) ([]string, error) {
 	if err := s.ready(); err != nil {
 		return nil, err
 	}
-	return s.store.disciplines(ctx)
+	return s.store.disciplines(ctx, canEdit(ctx, auth.SectionManuals))
 }
 
 // ── Files ─────────────────────────────────────────────────────────────────
@@ -341,14 +342,17 @@ func (s *Service) Manual(ctx context.Context, id int64, draft bool) (*entity.Man
 		}
 		raw = m.Published
 	}
-	sections, err := decodeSections(raw)
+	version, err := decodeVersion(raw)
 	if err != nil {
 		return nil, nil, err
 	}
+	if draft {
+		m.applyDraftCard(version)
+	}
 	out := m.toProto(canEdit(ctx, auth.SectionManuals))
-	out.Sections = sections
+	out.Sections = version.Sections
 
-	items, err := s.store.itemsByID(ctx, literatureIDs(sections))
+	items, err := s.store.itemsByID(ctx, literatureIDs(version.Sections))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -446,18 +450,25 @@ func (s *Service) ManualUpdate(ctx context.Context, id int64, in *pb.ManualInput
 		if err != nil {
 			return err
 		}
-		if err := fillManual(m, in); err != nil {
+		edited := *m
+		if err := fillManual(&edited, in); err != nil {
 			return err
 		}
-		draft, err := encodeSections(sections)
+		draft, err := encodeDraft(&edited, sections)
 		if err != nil {
 			return err
 		}
 		if len(draft) > maxContentBytes {
 			return invalid("методичка слишком большая — разделите её на несколько")
 		}
+		published, err := decodeSections(m.Published)
+		if err != nil {
+			return err
+		}
+		current, next := m.toProto(false), edited.toProto(false)
+		current.Sections, next.Sections = published, sections
+		m.DraftChanged = m.Status == enum.ManualStatus_MANUAL_STATUS_DRAFT || !proto.Equal(current, next)
 		m.Draft = draft
-		m.DraftChanged = m.Status == enum.ManualStatus_MANUAL_STATUS_DRAFT || !sameJSON(m.Draft, m.Published)
 		m.UpdatedBy = u.Username
 		return tx.manualSave(ctx, m)
 	})
@@ -476,14 +487,15 @@ func (s *Service) ManualPublish(ctx context.Context, id int64) error {
 		if err != nil {
 			return err
 		}
-		sections, err := decodeSections(m.Draft)
+		version, err := decodeVersion(m.Draft)
 		if err != nil {
 			return err
 		}
-		if len(sections) == 0 {
+		if len(version.Sections) == 0 {
 			return invalid("в методичке нет ни одной темы — публиковать нечего")
 		}
 		now := s.now()
+		m.applyDraftCard(version)
 		m.Published = m.Draft
 		m.Status = enum.ManualStatus_MANUAL_STATUS_PUBLISHED
 		m.DraftChanged = false
@@ -527,10 +539,6 @@ func (s *Service) ManualDelete(ctx context.Context, id int64) error {
 	}
 	return s.store.manualDelete(ctx, id)
 }
-
-// sameJSON compares stored versions; protojson output is stable for equal
-// messages within one build, which is all a draft/published pair needs.
-func sameJSON(a, b []byte) bool { return string(a) == string(b) }
 
 // ── Reader ────────────────────────────────────────────────────────────────
 

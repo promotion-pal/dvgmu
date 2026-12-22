@@ -22,15 +22,37 @@ func encodeSections(sections []*entity.ManualSection) ([]byte, error) {
 	return protojson.Marshal(&entity.Manual{Sections: sections})
 }
 
-func decodeSections(raw []byte) ([]*entity.ManualSection, error) {
-	if len(raw) == 0 {
-		return nil, nil
-	}
+func decodeVersion(raw []byte) (*entity.Manual, error) {
 	var m entity.Manual
-	if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, &m); err != nil {
-		return nil, err
+	if len(raw) != 0 {
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, &m); err != nil {
+			return nil, err
+		}
 	}
-	return m.GetSections(), nil
+	return &m, nil
+}
+
+func decodeSections(raw []byte) ([]*entity.ManualSection, error) {
+	m, err := decodeVersion(raw)
+	return m.GetSections(), err
+}
+
+// Keep unpublished card edits in the draft JSON. The indexed columns stay
+// public until publish. Legacy drafts only contain sections.
+func encodeDraft(m *Manual, sections []*entity.ManualSection) ([]byte, error) {
+	return (protojson.MarshalOptions{EmitDefaultValues: true}).Marshal(&entity.Manual{
+		Discipline: m.Discipline, Title: m.Title, Specialty: m.Specialty,
+		Course: m.Course, Semester: m.Semester, Authors: m.Authors,
+		Annotation: m.Annotation, Sections: sections,
+	})
+}
+
+func (m *Manual) applyDraftCard(d *entity.Manual) {
+	if d.Title == "" {
+		return
+	}
+	m.Discipline, m.Title, m.Specialty = d.Discipline, d.Title, d.Specialty
+	m.Course, m.Semester, m.Authors, m.Annotation = d.Course, d.Semester, d.Authors, d.Annotation
 }
 
 // refs are the files and catalog entries a manual's blocks point at.
