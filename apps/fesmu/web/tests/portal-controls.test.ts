@@ -47,3 +47,28 @@ test("purchase layout highlights the visible view when returning from a code tre
         }
     }
 });
+
+test("purchase decisions require a department and deletion follows the request permissions", async (t) => {
+    const vite = await loadPortal(t);
+    const { RequestDetail } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.ui.tsx");
+    const { usePurchaseV3 } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.fn.ts");
+    const { PurchaseMove, PurchaseRequestStatus } = await vite.ssrLoadModule("/src/widgets/purchase-v3/purchase-v3.schema.ts");
+    const { create } = await import("@bufbuild/protobuf");
+    const { PurchaseRequestSchema } = await vite.ssrLoadModule("@fesmu/contract/fesmu/entity/v3/purchase.entity_pb");
+    for (const remove of [true, false]) {
+        for (const suggestedDepartment of [0, 3]) {
+            function Detail() {
+                const r = create(PurchaseRequestSchema, {
+                    id: 42n, title: "Микроскоп", status: PurchaseRequestStatus.CURATOR_REVIEW,
+                    suggestedDepartment, allowed: { remove, moves: [PurchaseMove.FORWARD] },
+                });
+                return createElement(RequestDetail, { r, state: usePurchaseV3(), onEdit() {} });
+            }
+            const html = renderToStaticMarkup(createElement(Detail));
+            assert.equal(html.includes('aria-label="Удалить заявку №42"'), remove);
+            const forward = html.match(/<button[^>]*>Согласовать → в реализующий отдел/);
+            assert.ok(forward);
+            assert.equal(forward[0].includes("disabled="), !suggestedDepartment);
+        }
+    }
+});

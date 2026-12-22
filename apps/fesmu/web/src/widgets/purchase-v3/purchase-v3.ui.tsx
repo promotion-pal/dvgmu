@@ -604,6 +604,7 @@ const REQUEST_WAITS: Partial<Record<PurchaseRequestStatus, string>> = {
 
 export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onEdit: () => void }> = ({ state, r, onEdit }) => {
     const allowed = r.allowed;
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const [implementing, setImplementing] = useState<number>(r.suggestedDepartment);
     const [direction, setDirection] = useState(0n);
     const pickDirection = r.status === PurchaseRequestStatus.HEAD_REVIEW && state.needsDirection(r.department);
@@ -611,7 +612,11 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
     const moves = allowed?.moves ?? [];
     const buttons: MoveButton[] = [];
     if (moves.includes(PurchaseMove.FORWARD))
-        buttons.push({ move: PurchaseMove.FORWARD, label: REQUEST_NEXT[r.status] ?? "Продолжить", disabled: pickDirection && !direction });
+        buttons.push({
+            move: PurchaseMove.FORWARD,
+            label: REQUEST_NEXT[r.status] ?? "Продолжить",
+            disabled: (pickDirection && !direction) || (r.status === PurchaseRequestStatus.CURATOR_REVIEW && !implementing),
+        });
     if (moves.includes(PurchaseMove.RETURN)) buttons.push({ move: PurchaseMove.RETURN, label: "Вернуть на прошлый этап" });
     if (moves.includes(PurchaseMove.REJECT)) buttons.push({ move: PurchaseMove.REJECT, label: "Отклонить" });
 
@@ -627,9 +632,21 @@ export const RequestDetail: FC<{ state: PurchaseV3State; r: PurchaseRequest; onE
                             </Button>
                         )}
                         {allowed?.remove && (
-                            <Button size="sm" variant="ghost" onClick={() => state.deleteRequest(r)}>
-                                <TrashIcon className="size-4" />
-                            </Button>
+                            <>
+                                <Button size="icon-sm" variant="ghost" aria-label={`Удалить заявку №${r.id}`} title="Удалить заявку"
+                                    disabled={state.busy} onClick={() => setConfirmDelete(true)}>
+                                    <TrashIcon className="size-4" />
+                                </Button>
+                                <CommonModal open={confirmDelete} onOpenChange={setConfirmDelete}
+                                    title={`Удалить заявку №${r.id}?`} description={`«${r.title}». Восстановить заявку после удаления нельзя.`}>
+                                    <div className="flex flex-wrap justify-end gap-2">
+                                        <Button variant="outline" disabled={state.busy} onClick={() => setConfirmDelete(false)}>Отмена</Button>
+                                        <Button variant="destructive" disabled={state.busy} onClick={() => state.deleteRequest(r)}>
+                                            {state.busy ? "Удаляем…" : "Удалить"}
+                                        </Button>
+                                    </div>
+                                </CommonModal>
+                            </>
                         )}
                         <RequestBadge r={r} />
                     </div>
