@@ -13,6 +13,8 @@
       --shadow: #352b46;
       --stonework: #705066;
       --roof: #a77a7a;
+      --relief: #caa893;
+      --relief-edge: #65465a;
       --gold: #ffedba;
       --steps: #725566;
       --ink: #081127;
@@ -161,6 +163,14 @@
       </g>
     </g>
     <path id="seal-ring" d="M-3.5 13.95A14.4 14.4 0 1 1 3.5 13.95" fill="none"/>
+    <!-- One half of the sculpted wreath and scrollwork on the pediment. -->
+    <g id="relief-side">
+      <path d="M1-7L1-21L3-19ZM2-6L4-19L6-18ZM3-6L7-17L8-15ZM4-5L9-14V-11Z" fill="currentColor" stroke="none" opacity=".72"/>
+      <path d="M5-1Q13-7 9-15Q8-18 5-18Q6-15 9-15L10-12Q8-14 7-13Q7-10 10-10L9-7Q8-10 7-9L7-5Z"/>
+      <path d="M9-15Q13-17 16-14L14-14L15-12Q11-14 10-12Q13-12 12-10L10-9Q13-9 12-7L9-6"/>
+      <path d="M1 0Q5-5 9-3Q13-9 17-6Q20-3 16-2Q14-2 15-4Q12-4 12-1Q18 1 21-4Q23-7 25-4Q27-2 25-1L22-2Q26 2 30-3Q31-9 35-8Q38-8 37-5L40-4L36-4Q36-7 33-5Q31 1 26 0H16Q12 1 9-1Q6 1 1 0Z"/>
+      <path d="M9-1Q6-6 4-2M11-1Q10-4 13-6M18 0L21-2M29-1Q30-6 27-6Q24-6 26-4" fill="none"/>
+    </g>
     <g id="emblem">
       <circle r="16.5" fill="#12275b"/>
       <circle r="14" fill="#14388a" stroke="var(--sign, #eef5ff)" stroke-width="3.6"/>
@@ -221,7 +231,15 @@
     <ellipse cx="500" cy="133" rx="23" ry="16"/>
     <ellipse cx="549" cy="140" rx="20" ry="9"/>
   </g>
-  <use href="#emblem" transform="translate(500 130.5) scale(.625)"/>
+  <g transform="translate(500 141)" color="var(--relief-edge, #a27a4d)" stroke="currentColor" stroke-width=".58" stroke-linejoin="round" fill="var(--relief, #ecd3a7)">
+    <use href="#relief-side"/>
+    <use href="#relief-side" transform="scale(-1 1)"/>
+    <g fill="var(--gold, #fff5d9)" stroke-width=".9">
+      <path d="M0-6V-14M-1.6-9Q-1-10 1.5-9M-1.6-11Q-1-12 1.5-11" stroke-linecap="round"/>
+      <path d="M-1.8-12Q-2-14 .5-14.5Q3-15 1.4-12Z"/>
+      <path d="M-5-2L-4-7Q-2-7.5 0-6.5Q2-7.5 4-7L5-2Q2-2.5 0-1.5Q-2-2.5-5-2ZM0-6.5V-1.5"/>
+    </g>
+  </g>
   <path d="M388 265H612M383 269H617M378 273H622" stroke-width="5" stroke="var(--steps, #e6d3b4)"/>
   <path d="M388 267H612M383 271H617M378 275H622" stroke="var(--shadow, #586479)" stroke-width="1.5"/>
 
