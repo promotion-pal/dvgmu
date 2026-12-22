@@ -387,7 +387,17 @@ export function PayrollPermissions() {
   const actor = useUserProvider((state) => state.user?.uuid);
   const [selected, setSelected] = useState("");
   const scopes = access?.data?.managementScopes.filter((s) => Object.hasOwn(scopeNames, s)) ?? [];
-  if (!actor || !access?.canManage || !scopes.length) return null;
+  if (!actor || !access?.canManage || !scopes.length) {
+    return (
+      <PayrollPage title="Управление доступом Salaria">
+        <CommonError
+          title="Не удалось загрузить права"
+          description="Сервис не вернул доступные области управления. Повторите запрос или обратитесь к администратору."
+          onRetry={access?.refresh}
+        />
+      </PayrollPage>
+    );
+  }
   const scope = scopes.includes(selected) ? selected : scopes[0];
   return (
     <PayrollPage title="Управление доступом Salaria">
