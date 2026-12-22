@@ -283,12 +283,12 @@ func scheduleAfterCycleMove(schedule models.CycleSchedule, days []models.Event, 
 	schedule.Overrides = make(map[string]models.CycleTiming)
 	var remaining int32
 	for _, day := range days {
-		remaining += day.DurationMinutes / 45
+		remaining += cycleHours(previous[oldDates[day.ID]], day.DurationMinutes)
 	}
 	for _, day := range days {
 		date := day.Date.Format(time.DateOnly)
-		hours := day.DurationMinutes / 45
 		prior := previous[oldDates[day.ID]]
+		hours := cycleHours(prior, day.DurationMinutes)
 		override := models.CycleTiming{}
 		if prior.Hours != nil || hours != min(schedule.HoursPerDay, remaining) {
 			override.Hours = &hours

@@ -32,6 +32,11 @@ func (p *placementPeriod) loadLectureHalls(ctx context.Context, tx *storage.Stor
 	if err != nil || len(rooms) == 0 {
 		return err
 	}
+	p.base.LectureHallAssigned = true
+	return p.loadPlacementRooms(ctx, tx, dates, rooms, groups)
+}
+
+func (p *placementPeriod) loadPlacementRooms(ctx context.Context, tx *storage.Storage, dates []time.Time, rooms []models.Room, groups []Group) error {
 	rows, err := tx.Availability(ctx, dates)
 	if err != nil {
 		return err
@@ -48,7 +53,6 @@ func (p *placementPeriod) loadLectureHalls(ctx context.Context, tx *storage.Stor
 		return err
 	}
 	p.setRoomOccupancy(occupied)
-	p.base.LectureHallAssigned = true
 	if p.attendanceByDate == nil {
 		p.attendanceByDate, err = loadPlacementAttendance(ctx, tx, dates, p.base.Audiences, groups)
 	}

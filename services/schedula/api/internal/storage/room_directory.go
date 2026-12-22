@@ -334,3 +334,28 @@ func (s *Storage) projectRoom(ctx context.Context, record *pb.RoomRecord) error 
 	}
 	return db.Create(&links).Error
 }
+
+func (s *Storage) CheckRoomProjection(ctx context.Context) error {
+	if s.directory == nil {
+		return errors.New("не задан реестр помещений Facilities")
+	}
+	state, err := s.roomDirectoryState(ctx)
+	if err != nil {
+		return err
+	}
+	if !state.LegacyImported || state.Pending {
+		return errors.New("завершите синхронизацию справочника помещений до импорта расписания")
+	}
+	sites, err := s.directory.client.SiteFetch(ctx, signed(&pb.SiteFetchRequest{KnownCatalogRevision: state.SiteCatalogRevision, Limit: 1}, s.directory.token))
+	if err != nil {
+		return directoryError(err)
+	}
+	rooms, err := s.directory.client.RoomChangesFetch(ctx, signed(&pb.RoomChangesFetchRequest{AfterRevision: state.Revision, Limit: 1}, s.directory.token))
+	if err != nil {
+		return directoryError(err)
+	}
+	if state.SiteCatalogRevision == 0 || state.SiteCatalogRevision != sites.Msg.CatalogRevision || len(rooms.Msg.Changes) != 0 {
+		return errors.New("справочник помещений изменился, синхронизируйте Schedula с Facilities и повторите проверку")
+	}
+	return nil
+}

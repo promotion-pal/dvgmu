@@ -75,7 +75,8 @@ func (p *placementPeriod) groupDateSlot(d time.Time, start int32, group string, 
 				continue
 			}
 			space := max(start-other.EndMinute(), *other.StartMinute-end)
-			if space < groupBreak {
+			sameImport := p.importAuthor != "" && other.AuthorID == p.importAuthor && other.Status == draft
+			if space < 0 || !sameImport && space < groupBreak {
 				reason := "занята"
 				if space >= 0 {
 					reason = fmt.Sprintf("перерыв %d мин при минимуме %d мин", space, groupBreak)

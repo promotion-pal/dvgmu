@@ -102,18 +102,23 @@ func buildCycleDays(item models.WorkloadItem, p models.CycleSchedule, cal catalo
 		if override.Hours != nil {
 			hours = *override.Hours
 		}
-		if hours > remaining || hours < 1 || hours > curriculum.CycleHoursPerDay || !withinTeachingDay(start, hours*45) {
+		duration := cmp.Or(p.FixedDurationMinutes, hours*45)
+		if hours > remaining || hours < 1 || hours > curriculum.CycleHoursPerDay || hours*45 > duration || !withinTeachingDay(start, duration) {
 			return nil, invalid(day + " · проверьте остаток нагрузки и границы учебного дня")
 		}
 		e := models.Event{
 			TermID: item.TermID, SubjectID: item.SubjectID, Type: item.Type, Audiences: item.Audiences,
 			DepartmentID: item.DepartmentID, Equipment: item.Equipment, Status: draft,
-			Date: &d, StartMinute: &start, DurationMinutes: hours * 45,
+			Date: &d, StartMinute: &start, DurationMinutes: duration,
 		}
 		for _, a := range e.Audiences {
 			if problem := cal.periodProblem(e, a); problem != "" {
 				return nil, planConflict(day + " · " + a.Group + " · " + problem)
 			}
+		}
+		if p.FixedDurationMinutes != 0 {
+			override.Hours = &hours
+			p.Overrides[day] = override
 		}
 		days = append(days, e)
 		remaining -= hours
@@ -170,6 +175,10 @@ func checkCycleOccupancy(event models.Event, scheduled []models.Event) error {
 }
 
 func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, actor Actor) error {
+	return s.PlanCyclesWithDuration(ctx, in, actor, 0)
+}
+
+func (s *Service) PlanCyclesWithDuration(ctx context.Context, in *rpc.CyclePlanRequest, actor Actor, minutes int32) error {
 	if !actor.CanEdit {
 		return denied()
 	}
@@ -263,12 +272,18 @@ func (s *Service) PlanCycles(ctx context.Context, in *rpc.CyclePlanRequest, acto
 		if err := bindSubject(ctx, tx, item.SubjectID, item.DepartmentID); err != nil {
 			return err
 		}
+		schedule.FixedDurationMinutes = minutes
+		if in.Cycle != nil {
+			schedule.FixedDurationMinutes = cycle.Schedule.FixedDurationMinutes
+		}
+		if schedule.FixedDurationMinutes != 0 && schedule.HoursPerDay*45 > schedule.FixedDurationMinutes {
+			return invalid("часы нагрузки не помещаются в интервал цикла")
+		}
 		if schedule.Date == cycle.Schedule.Date {
 			schedule.Dates = cycle.Schedule.Dates
 		}
 		cycle.Revision++
-		cycle.Schedule = schedule
-		return placeCycle(ctx, tx, cycle, item, items, roster, previous, actor.ID)
+		return placeCycle(ctx, tx, cycle, schedule, item, items, roster, previous, actor.ID)
 	})
 }
 
@@ -315,7 +330,14 @@ func combineCycleWorkload(items []models.WorkloadItem) (models.WorkloadItem, err
 	return item, nil
 }
 
-func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, item models.WorkloadItem, items []models.WorkloadItem, groups []Group, previous []models.Event, author string) error {
+func cycleHours(timing models.CycleTiming, duration int32) int32 {
+	if timing.Hours != nil {
+		return *timing.Hours
+	}
+	return duration / 45
+}
+
+func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, schedule models.CycleSchedule, item models.WorkloadItem, items []models.WorkloadItem, groups []Group, previous []models.Event, author string) error {
 	holidays, err := tx.Holidays(ctx, item.DateFrom, item.DateTo)
 	if err != nil {
 		return err
@@ -324,9 +346,11 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 	if err != nil {
 		return err
 	}
+	old := cycle.Schedule.Overrides
 	for _, e := range previous {
-		item.DraftHours -= e.DurationMinutes / 45
+		item.DraftHours -= cycleHours(old[e.Date.Format(time.DateOnly)], e.DurationMinutes)
 	}
+	cycle.Schedule = schedule
 	days, err := buildCycleDays(item, cycle.Schedule, catalogFromRows(storage.Catalog{Holidays: holidays, Periods: periods}))
 	if err != nil {
 		return err
@@ -356,7 +380,9 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 		}
 	}
 	if slices.EqualFunc(days, previous, func(a, b models.Event) bool {
-		return a.Date.Equal(*b.Date) && *a.StartMinute == *b.StartMinute && a.DurationMinutes == b.DurationMinutes
+		date := a.Date.Format(time.DateOnly)
+		return a.Date.Equal(*b.Date) && *a.StartMinute == *b.StartMinute && a.DurationMinutes == b.DurationMinutes &&
+			cycleHours(used[date], a.DurationMinutes) == cycleHours(old[date], b.DurationMinutes)
 	}) {
 		return tx.SaveCycle(ctx, &cycle)
 	}
@@ -376,7 +402,7 @@ func placeCycle(ctx context.Context, tx *storage.Storage, cycle models.Cycle, it
 		e.ID, e.CycleID, e.SeriesID, e.Revision = newID(), &cycle.ID, &cycle.ID, 1
 		e.AuthorID, e.CreatedAt, e.UpdatedAt = author, now, now
 		placements = append(placements, models.WorkloadPlacement{
-			EventID: e.ID, WorkloadID: cycle.WorkloadID, Hours: e.DurationMinutes / 45, Ordinal: int32(i), RequestHash: []byte{},
+			EventID: e.ID, WorkloadID: cycle.WorkloadID, Hours: cycleHours(used[e.Date.Format(time.DateOnly)], e.DurationMinutes), Ordinal: int32(i), RequestHash: []byte{},
 		})
 	}
 	if err := tx.SaveCycle(ctx, &cycle); err != nil {

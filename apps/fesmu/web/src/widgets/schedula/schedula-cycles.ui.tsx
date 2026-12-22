@@ -17,7 +17,7 @@ import { audienceName, changePlannerPeriod, departments, plannerPeriod, plannerS
 import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, timeLabel, workloadFacultyFilter } from "./schedula.utils";
 import { standardDayStart } from "./schedula-placement.utils";
 import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { availableCycleStarts, availableCycleWorkload, canStartCycle, cycleDateRange, cycleDates, cycleDayLabel, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
+import { availableCycleStarts, availableCycleWorkload, canStartCycle, cycleDateRange, cycleDates, cycleDayLabel, cycleGroupBlocker, cycleHoursLimit, cyclePlanAt, cycleScheduleInput, cycleWorkloadKey, savedCycleDays, type CycleTimingPlan } from "./schedula-cycles.utils";
 import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
 
 type Update = (values: Record<string, string | string[]>) => void;
@@ -193,7 +193,8 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     reload: () => void; onSaved: (placedIds: string[]) => void;
 }) {
     const [selected, setSelected] = useState(() => cycle?.workloads.map(i => i.id) ?? (selectRow ? [row.id] : []));
-    const savedTiming = cycle?.schedule ?? { date: "", startMinute: standardDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
+    const { days: savedDays, fixedDuration, placedHours } = savedCycleDays(cycle);
+    const savedTiming = cycle?.schedule ? { ...cycle.schedule, fixedDuration } : { date: "", startMinute: standardDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
     const [timing, setTiming] = useState<CycleTimingPlan>(savedTiming);
     const [browsedMonth, setBrowsedMonth] = useState<string>();
     const [inspected, setInspected] = useState("");
@@ -218,11 +219,11 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     }
     const groupBusy = (item: WorkloadItem, date: string) => busy.get(date + "/" + item.id) ?? [];
     const isBusy = (item: WorkloadItem, date: string) => busy.has(date + "/" + item.id);
-    const placedHours = cycle?.days.reduce((hours, d) => hours + (d.event?.details?.durationMinutes ?? 0) / 45, 0) ?? 0;
     const calendarReady = !!calendarQuery?.data;
     const starts = editable && calendarReady ? availableCycleStarts(active, timing, holidays, isBusy, placedHours, cycle?.schedule) : [];
     const availableStarts = new Set(starts);
     const draft = cyclePlanAt(timing, inspected || timing.date || starts[0] || "", cycle?.schedule);
+    const maxHours = cycleHoursLimit(draft);
     const month = browsedMonth ?? (draft.date || row.dateFrom).slice(0, 7);
     const planned = editable ? active.map(item => ({ item, ...cycleDates(item, placedHours + workloadRemaining(item), draft, holidays) })) : [];
     const blockedDate = planned.find(plan => plan.blockedDate)?.blockedDate;
@@ -265,7 +266,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
         setSaving(true); setError("");
         try {
             await schedulaClient.cyclePlan({ termId: term.id, cycle: cycle && ref(cycle),
-                workload: cycle ? [] : active.map(ref), schedule: remove ? undefined : draft, remove });
+                workload: cycle ? [] : active.map(ref), schedule: remove ? undefined : cycleScheduleInput(draft), remove });
             setConfirmRemoval(false);
             toast.success(remove ? "Цикл снят с расписания" : cycle ? "Дни цикла обновлены" : "Цикл передан на кафедру");
             if (!cycle) {
@@ -286,7 +287,6 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
         const blocker = checked ? "" : cycleGroupBlocker(item, active);
         return { item, checked, blocker, disabled: saving || !!cycle || !!blocker, inputId: "cycle-group-" + item.id };
     });
-    const savedDays = cycle?.days.flatMap(({ event }) => event?.details ? [{ event, details: event.details }] : []) ?? [];
     const removalWarning = removalAssignmentWarning(savedDays.map(({ event }) => event));
     const dayGroups = editable ? active.flatMap(item => item.audiences.map(a => ({ label: audienceName(a), workloadId: item.id }))) :
         savedDays[0]?.details.audiences.map(a => ({ label: audienceName(a), workloadId: undefined })) ?? [];
@@ -318,9 +318,10 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
             {editable ? <div className="grid items-end gap-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-sm">Начало по умолчанию<Input type="time" value={timeLabel(draft.startMinute)}
                     onChange={e => { if (e.target.value) setTiming({ ...timing, startMinute: readTime(e.target.value) }); }} /></label>
-                <label className="grid gap-1 text-sm">Длительность по умолчанию, ак. ч.<Input type="number" min={1} max={maxCycleHours} value={draft.hoursPerDay || ""}
+                <label className="grid gap-1 text-sm">{fixedDuration ? "Нагрузка" : "Длительность"} по умолчанию, ак. ч.<Input type="number" min={1} max={maxHours} value={draft.hoursPerDay || ""}
                     onChange={e => setTiming({ ...timing, hoursPerDay: Number(e.target.value) })} /></label>
             </div> : <p className="text-sm">{locked ? "Кафедра назначила ресурсы на все дни" : "Ожидает назначения ресурсов"}</p>}
+            {editable && fixedDuration && <p className="text-sm text-muted-foreground">Каждый день занимает {fixedDuration} мин. Можно назначить до {maxHours} ак. ч. в день.</p>}
             {editable && cycle?.days.some(d => d.event?.details?.instructorId || d.event?.room) &&
                 <p className="text-sm text-muted-foreground">После изменения дней кафедра назначит ресурсы заново.</p>}
             {!confirmRemoval && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -386,7 +387,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                     <colgroup><col className="cycle-date-column" /><col className="cycle-details-column" />
                         {dayGroups.map(({ label }) => <col key={label} />)}</colgroup>
                     <thead><tr><th scope="col">Дата</th>
-                    <th scope="col">{editable ? "Начало и длительность" : "Преподаватель и место"}</th>
+                    <th scope="col">{editable ? fixedDuration ? "Начало и нагрузка" : "Начало и длительность" : "Преподаватель и место"}</th>
                     {dayGroups.map(({ label }) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                     <tbody>{editable ? dates.map(date => {
                         const day = rows.get(date)!;
@@ -395,24 +396,24 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                             <td className="cycle-day-timing"><div className="cycle-day-fields">
                                 <label className="grid gap-1">Начало<Input type="time" value={timeLabel(day.start)}
                                     onChange={e => updateDay(date, { startMinute: e.target.value ? readTime(e.target.value) : undefined })} /></label>
-                                <label className="grid gap-1">Ак. ч.<Input type="number" min={1} max={maxCycleHours} value={day.hours || ""}
+                                <label className="grid gap-1">Ак. ч.<Input type="number" min={1} max={maxHours} value={day.hours || ""}
                                     onChange={e => updateDay(date, { hours: Number(e.target.value) })} /></label>
                             </div>
                                 {override && <Button variant="ghost" size="xs" onClick={() => updateDay(date, { startMinute: undefined, hours: undefined })}>Сбросить день</Button>}
                             </td>
                             {dayGroups.map(({ label, workloadId }) => workloadId && plannedDates.get(workloadId)?.has(date) ?
-                                <CycleGroupDay key={label} start={day.start} hours={day.hours} /> : <td key={label}>—</td>)}</tr>;
-                    }) : savedDays.map(({ event, details }) => <tr key={event.id}><th scope="row"><time dateTime={details.date}>
+                                <CycleGroupDay key={label} start={day.start} hours={day.hours} duration={fixedDuration} /> : <td key={label}>—</td>)}</tr>;
+                    }) : savedDays.map(({ event, details, hours }) => <tr key={event.id}><th scope="row"><time dateTime={details.date}>
                         {cycleDayLabel(details.date)}</time></th>
                         <td className="cycle-day-resources"><strong>{event.instructorName || "Преподаватель не назначен"}</strong>
                             <span>{eventRoomsLabel(event) || "Аудитория не назначена"}</span></td>
-                        {dayGroups.map(({ label }) => <CycleGroupDay key={label} start={details.startMinute} hours={details.durationMinutes / 45} />)}</tr>)}</tbody>
+                        {dayGroups.map(({ label }) => <CycleGroupDay key={label} start={details.startMinute} hours={hours} duration={details.durationMinutes} />)}</tr>)}</tbody>
                 </table>
             </div>}
         </section>
     </div>;
 }
 
-function CycleGroupDay({ start, hours }: { start?: number; hours: number }) {
-    return <td className="cycle-planned"><strong>{eventTime(start, hours * 45)}</strong><small>{hours} ак. ч.</small></td>;
+function CycleGroupDay({ start, hours, duration }: { start?: number; hours: number; duration?: number }) {
+    return <td className="cycle-planned"><strong>{eventTime(start, duration ?? hours * 45)}</strong><small>{hours} ак. ч.</small></td>;
 }
