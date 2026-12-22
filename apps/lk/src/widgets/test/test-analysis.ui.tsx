@@ -20,6 +20,7 @@ import { KPI, Notice, TestingPagination } from "./test-common.ui";
 import { attemptStatusPresentation, disciplineTitle, durationTitle, errorMessage, formatSessionClock, gradeTitle, questionCountTitle, testCategoryTitle } from "./testing.utils";
 import { SessionAudience } from "./test-sessions.ui";
 import { PreExamStatementPrint } from "./test-pre-exam-print.ui";
+import { GiaStatementPrint } from "./test-gia-print.ui";
 
 export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sessionId: bigint; onBack: () => void; onTitleChange: (title: string) => void }) {
   const { tr } = useTestingLanguage();
@@ -131,7 +132,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
 
   return <div className="space-y-3">
     {session && createPortal(<div className="test-results-print">
-      {session.type === TestType.PRE_EXAM ? <PreExamStatementPrint session={session} learners={completedLearners} /> : <>
+      {session.type === TestType.GIA && statistics ? <GiaStatementPrint statistics={statistics} learners={completedLearners} /> : session.type === TestType.PRE_EXAM ? <PreExamStatementPrint session={session} learners={completedLearners} /> : <>
       <h1>{session.testTitle}</h1>
       <p>{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty]} · {educationCourseTitle(session.course)}{groupFilter ? " · " + groupFilter : ""}</p>
       <table><thead><tr><th>{tr("Студент")}</th><th>{tr("Зачётка")}</th><th>{tr("Группа")}</th><th>{tr("Статус")}</th><th>{tr("Результат")}</th></tr></thead>
@@ -153,7 +154,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
           {session && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
             { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults },
             { label: exportingDocument === "results" ? tr("Формирую ведомость…") : session.type === TestType.PRE_EXAM ? tr("Ведомость предэкзаменационного тестирования (DOCX)") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("results") },
-            ...(isExamTestType(session.type) && session.type !== TestType.PRE_EXAM ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
+            ...(isExamTestType(session.type) && session.type !== TestType.PRE_EXAM ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : session.type === TestType.GIA ? tr("Ведомость ГИА (DOCX)") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
           ]} />}
           <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К сессиям")}</Button>
         </div>
@@ -164,7 +165,6 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{tr(questionCountTitle(session.questionCount))}</span>
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} {tr("мин. на попытку")}</span>
         <SessionAudience session={session} />
-        {isExamTestType(session.type) && session.type !== TestType.PRE_EXAM && <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? tr("Результаты опубликованы") : tr("Результаты подтверждены, показ отключён") : tr("Ожидает подтверждения отдела тестирования")}</span>}
       </div>}
     </Card>
 
@@ -182,7 +182,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
       </div>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : session?.type === TestType.PRE_EXAM ? tr("Результаты завершённых попыток.") : tr("Результаты студентов станут доступны после подтверждения.")}</p></div>
+          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты завершённых попыток.")}</p></div>
           <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
             <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
           </label><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>

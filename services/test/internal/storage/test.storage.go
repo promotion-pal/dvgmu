@@ -1141,3 +1141,39 @@ func (s *TestStorage) ApproveSessionResults(ctx context.Context, sessionID int64
 	}
 	return nil
 }
+
+// GiaResultHistory loads completed attempts for the same degree program and
+// discipline. The caller filters each student's results against their own
+// current completion time.
+func (s *TestStorage) GiaResultHistory(ctx context.Context, sessionID int64, test models.Test, userIDs []int64, before time.Time) ([]models.GiaResultHistory, error) {
+	if s.stores != nil {
+		target, err := s.storeForType("gia")
+		if err != nil {
+			return nil, err
+		}
+		return target.GiaResultHistory(ctx, sessionID, test, userIDs, before)
+	}
+	if len(userIDs) == 0 || before.IsZero() || test.FacultyCode <= 0 {
+		return nil, nil
+	}
+	query := s.db.WithContext(ctx).Table("test_attempts AS a").
+		Select("a.user_id, COALESCE(a.completed_at, a.started_at) AS result_at, a.correct_count, a.total_count, a.score_percent").
+		Joins("JOIN test_sessions AS s ON s.id = a.session_id").
+		Joins("JOIN tests AS t ON t.id = s.test_id").
+		Where("a.user_id IN ? AND a.status = ? AND s.id <> ? AND t.test_type = ? AND t.faculty_code = ? AND COALESCE(a.completed_at, a.started_at) < ?", userIDs, "completed", sessionID, "gia", test.FacultyCode, before)
+	discipline := strings.ToLower(strings.TrimSpace(test.Discipline))
+	subject := strings.ToLower(strings.TrimSpace(test.Subject))
+	if discipline != "" && discipline != "unspecified" {
+		query = query.Where("LOWER(BTRIM(t.discipline)) = ?", discipline)
+	} else if subject != "" {
+		query = query.Where("LOWER(BTRIM(t.subject)) = ?", subject)
+	} else {
+		// Without a stable subject, do not mix unrelated GIA results.
+		return nil, nil
+	}
+	var results []models.GiaResultHistory
+	if err := query.Order("result_at ASC, a.id ASC").Scan(&results).Error; err != nil {
+		return nil, fmt.Errorf("query GIA result history: %w", err)
+	}
+	return results, nil
+}

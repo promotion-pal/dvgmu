@@ -225,10 +225,6 @@ export function closeTestSession(sessionId: bigint) {
   return testClient.sessionClose({ sessionId });
 }
 
-export function approveSessionResults(sessionId: bigint) {
-  return testClient.sessionResultsApprove({ sessionId });
-}
-
 export function archiveTest(testId: bigint, archived: boolean) {
   return testClient.testArchive({ testId, archived });
 }

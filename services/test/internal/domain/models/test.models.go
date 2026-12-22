@@ -104,19 +104,9 @@ type StudentProfile struct {
 	AdmissionYear int32
 }
 
-// StudentResultsPublished applies the session's visibility policy to completed attempts.
+// StudentResultsPublished limits student scores to current assessments.
 func (s Session) StudentResultsPublished() bool {
-	if !s.ShowResult {
-		return false
-	}
-	switch s.Test.Type {
-	case "pre_exam":
-		return true
-	case "exam", "gia":
-		return s.ResultsApproved
-	default:
-		return false
-	}
+	return s.Test.Type == "current"
 }
 
 func (Session) TableName() string { return "test_sessions" }

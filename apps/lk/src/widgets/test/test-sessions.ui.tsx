@@ -1,7 +1,7 @@
 import { isExamTestType } from "./testing.utils";
 import { memo, useEffect, useState, type FormEvent } from "react";
 import { create } from "@bufbuild/protobuf";
-import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, CalendarDays, ChevronDown, Eye, Pencil, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, CalendarDays, ChevronDown, Download, Eye, Pencil, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { SessionMode, SessionScope, SessionStatus, TestType } from "./test.api";
 import type { SessionStudentTarget, Test, TestSession, TestSummary } from "./test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
@@ -47,7 +47,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
   const sectionQuotaTotal = sectionQuotas.reduce((total, quota) => total + quota.questionCount, 0);
   const effectiveQuestionCount = sectionedTest ? sectionQuotaTotal : (isGiaVariant || isStructured || fullPreExam) ? testQuestionCount : questionCount;
   const sectionQuotaInputs = sectionedTest ? sectionQuotas : [];
-  const [showResult, setShowResult] = useState(() => isExam && (initialSession?.showResult ?? true));
+  const showResult = !isExam;
   const [sessionDate, setSessionDate] = useState(initialHasWindow && initialOpen ? dateInputValue(initialOpen) : "");
   const [openingTime, setOpeningTime] = useState(initialHasWindow && initialOpen ? timeInputValue(initialOpen) : "");
   const [closingTime, setClosingTime] = useState(initialHasWindow && initialClose ? timeInputValue(initialClose) : "");
@@ -267,7 +267,6 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
         </div>
       </section>}
 
-      {canShowAttemptSettings && isExam && <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><input checked={showResult} className="mt-0.5 size-4 shrink-0 accent-blue-700" onChange={(event) => setShowResult(event.target.checked)} type="checkbox" /><span><strong className="block font-medium text-slate-800">{tr("Показывать результат в личном кабинете")}</strong><span className="mt-0.5 block text-xs text-slate-500">{test.type === TestType.PRE_EXAM ? tr("Результат появится после завершения тестирования.") : tr("Завершённый экзаменационный тест появится в кабинете после подтверждения отделом тестирования.")}</span></span></label>}
       {canShowAttemptSettings && initialSession && <Field label={tr("Статус сессии")}><select className={inputClass} value={status} onChange={(event) => setStatus(Number(event.target.value) as SessionStatus)}><option value={SessionStatus.OPEN}>{tr("Открыта")}</option><option value={SessionStatus.CLOSED}>{tr("Закрыта")}</option></select></Field>}
       </>}
       {step === 2 && <div className="pt-2"><section className="testing-panel space-y-3">
@@ -279,7 +278,6 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
           <div><dt className="testing-help">{tr("Вопросов")}</dt><dd className="m-0 font-semibold">{effectiveQuestionCount}</dd></div>
           {needsAvailabilityWindow && <div className="sm:col-span-2"><dt className="testing-help">{tr("Окно прохождения")}</dt><dd className="m-0 font-semibold">{formattedDate(opensAt)} — {formattedDate(closesAt)}</dd></div>}
           {(isStructured || hasStructuredSelection) && <div className="sm:col-span-2"><dt className="testing-help">{tr("Распределение вопросов")}</dt><dd className="m-0 font-semibold">{mixVariants ? tr("Вариант для каждого студента") : tr("Вариант для сессии")}</dd></div>}
-          {isExam && <div className="sm:col-span-2"><dt className="testing-help">{tr("Показ результата")}</dt><dd className="m-0 font-semibold">{showResult ? test.type === TestType.PRE_EXAM ? tr("После завершения") : tr("После подтверждения") : tr("Результат скрыт")}</dd></div>}
         </dl>
       </section></div>}
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
@@ -292,7 +290,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
 }
 
 
-export function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onEditSession, onViewTest, onEditTest, onArchive }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void; onArchive: (session: TestSession) => void }) {
+export function ManagerSessions({ category, sessions, busy, onClose, onStatistics, onDownloadProtocol, onEditSession, onViewTest, onEditTest, onArchive }: { category: CatalogCategory; sessions: TestSession[]; busy: boolean; onClose: (session: TestSession) => void; onStatistics: (session: TestSession) => void; onDownloadProtocol: (session: TestSession) => void; onEditSession: (session: TestSession) => void; onViewTest: (session: TestSession) => void; onEditTest: (session: TestSession) => void; onArchive: (session: TestSession) => void }) {
   const { tr } = useTestingLanguage();
   const access = useCommonAccess();
   const reviewOnly = ![UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE, UserPermission.TEST_EXAM_MANAGE].some(access.hasPermission);
@@ -394,30 +392,33 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
             ? Math.max(session.students.length, session.student ? 1 : 0)
             : session.targets.length;
           return <Card key={session.id.toString()} className="gap-2 p-3 shadow-none sm:p-3.5">
-            <header className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <header className="testing-session-card-header">
+              <div className="testing-session-card-heading">
                 <span className="testing-card-icon"><CalendarDays aria-hidden="true" /></span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="m-0 break-words text-base font-semibold text-slate-900">{session.testTitle}</h3>
-                  <div className="testing-metadata">
-                    <span>{tr(testCategoryTitle(session.type))}</span>
-                    <span>{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>
-                    <span>{tr(questionCountTitle(session.questionCount))}</span>
-                    <span>{session.durationMinutes} {tr("мин. на попытку")}</span>
-                    <span>{session.targetScope === SessionScope.COURSE ? tr("Весь курс") : session.targetScope === SessionScope.STUDENT ? tr(`${targetCount} ${targetCount === 1 ? "студент" : "студентов"}`) : tr(groupCountTitle(targetCount))}</span>
+                  <div className="testing-session-card-title">
+                    <h3 className="m-0 break-words text-base font-semibold text-slate-900">{session.testTitle}</h3>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
+                      <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
+                      {tr(statusLabel)}
+                    </span>
                   </div>
-                  {isExamTestType(session.type) && session.type !== TestType.PRE_EXAM && <p className="mb-0 mt-1 testing-help">{!session.showResult ? tr("Результат скрыт") : session.resultsApproved ? tr("Результат опубликован") : tr("Ожидает подтверждения")}</p>}
+                  <div className="testing-metadata">
+                    <span className="testing-metadata-item" data-kind="type">{tr(testCategoryTitle(session.type))}</span>
+                    <span className="testing-metadata-item" data-kind="mode">{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>
+                    <span className="testing-metadata-item" data-kind="questions">{tr(questionCountTitle(session.questionCount))}</span>
+                    <span className="testing-metadata-item" data-kind="duration">{session.durationMinutes} {tr("мин.")}</span>
+                    {session.targetScope !== SessionScope.COURSE && <span className="testing-metadata-item" data-kind="audience">{session.targetScope === SessionScope.STUDENT ? tr(`${targetCount} ${targetCount === 1 ? "студент" : "студентов"}`) : tr(groupCountTitle(targetCount))}</span>}
+                  </div>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
-                  <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
-                  {tr(statusLabel)}
-                </span>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onStatistics(session)}>
-                  <BarChart3 aria-hidden="true" className="size-4" />{reviewOnly && session.type !== TestType.PRE_EXAM ? tr("Результаты и подтверждение") : tr("Результаты")}
+              <div className="testing-session-card-actions">
+                <Button type="button" variant="default" disabled={busy} onClick={() => onStatistics(session)}>
+                  <BarChart3 aria-hidden="true" className="size-4" />{tr("Результаты")}
                 </Button>
-                {!reviewOnly && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
+                <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
+                  { label: tr("Скачать протокол"), icon: <Download aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onDownloadProtocol(session) },
+                  ...(!reviewOnly ? [
                   { label: tr("Редактировать сессию"), icon: <Pencil aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditSession(session) },
                   { label: tr("Просмотр теста"), icon: <Eye aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onViewTest(session) },
                   { label: tr("Редактировать тест"), icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => onEditTest(session) },
@@ -425,7 +426,8 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
                   { label: tr("В архив"), icon: <ArchiveIcon aria-hidden="true" className="size-4" />, disabled: busy, onClick: () => {
                     if (window.confirm(tr("Переместить сессию в архив?"))) onArchive(session);
                   } },
-                ]} />}
+                  ] : []),
+                ]} />
               </div>
             </header>
             {session.type === TestType.GIA && session.variantTestIds.length === 0 && session.sectionQuotas.length > 0 && <p className="m-0 text-xs font-medium text-violet-800">{session.randomPerStudent ? tr("Случайный подбор вопросов для каждого студента") : tr("Один набор вопросов для всей сессии")}</p>}

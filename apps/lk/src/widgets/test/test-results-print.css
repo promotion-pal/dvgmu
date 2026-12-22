@@ -22,3 +22,16 @@
   .pre-exam-print .pre-exam-summary { margin-top: 12pt; }
   .pre-exam-print .pre-exam-summary td:nth-child(2) { text-align: center; }
 }
+
+.gia-print { display: none; }
+@media print {
+  body > .test-results-print:has(.gia-print) { font: 12pt "Times New Roman", serif; }
+  .test-results-print .gia-print { display: block; }
+  .gia-print h1 { font: bold 14pt "Times New Roman", serif; text-align: center; margin: 0; }
+  .gia-print .gia-date { margin: 20pt 0 0; }
+  .gia-print .gia-subtitle { font-weight: bold; margin: 0 0 12pt 30pt; }
+  .gia-print th, .gia-print td { border: .5pt solid #000; padding: 1pt 4pt; text-align: center; }
+  .gia-print td:nth-child(4) { text-align: left; }
+  .gia-print .gia-history { font-size: 10pt; white-space: pre-line; }
+  .gia-print .gia-signature { margin: 12pt 0 0 30pt; }
+}

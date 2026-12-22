@@ -444,6 +444,40 @@ func (c *TestController) SessionStatistics(ctx context.Context, req *connect.Req
 			TotalCount: attempt.TotalCount, ScorePercent: attempt.ScorePercent, DurationSeconds: duration,
 		})
 	}
+	if statistics.Session.Test.Type == "gia" {
+		history, specialty, date, err := c.service.GiaStatementInfo(ctx, statistics)
+		if err != nil {
+			return nil, testError(err)
+		}
+		response.GiaSpecialty, response.GiaDate = specialty, date
+		hasHistory := make(map[int64]bool)
+		for _, result := range history {
+			hasHistory[result.UserID] = true
+			score := result.ScorePercent
+			if result.TotalCount > 0 {
+				score = float64(result.CorrectCount) * 100 / float64(result.TotalCount)
+			}
+			response.GiaHistory = append(response.GiaHistory, &entity.GiaResultHistory{
+				UserId: result.UserID, ResultAt: timestamppb.New(result.ResultAt), ScorePercent: score,
+			})
+		}
+		for _, attempt := range statistics.Attempts {
+			if attempt.Status != "completed" || !hasHistory[attempt.UserID] {
+				continue
+			}
+			at := attempt.StartedAt
+			if attempt.CompletedAt != nil {
+				at = *attempt.CompletedAt
+			}
+			score := attempt.ScorePercent
+			if attempt.TotalCount > 0 {
+				score = float64(attempt.CorrectCount) * 100 / float64(attempt.TotalCount)
+			}
+			response.GiaHistory = append(response.GiaHistory, &entity.GiaResultHistory{
+				UserId: attempt.UserID, ResultAt: timestamppb.New(at), ScorePercent: score,
+			})
+		}
+	}
 	return connect.NewResponse(&servicepb.SessionStatisticsResponse{Statistics: response}), nil
 }
 
@@ -804,6 +838,8 @@ func attemptStatus(status string) entity.AttemptStatus {
 
 func toProtoStudentSession(studentSession *models.StudentSession) *entity.StudentSession {
 	result := &entity.StudentSession{Session: toProtoSession(&studentSession.Session)}
+	result.Session.ShowResult = studentSession.Session.StudentResultsPublished()
+	result.Session.ResultsApproved = false
 	if studentSession.Attempt != nil {
 		result.AttemptStatus = attemptStatus(studentSession.Attempt.Status)
 		result.AttemptId = studentSession.Attempt.ID

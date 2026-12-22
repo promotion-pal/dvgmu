@@ -1,4 +1,4 @@
-import { MoreVerticalIcon } from "lucide-react";
+import { ChevronDown, MoreVerticalIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import { Button } from "@/shared/ui/button";
@@ -17,9 +17,10 @@ export interface CommonPopoverProps {
   items: CommonPopoverItem[];
   triggerLabel?: string;
   comfortable?: boolean;
+  showTriggerLabel?: boolean;
 }
 
-const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия", comfortable = false }) => {
+const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия", comfortable = false, showTriggerLabel = false }) => {
   if (items.length === 0) return null;
 
   return (
@@ -27,13 +28,13 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
       <DropdownMenu.Trigger asChild>
         <Button
           aria-label={triggerLabel}
-          variant="ghost"
-          size="icon-sm"
-          className={comfortable ? "size-11 shrink-0" : "size-7 shrink-0"}
+          variant={showTriggerLabel ? "outline" : "ghost"}
+          size={showTriggerLabel ? "default" : "icon-sm"}
+          className={showTriggerLabel ? "shrink-0" : comfortable ? "size-11 shrink-0" : "size-7 shrink-0"}
           onClick={(event) => event.stopPropagation()}
           type="button"
         >
-          <MoreVerticalIcon aria-hidden="true" className="size-4" />
+          {showTriggerLabel ? <>{triggerLabel}<ChevronDown aria-hidden="true" className="size-4" /></> : <MoreVerticalIcon aria-hidden="true" className="size-4" />}
         </Button>
       </DropdownMenu.Trigger>
 

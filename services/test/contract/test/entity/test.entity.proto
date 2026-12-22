@@ -253,10 +253,19 @@ message SessionAttemptResult {
   int64 duration_seconds = 8;
 }
 
+message GiaResultHistory {
+  int64 user_id = 1;
+  google.protobuf.Timestamp result_at = 2;
+  double score_percent = 3;
+}
+
 message SessionStatistics {
   TestSession session = 1;
   int32 started_count = 2;
   int32 completed_count = 3;
   double average_score_percent = 4;
   repeated SessionAttemptResult attempts = 5;
+  repeated GiaResultHistory gia_history = 6;
+  string gia_specialty = 7;
+  string gia_date = 8;
 }

@@ -143,7 +143,6 @@ export function Sidebar({ children }: { children: ReactNode }) {
                 </span>
                 <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-slate-900">ДВГМУ</span>
-                  <span className="block truncate text-xs text-slate-500">Личный кабинет</span>
                 </SidebarLabel>
               </div>
               <button
@@ -329,7 +328,6 @@ export function Sidebar({ children }: { children: ReactNode }) {
               <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden" onClick={() => setMobileOpen(true)} type="button">
                 <Menu className="size-5" />
               </button>
-              <span className="flex-1 text-sm font-medium text-slate-800">Личный кабинет</span>
             </ApplicationHeader>
             <div className="min-w-0 flex-1">{children}</div>
           </div>

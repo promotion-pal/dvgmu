@@ -1,5 +1,7 @@
 // Interface labels and catalog terms. User-authored test content is kept as entered.
 export const testingTranslations: Record<string, readonly [string, string]> = {
+  "Осталось времени": ["Time remaining", "剩余时间"],
+  "Ответы сохранены": ["Answers saved", "答案已保存"],
   "Результаты завершённых попыток.": ["Results of completed attempts.", "已完成作答的成绩。"],
   "Ведомость предэкзаменационного тестирования (DOCX)": ["Pre-examination statement (DOCX)", "考前测验成绩表（DOCX）"],
   "Результат появится после завершения тестирования.": ["The result appears after the test is completed.", "测验完成后将显示成绩。"],
@@ -119,7 +121,6 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Тестирование": ["Testing","测试"],
   "Студенты, статусы и результаты прохождения.": ["Students, statuses and results.","学生、状态与作答成绩。"],
   "Банк, выдача сессий и результаты экзаменационных тестов.": ["Question bank, session assignments and examination results.","题库、场次分配与考试成绩。"],
-  "Банк тестов, назначенные сессии и результаты.": ["Test bank, assigned sessions and results.","测试题库、已分配场次与成绩。"],
   "Обновить": ["Refresh","刷新"],
   "Раздел тестирования": ["Testing section","测试栏目"],
   "Банк тестов": ["Test bank","测试题库"],
@@ -352,12 +353,14 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Дата не указана": ["Date not specified","未指定日期"],
   "Запланирована": ["Scheduled","已计划"],
   "Под контролем": ["Supervised","监督中"],
+  "мин.": ["min","分钟"],
   "мин. на попытку": ["min per attempt","分钟/次"],
   "Весь курс": ["Entire year","整个年级"],
   "Результат скрыт": ["Result hidden","成绩已隐藏"],
   "Результат опубликован": ["Result published","成绩已公布"],
   "Ожидает подтверждения": ["Awaiting approval","等待审核"],
   "Результаты и подтверждение": ["Results and approval","成绩与审核"],
+  "Скачать протокол": ["Download protocol", "下载考试记录"],
   "Результаты": ["Results","成绩"],
   "Просмотр теста": ["View test","查看测试"],
   "Редактировать тест": ["Edit test","编辑测试"],
@@ -582,6 +585,17 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
 };
 
 const appUiTranslations: Record<string, readonly [string, string]> = {
+  "Материалы": ["Materials", "资料"],
+  "К материалам": ["Back to materials", "返回资料"],
+  "Название или содержание": ["Title or content", "标题或内容"],
+  "Обучение": ["Training", "培训"],
+  "Единый вход (SSO)": ["Single sign-on (SSO)", "统一登录（SSO）"],
+  "Руководство по тестированию": ["Testing guide", "测验指南"],
+  "Отдельные инструкции: текущее тестирование, предэкзаменационное тестирование и ГИА.": ["Separate guides for current assessment, pre-exam testing and final state examinations.", "当前测验、考前测验和国家最终认证的独立指南。"],
+  "Как войти в рабочую почту — подробная инструкция": ["How to sign in to work email — step-by-step guide", "如何登录工作邮箱——分步指南"],
+  "Каждый шаг: что видно на экране, куда нажать, что напечатать": ["Each step shows what to expect, where to click and what to enter", "每一步都说明屏幕内容、点击位置和输入内容"],
+  "Не получается войти — что делать": ["Trouble signing in — what to do", "无法登录时怎么办"],
+  "Частые ошибки по шагам и что написать в IT-отдел": ["Common errors by step and what to send to IT", "各步骤常见错误及联系 IT 部门时应提供的信息"],
   "Загружаю тесты…": ["Loading tests…", "正在加载测验…"], "Личный кабинет": ["Personal account", "个人中心"], "Загрузка…": ["Loading…", "正在加载…"],
   "Вход в личный кабинет": ["Sign in to your account", "登录个人中心"], "Войди с помощью email или номера зачетной книжки и пароля.": ["Sign in with your email or record book number and password.", "使用邮箱或学号和密码登录。"], "Email или номер зачетной книжки": ["Email or record book number", "邮箱或学号"], "Пароль": ["Password", "密码"], "Введите пароль": ["Enter your password", "请输入密码"], "Вход…": ["Signing in…", "正在登录…"], "Войти": ["Sign in", "登录"],
   "Главная": ["Home", "主页"], "Студенты": ["Students", "学生"], "Студенческие профили из MDM": ["Student profiles from MDM", "来自 MDM 的学生档案"], "Найдено:": ["Found:", "找到："], "Студент": ["Student", "学生"], "Группа": ["Group", "班级"], "Курс": ["Year", "年级"], "Зачётная книжка": ["Record book", "学号"], "Форма обучения": ["Study form", "学习形式"], "Статус": ["Status", "状态"], "Действия": ["Actions", "操作"], "Профиль": ["Profile", "个人资料"],

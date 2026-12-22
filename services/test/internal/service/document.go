@@ -18,10 +18,11 @@ import (
 var documentLocation = time.FixedZone("VLAT", 10*60*60)
 
 type documentLearner struct {
-	userID    int64
-	fullName  string
-	groupCode string
-	attempt   *models.Attempt
+	userID     int64
+	fullName   string
+	recordBook string
+	groupCode  string
+	attempt    *models.Attempt
 }
 
 func (s *TestService) GenerateTestQuestionDocument(ctx context.Context, userID, testID int64) (*fileentity.File, error) {
@@ -125,6 +126,13 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 		}
 		return a.fullName < b.fullName
 	})
+	if test.Type == "gia" {
+		kind := fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS
+		if examStatement {
+			kind = fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT
+		}
+		return s.generateGiaStatement(ctx, userID, session, learners, kind)
+	}
 	rows := make([][]string, 0, len(learners))
 	rank := 0
 	for _, learner := range learners {
@@ -192,6 +200,134 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, tables)
 }
 
+// A GIA statement keeps the reference form's columns and adds the dated
+// results of the same student in the same specialty and discipline.
+func (s *TestService) generateGiaStatement(ctx context.Context, userID int64, session models.Session, learners []documentLearner, kind fileenum.DocumentType) (*fileentity.File, error) {
+	attempts := make([]models.Attempt, 0, len(learners))
+	for _, learner := range learners {
+		if learner.attempt != nil && learner.attempt.Status == "completed" {
+			attempts = append(attempts, *learner.attempt)
+		}
+	}
+	history, specialty, date, err := s.GiaStatementInfo(ctx, &models.SessionStatistics{Session: session, Attempts: attempts})
+	if err != nil {
+		return nil, err
+	}
+	byUser := make(map[int64][]models.GiaResultHistory)
+	for _, result := range history {
+		byUser[result.UserID] = append(byUser[result.UserID], result)
+	}
+	rows := make([][]string, 0, len(learners))
+	for _, learner := range learners {
+		if learner.attempt == nil || learner.attempt.Status != "completed" {
+			continue
+		}
+		recordBook := strings.TrimSpace(learner.recordBook)
+		if recordBook == "" {
+			recordBook = "—"
+		}
+		rows = append(rows, []string{
+			strconv.Itoa(len(rows) + 1), learner.groupCode, recordBook, learner.fullName,
+			fmt.Sprintf("%.0f", attemptScorePercent(*learner.attempt)),
+			giaHistoryText(byUser[learner.userID], *learner.attempt),
+		})
+	}
+	fields := map[string]string{
+		"gia_statement": "true", "test_title": session.Test.Title,
+		"gia_specialty": specialty,
+		"gia_date":      date,
+	}
+	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, map[string][][]string{"students": rows})
+}
+
+// GiaStatementInfo returns only earlier completed results for students in
+// this authorized session. Both Word export and the print view use this data.
+func (s *TestService) GiaStatementInfo(ctx context.Context, stats *models.SessionStatistics) ([]models.GiaResultHistory, string, string, error) {
+	if stats == nil || stats.Session.Test.Type != "gia" {
+		return nil, "", "", utils.ErrInvalidTest
+	}
+	ids := make([]int64, 0, len(stats.Attempts))
+	current := make(map[int64]time.Time, len(stats.Attempts))
+	var before time.Time
+	for _, attempt := range stats.Attempts {
+		if attempt.Status != "completed" {
+			continue
+		}
+		ids = append(ids, attempt.UserID)
+		at := giaAttemptTime(attempt)
+		current[attempt.UserID] = at
+		if at.After(before) {
+			before = at
+		}
+	}
+	history, err := s.storage.GiaResultHistory(ctx, stats.Session.ID, stats.Session.Test, ids, before)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("load previous GIA results: %w", err)
+	}
+	previous := make([]models.GiaResultHistory, 0, len(history))
+	for _, result := range history {
+		if at, ok := current[result.UserID]; ok && result.ResultAt.Before(at) {
+			previous = append(previous, result)
+		}
+	}
+	return previous, giaStatementSpecialty(stats.Session), time.Now().In(documentLocation).Format("02.01.2006"), nil
+}
+
+func giaAttemptTime(attempt models.Attempt) time.Time {
+	if attempt.CompletedAt != nil {
+		return *attempt.CompletedAt
+	}
+	return attempt.StartedAt
+}
+
+func giaHistoryText(history []models.GiaResultHistory, current models.Attempt) string {
+	currentTime := giaAttemptTime(current)
+	lines := make([]string, 0, len(history)+1)
+	for _, result := range history {
+		if !result.ResultAt.Before(currentTime) {
+			continue
+		}
+		lines = append(lines, fmt.Sprintf("%s — %.0f", result.ResultAt.In(documentLocation).Format("02.01.2006"), attemptScorePercent(models.Attempt{CorrectCount: result.CorrectCount, TotalCount: result.TotalCount, ScorePercent: result.ScorePercent})))
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	lines = append(lines, fmt.Sprintf("%s — %.0f", currentTime.In(documentLocation).Format("02.01.2006"), attemptScorePercent(current)))
+	return strings.Join(lines, "\n")
+}
+
+func giaStatementSpecialty(session models.Session) string {
+	for _, target := range session.Targets {
+		if specialty, _ := normalizeStatementSpecialty(target.Specialty); specialty != "" {
+			return specialty
+		}
+	}
+	// The faculty code identifies a degree program in the MDM catalog.
+	switch session.Test.FacultyCode {
+	case 10:
+		return "Лечебное дело"
+	case 11:
+		return "Медицинская биохимия"
+	case 20:
+		return "Педиатрия"
+	case 30:
+		return "Стоматология"
+	case 40, 60:
+		return "Фармация"
+	case 55:
+		return "Клиническая психология"
+	case 56, 57:
+		return "Социальная работа"
+	case 62:
+		return "Стоматология профилактическая"
+	case 64:
+		return "Стоматология ортопедическая"
+	case 71:
+		return "Сестринское дело"
+	}
+	return ""
+}
+
 func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64, session models.Session, testType string, attempts []models.Attempt) ([]documentLearner, error) {
 	byID := make(map[int64]*models.Attempt, len(attempts))
 	for i := range attempts {
@@ -202,7 +338,7 @@ func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64,
 			learners := make([]documentLearner, 0, len(session.Students))
 			for i := range session.Students {
 				student := &session.Students[i]
-				learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+				learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, recordBook: student.RecordBook, groupCode: student.GroupCode, attempt: byID[student.UserID]})
 			}
 			return learners, nil
 		}
@@ -210,7 +346,7 @@ func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64,
 		if name == "" {
 			name = fmt.Sprintf("Студент · ID %d", session.StudentUserID)
 		}
-		return []documentLearner{{userID: session.StudentUserID, fullName: name, groupCode: session.StudentGroupCode, attempt: byID[session.StudentUserID]}}, nil
+		return []documentLearner{{userID: session.StudentUserID, fullName: name, recordBook: session.StudentRecordBook, groupCode: session.StudentGroupCode, attempt: byID[session.StudentUserID]}}, nil
 	}
 	groups := []string(nil)
 	if session.TargetScope == "groups" {
@@ -225,7 +361,7 @@ func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64,
 	learners := make([]documentLearner, 0, len(students)+len(attempts))
 	seen := map[int64]bool{}
 	for _, student := range students {
-		learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+		learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, recordBook: student.RecordBook, groupCode: student.GroupCode, attempt: byID[student.UserID]})
 		seen[student.UserID] = true
 	}
 	for i := range attempts {

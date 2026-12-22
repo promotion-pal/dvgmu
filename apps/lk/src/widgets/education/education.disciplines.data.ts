@@ -7,12 +7,13 @@ export type EducationDiscipline = {
   subject: string;
 };
 
-// Match curriculum entries to MDM student courses; only medical and pediatric
-// use the same course numbering as the source curriculum.
+// Medical, pediatric and dentistry courses match the source curriculum numbering.
+// Other programs use the existing MDM course offset.
 function course(facultyCode: UserStudentFaculty, curriculumCourse: number, subjects: string[]): EducationDiscipline[] {
-  const offset = facultyCode === UserStudentFaculty.MEDICAL || facultyCode === UserStudentFaculty.PEDIATRIC
-    ? 0
-    : -1;
+  const sameCourseNumber = facultyCode === UserStudentFaculty.MEDICAL
+    || facultyCode === UserStudentFaculty.PEDIATRIC
+    || facultyCode === UserStudentFaculty.DENTISTRY;
+  const offset = sameCourseNumber ? 0 : -1;
   const course = Math.max(1, curriculumCourse + offset);
   return subjects.map((subject) => ({ facultyCode, course, semester: course * 2 - 1, subject }));
 }

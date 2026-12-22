@@ -1,7 +1,7 @@
 import { CommonAccessPanel, CommonWrapperPage, useCommonAccess } from "@/shared/components/wrapper";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { BookOpen, CalendarPlus, ChevronRight, RefreshCw } from "lucide-react";
-import { SessionMode, SessionScope, SessionStatus, TestType, archiveTest, archiveTestSession, closeTestSession, createTest, fetchTest, saveTestStructure, issueTestSession, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/widgets/test";
+import { SessionMode, SessionScope, SessionStatus, TestType, archiveTest, archiveTestSession, closeTestSession, createTest, fetchTest, saveTestStructure, issueTestSession, generateExamStatementDocument, generateSessionResultsDocument, saveStoredFile, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/widgets/test";
 import type { Attempt, AttemptResult, PublicStudentProfile, StudentSession, Test, TestSession, TestSummary } from "@/widgets/test";
 import { useUserProvider } from "@/widgets/session";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -16,7 +16,7 @@ import { TestingWorkspaceActions } from "@/widgets/test/testing-workspace.ui";
 import "@/widgets/test/testing-workspace.css";
 import { TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, TestBuilder, SessionIssueForm, MemoManagerSessions, SessionAnalysisPage, StudentSessions, AttemptRunner, Notice, inputClass } from "@/widgets/test";
 import type { TestDraft, TestCategory, CatalogCategory, ManagerTab, SessionTargetDraft } from "@/widgets/test";
-import { isExamTestType, errorMessage, isAttemptExpired, isAttemptTimeRemaining, gradeTitle, categoryPath, testRequiresSingleAnswer } from "@/widgets/test";
+import { errorMessage, isAttemptExpired, isAttemptTimeRemaining, gradeTitle, categoryPath, testRequiresSingleAnswer } from "@/widgets/test";
 
 type TestingPageProps = { initialCategory?: CatalogCategory; analysisSessionId?: bigint };
 
@@ -38,6 +38,7 @@ export function TestingPage(props: TestingPageProps = {}) {
 
 function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps) {
   const userId = useUserProvider((state) => state.user?.id);
+  const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
   const { hasRole, hasPermission } = useCommonAccess();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -419,6 +420,23 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     }
   }, [reload]);
 
+  const handleDownloadProtocol = useCallback(async (session: TestSession) => {
+    setBusy(true);
+    setActionError("");
+    setNotice("");
+    try {
+      const file = session.type === TestType.EXAM || session.type === TestType.GIA
+        ? await generateExamStatementDocument(session.id)
+        : await generateSessionResultsDocument(session.id);
+      saveStoredFile(file, await downloadUserDocument(file.id));
+      setNotice(`Файл «${file.fileName}» передан на скачивание.`);
+    } catch (cause) {
+      setActionError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }, [downloadUserDocument]);
+
   const handleStatistics = useCallback((session: TestSession) => {
     const path = ROUTER.TEST_SESSION_ANALYSIS.replace(":sessionId", session.id.toString());
     window.open(`${path}?category=${catalogCategory}`, "_blank", "noopener,noreferrer");
@@ -504,16 +522,15 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     try {
       const resultSession = visibleStudentSessions.find((item) => item.session?.id === attempt.sessionId)?.session;
       const result = await submitAttempt({ attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
-      const showExamResult = isExamTestType(resultSession?.type) && resultSession.showResult && resultSession.resultsApproved;
-      if (showExamResult) {
+      if (resultSession?.type === TestType.CURRENT) {
         setLastResult(result);
-        setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
+        setLastResultGrade(gradeTitle(result.scorePercent, resultSession));
       } else {
         setLastResult(null);
         setLastResultGrade("");
       }
       setActiveAttempt(null);
-      setNotice(resultSession?.type === TestType.CURRENT ? "Тестирование завершено." : showExamResult ? "Тест завершён. Результат опубликован в личном кабинете." : resultSession?.type === TestType.PRE_EXAM ? "Тестирование завершено." : "Тест завершён. Результат появится в личном кабинете после подтверждения отделом тестирования.");
+      setNotice("Тестирование завершено.");
       await reload();
       return true;
     } catch (cause) {
@@ -554,10 +571,10 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   return (
     <CommonWrapperPage
       className="testing-page"
-      title={analysisSessionId ? analysisTitle || tr("Результаты теста") : activeAttempt ? visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session?.testTitle || testingText("testing") : hasRole(UserRole.STUDENT) && !canManage ? catalogCategory === "current" ? testingText("current") : catalogCategory === "gia" ? testingText("gia") : catalogCategory === "exam" ? testingText("exams") : testingText("testing") : catalogCategory === "gia" ? tr("ГИА") : catalogCategory === "exam" ? tr("Экзаменационные тесты") : tr("Тестирование")}
-      description={analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : catalogCategory === "gia" ? undefined : catalogCategory === "exam" ? tr("Банк, выдача сессий и результаты экзаменационных тестов.") : tr("Банк тестов, назначенные сессии и результаты.")}
-      actions={<>
-            {!activeAttempt && <Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
+      title={activeAttempt ? undefined : analysisSessionId ? analysisTitle || tr("Результаты теста") : hasRole(UserRole.STUDENT) && !canManage ? catalogCategory === "current" ? testingText("current") : catalogCategory === "gia" ? testingText("gia") : catalogCategory === "exam" ? testingText("exams") : testingText("testing") : catalogCategory === "gia" ? tr("ГИА") : catalogCategory === "exam" ? tr("Экзаменационные тесты") : tr("Тестирование")}
+      description={activeAttempt ? undefined : analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : catalogCategory === "gia" ? undefined : catalogCategory === "exam" ? tr("Банк, выдача сессий и результаты экзаменационных тестов.") : undefined}
+      actions={activeAttempt ? undefined : <>
+            {<Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide${catalogCategory === "current" ? "&section=current" : catalogCategory === "exam" ? "&section=pre-exam" : catalogCategory === "gia" ? "&section=gia" : ""}`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
             <Button aria-label={tr("Обновить")} disabled={refreshing} variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>
       </>}
     >
@@ -617,7 +634,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
                   : <><div className="mb-3 flex justify-end">{canManageBank && <Button type="button" className="testing-primary group gap-2 px-4 py-2.5 shadow-md shadow-indigo-950/15 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg" onClick={() => {
                     setIssueType(catalogCategory === "gia" ? TestType.GIA : catalogCategory === "exam" ? TestType.PRE_EXAM : canManageCurrent ? TestType.CURRENT : TestType.PRE_EXAM);
                     setShowIssuePicker(true);
-                  }}><CalendarPlus aria-hidden="true" className="size-4" />{tr("Выдать сессию")}<span className="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5"><ChevronRight aria-hidden="true" className="size-4" /></span></Button>}</div><MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} /></>
+                  }}><CalendarPlus aria-hidden="true" className="size-4" />{tr("Выдать сессию")}<span className="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5"><ChevronRight aria-hidden="true" className="size-4" /></span></Button>}</div><MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onDownloadProtocol={(session) => void handleDownloadProtocol(session)} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} /></>
               )
             ) : (
               <StudentSessions category={catalogCategory} sessions={visibleStudentSessions} historySessions={studentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />
@@ -645,15 +662,12 @@ export function PublicExamTestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [activeAttempt, setActiveAttempt] = useState<Attempt | null>(null);
-  const [lastResult, setLastResult] = useState<AttemptResult | null>(null);
-  const [lastResultGrade, setLastResultGrade] = useState("");
 
   const search = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^\d{7}$/.test(recordBook)) return;
     setLoading(true);
     setError("");
-    setLastResult(null);
     setActiveAttempt(null);
     setStudentProfile(undefined);
     try {
@@ -685,15 +699,7 @@ export function PublicExamTestPage() {
     setBusy(true);
     setError("");
     try {
-      const resultSession = sessions.find((item) => item.session?.id === attempt.sessionId)?.session;
-      const result = await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
-      if (isExamTestType(resultSession?.type) && resultSession.showResult && resultSession.resultsApproved) {
-        setLastResult(result);
-        setLastResultGrade(resultSession ? gradeTitle(result.scorePercent, resultSession) : "");
-      } else {
-        setLastResult(null);
-        setLastResultGrade("");
-      }
+      await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
       setActiveAttempt(null);
       const refreshed = await listPublicExamSessions(recordBook);
       setSessions(filterPublicSessions(refreshed.sessions));
@@ -723,20 +729,20 @@ export function PublicExamTestPage() {
 
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
-  return <CommonWrapperPage title={activeAttemptSession?.testTitle || t("testing")}>
+  return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("testing")}>
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? t("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
           <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
             {t("recordBook")}
-            <input autoComplete="off" className={inputClass} inputMode="numeric" maxLength={7} onChange={(event) => { setRecordBook(event.target.value.replace(/\D/g, "").slice(0, 7)); setSearched(false); setSessions([]); setStudentProfile(undefined); setLastResult(null); }} pattern="[0-9]{7}" placeholder={t("sevenDigits")} required value={recordBook} />
+            <input autoComplete="off" className={inputClass} inputMode="numeric" maxLength={7} onChange={(event) => { setRecordBook(event.target.value.replace(/\D/g, "").slice(0, 7)); setSearched(false); setSessions([]); setStudentProfile(undefined); }} pattern="[0-9]{7}" placeholder={t("sevenDigits")} required value={recordBook} />
           </label>
           <Button className="shrink-0 bg-blue-700 text-white hover:bg-blue-800" disabled={loading || recordBook.length !== 7} type="submit">{loading ? t("searching") : t("findTests")}</Button>
         </form>
       </Card>
       {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
-      {searched && <StudentSessions category={studentCategory} sessions={sessions} includePreExam busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={(sessionId) => void beginAttempt(sessionId)} />}
+      {searched && <StudentSessions category={studentCategory} sessions={sessions} includePreExam busy={busy} result={null} gradeLabel="" onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
   </CommonWrapperPage>;
 }

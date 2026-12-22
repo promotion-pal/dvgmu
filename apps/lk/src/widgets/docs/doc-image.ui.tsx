@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 
-interface DocImageProps {
-  n: number;
+type DocImageProps = {
   alt: string;
   caption?: string;
-}
+} & ({ n: number; src?: never } | { src: string; n?: never });
 
-export function DocImage({ n, alt, caption }: DocImageProps) {
+export function DocImage({ n, src: imageSrc, alt, caption }: DocImageProps) {
   const [failed, setFailed] = useState(false);
-  const src = `/docs/img/yandex-mail/${n}.png`;
+  const src = imageSrc ?? `/docs/img/yandex-mail/${n}.png`;
 
-  if (failed) return null;
+  if (failed) return <p role="status">Изображение недоступно: {alt}</p>;
 
   return (
     <figure className="my-3">

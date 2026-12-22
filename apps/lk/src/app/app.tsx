@@ -39,7 +39,7 @@ function PublicPageRoute({ page }: { page: React.ReactNode }) {
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-screen flex-col">
-    <ApplicationHeader><span className="text-sm font-medium text-slate-800">Личный кабинет</span></ApplicationHeader>
+    <ApplicationHeader />
     <div className="min-w-0 flex-1">{children}</div>
   </div>;
 }

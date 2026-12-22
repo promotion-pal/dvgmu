@@ -55,8 +55,15 @@ func renderDOCXWithTables(template []byte, values map[string]string, tables map[
 						if i <= len(cells) {
 							value = cells[i-1]
 						}
-						var escaped bytes.Buffer
-						_ = xml.EscapeText(&escaped, []byte(value))
+						var escaped strings.Builder
+						for lineIndex, line := range strings.Split(value, "\n") {
+							if lineIndex > 0 {
+								escaped.WriteString(`</w:t><w:br/><w:t xml:space="preserve">`)
+							}
+							var text bytes.Buffer
+							_ = xml.EscapeText(&text, []byte(line))
+							escaped.WriteString(text.String())
+						}
 						row = strings.ReplaceAll(row, fmt.Sprintf("{{cell_%d}}", i), escaped.String())
 					}
 					expanded.WriteString(row)

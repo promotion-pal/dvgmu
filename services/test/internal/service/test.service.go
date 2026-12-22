@@ -747,10 +747,7 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		}
 	}
 	seen := make(map[string]struct{}, len(input.Targets))
-	showResult := isExamType(test.Type)
-	if isExamType(test.Type) && input.ShowResult != nil {
-		showResult = *input.ShowResult
-	}
+	showResult := test.Type == "current"
 	if isStructured && !input.RandomPerStudent {
 		ids := storage.RandomizedQuestionIDs(test.Questions, input.QuestionCount, sectionQuotas)
 		if len(ids) != int(input.QuestionCount) {
@@ -822,10 +819,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		input.QuestionCount = existingSession.QuestionCount
 		input.SectionQuotas = nil
 	}
-	showResult := isExamType(test.Type) && existingSession.ShowResult
-	if isExamType(test.Type) && input.ShowResult != nil {
-		showResult = *input.ShowResult
-	}
+	showResult := test.Type == "current"
 	now := time.Now().UTC()
 	if (input.Mode != "self" && input.Mode != "supervised") || input.DurationMinutes < 1 || input.DurationMinutes > 600 ||
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||

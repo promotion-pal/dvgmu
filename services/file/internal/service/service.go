@@ -188,6 +188,9 @@ func (s *Service) GenerateTemplateDocument(ctx context.Context, userID int64, ki
 	if kind == fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS && fields["current_assessment"] == "true" {
 		templateFile = "test_session_results_current.docx"
 	}
+	if (kind == fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS || kind == fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT) && fields["gia_statement"] == "true" {
+		templateFile = "gia_statement.docx"
+	}
 	if (kind == fileenum.DocumentType_DOCUMENT_TYPE_TEST_SESSION_RESULTS || kind == fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT) && fields["pre_exam_statement"] == "true" {
 		templateFile = "pre_exam_statement.docx"
 	}
