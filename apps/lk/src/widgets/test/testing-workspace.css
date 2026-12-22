@@ -87,20 +87,46 @@
 }
 .testing-workspace .testing-action:hover { background: var(--testing-muted); }
 .testing-workspace .testing-primary {
-  border: 1px solid var(--testing-primary);
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--testing-primary);
+  background: linear-gradient(115deg, var(--testing-primary), #4338ca);
   color: #fff;
   padding-inline: 1.25rem;
   font-weight: 600;
   white-space: normal;
+  box-shadow: 0 6px 16px rgb(15 28 122 / 18%);
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
 }
-.testing-workspace .testing-primary:hover:not(:disabled) { background: var(--testing-hover); }
+.testing-workspace .testing-primary:hover:not(:disabled) {
+  background: linear-gradient(115deg, var(--testing-hover), #5b4ad1);
+  box-shadow: 0 9px 22px rgb(15 28 122 / 24%);
+}
 .testing-workspace .testing-panel {
   background: var(--testing-surface);
   border: 1px solid var(--testing-line);
   border-radius: 1.25rem;
   padding: clamp(0.75rem, 3cqi, 1.5rem);
+}
+.testing-workspace .testing-test-card { padding: clamp(0.75rem, 2cqi, 1rem); }
+.testing-workspace .testing-card-icon {
+  display: grid;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: 0 0 2.5rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+.testing-workspace .testing-card-icon svg { inline-size: 1rem; block-size: 1rem; }
+:root.dark .testing-workspace .testing-card-icon { background: #29224a; color: #c4b5fd; }
+@media (max-width: 40rem) {
+  .testing-workspace .testing-card-icon {
+    inline-size: 2rem;
+    block-size: 2rem;
+    flex-basis: 2rem;
+  }
+  .testing-workspace .testing-card-icon svg { inline-size: 0.9375rem; block-size: 0.9375rem; }
 }
 .testing-workspace .testing-step-list {
   display: flex;

@@ -34,12 +34,7 @@ export const educationSpecialtyOptions: { facultyCode: UserStudentFaculty; label
   label ? [{ facultyCode: Number(value) as UserStudentFaculty, label }] : [],
 );
 
-export const educationFacultyOptionLabels: Partial<Record<UserStudentFaculty, string>> = Object.fromEntries(
-  Object.entries(educationFacultyLabels).map(([value, faculty]) => {
-    const code = Number(value) as UserStudentFaculty;
-    return [code, `${faculty} · ${educationProgramLabels[code] ?? "Программа не указана"} (${code})`];
-  }),
-);
+export const educationFacultyOptionLabels: Partial<Record<UserStudentFaculty, string>> = { ...educationFacultyLabels };
 
 export const educationFacultyOptions = Object.entries(educationFacultyOptionLabels).map(([value, label]) => ({
   value: Number(value) as UserStudentFaculty,

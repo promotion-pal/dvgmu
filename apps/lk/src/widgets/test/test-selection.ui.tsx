@@ -70,7 +70,7 @@ export function TestSelectionPanel({ type, tests, onCancel, onCreate, onIssue }:
       {(faculty === null ? faculties.length : course === null ? courses.length : subjects.length) === 0 && <p className="text-sm text-slate-500">{tr("Нет доступных записей.")}</p>}
     </div> : <>
       <label className="block space-y-1.5 font-medium">{tr("Поиск по названию")}
-        <input className="block w-full rounded-lg border border-slate-200 px-3 py-2" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+        <input className="block w-full rounded-lg border border-slate-200 px-3 py-2" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={tr("Введите название теста")} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <span className="testing-help" role="status">{tr("Выбрано:")} {selected.length}</span>

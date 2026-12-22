@@ -1,6 +1,6 @@
 import { bytesToDataURL } from "./testing.utils";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Copy, Plus, Shuffle, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Copy, Plus, RotateCcw, Shuffle, X } from "lucide-react";
 import { TestDiscipline, TestType, copyTestSection, fetchTest, importTestDocument, uploadTestImage } from "./test.api";
 import type { Test, TestSummary } from "./test.api";
 import { UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -11,7 +11,7 @@ import { CommonPopover } from "@/shared/components/menu";
 import { Card } from "@/shared/ui/card";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import type { TestDraft, TestCategory, TestBuilderSectionDraft, TestBuilderQuestionDraft } from "./testing.types";
-import { Field, TabButton, TestingPagination, inputClass, questionNumber } from "./test-common.ui";
+import { Field, TestingPagination, inputClass, questionNumber } from "./test-common.ui";
 import { sectionQuestionPools, disciplineTitle, errorMessage, testCategoryTitle, questionCountTitle, testDisciplineCode, testRequiresSingleAnswer } from "./testing.utils";
 import { useUserProvider } from "@/widgets/session";
 import { readBuilderDraft, serializeBuilderDraft, writeBuilderDraft, type BuilderDraft } from "./testing-draft";
@@ -62,7 +62,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
   const [sectionNameError, setSectionNameError] = useState("");
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
-  const [builderTab, setBuilderTab] = useState<"sections" | "questions">("sections");
   const [sectionPage, setSectionPage] = useState(1);
   const [sectionPageSize, setSectionPageSize] = useState(25);
   const [questionPage, setQuestionPage] = useState(1);
@@ -214,7 +213,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     setSectionPage((page) => Math.min(page, Math.max(1, Math.ceil((sections.length - 1) / sectionPageSize))));
     setQuestions((current) => current.filter((question) => question.sectionId !== sectionId));
     setActiveSectionId(null);
-    setBuilderTab("sections");
     setSectionError("");
     setSectionNameError("");
   };
@@ -230,7 +228,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
       options: question.options.map((option) => ({ text: option.text, isCorrect: option.isCorrect })),
     }))]);
     setSectionPage(Math.max(1, Math.ceil((sections.length + 1) / sectionPageSize)));
-    setActiveSectionId(null); setBuilderTab("sections"); setCopyDialogOpen(false);
+    setActiveSectionId(null); setCopyDialogOpen(false);
   };
   const cloneSection = (sectionId: string) => {
     const source = sections.find((section) => section.id === sectionId);
@@ -245,7 +243,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     }))]);
     setSectionPage(Math.max(1, Math.ceil((sections.length + 1) / sectionPageSize)));
     setActiveSectionId(null);
-    setBuilderTab("sections");
   };
   const updateSectionTitle = (sectionId: string, title: string) => {
     setSections((current) => current.map((section) => section.id === sectionId ? { ...section, title } : section));
@@ -288,7 +285,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
   const openSection = (sectionId: string) => {
     setQuestionPage(1);
     setActiveSectionId(sectionId);
-    setBuilderTab("questions");
     if (!questions.some((question) => question.sectionId === sectionId)) addQuestion(sectionId);
   };
   const addOption = useCallback((questionId: string) => setQuestions((current) => current.map((question) => question.id === questionId ? { ...question, options: [...question.options, { text: "", isCorrect: false }] } : question)), []);
@@ -324,7 +320,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     const unnamedSection = sections.find((section) => !section.title.trim());
     if (unnamedSection) {
       setActiveSectionId(unnamedSection.id);
-      setBuilderTab("questions");
       setSectionNameError("Укажите название для каждого раздела.");
       setStep(1);
       return false;
@@ -332,7 +327,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     const duplicateSection = sections.find((section, index) => sections.slice(0, index).some((previous) => previous.title.trim().toLocaleLowerCase("ru") === section.title.trim().toLocaleLowerCase("ru")));
     if (duplicateSection) {
       setActiveSectionId(duplicateSection.id);
-      setBuilderTab("questions");
       setSectionNameError("Названия разделов должны отличаться.");
       setStep(1);
       return false;
@@ -341,7 +335,6 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     const incompleteQuestion = questions.find((question) => !question.prompt.trim() || question.options.some((option) => !option.text.trim()) || !question.options.some((option) => option.isCorrect));
     if (incompleteQuestion) {
       setActiveSectionId(incompleteQuestion.sectionId);
-      setBuilderTab("questions");
       const index = questions.filter((question) => question.sectionId === incompleteQuestion.sectionId).findIndex((question) => question.id === incompleteQuestion.id);
       setQuestionPage(Math.floor(index / questionPageSize) + 1);
       setSectionError("Заполните текст вопроса и варианты ответа, затем отметьте правильный ответ.");
@@ -396,7 +389,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     setExcellentFromPercent(original.excellent); setGoodFromPercent(original.good); setSatisfactoryFromPercent(original.satisfactory);
     setSections(original.sections); setQuestions(original.questions); setStructure(original.structure);
     setStructureEnabled(original.structureEnabled); setStep(0); setDraftStatus("idle");
-    setActiveSectionId(null); setBuilderTab("sections"); setSectionError(""); setSectionNameError(""); setGradeError("");
+    setActiveSectionId(null); setSectionError(""); setSectionNameError(""); setGradeError("");
   };
   const sectionPageCount = Math.max(1, Math.ceil(sections.length / sectionPageSize));
   const currentSectionPage = Math.min(sectionPage, sectionPageCount);
@@ -422,9 +415,14 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         <Button aria-label={tr("Закрыть редактор")} className="shrink-0 gap-2" type="button" variant="outline" onClick={cancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
       <TestingSteps steps={["Основные сведения", "Разделы и вопросы", "Структура и сохранение"]} current={step} />
-      {draftStatus !== "idle" && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
-        <p className="m-0 text-sm" role="status">{draftStatus === "error" ? tr("Не удалось сохранить черновик в браузере.") : draftStatus === "restored" ? tr("Черновик восстановлен в этой вкладке.") : tr("Черновик сохранён в этой вкладке.")}</p>
-        <Button type="button" variant="outline" onClick={resetDraft}>{tr("Начать заново")}</Button>
+      {draftStatus !== "idle" && <div className="flex items-center justify-end gap-2 rounded-lg bg-slate-50 p-2">
+        <span className="inline-flex size-9 items-center justify-center rounded-lg text-slate-600" role="status"
+          aria-label={tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}
+          title={tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}>
+          {draftStatus === "error" ? <AlertCircle aria-hidden="true" className="size-5 text-red-600" /> : draftStatus === "restored" ? <RotateCcw aria-hidden="true" className="size-5 text-blue-600" /> : <CheckCircle2 aria-hidden="true" className="size-5 text-emerald-600" />}
+          <span className="sr-only">{tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}</span>
+        </span>
+        <Button aria-label={tr("Начать заново")} title={tr("Начать заново")} type="button" variant="outline" size="icon" onClick={resetDraft}><RotateCcw aria-hidden="true" className="size-4" /></Button>
       </div>}
       {step === 0 && <>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
@@ -445,12 +443,8 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
       </>}
       {step === 1 && <>
       {copyDialogOpen && <SectionCopyDialog banks={availableBanks.filter((bank) => bank.type === category.type && bank.variantSourceTestId === 0n && !bank.archived)} onClose={() => setCopyDialogOpen(false)} onCopy={appendCopiedSection} />}
-      <section className="space-y-4" aria-label={builderTab === "questions" && activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
-        <div aria-label={tr("Разделы банка")} className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
-          <TabButton active={builderTab === "sections"} onClick={() => { setBuilderTab("sections"); setActiveSectionId(null); }}>{tr("Разделы")}</TabButton>
-          <TabButton active={builderTab === "questions"} onClick={() => { const sectionId = activeSectionId ?? sections[0]?.id; if (sectionId) openSection(sectionId); else addSection(); }}>{tr("Вопросы")}</TabButton>
-        </div>
-        {builderTab !== "questions" || !activeSection ? <>
+      <section className="space-y-4" aria-label={activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
+        {!activeSection ? <>
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div><h3 className="m-0 text-sm font-semibold text-slate-800">{category.type === TestType.GIA ? tr("Структура ГИА") : tr("Разделы теста")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Откройте раздел, чтобы добавить в него вопросы и ответы.")}</p></div>
             <div className="flex flex-wrap gap-2">
@@ -470,7 +464,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
               const questionCount = sectionQuestionCounts.get(section.id) ?? 0;
               const title = section.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
               return <button className="group flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-violet-300 hover:bg-violet-50/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600" key={section.id} onClick={() => openSection(section.id)} type="button">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700"><BookOpen aria-hidden="true" className="size-5" /></span>
+                <span className="testing-card-icon"><BookOpen aria-hidden="true" /></span>
                 <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">{title}</span><span className="mt-0.5 block text-sm text-slate-500">{tr(questionCountTitle(questionCount))}</span></span>
                 <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-violet-700" />
               </button>;
@@ -480,10 +474,10 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(sectionError)}</p>}
         </> : <div className="space-y-4">
           <header className="flex flex-wrap items-end gap-3">
-            <Button className="h-10 shrink-0 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => { setActiveSectionId(null); setBuilderTab("sections"); }}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>
+            <Button className="h-10 shrink-0 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setActiveSectionId(null)}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>
             <div className="min-w-[220px] flex-1 space-y-1">
               <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>{tr("Название раздела")}</span><span className="shrink-0 text-[11px] font-normal text-slate-500">{tr(questionCountTitle(activeSectionQuestions.length))}</span></label>
-              <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-sm font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} />
+              <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-sm font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} placeholder={tr("Например, Раздел 1")} />
             </div>
             <input ref={sectionImportInputRef} accept=".txt,.docx" className="sr-only" tabIndex={-1} disabled={importBusy} onChange={(event) => void handleImportDocument(event, activeSection.id)} type="file" />
             <div className="flex flex-wrap items-center gap-2">
@@ -557,7 +551,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
   const [imageError, setImageError] = useState("");
   return <article className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
     <div className="mb-3 flex items-center justify-between gap-3"><h4 className="m-0 text-sm font-semibold text-slate-800">{tr("Вопрос")} {number}</h4><Button className="h-8 px-2 text-slate-500" variant="ghost" type="button" onClick={() => onRemoveQuestion(question.id)} disabled={!canRemoveQuestion}>{tr("Удалить")}</Button></div>
-    <Field label={tr("Текст вопроса")}><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} /></Field>
+    <Field label={tr("Текст вопроса")}><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} placeholder={tr("Введите текст вопроса")} /></Field>
     <div className="mt-3 space-y-2">
       <label className="block text-xs font-medium text-slate-600">{tr("Фото к вопросу")}</label>
       <input accept="image/jpeg,image/png,image/gif,image/webp" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700" disabled={uploadingImage} onChange={async (event) => {
@@ -665,7 +659,7 @@ function SectionCopyDialog({ banks, onClose, onCopy }: { banks: TestSummary[]; o
   return <dialog ref={dialog} className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50" onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
     <div className="space-y-4">
       <h2 className="m-0 text-lg font-semibold">{tr("Копировать из банка")}</h2>
-      <Field label={tr("Поиск по названию")}><input className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} /></Field>
+      <Field label={tr("Поиск по названию")}><input className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("Введите название теста")} /></Field>
       <Field label={tr("Банк тестов")}><select className={inputClass} value={bankId} onChange={(event) => setBankId(event.target.value)}>
         <option value="">{tr("Выберите банк")}</option>
         {banks.filter((item) => item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((item) => <option value={item.id.toString()} key={item.id.toString()}>{item.title} · {tr(disciplineTitle(item.discipline, item.subject))} · {item.course}</option>)}

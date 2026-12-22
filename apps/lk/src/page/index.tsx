@@ -196,28 +196,40 @@ function DashboardPage() {
   const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : !isStudent && canUseExamTesting);
   const canViewDeanStudents = hasServiceAccess(user, SERVICE_ACCESS.dean);
   const showGeneralBlocks = status === "ready" && !isStudent;
+  const fullName = [user?.lastName, user?.firstName, user?.patronymic].filter(Boolean).join(" ");
+  const visibleModules = modules.filter((module) => !("access" in module) || Boolean(module.access && hasServiceAccess(user, module.access)));
 
   return (
     <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <header>
-          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Главная</h1>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+            {status === "ready" ? `Здравствуйте${fullName ? `, ${fullName}` : ""}!` : "Главная"}
+          </h1>
+          <p className="mb-0 mt-2 text-sm text-slate-600">Личный кабинет ДВГМУ: доступные разделы и данные профиля собраны на одной странице.</p>
         </header>
 
-        {showGeneralBlocks && <Card className="w-full gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
+        {status === "ready" && <Card className="w-full gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="m-0 truncate text-lg font-semibold text-slate-900">
-              {user ? `${user.firstName} ${user.lastName}` : "Профиль недоступен"}
+            <p className="m-0 text-xs font-medium uppercase tracking-wide text-slate-500">Пользователь</p>
+            <h2 className="m-0 mt-1 break-words text-lg font-semibold text-slate-900">
+              {fullName || "Профиль не заполнен"}
             </h2>
-            {user && <div className="mt-2 grid gap-2 text-sm min-[420px]:grid-cols-2 lg:grid-cols-3">
-              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Электронная почта</span><span className="block truncate font-medium text-slate-700">{user.email || "Не указана"}</span></div>
-              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Телефон</span><span className="block truncate font-medium text-slate-700">{user.phone || "Не указан"}</span></div>
-              <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Роль</span><span className="block truncate font-medium text-slate-700">{user.roles.map(userRoleTitle).join(", ") || "Пользователь"}</span></div>
-            </div>}
+            {user && <>
+              <div className="mt-3 grid gap-2 text-sm min-[420px]:grid-cols-2 lg:grid-cols-3">
+                <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Электронная почта</span><span className="block truncate font-medium text-slate-700">{user.email || "Не указана"}</span></div>
+                <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Телефон</span><span className="block truncate font-medium text-slate-700">{user.phone || "Не указан"}</span></div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <span className="mr-1 text-sm text-slate-500">Роли и доступы</span>
+                {user.roles.length ? user.roles.map((role) => <span key={role} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">{userRoleTitle(role)}</span>) : <span className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600">Роли не назначены</span>}
+                {!user.roles.includes(UserRole.ADMIN) && (user.permission?.permissions ?? []).map((permission) => <span key={permission} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-700">{userPermissionLabel(permission)}</span>)}
+              </div>
+            </>}
           </div>
           <Button asChild size="lg" className="h-10 w-full shrink-0 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800 sm:w-auto">
-            <NavLink to={ROUTER.PROFILE}>Профиль<ArrowRight aria-hidden="true" /></NavLink>
+            <NavLink to={ROUTER.PROFILE}>Открыть профиль<ArrowRight aria-hidden="true" /></NavLink>
           </Button>
         </Card>}
 
@@ -239,11 +251,13 @@ function DashboardPage() {
         {showGeneralBlocks && <section aria-labelledby="modules-heading">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div>
-              <h2 className="m-0 text-lg font-semibold text-slate-900" id="modules-heading">Разделы</h2>
+              <h2 className="m-0 text-lg font-semibold text-slate-900" id="modules-heading">Доступные модули</h2>
+              <p className="m-0 mt-1 text-sm text-slate-600">Показаны разделы, доступные вашей учётной записи.</p>
             </div>
+            <span className="text-xs text-slate-500">{visibleModules.length} разделов</span>
           </div>
           <div className="grid gap-3 md:grid-cols-3">
-            {modules.filter((module) => !("access" in module) || Boolean(module.access && hasServiceAccess(user, module.access))).map(({ title, description, href, icon: Icon, color }) => (
+            {visibleModules.map(({ title, description, href, icon: Icon, color }) => (
               <NavLink
                 className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 key={href}

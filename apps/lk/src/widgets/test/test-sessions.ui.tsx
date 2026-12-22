@@ -1,7 +1,7 @@
 import { isExamTestType } from "./testing.utils";
 import { memo, useEffect, useState, type FormEvent } from "react";
 import { create } from "@bufbuild/protobuf";
-import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, Eye, Pencil, X } from "lucide-react";
+import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, CalendarDays, ChevronDown, Eye, Pencil, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { SessionMode, SessionScope, SessionStatus, TestType } from "./test.api";
 import type { SessionStudentTarget, Test, TestSession, TestSummary } from "./test.api";
 import { SessionStudentTargetSchema } from "@fesmu/contract/test/entity/test.entity_pb";
@@ -157,7 +157,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
         <p className="m-0 text-xs text-slate-600">{tr("Для каждого выбранного теста будет создана отдельная сессия.")}</p>
       </div>}
       {step === 0 && <>
-      <Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); setGroupQuery(""); setGroupPage(1); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field>
+      <div className="pt-1"><Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); setGroupQuery(""); setGroupPage(1); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field></div>
 
       {targetScope === SessionScope.STUDENT && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
         <div className="grid items-end gap-2 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1.3fr)_auto]">
@@ -185,7 +185,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       {targetScope === SessionScope.GROUPS && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
         <header className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Выберите группы")}</h3><span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600">{tr("Выбрано:")} {selectedGroups.length}</span></header>
         {!groupsLoading && !groupsError && availableGroups.length > 0 && <>
-          <Field label={tr("Поиск по группе")}><input className={inputClass} type="search" value={groupQuery} onChange={(event) => { setGroupQuery(event.target.value); setGroupPage(1); }} /></Field>
+          <Field label={tr("Поиск по группе")}><input className={inputClass} type="search" value={groupQuery} onChange={(event) => { setGroupQuery(event.target.value); setGroupPage(1); }} placeholder={tr("Введите название группы")} /></Field>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setSelectedGroups((current) => [...new Set([...current, ...matchingGroups])])}>{tr("Выбрать все найденные")}</Button>
             <Button type="button" variant="outline" onClick={() => setSelectedGroups([])}>{tr("Снять выбор")}</Button>
@@ -270,7 +270,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       {canShowAttemptSettings && isExam && <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><input checked={showResult} className="mt-0.5 size-4 shrink-0 accent-blue-700" onChange={(event) => setShowResult(event.target.checked)} type="checkbox" /><span><strong className="block font-medium text-slate-800">{tr("Показывать результат в личном кабинете")}</strong><span className="mt-0.5 block text-xs text-slate-500">{test.type === TestType.PRE_EXAM ? tr("Результат появится после завершения тестирования.") : tr("Завершённый экзаменационный тест появится в кабинете после подтверждения отделом тестирования.")}</span></span></label>}
       {canShowAttemptSettings && initialSession && <Field label={tr("Статус сессии")}><select className={inputClass} value={status} onChange={(event) => setStatus(Number(event.target.value) as SessionStatus)}><option value={SessionStatus.OPEN}>{tr("Открыта")}</option><option value={SessionStatus.CLOSED}>{tr("Закрыта")}</option></select></Field>}
       </>}
-      {step === 2 && <section className="testing-panel space-y-3">
+      {step === 2 && <div className="pt-2"><section className="testing-panel space-y-3">
         <h3 className="m-0 text-base font-semibold">{tr("Проверьте параметры сессии")}</h3>
         <dl className="m-0 grid gap-2 sm:grid-cols-2">
           <div><dt className="testing-help">{tr("Аудитория")}</dt><dd className="m-0 font-semibold">{targetScope === SessionScope.COURSE ? tr("Весь курс") : targetScope === SessionScope.GROUPS ? selectedGroups.join(", ") : selectedStudents.map((student) => student.fullName).join(", ")}</dd></div>
@@ -281,7 +281,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
           {(isStructured || hasStructuredSelection) && <div className="sm:col-span-2"><dt className="testing-help">{tr("Распределение вопросов")}</dt><dd className="m-0 font-semibold">{mixVariants ? tr("Вариант для каждого студента") : tr("Вариант для сессии")}</dd></div>}
           {isExam && <div className="sm:col-span-2"><dt className="testing-help">{tr("Показ результата")}</dt><dd className="m-0 font-semibold">{showResult ? test.type === TestType.PRE_EXAM ? tr("После завершения") : tr("После подтверждения") : tr("Результат скрыт")}</dd></div>}
         </dl>
-      </section>}
+      </section></div>}
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
         <Button type="button" variant="outline" onClick={step ? () => setStep(step - 1) : onCancel}>{step ? tr("Назад") : tr("Отмена")}</Button>
         {step < 2 ? <Button type="submit" className="testing-primary" disabled={step === 0 ? !validTargetSelection || groupsLoading : !canReview}>{tr("Далее")}</Button>
@@ -303,6 +303,7 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
   const [courseFilter, setCourseFilter] = useState("all");
   const [createdSort, setCreatedSort] = useState<"newest" | "oldest">("newest");
   const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [pageSize, setPageSize] = useState(25);
   const [pageState, setPageState] = useState({ key: "", page: 1 });
   const categorySessions = sessions.filter((session) => {
@@ -329,6 +330,8 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
     setQuery(""); setFacultyFilter("all"); setCourseFilter("all"); setDatePreset("all");
     setDateFrom(""); setDateTo(""); setCreatedSort("newest");
   };
+  const activeFilterCount = Number(facultyFilter !== "all") + Number(courseFilter !== "all") + Number(datePreset !== "all" || Boolean(dateFrom || dateTo)) + Number(createdSort !== "newest");
+  const hasAnyFilters = activeFilterCount > 0 || Boolean(query.trim());
   const focusedExamSection = category === "gia";
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
@@ -339,28 +342,36 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
           <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr("ГИА")}</h2>
           <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Сессии государственной итоговой аттестации.")}</p>
         </header>}
-      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "border-t border-slate-100 pt-3" : "flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"}>
-      {!focusedExamSection && <h2 className="m-0 shrink-0 text-sm font-semibold text-slate-900">{tr("Период сессий")}</h2>}
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="min-w-0 flex-1 basis-52 space-y-1.5 text-sm font-medium text-slate-600">{tr("Поиск по названию")}
-          <input className={inputClass} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">{tr("Даты")}
-          <select aria-label={tr("Период сессий")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
-            <option value="all">{tr("Весь период")}</option><option value="today">{tr("Сегодня")}</option><option value="tomorrow">{tr("Завтра")}</option><option value="week">{tr("7 дней")}</option><option value="custom">{tr("Свои даты")}</option>
-          </select>
-        </label>
-        {datePreset === "custom" && <>
-          <label className="flex items-center gap-1 text-xs text-slate-500">{tr("С")} <input aria-label={tr("Дата начала периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-          <label className="flex items-center gap-1 text-xs text-slate-500">{tr("По")} <input aria-label={tr("Дата окончания периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
-        </>}
-        <EducationFilterSelects faculty={facultyFilter} course={courseFilter} onFacultyChange={(value) => { setFacultyFilter(value); setCourseFilter("all"); }} onCourseChange={setCourseFilter} />
-        <label className="space-y-1.5 text-xs font-medium text-slate-600">{tr("Порядок")}
-          <select aria-label={tr("Порядок сессий по дате")} className={inputClass} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
-        </label>
-        <Button type="button" variant="outline" onClick={resetFilters}>{tr("Сбросить фильтры")}</Button>
-      </div>
-    </section>
+      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "space-y-3 border-t border-slate-100 pt-3" : "space-y-3 rounded-xl border border-slate-200 bg-white p-3"}>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="min-w-0 flex-1 basis-52 space-y-1.5 text-sm font-medium text-slate-600">{tr("Поиск по названию")}
+            <input className={inputClass} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("Введите название теста")} />
+          </label>
+          <button type="button" aria-expanded={filtersOpen} aria-controls="testing-sessions-advanced-filters" onClick={() => setFiltersOpen((open) => !open)}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+            <SlidersHorizontal aria-hidden="true" className="size-4" />
+            {tr(filtersOpen ? "Скрыть фильтры" : "Показать фильтры")}
+            {activeFilterCount > 0 && <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">{activeFilterCount}</span>}
+            <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
+          </button>
+          {hasAnyFilters && <Button type="button" variant="outline" onClick={resetFilters}><RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить фильтры")}</Button>}
+        </div>
+        {filtersOpen && <div id="testing-sessions-advanced-filters" className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-3">
+          <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">{tr("Даты")}
+            <select aria-label={tr("Период сессий")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
+              <option value="all">{tr("Весь период")}</option><option value="today">{tr("Сегодня")}</option><option value="tomorrow">{tr("Завтра")}</option><option value="week">{tr("7 дней")}</option><option value="custom">{tr("Свои даты")}</option>
+            </select>
+          </label>
+          {datePreset === "custom" && <>
+            <label className="flex items-center gap-1 text-xs text-slate-500">{tr("С")} <input aria-label={tr("Дата начала периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
+            <label className="flex items-center gap-1 text-xs text-slate-500">{tr("По")} <input aria-label={tr("Дата окончания периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+          </>}
+          <EducationFilterSelects faculty={facultyFilter} course={courseFilter} onFacultyChange={(value) => { setFacultyFilter(value); setCourseFilter("all"); }} onCourseChange={setCourseFilter} />
+          <label className="w-36 space-y-1.5 text-xs font-medium text-slate-600">{tr("Порядок")}
+            <select aria-label={tr("Порядок сессий по дате")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
+          </label>
+        </div>}
+      </section>
         </div>
       {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("Сессий пока нет")} description={tr("Создайте тест и выдайте его курсу или выбранным группам.")} />
         : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("В этой категории сессий пока нет")} description={tr("Выберите другую категорию или посмотрите все сессии.")} />
@@ -384,23 +395,26 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
             : session.targets.length;
           return <Card key={session.id.toString()} className="gap-2 p-3 shadow-none sm:p-3.5">
             <header className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="m-0 break-words text-base font-semibold text-slate-900">{session.testTitle}</h3>
-                <div className="testing-metadata">
-                  <span>{tr(testCategoryTitle(session.type))}</span>
-                  <span>{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>
-                  <span>{tr(questionCountTitle(session.questionCount))}</span>
-                  <span>{session.durationMinutes} {tr("мин. на попытку")}</span>
-                  <span>{session.targetScope === SessionScope.COURSE ? tr("Весь курс") : session.targetScope === SessionScope.STUDENT ? tr(`${targetCount} ${targetCount === 1 ? "студент" : "студентов"}`) : tr(groupCountTitle(targetCount))}</span>
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <span className="testing-card-icon"><CalendarDays aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="m-0 break-words text-base font-semibold text-slate-900">{session.testTitle}</h3>
+                  <div className="testing-metadata">
+                    <span>{tr(testCategoryTitle(session.type))}</span>
+                    <span>{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>
+                    <span>{tr(questionCountTitle(session.questionCount))}</span>
+                    <span>{session.durationMinutes} {tr("мин. на попытку")}</span>
+                    <span>{session.targetScope === SessionScope.COURSE ? tr("Весь курс") : session.targetScope === SessionScope.STUDENT ? tr(`${targetCount} ${targetCount === 1 ? "студент" : "студентов"}`) : tr(groupCountTitle(targetCount))}</span>
+                  </div>
+                  {isExamTestType(session.type) && session.type !== TestType.PRE_EXAM && <p className="mb-0 mt-1 testing-help">{!session.showResult ? tr("Результат скрыт") : session.resultsApproved ? tr("Результат опубликован") : tr("Ожидает подтверждения")}</p>}
                 </div>
-                {isExamTestType(session.type) && session.type !== TestType.PRE_EXAM && <p className="mb-0 mt-1 testing-help">{!session.showResult ? tr("Результат скрыт") : session.resultsApproved ? tr("Результат опубликован") : tr("Ожидает подтверждения")}</p>}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}>
                   <span aria-hidden="true" className={`size-1.5 rounded-full ${windowState === "open" ? "bg-emerald-500" : windowState === "scheduled" ? "bg-blue-500" : "bg-slate-400"}`} />
                   {tr(statusLabel)}
                 </span>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => onStatistics(session)}>
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onStatistics(session)}>
                   <BarChart3 aria-hidden="true" className="size-4" />{reviewOnly && session.type !== TestType.PRE_EXAM ? tr("Результаты и подтверждение") : tr("Результаты")}
                 </Button>
                 {!reviewOnly && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
