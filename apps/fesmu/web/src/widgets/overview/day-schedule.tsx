@@ -11,6 +11,7 @@ import { useNavigation } from "@/widgets/layout/navigation";
 import { RoomChange } from "@/widgets/schedula/room-change.ui";
 import { TimelineTime } from "@/widgets/schedula/timeline-time.ui";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
+import { useCanViewGeneralCalendar } from "@/widgets/schedula/schedula.fn";
 import {
   addDays,
   changeTypes,
@@ -177,12 +178,14 @@ function Lessons({
 
 export function DaySchedule() {
   const { role, roles } = useNavigation();
+  const canViewGeneralCalendar = useCanViewGeneralCalendar();
   const [day, setDay] = useState(today);
   const student = role === UserRole.STUDENT;
   const personal =
     student ||
     role === UserRole.TEACHER ||
     (role === UserRole.STAFF && roles.includes(UserRole.TEACHER));
+  const groupOnly = !personal && !canViewGeneralCalendar;
   const calendar =
     ROUTE.SCHEDULA +
     "?" +
@@ -190,7 +193,7 @@ export function DaySchedule() {
       from: day,
       to: day,
       day,
-      view: personal ? "mine" : "all",
+      view: personal ? "mine" : groupOnly ? "groups" : "all",
       layout: "list",
     });
   const label = dateLabel(day, day.slice(0, 4) !== today().slice(0, 4));
@@ -228,13 +231,19 @@ export function DaySchedule() {
           <ChevronRight />
         </button>
       </div>
-      <Lessons
-        key={day + role}
-        day={day}
-        personal={personal}
-        student={student}
-        calendar={calendar}
-      />
+      {groupOnly ? (
+        <Link className="portal-link" to={calendar}>
+          Выбрать группу или курс <ArrowRight />
+        </Link>
+      ) : (
+        <Lessons
+          key={day + role}
+          day={day}
+          personal={personal}
+          student={student}
+          calendar={calendar}
+        />
+      )}
     </section>
   );
 }

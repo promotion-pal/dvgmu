@@ -6,13 +6,11 @@ import { CalendarDaysIcon, CalendarPlusIcon, ChevronLeftIcon, ChevronRightIcon, 
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import { useCan } from "@/features/access";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { CommonFilterMultiSelect, CommonFilterSelect } from "@/shared/components/filter";
 import { CommonShareLink } from "@/shared/components/share";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
-import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { cn } from "@/shared/lib/utils";
 import { Badge } from "@/shared/ui/badge";
 import { SectionButton, SectionNav } from "@/shared/components/section-nav";
@@ -32,7 +30,7 @@ import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEditor } from "./schedula-editor.ui";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
-import { useCalendarEvent, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
+import { useCalendarEvent, useCanViewGeneralCalendar, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
 import { CalendarSubscription } from "./schedula-calendar-subscription.ui";
 import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
@@ -67,9 +65,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const teacher = roles?.includes(UserRole.TEACHER) ?? false;
     const student = roles?.includes(UserRole.STUDENT) ?? false;
     const admin = roles?.includes(UserRole.ADMIN) ?? false;
-    const canEdit = useCan(PermissionSection.SCHEDULE_DRAFTS);
-    const canPublish = useCan(PermissionSection.SCHEDULE_PUBLICATION);
-    const canViewReports = useCan(PermissionSection.SCHEDULE_REPORTS, PermissionAction.FETCH);
+    const canViewGeneralCalendar = useCanViewGeneralCalendar();
     const { search, hash, state: locationState, key: locationKey } = useLocation();
     const navigate = useNavigate();
     const mobile = useSchedulaMobile();
@@ -81,7 +77,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
     const personalRole = publicView ? undefined : student ? "student" : teacher ? "teacher" : undefined;
     const personalTabs = !!personalRole;
-    const groupOnly = !publicView && !personalTabs && !canEdit && !canPublish && !canViewReports;
+    const groupOnly = !publicView && !personalTabs && !canViewGeneralCalendar;
     const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal: requestedPersonal, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
         useSchedula(publicView, personalTabs && !admin, personalRole, groupOnly, filtersOpen, calendarDay, mobile, userId);
     const [editor, setEditor] = useState<EditorState>();
