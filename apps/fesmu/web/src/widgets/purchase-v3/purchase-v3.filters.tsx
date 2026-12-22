@@ -37,6 +37,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
         .map((d) => ({ d, name: state.departmentName(d) }))
         .sort((a, b) => a.name.localeCompare(b.name, "ru"));
     const curators = state.overview?.curators ?? [];
+    const activeLayout = state.view === "lots" ? state.lotLayout : "cards";
 
     return (
         <Card className="portal-filters gap-3 p-4">
@@ -65,7 +66,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                         ).map(([key, label]) => (
                             <SectionButton
                                 key={key}
-                                active={state.lotLayout === key}
+                                active={activeLayout === key}
                                 onClick={() => {
                                     state.setLotLayout(key);
                                     // The code layout lists purchases: it opens their tab.
