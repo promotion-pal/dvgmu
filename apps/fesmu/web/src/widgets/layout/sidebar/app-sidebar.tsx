@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, ChevronRight, LayoutGrid, Search, Star, Terminal } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { ROUTE } from "@/shared/config/path";
-import { Sidebar } from "@/shared/ui/sidebar";
+import { Sidebar, SidebarFooter } from "@/shared/ui/sidebar";
 import { useSidebar } from "@/shared/ui/sidebar-context";
 import {
   NavigationContext,
@@ -85,62 +85,66 @@ function MainNavigation() {
   return (
     <Sidebar>
       <nav aria-label="Основная навигация" className="portal-nav">
-        <Link
-          to={ROUTE.HOME}
-          className="portal-mark"
-          aria-current={pathname === ROUTE.HOME ? "page" : undefined}
-          onClick={() => setOpenMobile(false)}
-        >
-          <Terminal />
-          <span>
-            ДВГМУ<small>FESMU</small>
-          </span>
-        </Link>
-        <button className="nav-row nav-search" onClick={() => setPanel("search")}>
-          <Search />
-          <span>Найти раздел</span>
-          <kbd>⌘ K</kbd>
-        </button>
-        <div className="flex items-center justify-between ps-2">
-          <h2>Избранное</h2>
-          <button className="portal-link px-2" onClick={() => setPanel("favorites")}>
-            {favorites.length ? "Ещё" : "Настроить"}
-          </button>
-        </div>
-        {favorites.slice(0, 4).map((item) => (
-          <FavoriteRow key={item.url} item={item} />
-        ))}
-        <h2 className="mx-2 mt-4 border-t pt-3 pb-1">Разделы</h2>
-        <div className="mb-auto" key={active}>
-          {groups.map((group) => (
-            <SectionGroup key={group.label} group={group} />
-          ))}
-        </div>
-        <div className="mt-3 border-y py-1 text-brand">
-          <button className="nav-row" onClick={() => setPanel("directory")}>
-            <LayoutGrid />
-            <span>Все разделы</span>
-            <ArrowRight />
-          </button>
-        </div>
-        <button className="nav-row mt-2 py-2" onClick={() => setPanel("account")}>
-          <b
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-brand"
-            aria-hidden
+        <div className="portal-nav-scroll">
+          <Link
+            to={ROUTE.HOME}
+            className="portal-mark"
+            aria-current={pathname === ROUTE.HOME ? "page" : undefined}
+            onClick={() => setOpenMobile(false)}
           >
-            {name
-              .split(" ")
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join("")
-              .toUpperCase()}
-          </b>
-          <span>
-            <strong className="block">{name}</strong>
-            <span className="text-sm font-normal text-muted-foreground">{roleNames[role]}</span>
-          </span>
-          <ChevronRight />
-        </button>
+            <Terminal />
+            <span>
+              ДВГМУ<small>FESMU</small>
+            </span>
+          </Link>
+          <button className="nav-row nav-search" onClick={() => setPanel("search")}>
+            <Search />
+            <span>Найти раздел</span>
+            <kbd>⌘ K</kbd>
+          </button>
+          <div className="flex items-center justify-between ps-2">
+            <h2>Избранное</h2>
+            <button className="portal-link px-2" onClick={() => setPanel("favorites")}>
+              {favorites.length ? "Ещё" : "Настроить"}
+            </button>
+          </div>
+          {favorites.slice(0, 4).map((item) => (
+            <FavoriteRow key={item.url} item={item} />
+          ))}
+          <h2 className="mx-2 mt-4 border-t pt-3 pb-1">Разделы</h2>
+          <div key={active}>
+            {groups.map((group) => (
+              <SectionGroup key={group.label} group={group} />
+            ))}
+          </div>
+        </div>
+        <SidebarFooter className="shrink-0 px-3 pt-0">
+          <div className="border-y py-1 text-brand">
+            <button className="nav-row" onClick={() => setPanel("directory")}>
+              <LayoutGrid />
+              <span>Все разделы</span>
+              <ArrowRight />
+            </button>
+          </div>
+          <button className="nav-row py-2" onClick={() => setPanel("account")}>
+            <b
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-brand"
+              aria-hidden
+            >
+              {name
+                .split(" ")
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase()}
+            </b>
+            <span>
+              <strong className="block">{name}</strong>
+              <span className="text-sm font-normal text-muted-foreground">{roleNames[role]}</span>
+            </span>
+            <ChevronRight />
+          </button>
+        </SidebarFooter>
         {isMobile && <PortalDialogs />}
       </nav>
     </Sidebar>
