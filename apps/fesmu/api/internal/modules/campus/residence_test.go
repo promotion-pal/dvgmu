@@ -235,7 +235,7 @@ func TestDutyMigration(t *testing.T) {
 		}
 	}
 	const dir = "migrations/infrastructure"
-	const version = 20261215130000
+	const version = 20261215160000
 	sql("INSERT INTO campus_residences(user_id,building,room) VALUES(7,2,'307')")
 	sql("INSERT INTO dormitory_registrations(user_id,duty_date) VALUES(7,DATE '2100-01-03'),(7,DATE '2100-01-04'),(7,DATE '2020-01-02')")
 	if err = goose.UpTo(pool, dir, version); err == nil || !strings.Contains(err.Error(), "повторные дежурства") {
