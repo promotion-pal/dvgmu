@@ -3,10 +3,10 @@ import { UploadIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { CommonModal } from "@/shared/components/modal";
 import { PromFieldFile } from "@/features/lib/form";
-import { IMPORT_KIND_LABEL, useUserImport } from "./user-import.fn";
+import { IMPORT_KIND_LABEL, useUserImport, type ImportKind } from "./user-import.fn";
 
-const UserImportButton = () => {
-    const { form, handleSubmit, submitting, result, kind, modal } = useUserImport();
+const UserImportButton = ({ kind }: { kind: ImportKind }) => {
+    const { form, handleSubmit, submitting, result, modal } = useUserImport(kind);
 
     return (
         <>

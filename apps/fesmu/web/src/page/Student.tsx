@@ -38,7 +38,7 @@ export default function StudentPage() {
             description="Список студентов (MDM)"
             action={
                 <div className="flex max-w-full flex-wrap items-center gap-2">
-                    <UserImportButton />
+                    <UserImportButton kind="student" />
                     <Button variant="outline"
                         size="icon"
                         onClick={() => exportStudentsToWord(filteredList)}

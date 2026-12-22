@@ -42,7 +42,7 @@ export default function EmployeePage() {
             description="Список сотрудников (MDM)"
             action={
                 <div className="flex max-w-full flex-wrap items-center gap-2">
-                    <UserImportButton />
+                    <UserImportButton kind="employee" />
                     <Button variant="outline"
                         size="icon"
                         onClick={() => exportEmployeesToWord(filteredList)}
