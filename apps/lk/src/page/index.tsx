@@ -80,7 +80,7 @@ function SessionAnalysisRoute() {
   const { sessionId } = useParams();
   const [searchParams] = useSearchParams();
   const categoryParam = searchParams.get("category");
-  const category = categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all";
+  const category = categoryParam === "current" || categoryParam === "exam" || categoryParam === "gia" ? categoryParam : "all";
   if (!sessionId || !/^[1-9]\d*$/.test(sessionId)) return <SectionPage title="Сессия не найдена" />;
   return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestingPage initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
 }

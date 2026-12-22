@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import "./test-results-print.css";
 import { ArrowLeft, Download, FileSpreadsheet, Printer, RotateCcw } from "lucide-react";
-import { AttemptStatus, SessionMode, SessionScope, TestType, approveSessionResults, fetchSessionStatistics, generateExamStatementDocument, generateSessionResultsDocument, resetCompletedAttempt } from "./test.api";
+import { AttemptStatus, SessionMode, SessionScope, TestType, fetchSessionStatistics, generateExamStatementDocument, generateSessionResultsDocument, resetCompletedAttempt } from "./test.api";
 import type { SessionStatistics } from "./test.api";
 import { useUserProvider } from "@/widgets/session";
 import { useCommonAccess } from "@/shared/components/wrapper";
@@ -19,15 +19,14 @@ import type { SessionLearner } from "./testing.types";
 import { KPI, Notice, TestingPagination } from "./test-common.ui";
 import { attemptStatusPresentation, disciplineTitle, durationTitle, errorMessage, formatSessionClock, gradeTitle, questionCountTitle, testCategoryTitle } from "./testing.utils";
 import { SessionAudience } from "./test-sessions.ui";
+import { PreExamStatementPrint } from "./test-pre-exam-print.ui";
 
-export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; onBack: () => void }) {
+export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sessionId: bigint; onBack: () => void; onTitleChange: (title: string) => void }) {
   const { tr } = useTestingLanguage();
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
   const access = useCommonAccess();
   const [exportingDocument, setExportingDocument] = useState<"results" | "statement" | null>(null);
-  const [approvingResults, setApprovingResults] = useState(false);
-  const [approvalError, setApprovalError] = useState("");
   const [exportError, setExportError] = useState("");
   const [statistics, setStatistics] = useState<SessionStatistics | null>(null);
   const [students, setStudents] = useState<StudentGroupMember[]>([]);
@@ -85,10 +84,11 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
   const groups = [...new Set(learners.map((learner) => learner.groupCode).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
   const filteredLearners = groupFilter ? learners.filter((learner) => learner.groupCode === groupFilter) : learners;
   const resultsPageCount = Math.max(1, Math.ceil(filteredLearners.length / resultsPageSize));
+  const completedLearners = filteredLearners.filter((learner) => learner.attempt?.status === AttemptStatus.COMPLETED);
   const currentResultsPage = Math.min(resultsPage, resultsPageCount);
   const visibleLearners = filteredLearners.slice((currentResultsPage - 1) * resultsPageSize, currentResultsPage * resultsPageSize);
   const session = statistics?.session;
-  const canApproveResults = access.hasPermission(UserPermission.TEST_RESULTS_APPROVE);
+  useEffect(() => { if (session?.testTitle) onTitleChange(session.testTitle); }, [session?.testTitle, onTitleChange]);
   const canManageSession = access.hasPermission(UserPermission.TEST_MANAGE) || (session?.type === TestType.CURRENT
     ? access.hasPermission(UserPermission.TEST_CURRENT_MANAGE)
     : isExamTestType(session?.type) && access.hasPermission(UserPermission.TEST_EXAM_MANAGE));
@@ -99,6 +99,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
     try {
       const file = kind === "statement" ? await generateExamStatementDocument(sessionId, groupFilter) : await generateSessionResultsDocument(sessionId, groupFilter);
       saveStoredFile(file, await downloadUserDocument(file.id));
+      setNotice(tr`Файл «${file.fileName}» передан на скачивание.`);
     } catch (cause) { setExportError(errorMessage(cause)); }
     finally { setExportingDocument(null); }
   }
@@ -107,22 +108,7 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
     const previous = document.title;
     document.title = session?.testTitle || previous;
     try { window.print(); } finally { document.title = previous; }
-  }
-
-  async function approveResults() {
-    if (!isExamTestType(session?.type) || !session.showResult || session.resultsApproved || !canApproveResults || approvingResults) return;
-    setApprovingResults(true);
-    setNotice("");
-    setApprovalError("");
-    try {
-      await approveSessionResults(sessionId);
-      setNotice("Результаты подтверждены и опубликованы в личных кабинетах студентов.");
-      await load();
-    } catch (cause) {
-      setApprovalError(errorMessage(cause));
-    } finally {
-      setApprovingResults(false);
-    }
+    setNotice(tr`Файл «${session?.testTitle || previous}» передан в диалог печати.`);
   }
 
   async function resetAttempt(learner: SessionLearner) {
@@ -145,14 +131,16 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
 
   return <div className="space-y-3">
     {session && createPortal(<div className="test-results-print">
+      {session.type === TestType.PRE_EXAM ? <PreExamStatementPrint session={session} learners={completedLearners} /> : <>
       <h1>{session.testTitle}</h1>
       <p>{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty]} · {educationCourseTitle(session.course)}{groupFilter ? " · " + groupFilter : ""}</p>
       <table><thead><tr><th>{tr("Студент")}</th><th>{tr("Зачётка")}</th><th>{tr("Группа")}</th><th>{tr("Статус")}</th><th>{tr("Результат")}</th></tr></thead>
-      <tbody>{filteredLearners.map((learner) => <tr key={learner.userId.toString()}>
+      <tbody>{completedLearners.map((learner) => <tr key={learner.userId.toString()}>
         <td>{learner.fullName}</td><td>{learner.recordBook || "—"}</td><td>{learner.groupCode || "—"}</td>
         <td>{tr(attemptStatusPresentation(learner.attempt?.status).title)}</td>
         <td>{learner.attempt?.status === AttemptStatus.COMPLETED ? Math.round(learner.attempt.scorePercent) + "% · " + tr(gradeTitle(learner.attempt.scorePercent, session)) : "—"}</td>
       </tr>)}</tbody></table>
+      </>}
     </div>, document.body)}
     <Card className="space-y-2 p-3 sm:p-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -162,11 +150,10 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
           {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{tr(disciplineTitle(session.discipline, session.subject))} · {tr(educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(session.course))}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {isExamTestType(session?.type) && session.showResult && canApproveResults && !session.resultsApproved && <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={approvingResults} onClick={() => void approveResults()} type="button">{approvingResults ? tr("Подтверждаю…") : tr("Подтвердить результаты студентам")}</Button>}
-          {session && <CommonPopover triggerLabel={tr("Действия")} items={[
-            { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading, onClick: printResults },
-            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("results") },
-            ...(isExamTestType(session.type) ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null, onClick: () => void exportSessionDocument("statement") }] : []),
+          {session && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
+            { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults },
+            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : session.type === TestType.PRE_EXAM ? tr("Ведомость предэкзаменационного тестирования (DOCX)") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("results") },
+            ...(isExamTestType(session.type) && session.type !== TestType.PRE_EXAM ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
           ]} />}
           <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К сессиям")}</Button>
         </div>
@@ -177,18 +164,17 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{tr(questionCountTitle(session.questionCount))}</span>
         <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} {tr("мин. на попытку")}</span>
         <SessionAudience session={session} />
-        {isExamTestType(session.type) && <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? tr("Результаты опубликованы") : tr("Результаты подтверждены, показ отключён") : tr("Ожидает подтверждения отдела тестирования")}</span>}
+        {isExamTestType(session.type) && session.type !== TestType.PRE_EXAM && <span className={`rounded-lg px-2.5 py-1.5 font-medium ${session.resultsApproved ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>{session.resultsApproved ? session.showResult ? tr("Результаты опубликованы") : tr("Результаты подтверждены, показ отключён") : tr("Ожидает подтверждения отдела тестирования")}</span>}
       </div>}
     </Card>
 
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {rosterError && <Notice tone="error" onClose={() => setRosterError("")}>{tr`Не удалось получить список студентов MDM. Показаны сохранённые попытки: ${rosterError}`}</Notice>}
-    {approvalError && <Notice tone="error" onClose={() => setApprovalError("")}>{approvalError}</Notice>}
     {resetError && <Notice tone="error" onClose={() => setResetError("")}>{resetError}</Notice>}
     {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
 
-    {loading ? <Card className="p-5"><p className="m-0 text-sm text-slate-500">{tr("Загружаю студентов и результаты…")}</p></Card> : statistics && <>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    {loading ? <Card className="p-5"><p className="m-0 text-sm text-slate-500" role="status">{tr("Загружаю студентов и результаты…")}</p></Card> : statistics && <>
+      <div className="testing-kpis">
         <KPI label={tr("Назначено студентам")} value={String(learners.length)} />
         <KPI label={tr("Начали")} value={String(statistics.startedCount)} />
         <KPI label={tr("Завершили")} value={String(statistics.completedCount)} />
@@ -196,14 +182,36 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
       </div>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и попытки")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты студентов станут доступны после подтверждения.")}</p></div>
+          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : session?.type === TestType.PRE_EXAM ? tr("Результаты завершённых попыток.") : tr("Результаты студентов станут доступны после подтверждения.")}</p></div>
           <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
             <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
-          </label><Button type="button" variant="outline" className="gap-1.5" onClick={printResults} disabled={loading || !filteredLearners.length}><Printer aria-hidden="true" className="size-4" />{tr("Печать")}</Button>
-          <Button type="button" variant="outline" className="gap-1.5" onClick={() => void exportSessionDocument("results")} disabled={exportingDocument !== null || loading || !filteredLearners.length}><Download aria-hidden="true" className="size-4" />{tr("Сохранить Word")}</Button><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>
+          </label><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>
         </header>
-        {learners.length ? <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm">
-          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th className="px-4 py-2.5 sm:px-5">{tr("Студент")}</th><th className="px-4 py-2.5">{tr("Зачётка")}</th><th className="px-4 py-2.5">{tr("Группа")}</th><th className="px-4 py-2.5">{tr("Статус")}</th><th className="px-4 py-2.5">{tr("Результат")}</th><th className="w-14 px-4 py-2.5"><span className="sr-only">{tr("Действия")}</span></th></tr></thead>
+        {learners.length ? <>
+        <div className="testing-results-list space-y-3 p-4">
+          {visibleLearners.map((learner) => {
+            const status = attemptStatusPresentation(learner.attempt?.status);
+            const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
+            return <article className="testing-panel space-y-2" key={learner.userId.toString()}>
+              <h4 className="m-0 text-base font-semibold">{learner.fullName}</h4>
+              <dl className="m-0 grid gap-2 sm:grid-cols-2">
+                <div><dt className="testing-help">{tr("Зачётка")}</dt><dd className="m-0 font-medium">{learner.recordBook || "—"}</dd></div>
+                <div><dt className="testing-help">{tr("Группа")}</dt><dd className="m-0 font-medium">{learner.groupCode || "—"}</dd></div>
+                <div><dt className="testing-help">{tr("Статус")}</dt><dd className="m-0"><span className={`inline-flex rounded-full px-2.5 py-1 font-medium ${status.className}`}>{tr(status.title)}</span></dd></div>
+                <div><dt className="testing-help">{tr("Результат")}</dt><dd className="m-0 font-medium">{completed && learner.attempt
+                  ? `${learner.attempt.correctCount}/${learner.attempt.totalCount} · ${Math.round(learner.attempt.scorePercent)}% · ${tr(gradeTitle(learner.attempt.scorePercent, statistics.session))}`
+                  : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? tr`В процессе · ${tr(durationTitle(Number(learner.attempt.durationSeconds)))}`
+                    : learner.attempt?.status === AttemptStatus.EXPIRED ? tr("Время попытки истекло") : "—"}</dd></div>
+              </dl>
+              {canManageSession && completed && learner.attempt && <Button type="button" variant="outline" disabled={resettingUserId !== null} onClick={() => void resetAttempt(learner)}>
+                <RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить попытку")}
+              </Button>}
+            </article>;
+          })}
+          {!filteredLearners.length && <p className="m-0 testing-help">{tr("В этой группе нет записей.")}</p>}
+        </div>
+        <div className="testing-results-table testing-table-region" tabIndex={0} role="region" aria-label={tr("Студенты и результаты")}><table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th scope="col" className="px-4 py-2.5 sm:px-5">{tr("Студент")}</th><th scope="col" className="px-4 py-2.5">{tr("Зачётка")}</th><th scope="col" className="px-4 py-2.5">{tr("Группа")}</th><th scope="col" className="px-4 py-2.5">{tr("Статус")}</th><th scope="col" className="px-4 py-2.5">{tr("Результат")}</th><th scope="col" className="w-14 px-4 py-2.5"><span className="sr-only">{tr("Действия")}</span></th></tr></thead>
           <tbody>{visibleLearners.map((learner) => {
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
@@ -212,11 +220,11 @@ export function SessionAnalysisPage({ sessionId, onBack }: { sessionId: bigint; 
               <td className="px-4 py-3 text-slate-600">{learner.recordBook || "—"}</td><td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{tr(status.title)}</span></td>
               <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{tr(gradeTitle(learner.attempt.scorePercent, statistics.session))}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? tr`В процессе · ${tr(durationTitle(Number(learner.attempt.durationSeconds)))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? tr("Время попытки истекло") : "—"}</td>
-              <td className="px-3 py-2 text-right">{canManageSession && completed && learner.attempt && <CommonPopover triggerLabel={tr("Действия")} items={[{ label: resettingUserId === learner.userId ? tr("Сбрасываю…") : tr("Сбросить попытку"), icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
+              <td className="px-3 py-2 text-right">{canManageSession && completed && learner.attempt && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[{ label: resettingUserId === learner.userId ? tr("Сбрасываю…") : tr("Сбросить попытку"), icon: <RotateCcw aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: resettingUserId !== null, onClick: () => void resetAttempt(learner) }]} />}</td>
             </tr>;
           })}{filteredLearners.length === 0 && <tr><td className="px-4 py-8 text-center text-sm text-slate-500" colSpan={6}>{tr("В этой группе нет записей.")}</td></tr>}</tbody>
-        </table></div> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">{tr("В назначенных группах пока нет активных студентов.")}</p>}
-        {filteredLearners.length > resultsPageSize && <div className="px-4 pb-4 sm:px-5"><TestingPagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
+        </table></div></> : <p className="m-0 px-4 py-6 text-sm text-slate-500 sm:px-5">{tr("В назначенных группах пока нет активных студентов.")}</p>}
+        {filteredLearners.length > 10 && <div className="px-4 pb-4 sm:px-5"><TestingPagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
       </Card>
     </>}
   </div>;

@@ -764,7 +764,7 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		TestID: input.TestID, CreatedByUserID: userID, Mode: input.Mode, TargetScope: input.Scope,
 		DurationMinutes: input.DurationMinutes, QuestionCount: input.QuestionCount, ShowResult: showResult,
 		OpensAt: opensAt, ClosesAt: closesAt,
-		Status: "open", CreatedAt: now, RandomPerStudent: isStructured && input.RandomPerStudent,
+		Status: "open", CreatedAt: now, RandomPerStudent: isStructured && input.RandomPerStudent, ResultsApproved: test.Type == "pre_exam",
 		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas, Test: *test,
 	}
 	if len(students) > 0 {
@@ -1305,7 +1305,7 @@ func (s *TestService) ApproveSessionResults(ctx context.Context, userID, session
 	if err != nil {
 		return err
 	}
-	if !isExamType(test.Type) {
+	if test.Type != "exam" && test.Type != "gia" {
 		return utils.ErrInvalidTest
 	}
 	session, err := s.storage.SessionFetch(ctx, sessionID)

@@ -104,6 +104,21 @@ type StudentProfile struct {
 	AdmissionYear int32
 }
 
+// StudentResultsPublished applies the session's visibility policy to completed attempts.
+func (s Session) StudentResultsPublished() bool {
+	if !s.ShowResult {
+		return false
+	}
+	switch s.Test.Type {
+	case "pre_exam":
+		return true
+	case "exam", "gia":
+		return s.ResultsApproved
+	default:
+		return false
+	}
+}
+
 func (Session) TableName() string { return "test_sessions" }
 
 type SessionGroup struct {

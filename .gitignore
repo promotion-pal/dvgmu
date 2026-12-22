@@ -70,3 +70,10 @@ services/file/storage/
 !/docs/dvgmu-architect/
 /docs/dvgmu-architect/*
 !/docs/dvgmu-architect/SKILL.md
+!/docs/design/
+/docs/design/*
+!/docs/design/reference/
+/docs/design/reference/*
+!/docs/design/reference/america.css
+!/docs/design/reference/america.svg
+!/docs/testing-usability.md

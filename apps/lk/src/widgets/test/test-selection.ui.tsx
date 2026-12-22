@@ -56,10 +56,10 @@ export function TestSelectionPanel({ type, tests, onCancel, onCreate, onIssue }:
     else onCancel();
   };
   const title = subject !== null ? "Выберите тесты" : course !== null ? "Выберите дисциплину" : faculty !== null ? "Выберите курс" : "Выберите факультет";
-  return <Card className="space-y-4 p-4 sm:p-6">
-    <header className="flex items-start justify-between gap-3">
+  return <Card className="testing-panel space-y-4">
+    <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="m-0 text-lg font-semibold">{tr(title)}</h2>
-      <p className="mb-0 mt-1 text-sm text-slate-500">{[faculty !== null ? educationFacultyOptionLabels[faculty] : null, course !== null ? educationCourseTitle(course) : null, subject].filter(Boolean).join(" · ")}</p></div>
+      <p className="mb-0 mt-1 testing-help">{[faculty !== null ? educationFacultyOptionLabels[faculty] : null, course !== null ? educationCourseTitle(course) : null, subject].filter(Boolean).map((value) => tr(value!)).join(" · ")}</p></div>
       <Button type="button" variant="outline" onClick={back}><ArrowLeft className="size-4" />{tr("Назад")}</Button>
     </header>
     {subject === null ? <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -69,12 +69,20 @@ export function TestSelectionPanel({ type, tests, onCancel, onCreate, onIssue }:
         <button key={item.key} type="button" onClick={item.select} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm font-medium hover:border-violet-300 hover:bg-violet-50"><span>{tr(item.label)}</span><ChevronRight className="size-4 shrink-0 text-slate-400" /></button>)}
       {(faculty === null ? faculties.length : course === null ? courses.length : subjects.length) === 0 && <p className="text-sm text-slate-500">{tr("Нет доступных записей.")}</p>}
     </div> : <>
-      <input className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" placeholder={tr("Поиск по названию")} value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+      <label className="block space-y-1.5 font-medium">{tr("Поиск по названию")}
+        <input className="block w-full rounded-lg border border-slate-200 px-3 py-2" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="testing-help" role="status">{tr("Выбрано:")} {selected.length}</span>
+        <Button type="button" variant="outline" disabled={!matches.length} onClick={() => setSelected((current) => [...new Set([...current, ...matches.map((test) => test.id.toString())])])}>{tr("Выбрать все найденные")}</Button>
+        <Button type="button" variant="outline" disabled={!selected.length} onClick={() => setSelected([])}>{tr("Снять выбор")}</Button>
+      </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{visible.map((test) => <label key={test.id.toString()} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
         <input type="checkbox" className="mt-1 accent-violet-700" checked={selected.includes(test.id.toString())} onChange={(event) => setSelected((current) => event.target.checked ? [...current, test.id.toString()] : current.filter((id) => id !== test.id.toString()))} />
         <ClipboardCheck className="size-4 shrink-0 text-violet-700" /><span><strong className="block text-sm">{test.title}</strong><span className="text-xs text-slate-500">{tr("Вопросов")}: {test.sectionQuotas.length ? test.sectionQuotas.reduce((n, q) => n + q.questionCount, 0) : test.questionCount}</span></span>
       </label>)}</div>
-      {matches.length > size && <TestingPagination page={page} pageCount={pageCount} pageSize={size} totalItems={matches.length} onPageChange={setPage} onPageSizeChange={(n) => { setSize(n); setPage(1); }} />}
+      {!matches.length && <p className="m-0 testing-help">{tr("По заданным условиям тестов нет.")}</p>}
+      {matches.length > 10 && <TestingPagination page={page} pageCount={pageCount} pageSize={size} totalItems={matches.length} onPageChange={setPage} onPageSizeChange={(n) => { setSize(n); setPage(1); }} />}
       <div className="flex justify-end"><Button type="button" disabled={!selected.length} onClick={() => onIssue?.(eligible.filter((test) => selected.includes(test.id.toString())))}>{tr("Выдать выбранные")} · {selected.length}</Button></div>
     </>}
   </Card>;

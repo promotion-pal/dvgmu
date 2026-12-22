@@ -13,20 +13,46 @@ import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import type { TestDraft, TestCategory, TestBuilderSectionDraft, TestBuilderQuestionDraft } from "./testing.types";
 import { Field, TabButton, TestingPagination, inputClass, questionNumber } from "./test-common.ui";
 import { sectionQuestionPools, disciplineTitle, errorMessage, testCategoryTitle, questionCountTitle, testDisciplineCode, testRequiresSingleAnswer } from "./testing.utils";
+import { useUserProvider } from "@/widgets/session";
+import { readBuilderDraft, serializeBuilderDraft, writeBuilderDraft, type BuilderDraft } from "./testing-draft";
+import { TestingSteps } from "./testing-workspace.ui";
 
 
-export function TestBuilder({ category, initialTest, selection, cloning = false, availableBanks = [], busy, onCancel, onCreate }: { category: TestCategory; availableBanks?: TestSummary[]; initialTest?: Test; selection?: import("./test-selection.ui").TestSelection; cloning?: boolean; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft) => Promise<void> }) {
+export function TestBuilder({ category, initialTest, selection, cloning = false, availableBanks = [], busy, onCancel, onCreate }: { category: TestCategory; availableBanks?: TestSummary[]; initialTest?: Test; selection?: import("./test-selection.ui").TestSelection; cloning?: boolean; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft, structure?: { section: string; questionCount: number }[]) => Promise<boolean> }) {
   const { tr } = useTestingLanguage();
+  const userId = useUserProvider((state) => state.user?.id);
   const isGia = category.type === TestType.GIA;
   const singleCorrectAnswer = testRequiresSingleAnswer(category.type);
-  const [title, setTitle] = useState(() => cloning && initialTest ? initialTest.title + " (копия)" : initialTest?.title ?? "");
-  const [subject, setSubject] = useState(() => selection?.subject ?? initialTest?.subject ?? "");
-  const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => selection?.faculty ?? initialTest?.faculty ?? "");
-  const [course, setCourse] = useState<UserStudentCourse | "">(() => selection?.course ?? initialTest?.course ?? "");
+  const draftKey = userId === undefined ? "" : "fesmu-test-draft:" + JSON.stringify([
+    userId.toString(), category.type, cloning ? "clone" : initialTest ? "edit" : "new", initialTest?.id.toString() ?? "",
+    selection?.faculty ?? "", selection?.course ?? "", selection?.subject ?? "",
+  ]);
+  const [original] = useState<BuilderDraft>(() => {
+    const initialSections = initialBuilderSections(initialTest);
+    return {
+      title: cloning && initialTest ? initialTest.title + " (копия)" : initialTest?.title ?? "",
+      subject: selection?.subject ?? initialTest?.subject ?? "",
+      faculty: selection?.faculty ?? initialTest?.faculty ?? "",
+      course: selection?.course ?? initialTest?.course ?? "",
+      excellent: initialTest?.excellentFromPercent ?? 90, good: initialTest?.goodFromPercent ?? 80,
+      satisfactory: initialTest?.satisfactoryFromPercent ?? 70,
+      sections: initialSections, questions: initialBuilderQuestions(initialTest),
+      structure: Object.fromEntries(initialSections.flatMap((section) => {
+        const quota = initialTest?.sectionQuotas.find((item) => item.section === section.title);
+        return quota ? [[section.id, quota.questionCount]] : [];
+      })),
+      structureEnabled: category.type !== TestType.PRE_EXAM || Boolean(initialTest?.sectionQuotas.length), step: 0,
+    };
+  });
+  const [restored] = useState(() => readBuilderDraft(draftKey));
+  const [title, setTitle] = useState(() => restored?.title ?? original.title);
+  const [subject, setSubject] = useState(() => restored?.subject ?? original.subject);
+  const [faculty, setFaculty] = useState<UserStudentFaculty | "">(() => restored?.faculty ?? original.faculty);
+  const [course, setCourse] = useState<UserStudentCourse | "">(() => restored?.course ?? original.course);
   const selectedSpecialty = educationSpecialtyOptions.find((item) => item.facultyCode === faculty);
-  const [excellentFromPercent, setExcellentFromPercent] = useState(() => initialTest?.excellentFromPercent ?? 90);
-  const [goodFromPercent, setGoodFromPercent] = useState(() => initialTest?.goodFromPercent ?? 80);
-  const [satisfactoryFromPercent, setSatisfactoryFromPercent] = useState(() => initialTest?.satisfactoryFromPercent ?? 70);
+  const [excellentFromPercent, setExcellentFromPercent] = useState(() => restored?.excellent ?? original.excellent);
+  const [goodFromPercent, setGoodFromPercent] = useState(() => restored?.good ?? original.good);
+  const [satisfactoryFromPercent, setSatisfactoryFromPercent] = useState(() => restored?.satisfactory ?? original.satisfactory);
   const [gradeError, setGradeError] = useState("");
   const [importBusy, setImportBusy] = useState(false);
   const [importError, setImportError] = useState("");
@@ -41,11 +67,60 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
   const [sectionPageSize, setSectionPageSize] = useState(25);
   const [questionPage, setQuestionPage] = useState(1);
   const [questionPageSize, setQuestionPageSize] = useState(10);
-  const [sections, setSections] = useState(() => initialBuilderSections(initialTest));
-  const [questions, setQuestions] = useState(() => initialBuilderQuestions(initialTest));
+  const [sections, setSections] = useState(() => restored?.sections ?? original.sections);
+  const [questions, setQuestions] = useState(() => restored?.questions ?? original.questions);
+  const [structure, setStructure] = useState<Record<string, number>>(() => restored?.structure ?? original.structure);
+  const [structureEnabled, setStructureEnabled] = useState(() => restored?.structureEnabled ?? original.structureEnabled);
+  const [step, setStep] = useState(() => Math.max(0, Math.min(2, restored?.step ?? 0)));
+  const [draftStatus, setDraftStatus] = useState<"idle" | "restored" | "saved" | "error">(restored ? "restored" : "idle");
+  const savedRef = useRef(false);
+  const baseline = useMemo(() => serializeBuilderDraft(original), [original]);
+  const snapshot = useMemo<BuilderDraft>(() => ({
+    title, subject, faculty, course, excellent: excellentFromPercent, good: goodFromPercent,
+    satisfactory: satisfactoryFromPercent, sections, questions, structure, structureEnabled, step,
+  }), [title, subject, faculty, course, excellentFromPercent, goodFromPercent, satisfactoryFromPercent, sections, questions, structure, structureEnabled, step]);
+  const latest = useRef(snapshot);
+  useEffect(() => {
+    latest.current = snapshot;
+    if (!draftKey || savedRef.current) return;
+    const timer = window.setTimeout(() => {
+      const value = serializeBuilderDraft(snapshot);
+      if (value === baseline) return;
+      setDraftStatus(writeBuilderDraft(draftKey, value) ? "saved" : "error");
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [snapshot, draftKey, baseline]);
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!savedRef.current && serializeBuilderDraft(latest.current) !== baseline) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    const beforeNavigation = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !(event.target instanceof Element)) return;
+      const link = event.target.closest("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target || link.hasAttribute("download")) return;
+      const destination = new URL(link.href, window.location.href);
+      if (destination.origin !== window.location.origin || destination.href === window.location.href) return;
+      if (!savedRef.current && serializeBuilderDraft(latest.current) !== baseline &&
+        !window.confirm(tr("Закрыть редактор? Черновик останется в этой вкладке."))) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", beforeNavigation, true);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", beforeNavigation, true);
+      const value = serializeBuilderDraft(latest.current);
+      if (!savedRef.current && value !== baseline) writeBuilderDraft(draftKey, value);
+    };
+  }, [draftKey, baseline, tr]);
   const sectionImportInputRef = useRef<HTMLInputElement | null>(null);
   const nextDraftId = useRef(0);
-  const createDraftId = useCallback((kind: "section" | "question") => `new-${kind}-${nextDraftId.current++}`, []);
+  const createDraftId = useCallback((kind: "section" | "question") => `new-${kind}-${Date.now()}-${nextDraftId.current++}-${Math.random().toString(36).slice(2, 8)}`, []);
   const disciplineOptionSet = new Set(educationDisciplineCatalog
     .filter((entry) => faculty !== "" && course !== "" && entry.facultyCode === faculty && entry.course === course)
     .map((entry) => entry.subject));
@@ -226,47 +301,75 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     return { ...question, options };
   })), []);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const validateDetails = () => {
     const testSubject = isGia ? selectedSpecialty?.label ?? "" : subject;
-    if (testSubject === "" || faculty === "" || course === "") return;
+    if (!title.trim() || !testSubject || faculty === "" || course === "") {
+      setStep(0);
+      return false;
+    }
     if (excellentFromPercent <= goodFromPercent || goodFromPercent <= satisfactoryFromPercent) {
       setGradeError("Пороги должны идти по убыванию: отлично, хорошо, удовлетворительно.");
-      return;
+      setStep(0);
+      return false;
     }
+    setGradeError("");
+    return true;
+  };
+  const validateContent = () => {
     if (questions.length === 0) {
       setSectionError("Добавьте хотя бы один вопрос.");
-      return;
+      setStep(1);
+      return false;
     }
     const unnamedSection = sections.find((section) => !section.title.trim());
     if (unnamedSection) {
       setActiveSectionId(unnamedSection.id);
       setBuilderTab("questions");
       setSectionNameError("Укажите название для каждого раздела.");
-      return;
+      setStep(1);
+      return false;
     }
     const duplicateSection = sections.find((section, index) => sections.slice(0, index).some((previous) => previous.title.trim().toLocaleLowerCase("ru") === section.title.trim().toLocaleLowerCase("ru")));
     if (duplicateSection) {
       setActiveSectionId(duplicateSection.id);
       setBuilderTab("questions");
       setSectionNameError("Названия разделов должны отличаться.");
-      return;
+      setStep(1);
+      return false;
     }
     setSectionNameError("");
     const incompleteQuestion = questions.find((question) => !question.prompt.trim() || question.options.some((option) => !option.text.trim()) || !question.options.some((option) => option.isCorrect));
     if (incompleteQuestion) {
       setActiveSectionId(incompleteQuestion.sectionId);
       setBuilderTab("questions");
+      const index = questions.filter((question) => question.sectionId === incompleteQuestion.sectionId).findIndex((question) => question.id === incompleteQuestion.id);
+      setQuestionPage(Math.floor(index / questionPageSize) + 1);
       setSectionError("Заполните текст вопроса и варианты ответа, затем отметьте правильный ответ.");
-      return;
+      setStep(1);
+      return false;
     }
     setSectionError("");
-    setGradeError("");
-    void onCreate({
-      title: title.trim(), subject: testSubject, discipline: isGia ? TestDiscipline.UNSPECIFIED : testDisciplineCode(subject), faculty, course, ...category,
+    return true;
+  };
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!validateDetails()) return;
+    if (step === 0) { setStep(1); return; }
+    if (!validateContent()) return;
+    if (step === 1) { setStep(2); return; }
+    if (structureEnabled && structureTotal < 1) {
+      setSectionError("Выберите хотя бы один вопрос для структуры.");
+      return;
+    }
+    const success = await onCreate({
+      title: title.trim(), subject: isGia ? selectedSpecialty?.label ?? "" : subject, discipline: isGia ? TestDiscipline.UNSPECIFIED : testDisciplineCode(subject), faculty: faculty as UserStudentFaculty, course: course as UserStudentCourse, ...category,
       excellentFromPercent, goodFromPercent, satisfactoryFromPercent,
       questions: questions.map((question) => ({ prompt: question.prompt.trim(), section: sections.find((section) => section.id === question.sectionId)?.title.trim() ?? "", imageFileIds: question.imageFileIds, options: question.options.map((option) => ({ text: option.text.trim(), isCorrect: option.isCorrect })) })),
-    });
+    }, structureEnabled ? structureRows.filter((row) => row.count > 0).map((row) => ({ section: row.title, questionCount: row.count })) : undefined);
+    if (success) {
+      savedRef.current = true;
+      writeBuilderDraft(draftKey, null);
+    }
   };
   const activeSection = sections.find((section) => section.id === activeSectionId) ?? null;
   const activeSectionTitle = activeSection?.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
@@ -275,6 +378,26 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     for (const question of questions) counts.set(question.sectionId, (counts.get(question.sectionId) ?? 0) + 1);
     return counts;
   }, [questions]);
+  const structureRows = sections.map((section) => {
+    const available = sectionQuestionCounts.get(section.id) ?? 0;
+    return { id: section.id, title: section.title.trim(), available, count: Math.min(available, Math.max(0, structure[section.id] ?? available)) };
+  });
+  const structureTotal = structureRows.reduce((total, row) => total + row.count, 0);
+  const cancel = () => {
+    if (serializeBuilderDraft(snapshot) !== baseline && !window.confirm(tr("Закрыть редактор? Черновик останется в этой вкладке."))) return;
+    writeBuilderDraft(draftKey, serializeBuilderDraft(snapshot) === baseline ? null : serializeBuilderDraft(snapshot));
+    savedRef.current = true;
+    onCancel();
+  };
+  const resetDraft = () => {
+    if (!window.confirm(tr("Удалить черновик и вернуть исходные данные?"))) return;
+    writeBuilderDraft(draftKey, null);
+    setTitle(original.title); setSubject(original.subject); setFaculty(original.faculty); setCourse(original.course);
+    setExcellentFromPercent(original.excellent); setGoodFromPercent(original.good); setSatisfactoryFromPercent(original.satisfactory);
+    setSections(original.sections); setQuestions(original.questions); setStructure(original.structure);
+    setStructureEnabled(original.structureEnabled); setStep(0); setDraftStatus("idle");
+    setActiveSectionId(null); setBuilderTab("sections"); setSectionError(""); setSectionNameError(""); setGradeError("");
+  };
   const sectionPageCount = Math.max(1, Math.ceil(sections.length / sectionPageSize));
   const currentSectionPage = Math.min(sectionPage, sectionPageCount);
   const visibleSections = sections.slice((currentSectionPage - 1) * sectionPageSize, currentSectionPage * sectionPageSize);
@@ -296,8 +419,14 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     <form className="space-y-4" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
         <div><h2 className="m-0 text-lg font-semibold text-slate-900">{cloning ? tr("Копирование банка") : initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
-        <Button aria-label={tr("Назад к выбору теста")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
+        <Button aria-label={tr("Закрыть редактор")} className="shrink-0 gap-2" type="button" variant="outline" onClick={cancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
+      <TestingSteps steps={["Основные сведения", "Разделы и вопросы", "Структура и сохранение"]} current={step} />
+      {draftStatus !== "idle" && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
+        <p className="m-0 text-sm" role="status">{draftStatus === "error" ? tr("Не удалось сохранить черновик в браузере.") : draftStatus === "restored" ? tr("Черновик восстановлен в этой вкладке.") : tr("Черновик сохранён в этой вкладке.")}</p>
+        <Button type="button" variant="outline" onClick={resetDraft}>{tr("Начать заново")}</Button>
+      </div>}
+      {step === 0 && <>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Field label={tr("Название")}><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? tr("Например, ГИА: Педиатрия") : tr("Например, Анатомия: контрольная работа")} /></Field>
         {isGia ? <Field label={tr("Специальность")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите специальность")}</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{tr(item.label)}</option>)}</select></Field> : <Field label={tr("Факультет")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите факультет")}</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}</select></Field>}
@@ -313,6 +442,8 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         </div>
         {gradeError && <p className="m-0 text-sm text-red-700" role="alert">{tr(gradeError)}</p>}
       </section>
+      </>}
+      {step === 1 && <>
       {copyDialogOpen && <SectionCopyDialog banks={availableBanks.filter((bank) => bank.type === category.type && bank.variantSourceTestId === 0n && !bank.archived)} onClose={() => setCopyDialogOpen(false)} onCopy={appendCopiedSection} />}
       <section className="space-y-4" aria-label={builderTab === "questions" && activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
         <div aria-label={tr("Разделы банка")} className="flex w-fit flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1" role="tablist">
@@ -345,7 +476,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
               </button>;
             })}
           </div>
-          {sections.length > sectionPageSize && <TestingPagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sections.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
+          {sections.length > 10 && <TestingPagination page={currentSectionPage} pageCount={sectionPageCount} pageSize={sectionPageSize} totalItems={sections.length} onPageChange={setSectionPage} onPageSizeChange={(size) => { setSectionPageSize(size); setSectionPage(1); }} />}
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(sectionError)}</p>}
         </> : <div className="space-y-4">
           <header className="flex flex-wrap items-end gap-3">
@@ -354,10 +485,11 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
               <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>{tr("Название раздела")}</span><span className="shrink-0 text-[11px] font-normal text-slate-500">{tr(questionCountTitle(activeSectionQuestions.length))}</span></label>
               <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-sm font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} />
             </div>
-            <input ref={sectionImportInputRef} accept=".txt,.docx" className="sr-only" disabled={importBusy} onChange={(event) => void handleImportDocument(event, activeSection.id)} type="file" />
-            <div className="flex h-10 shrink-0 items-center"><CommonPopover triggerLabel={tr("Действия")} items={[
-              { label: importBusy ? tr("Импортирую…") : tr("Импорт вопросов"), icon: <BookOpen aria-hidden="true" className="size-4" />, disabled: importBusy, onClick: () => sectionImportInputRef.current?.click() },
-              { label: tr("Добавить вопрос"), icon: <Plus aria-hidden="true" className="size-4" />, onClick: () => addQuestion(activeSection.id) },
+            <input ref={sectionImportInputRef} accept=".txt,.docx" className="sr-only" tabIndex={-1} disabled={importBusy} onChange={(event) => void handleImportDocument(event, activeSection.id)} type="file" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" className="testing-primary" onClick={() => addQuestion(activeSection.id)}><Plus aria-hidden="true" className="size-4" />{tr("Добавить вопрос")}</Button>
+              <Button type="button" variant="outline" disabled={importBusy} onClick={() => sectionImportInputRef.current?.click()}><BookOpen aria-hidden="true" className="size-4" />{importBusy ? tr("Импортирую…") : tr("Импорт вопросов")}</Button>
+              <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
               { label: tr("Перемешать ответы раздела"), icon: <Shuffle aria-hidden="true" className="size-4" />, disabled: !activeSectionQuestions.some((question) => question.options.length > 1), onClick: () => shuffleSectionOptions(activeSection.id) },
               { label: tr("Копировать раздел"), icon: <Copy aria-hidden="true" className="size-4" />, onClick: () => cloneSection(activeSection.id) },
               { label: tr("Удалить раздел"), icon: <X aria-hidden="true" className="size-4" />, style: "text-red-700 focus:bg-red-50 focus:text-red-800", disabled: !canRemoveActiveSection, onClick: () => removeSection(activeSection.id) },
@@ -371,12 +503,36 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
           {activeSectionQuestions.length === 0 ? <p className="m-0 rounded-lg bg-white px-3 py-3 text-sm text-slate-500">{tr("В этом разделе пока нет вопросов. Добавьте первый вопрос.")}</p> : <div className="space-y-3">
             {visibleQuestions.map((question, pageIndex) => <MemoTestQuestionEditor key={question.id} question={question} number={questionNumber(questionPageOffset + pageIndex, isGia)} singleAnswer={singleCorrectAnswer} canRemoveQuestion={questions.length > 1} onUpdateQuestion={updateQuestion} onToggleCorrect={toggleCorrect} onUpdateOption={updateOption} onRemoveOption={removeOption} onAddOption={addOption} onRemoveQuestion={handleRemoveQuestion} onUploadImage={uploadImage} onRemoveImage={(questionId, imageIndex) => updateQuestion(questionId, { imageFileIds: question.imageFileIds.filter((_, i) => i !== imageIndex), imagePreviews: question.imagePreviews.filter((_, i) => i !== imageIndex) })} />)}
           </div>}
-          {activeSectionQuestions.length > questionPageSize && <TestingPagination page={currentQuestionPage} pageCount={questionPageCount} pageSize={questionPageSize} totalItems={activeSectionQuestions.length} onPageChange={setQuestionPage} onPageSizeChange={(size) => { setQuestionPageSize(size); setQuestionPage(1); }} />}
+          {activeSectionQuestions.length > 10 && <TestingPagination page={currentQuestionPage} pageCount={questionPageCount} pageSize={questionPageSize} totalItems={activeSectionQuestions.length} onPageChange={setQuestionPage} onPageSizeChange={(size) => { setQuestionPageSize(size); setQuestionPage(1); }} />}
         </div>}
       </section>
+      </>}
+      {step === 2 && <section className="testing-panel space-y-4">
+        <header><h3 className="m-0 text-base font-semibold">{tr("Проверьте структуру теста")}</h3>
+          <p className="mb-0 mt-1 testing-help">{title} · {tr(questionCountTitle(questions.length))}</p>
+        </header>
+        {category.type === TestType.PRE_EXAM && !initialTest?.sectionQuotas.length && <label className="flex items-center gap-3">
+          <input type="checkbox" checked={structureEnabled} onChange={(event) => setStructureEnabled(event.target.checked)} />
+          {tr("Настроить распределение по разделам")}
+        </label>}
+        {structureEnabled ? <>
+          <p className="m-0 testing-help">{tr("Укажите число вопросов из каждого раздела. Вариант формируется при выдаче сессии.")}</p>
+          <div className="space-y-2">{structureRows.map((row) => <div key={row.id} className="grid items-center gap-2 border-b border-slate-200 py-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div><strong>{row.title}</strong><p className="m-0 testing-help">{tr("В банке:")} {row.available}</p></div>
+            <label className="flex items-center gap-2">{tr("В вариант")}
+              <input aria-label={tr`Число вопросов из раздела ${row.title}`} className={`${inputClass} !w-24`} type="number" min={0} max={row.available} step={1} value={row.count}
+                onChange={(event) => setStructure((current) => ({ ...current, [row.id]: Math.max(0, Math.min(row.available, Math.trunc(Number(event.target.value) || 0))) }))} />
+            </label>
+          </div>)}</div>
+          <p className="m-0 font-semibold">{tr("Выбрано вопросов:")} {structureTotal}</p>
+        </> : <p className="m-0 testing-help">{tr("В сессию войдут все вопросы теста.")}</p>}
+        {sectionError && <p className="m-0 text-red-700" role="alert">{tr(sectionError)}</p>}
+      </section>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
         <span className="text-sm text-slate-500">{tr("Всего вопросов:")} {tr(questionCountTitle(questions.length))}</span>
-        <div className="flex gap-2"><Button type="button" variant="outline" onClick={onCancel}>{tr("Отмена")}</Button><Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy}>{busy ? tr("Сохраняю…") : initialTest ? tr("Сохранить изменения") : tr("Сохранить тест")}</Button></div>
+        <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={step ? () => setStep(step - 1) : cancel}>{step ? tr("Назад") : tr("Отмена")}</Button>
+          {step < 2 ? <Button type="submit" className="testing-primary">{tr("Далее")}</Button>
+            : <Button type="submit" className="testing-primary" disabled={busy || (structureEnabled && structureTotal < 1)}>{busy ? tr("Сохраняю…") : initialTest ? tr("Сохранить изменения") : tr("Сохранить тест")}</Button>}</div>
       </div>
     </form>
   </Card>;

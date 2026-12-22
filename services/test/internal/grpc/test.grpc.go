@@ -697,7 +697,7 @@ func toProtoSession(session *models.Session) *entity.TestSession {
 		DurationMinutes: session.DurationMinutes, Mode: sessionModeProto(session.Mode),
 		Status: sessionStatus(session.Status), CreatedAt: timestamppb.New(session.CreatedAt),
 		OpensAt: timestampOrNil(session.OpensAt), ClosesAt: timestampOrNil(session.ClosesAt), ShowResult: session.ShowResult, Archived: session.Archived,
-		RandomPerStudent: session.RandomPerStudent, ResultsApproved: session.ResultsApproved, VariantTestIds: session.Test.SessionVariantIDs, VariantTestTitles: session.Test.SessionVariantTitles,
+		RandomPerStudent: session.RandomPerStudent, ResultsApproved: session.ResultsApproved || session.Test.Type == "pre_exam", VariantTestIds: session.Test.SessionVariantIDs, VariantTestTitles: session.Test.SessionVariantTitles,
 		Targets:       make([]*entity.SessionTarget, 0, len(session.Targets)),
 		Students:      make([]*entity.SessionStudentTarget, 0, len(session.Students)),
 		SectionQuotas: make([]*entity.SectionQuestionQuota, 0, len(session.SectionQuotas)),
@@ -809,7 +809,7 @@ func toProtoStudentSession(studentSession *models.StudentSession) *entity.Studen
 		result.AttemptId = studentSession.Attempt.ID
 		result.StartedAt = timestamppb.New(studentSession.Attempt.StartedAt)
 		result.CompletedAt = timestampOrNil(studentSession.Attempt.CompletedAt)
-		if (studentSession.Session.Test.Type == "gia" || studentSession.Session.Test.Type == "pre_exam" || studentSession.Session.Test.Type == "exam") && studentSession.Session.ShowResult && studentSession.Session.ResultsApproved && studentSession.Attempt.Status == "completed" {
+		if studentSession.Session.StudentResultsPublished() && studentSession.Attempt.Status == "completed" {
 			result.Result = toProtoStudentAttemptResult(&models.Attempt{ID: studentSession.Attempt.ID, Status: studentSession.Attempt.Status, CorrectCount: studentSession.Attempt.CorrectCount, TotalCount: studentSession.Attempt.TotalCount, ScorePercent: studentSession.Attempt.ScorePercent, CompletedAt: studentSession.Attempt.CompletedAt, Session: studentSession.Session})
 		}
 	}
@@ -818,7 +818,7 @@ func toProtoStudentSession(studentSession *models.StudentSession) *entity.Studen
 
 func toProtoStudentAttemptResult(attempt *models.Attempt) *entity.AttemptResult {
 	result := &entity.AttemptResult{AttemptId: attempt.ID, CompletedAt: timestampOrNil(attempt.CompletedAt)}
-	if attempt.Status == "completed" && (attempt.Session.Test.Type == "gia" || attempt.Session.Test.Type == "pre_exam" || attempt.Session.Test.Type == "exam") && attempt.Session.ShowResult && attempt.Session.ResultsApproved {
+	if attempt.Status == "completed" && attempt.Session.StudentResultsPublished() {
 		result.CorrectCount = attempt.CorrectCount
 		result.TotalCount = attempt.TotalCount
 		result.ScorePercent = attempt.ScorePercent

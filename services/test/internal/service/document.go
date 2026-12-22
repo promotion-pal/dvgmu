@@ -103,6 +103,13 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 			average /= float64(completed)
 		}
 	}
+	completedLearners := make([]documentLearner, 0, len(learners))
+	for _, learner := range learners {
+		if learner.attempt != nil && learner.attempt.Status == "completed" {
+			completedLearners = append(completedLearners, learner)
+		}
+	}
+	learners = completedLearners
 	sort.SliceStable(learners, func(i, j int) bool {
 		a, b := learners[i], learners[j]
 		ad := a.attempt != nil && a.attempt.Status == "completed"
@@ -149,22 +156,38 @@ func (s *TestService) generateSessionDocument(ctx context.Context, userID, sessi
 	if examStatement {
 		kind = fileenum.DocumentType_DOCUMENT_TYPE_EXAM_SESSION_STATEMENT
 	}
+	audience := sessionAudience(session)
+	if session.TargetScope == "student" {
+		names := make([]string, 0, len(learners))
+		for _, learner := range learners {
+			names = append(names, strings.TrimSpace(learner.fullName+" · "+learner.groupCode))
+		}
+		audience = strings.Join(names, ", ")
+	}
 	fields := map[string]string{
 		"test_title": test.Title, "discipline": disciplineLabel(test.Discipline, test.Subject),
 		"faculty": facultyLabel(test.FacultyCode), "course": courseLabel(test.Course),
-		"audience": sessionAudience(session), "duration": strconv.Itoa(int(session.DurationMinutes)),
+		"audience": audience, "duration": strconv.Itoa(int(session.DurationMinutes)),
 		"session_window": window, "session_date": sessionDate.In(documentLocation).Format("02.01.2006"),
 		"started_count": strconv.Itoa(int(started)), "completed_count": strconv.Itoa(int(completed)),
 		"average_score": fmt.Sprintf("%.0f%%", average), "generated_at": time.Now().In(documentLocation).Format("02.01.2006, 15:04"),
 	}
-	tables := map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test, "По курсу")}
+	tables := map[string][][]string{"students": rows, "summary": examStatementSummaryRows(learners, test, "По курсу", false)}
 	if test.Type == "current" {
 		fields["current_assessment"] = "true"
 	}
+	if test.Type == "pre_exam" {
+		fields["pre_exam_statement"] = "true"
+		fields["statement_heading"] = preExamStatementHeading(session)
+		fields["variant_title"] = preExamVariantTitle(session)
+		tables["summary"] = examStatementSummaryRows(learners, test, "По варианту", true)
+	}
 	if examStatement {
-		fields["statement_heading"] = examStatementHeading(session)
+		if test.Type != "pre_exam" {
+			fields["statement_heading"] = examStatementHeading(session)
+		}
 		fields["header_date"] = time.Now().In(documentLocation).Format("02/01/06, 15:04")
-		tables["summary"] = examStatementSummaryRows(learners, test, "По варианту")
+		tables["summary"] = examStatementSummaryRows(learners, test, "По варианту", test.Type == "pre_exam")
 	}
 	return s.documents.GenerateTemplateDocument(ctx, userID, kind, fields, tables)
 }
@@ -323,7 +346,7 @@ type statementGroupStats struct {
 	grades      [4]int
 }
 
-func examStatementSummaryRows(learners []documentLearner, test models.Test, overallLabel string) [][]string {
+func examStatementSummaryRows(learners []documentLearner, test models.Test, overallLabel string, precise bool) [][]string {
 	groups := make(map[string]*statementGroupStats)
 	overall := &statementGroupStats{code: overallLabel}
 	for _, learner := range learners {
@@ -349,9 +372,9 @@ func examStatementSummaryRows(learners []documentLearner, test models.Test, over
 	sort.Strings(codes)
 	rows := make([][]string, 0, len(codes)+1)
 	for _, code := range codes {
-		rows = append(rows, statementSummaryRow(groups[code]))
+		rows = append(rows, statementSummaryRow(groups[code], precise))
 	}
-	rows = append(rows, statementSummaryRow(overall))
+	rows = append(rows, statementSummaryRow(overall, precise))
 	return rows
 }
 
@@ -375,22 +398,32 @@ func addStatementResult(group *statementGroupStats, attempt models.Attempt, test
 	}
 }
 
-func statementSummaryRow(group *statementGroupStats) []string {
+func statementNumber(value float64) string {
+	text := strconv.FormatFloat(value, 'f', 2, 64)
+	text = strings.TrimRight(strings.TrimRight(text, "0"), ".")
+	return strings.ReplaceAll(text, ".", ",")
+}
+
+func statementSummaryRow(group *statementGroupStats, precise bool) []string {
 	correct := "—"
 	average := "—"
 	if group.total > 0 {
-		correct = strings.ReplaceAll(strconv.FormatFloat(float64(group.correct)*100/float64(group.total), 'f', 2, 64), ".", ",") + "%"
+		correct = statementNumber(float64(group.correct)*100/float64(group.total)) + "%"
 	}
 	if group.completed > 0 {
-		average = strings.ReplaceAll(strconv.FormatFloat(float64(group.gradePoints)/float64(group.completed), 'f', 1, 64), ".", ",")
+		average = statementNumber(float64(group.gradePoints) / float64(group.completed))
 	}
 	distribution := make([]string, 4)
 	for i, count := range group.grades {
-		percent := 0
+		percent := 0.0
 		if group.completed > 0 {
-			percent = int(math.Round(float64(count) * 100 / float64(group.completed)))
+			percent = float64(count) * 100 / float64(group.completed)
 		}
-		distribution[i] = fmt.Sprintf("%d(%d%%)", count, percent)
+		if precise {
+			distribution[i] = fmt.Sprintf("%d(%s%%)", count, statementNumber(percent))
+		} else {
+			distribution[i] = fmt.Sprintf("%d(%d%%)", count, int(math.Round(percent)))
+		}
 	}
 	return []string{group.code, correct, average, distribution[0], distribution[1], distribution[2], distribution[3]}
 }
@@ -439,4 +472,73 @@ func normalizeStatementSpecialty(value string) (string, string) {
 		}
 	}
 	return specialty, ""
+}
+
+func statementDate(session models.Session) time.Time {
+	if session.OpensAt != nil {
+		return session.OpensAt.In(documentLocation)
+	}
+	return session.CreatedAt.In(documentLocation)
+}
+
+func preExamStatementHeading(session models.Session) string {
+	// Faculty codes identify individual programs in the MDM catalog.
+	programs := map[int32]struct{ name, form, level string }{
+		10: {"Лечебное дело", "очная", "высшее образование"},
+		11: {"Медицинская биохимия", "очная", "высшее образование"},
+		20: {"Педиатрия", "очная", "высшее образование"},
+		30: {"Стоматология", "очная", "высшее образование"},
+		40: {"Фармация", "очная", "высшее образование"},
+		55: {"Клиническая психология", "очная", "высшее образование"},
+		56: {"Социальная работа", "очная", "высшее образование"},
+		57: {"Социальная работа", "заочная", "высшее образование"},
+		60: {"Фармация", "очная", "среднее профессиональное образование"},
+		62: {"Стоматология профилактическая", "очная", "среднее профессиональное образование"},
+		64: {"Стоматология ортопедическая", "очная", "среднее профессиональное образование"},
+		71: {"Сестринское дело", "очно-заочная", "высшее образование"},
+	}
+	semester := 0
+	for _, target := range session.Targets {
+		parts := strings.Fields(strings.TrimSpace(target.Semester))
+		if len(parts) > 0 {
+			if value, err := strconv.Atoi(parts[0]); err == nil && value > 0 {
+				semester = value
+				break
+			}
+		}
+	}
+	date := statementDate(session)
+	if semester == 0 && session.Test.Course > 0 && !date.IsZero() {
+		semester = int(session.Test.Course)*2 - 1
+		if date.Month() >= time.February && date.Month() < time.September {
+			semester++
+		}
+	}
+	title := "Ведомость тестирования"
+	if semester > 0 {
+		title += fmt.Sprintf(" за %d семестр", semester)
+	}
+	program, ok := programs[session.Test.FacultyCode]
+	if ok {
+		title += fmt.Sprintf(" по специальности (%d) %s (%s форма обучения) - %s", session.Test.FacultyCode, program.name, program.form, program.level)
+	}
+	return title
+}
+
+func preExamVariantTitle(session models.Session) string {
+	title := strings.TrimSpace(session.Test.Title)
+	if len(title) >= 5 && title[2] == '/' {
+		if _, err := strconv.Atoi(title[:2] + title[3:5]); err == nil {
+			return title
+		}
+	}
+	date := statementDate(session)
+	if date.IsZero() || title == "" {
+		return title
+	}
+	year := date.Year()
+	if date.Month() < time.September {
+		year--
+	}
+	return fmt.Sprintf("%02d/%02d %s", year%100, (year+1)%100, title)
 }

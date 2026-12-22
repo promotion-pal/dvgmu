@@ -16,9 +16,10 @@ export interface CommonPopoverItem {
 export interface CommonPopoverProps {
   items: CommonPopoverItem[];
   triggerLabel?: string;
+  comfortable?: boolean;
 }
 
-const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия" }) => {
+const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия", comfortable = false }) => {
   if (items.length === 0) return null;
 
   return (
@@ -28,7 +29,7 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
           aria-label={triggerLabel}
           variant="ghost"
           size="icon-sm"
-          className="size-7 shrink-0"
+          className={comfortable ? "size-11 shrink-0" : "size-7 shrink-0"}
           onClick={(event) => event.stopPropagation()}
           type="button"
         >
@@ -37,7 +38,7 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" className="z-50 min-w-32 rounded-md border border-slate-200 bg-white p-1 shadow-md">
+        <DropdownMenu.Content align="end" collisionPadding={8} className={cn("z-50 min-w-32 rounded-md border border-slate-200 bg-white p-1 shadow-md", comfortable && "testing-menu")}>
           {items.map((item, index) => (
             <DropdownMenu.Item
               key={`${item.label}-${index}`}

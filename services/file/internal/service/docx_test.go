@@ -61,3 +61,50 @@ func TestSessionTemplates(t *testing.T) {
 		})
 	}
 }
+
+func TestPreExamStatementTemplate(t *testing.T) {
+	source, err := os.ReadFile("../../docs/pre_exam_statement.docx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rendered, err := renderDOCXWithTables(source, map[string]string{
+		"statement_heading": "Ведомость тестирования за 3 семестр по специальности (11) Медицинская биохимия (очная форма обучения) - высшее образование",
+		"variant_title":     "26/27 Информатика 01",
+	}, map[string][][]string{
+		"students": {{"11201", "ИВАНОВ ИВАН ИВАНОВИЧ", "86%", "Хорошо", "1"}, {"11200", "ПЕТРОВ ПЁТР ПЕТРОВИЧ", "69%", "Неудовл.", "2"}},
+		"summary":  {{"11201", "86%", "4", "0(0%)", "1(100%)", "0(0%)", "0(0%)"}, {"По варианту", "77,5%", "3", "0(0%)", "1(50%)", "0(0%)", "1(50%)"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(rendered), int64(len(rendered)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range z.File {
+		if f.Name != "word/document.xml" {
+			continue
+		}
+		r, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(r)
+		r.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, required := range []string{"ИВАНОВ ИВАН ИВАНОВИЧ", "ПЕТРОВ ПЁТР ПЕТРОВИЧ", "По варианту", "Декан факультета"} {
+			if !strings.Contains(string(data), required) {
+				t.Errorf("missing %q", required)
+			}
+		}
+		for _, unwanted := range []string{"{{", "МАРТЮХИН", "АБАСОВА"} {
+			if strings.Contains(string(data), unwanted) {
+				t.Errorf("unexpected %q", unwanted)
+			}
+		}
+		return
+	}
+	t.Fatal("missing document.xml")
+}
