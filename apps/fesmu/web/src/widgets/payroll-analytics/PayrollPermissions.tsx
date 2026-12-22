@@ -184,7 +184,7 @@ function Proposals({ dir, busy, submit }: { dir: Directory; busy: boolean; submi
         </div>
         {stale ? <p className={c.notice}>Права изменились. Требуется новая заявка.</p>
           : self && <p className={c.note}>Заявку может подтвердить другой управляющий, если его собственные права не расширяются.</p>}
-        <div className={c.toolbar}>
+        <div className={c.actions}>
           <Button disabled={busy || self || stale} onClick={() => decide(true)}>Подтвердить</Button>
           <Button disabled={busy} variant="outline" onClick={() => decide(false)}>Отклонить</Button>
         </div>
