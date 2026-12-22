@@ -49,7 +49,8 @@ func (s *InfrastructureStorage) InfrastructureCreate(ctx context.Context, infras
 }
 
 func (s *InfrastructureStorage) InfrastructureUpdate(ctx context.Context, infrastructure *models.Infrastructure) error {
-	res := s.db.WithContext(ctx).Model(&models.Infrastructure{}).Where("id = ?", infrastructure.ID).Updates(infrastructure)
+	res := s.db.WithContext(ctx).Model(&models.Infrastructure{}).Where("id = ?", infrastructure.ID).
+		Select("Title", "Description", "Floor", "Room", "UpdatedAt").Updates(infrastructure)
 	if res.Error != nil {
 		return res.Error
 	}
