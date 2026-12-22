@@ -225,15 +225,7 @@ func TestTaskPDFPublicationAndFormVersion(t *testing.T) {
 			must(err)
 		}
 		cert.Services = &api.DocumentTemplateServices{ServiceIds: []int64{id}}
-		cert.Draft = &api.DocumentDraft{
-			Title:             "Справка",
-			Html:              "<p>Справка по приказу № {{order_number}} от {{order_date}}</p>",
-			AutoPdfServiceIds: []int64{id},
-			Fields: []*api.DocumentField{
-				{Name: "order_number", Label: "Номер приказа", Type: "text", Required: true},
-				{Name: "order_date", Label: "Дата приказа", Type: "date", Required: true},
-			},
-		}
+		cert.Draft = &api.DocumentDraft{Title: "Справка", Html: "<p>Справка</p>", AutoPdfServiceIds: []int64{id}}
 		cert, err = templates.Save(ctx, cert)
 		must(err)
 		if _, err := templates.Publish(ctx, cert.Id, cert.Revision, "test"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "выдачи справок") {

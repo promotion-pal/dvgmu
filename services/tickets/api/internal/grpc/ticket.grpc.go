@@ -7,11 +7,11 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"dvgmu/tickets/internal/domain/models"
-	"dvgmu/tickets/internal/service"
 	"fesmu/contract/tickets/entity"
 	"fesmu/contract/tickets/enum"
 	pb "fesmu/contract/tickets/service"
+	"dvgmu/tickets/internal/domain/models"
+	"dvgmu/tickets/internal/service"
 )
 
 func ticketFilterFromRequest(
@@ -67,7 +67,6 @@ func (h *TicketDormitoryController) TicketDormitoryCreate(
 
 	ticket := &models.TicketDormitory{
 		UserID:   req.Msg.GetUserId(),
-		Status:   int32(enum.TicketStatus_TICKET_STATUS_PENDING),
 		Room:     req.Msg.GetRoom(),
 		Location: int32(req.Msg.GetLocation()),
 		Comment:  req.Msg.GetComment(),
@@ -131,24 +130,12 @@ func (h *TicketDormitoryController) TicketDormitoryFetch(
 	return connect.NewResponse(resp), nil
 }
 
-func validateTicketStatus(status enum.TicketStatus) error {
-	switch status {
-	case enum.TicketStatus_TICKET_STATUS_PENDING, enum.TicketStatus_TICKET_STATUS_APPROVED, enum.TicketStatus_TICKET_STATUS_REJECTED:
-		return nil
-	default:
-		return connect.NewError(connect.CodeInvalidArgument, errors.New("invalid ticket status"))
-	}
-}
-
 func (h *TicketDormitoryController) TicketDormitoryChangeStatus(
 	ctx context.Context,
 	req *connect.Request[pb.TicketDormitoryChangeStatusRequest],
 ) (*connect.Response[pb.TicketDormitoryChangeStatusResponse], error) {
 	if req.Msg.GetId() == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("id is required"))
-	}
-	if err := validateTicketStatus(req.Msg.GetNewStatus()); err != nil {
-		return nil, err
 	}
 
 	if err := h.service.ChangeStatus(ctx, req.Msg.GetId(), int32(req.Msg.GetNewStatus())); err != nil {
@@ -197,7 +184,6 @@ func (h *TicketBuildController) TicketBuildCreate(
 
 	ticket := &models.TicketBuild{
 		UserID:   req.Msg.GetUserId(),
-		Status:   int32(enum.TicketStatus_TICKET_STATUS_PENDING),
 		Room:     req.Msg.GetRoom(),
 		Location: int32(req.Msg.GetLocation()),
 		Comment:  req.Msg.GetComment(),
@@ -267,9 +253,6 @@ func (h *TicketBuildController) TicketBuildChangeStatus(
 ) (*connect.Response[pb.TicketBuildChangeStatusResponse], error) {
 	if req.Msg.GetId() == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("id is required"))
-	}
-	if err := validateTicketStatus(req.Msg.GetNewStatus()); err != nil {
-		return nil, err
 	}
 
 	if err := h.service.ChangeStatus(ctx, req.Msg.GetId(), int32(req.Msg.GetNewStatus())); err != nil {

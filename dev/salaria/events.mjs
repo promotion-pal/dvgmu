@@ -286,23 +286,7 @@ const regression = [
   august,
 ];
 
-// The main portal has its own MDM identity. Do not reuse another employee's signed PDFs.
-const portalStaff = [...regular, ...historicalPayroll, ...settledPayroll]
-  .filter((event) => event.Person === "person-a")
-  .map(({ Document, ...event }) => ({
-    ...event,
-    Key: "portal-" + event.Key,
-    Person: "portal-staff",
-    File: "",
-    Document: {
-      ...Document,
-      id: "portal-" + Document.id,
-      slip: { ...Document.slip, employee: "Сотрудников Пётр" },
-    },
-  }));
-
 const batches = {
-  "portal-staff": portalStaff,
   seed: [
     ...regular,
     ...archived,

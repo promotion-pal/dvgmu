@@ -67,8 +67,7 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 	var entries []models.Service
 	query := s.db.WithContext(ctx).Table("services").
 		Joins("JOIN directions ON directions.id = services.direction_id AND directions.active").
-		Where("services.id > ? AND services.active", afterID).
-		Where("NOT EXISTS (SELECT 1 FROM certificate_services WHERE service_id = services.id)")
+		Where("services.id > ? AND services.active", afterID)
 	query = visibleServices(ctx, query, true)
 	if roomID == "" {
 		query = query.Where("services.room_mode = ?", models.ServiceRoomNone)
@@ -79,18 +78,6 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 	}
 	err := query.Select("services.*").Order("services.id ASC").Limit(limit).Find(&entries).Error
 	return entries, err
-}
-
-// A certificate task must originate from a journal order, including for registrars.
-func checkRequestService(db *gorm.DB, serviceID int64) error {
-	var certificate bool
-	if err := db.Raw("SELECT EXISTS (SELECT 1 FROM certificate_services WHERE service_id = ?)", serviceID).Scan(&certificate).Error; err != nil {
-		return err
-	}
-	if certificate {
-		return ErrCertificateOrderRequired
-	}
-	return nil
 }
 
 // Filter before pagination. Registrars need the form to file on behalf of

@@ -12,11 +12,7 @@ import (
 var ErrTaskIntakeAccessDenied = errors.New("registration on behalf of an applicant requires direction intake access")
 
 func (s *TaskStorage) CheckIntakeGrant(ctx context.Context, actor string, serviceID int64) error {
-	tx := s.db.WithContext(ctx)
-	if err := checkIntakeGrant(tx, actor, serviceID, false); err != nil {
-		return err
-	}
-	return checkRequestService(tx, serviceID)
+	return checkIntakeGrant(s.db.WithContext(ctx), actor, serviceID, false)
 }
 
 func checkIntakeGrant(tx *gorm.DB, actor string, serviceID int64, lock bool) error {

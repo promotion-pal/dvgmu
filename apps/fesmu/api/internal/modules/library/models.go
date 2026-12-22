@@ -66,8 +66,8 @@ func (i *Item) toProto() *entity.LibraryItem {
 	}
 }
 
-// Manual stores the published card in columns. Draft and Published hold
-// the respective versions as protojson (blocks.go).
+// Manual is a study manual. Draft and Published are its sections as
+// protojson (blocks.go); Published is empty until the first publishing.
 type Manual struct {
 	ID           int64             `gorm:"primaryKey;autoIncrement"`
 	Discipline   string            `gorm:"size:255;not null;index"`

@@ -15,7 +15,6 @@ import (
 )
 
 var (
-	ErrCertificateOrderRequired    = errors.New("Для оформления справки откройте раздел «Заказать справку»")
 	ErrApplicantRole               = errors.New("услуга недоступна для роли заявителя")
 	ErrRecipientChanged            = errors.New("task recipient changed")
 	ErrDescriptionRequired         = errors.New("task description required")
@@ -271,11 +270,6 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 				return err
 			}
 		}
-		if task.CertificateRoute == nil {
-			if err := checkRequestService(tx, serviceID); err != nil {
-				return err
-			}
-		}
 		existing, err := claimTaskRegistrationKey(tx, key)
 		if err != nil {
 			return err
@@ -432,8 +426,8 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool
 	}
 	routeKey := task.AuthorDepartmentIDAtCreation
 	// Certificate orders can specify a faculty instead of a staff department.
-	if task.CertificateRoute != nil {
-		routeKey = *task.CertificateRoute
+	if task.CertificateRoute != "" {
+		routeKey = task.CertificateRoute
 	}
 	resolution := routes.Resolve(routeKey)
 	if resolution.Outcome == models.RouteMatched {
@@ -545,9 +539,6 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 		}
 		if !access.CurrentApplicant(ctx).CanApply(entry.ApplicantRole) {
 			return ErrApplicantRole
-		}
-		if err := checkRequestService(tx, id); err != nil {
-			return err
 		}
 		workflow, err := readServiceWorkflow(tx, id)
 		if err != nil {

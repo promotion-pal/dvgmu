@@ -7,7 +7,7 @@ type Task struct {
 	RegistrationStatusName string  `gorm:"-"`
 	ExpectedConfidential   *bool   `gorm:"-"`
 	Confidential           bool
-	CertificateRoute       *string   `gorm:"-"`
+	CertificateRoute       string    `gorm:"-"`
 	ID                     int64     `gorm:"primaryKey;autoIncrement"`
 	UUID                   string    `gorm:"type:uuid;not null;default:gen_random_uuid();uniqueIndex:tasks_uuid_key;index:tasks_author_created_uuid_idx,priority:3;index:tasks_queue_created_uuid_idx,priority:3;index:tasks_assignee_created_uuid_idx,priority:3"`
 	Number                 string    `gorm:"type:text;not null;uniqueIndex:tasks_number_key"`

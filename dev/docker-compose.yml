@@ -43,7 +43,7 @@ services:
       POSTGRES_DB: mdm
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
-      MDM_INTERNAL_TOKEN: &mdm-internal-token dev-mdm-token
+      MDM_INTERNAL_TOKEN: dev-mdm-token
       MDM_GROUPS_TOKEN: dev-groups-token
       # 32 байта hex — только для локальных данных.
       PASSPORT_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
@@ -230,7 +230,6 @@ services:
       POSTGRES_USER_LIBRARY: postgres
       POSTGRES_PASSWORD_LIBRARY: postgres
       POSTGRES_DB_LIBRARY: fesmu_library
-      MDM_INTERNAL_TOKEN: *mdm-internal-token
       MDM_GROUPS_TOKEN: dev-groups-token
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_FACILITIES: http://facilities:4000

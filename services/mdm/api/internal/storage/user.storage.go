@@ -117,8 +117,7 @@ func (s *UserStorage) UserCreate(ctx context.Context, user *models.User) (int64,
 }
 
 func (s *UserStorage) UserUpdate(ctx context.Context, user *models.User) error {
-	res := s.db.WithContext(ctx).Model(&models.User{}).Where("id = ?", user.ID).
-		Omit("ID", "CreatedAt", "Status").Updates(user)
+	res := s.db.WithContext(ctx).Model(&models.User{}).Where("id = ?", user.ID).Updates(user)
 	if res.Error != nil {
 		return res.Error
 	}

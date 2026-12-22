@@ -59,5 +59,3 @@ psql_mdm "SELECT 'Кадровых назначений: ' || count(*) FROM empl
 psql_mdm "SELECT 'Связано с пользователями: ' || count(*) FROM employee_roster_seed WHERE match_count = 1"
 psql_mdm "SELECT 'Не найдено ФИО: ' || count(*) FROM employee_roster_seed WHERE match_count = 0"
 psql_mdm "SELECT 'Неоднозначное ФИО: ' || count(*) FROM employee_roster_seed WHERE match_count > 1"
-
-./seed-salaria.sh

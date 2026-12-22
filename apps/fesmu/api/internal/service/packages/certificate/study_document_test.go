@@ -34,7 +34,6 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 		{name: "published", kind: study, status: http.StatusOK, wantPDF: true},
 		{name: "requisites", kind: study, status: http.StatusOK, wantPDF: true, requisites: map[string]string{"order_number": "Т-42", "order_date": "2026-08-28"}},
 		{name: "unbound", kind: study, status: http.StatusNoContent},
-		{name: "missing required fields", kind: enrollment, status: http.StatusBadRequest, wantError: true},
 		{name: "renderer unavailable", kind: study, status: http.StatusServiceUnavailable, wantError: true},
 		{name: "enrollment", kind: enrollment, status: http.StatusOK, wantPDF: true, requisites: map[string]string{"order_number": "П-9", "order_date": "2026-09-01"}},
 		{name: "unpublished enrollment", kind: enrollment, status: http.StatusNoContent, wantError: true},
@@ -88,11 +87,7 @@ func TestPrintStudyCertificateUsesServiceTemplate(t *testing.T) {
 				t.Fatalf("unexpected registration: %+v", store.rows[0])
 			}
 			if test.wantError {
-				wantCode := connect.CodeUnavailable
-				if test.status == http.StatusBadRequest {
-					wantCode = connect.CodeInvalidArgument
-				}
-				if connect.CodeOf(err) != wantCode || store.rows[0].Status != statusOrdered {
+				if connect.CodeOf(err) != connect.CodeUnavailable || store.rows[0].Status != statusOrdered {
 					t.Fatalf("failed PDF changed order status: order=%v err=%v", store.rows[0], err)
 				}
 				return

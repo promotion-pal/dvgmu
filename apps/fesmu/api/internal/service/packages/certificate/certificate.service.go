@@ -232,10 +232,10 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
 		var doc *renderedDoc
-		var failed *connect.Error
-		doc, err = s.renderAndSave(ctx, log, profile, me, order, printValues{Manual: req.GetManual(), VersionID: req.GetVersionId()})
-		if errors.As(err, &failed) {
-			return &pb.CertificateOrderResponse{Message: failed.Message()}, nil
+		var failed *pb.CertificateOrderResponse
+		doc, failed, err = s.renderAndSave(ctx, log, profile, me, order, printValues{Manual: req.GetManual(), VersionID: req.GetVersionId()})
+		if failed != nil {
+			return failed, nil
 		}
 		if err == nil {
 			response.FileName, response.Content = doc.fileName, doc.content
@@ -351,12 +351,11 @@ func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrint
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось найти данные студента"))
 	}
-	doc, err := s.renderAndSave(ctx, log, profile, me, order, printValues{
+	doc, failed, err := s.renderAndSave(ctx, log, profile, me, order, printValues{
 		Manual: req.GetManual(), VersionID: req.GetVersionId(), Requisites: req.GetRequisites(),
 	})
-	var failed *connect.Error
-	if errors.As(err, &failed) {
-		return nil, failed
+	if failed != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New(failed.GetMessage()))
 	}
 	if errors.Is(err, models.ErrCertificateCancelled) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
@@ -488,37 +487,37 @@ type renderedDoc struct {
 	content  []byte
 }
 
-func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType, values printValues) (*renderedDoc, error) {
+func (s *Service) render(ctx context.Context, log *slog.Logger, profile *entity.UserFull, kind fileenum.FileGenerateType, values printValues) (*renderedDoc, *pb.CertificateOrderResponse) {
 	if s.study != nil && orderable[kind] {
 		doc, err := s.study.render(ctx, kind, profile, values)
 		if err != nil {
 			log.Error("certificate generation failed", "error", err)
 			if errors.Is(err, errStudyRequisites) {
-				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+				return nil, &pb.CertificateOrderResponse{Message: err.Error()}
 			}
-			return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось сформировать документ"))
+			return nil, &pb.CertificateOrderResponse{Message: "не удалось сформировать документ"}
 		}
 		if doc != nil {
 			return doc, nil
 		}
 	}
 	if kind == enrollmentType {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("для справки о зачислении нет опубликованного шаблона"))
+		return nil, &pb.CertificateOrderResponse{Message: "для справки о зачислении нет опубликованного шаблона"}
 	}
 	if !values.empty() {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("для услуги нет опубликованного шаблона с реквизитами"))
+		return nil, &pb.CertificateOrderResponse{Message: "для услуги нет опубликованного шаблона с реквизитами"}
 	}
 	genResp, err := s.files.FileGenerate(ctx, connect.NewRequest(&filespb.FileGenerateRequest{Profile: profile, Type: kind}))
 	if err != nil {
 		log.Error("file generation failed", slog.String("error", err.Error()))
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось сформировать документ"))
+		return nil, &pb.CertificateOrderResponse{Message: "не удалось сформировать документ"}
 	}
 	if !genResp.Msg.GetSuccess() {
 		log.Warn("file generation reported failure", slog.String("message", genResp.Msg.GetMessage()))
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New(genResp.Msg.GetMessage()))
+		return nil, &pb.CertificateOrderResponse{Message: genResp.Msg.GetMessage()}
 	}
 	if len(genResp.Msg.GetContent()) == 0 {
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("Сервис документов вернул пустой файл"))
+		return nil, &pb.CertificateOrderResponse{Message: "Сервис документов вернул пустой файл"}
 	}
 	return &renderedDoc{fileName: genResp.Msg.GetFile().GetFileName(), content: genResp.Msg.GetContent()}, nil
 }

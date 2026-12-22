@@ -2,6 +2,7 @@ package certificate
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/faculty"
+	pb "fesmu/contract/fesmu/service/v1"
 	entity "fesmu/contract/mdm/entity"
 	mdmpb "fesmu/contract/mdm/service"
 )
@@ -66,27 +68,27 @@ func addOrderValues(values map[string]string, o *models.CertificateOrder) {
 	values["registry.date"] = o.RegisteredAt.In(printLocation).Format("02.01.2006")
 }
 
-func (s *Service) renderAndSave(ctx context.Context, log *slog.Logger, profile *entity.UserFull, me *actor, order *models.CertificateOrder, values printValues) (*renderedDoc, error) {
+func (s *Service) renderAndSave(ctx context.Context, log *slog.Logger, profile *entity.UserFull, me *actor, order *models.CertificateOrder, values printValues) (*renderedDoc, *pb.CertificateOrderResponse, error) {
 	if s.study == nil || !orderable[order.Type] {
-		doc, err := s.render(ctx, log, profile, order.Type, values)
-		if err != nil {
-			return nil, err
+		doc, failed := s.render(ctx, log, profile, order.Type, values)
+		if failed != nil {
+			return nil, failed, nil
 		}
 		if order.ID == 0 {
-			return doc, s.store.CertificateOrderCreate(ctx, order)
+			return doc, nil, s.store.CertificateOrderCreate(ctx, order)
 		}
-		return doc, s.store.CertificateOrderMarkReady(ctx, order.ID, me.name, s.now())
+		return doc, nil, s.store.CertificateOrderMarkReady(ctx, order.ID, me.name, s.now())
 	}
 	values.Context = s.employeeValues(ctx, me)
 	var doc *renderedDoc
+	var failed *pb.CertificateOrderResponse
 	err := s.store.CertificateOrderPrint(ctx, order, me.name, s.now(), func(current *models.CertificateOrder) (bool, error) {
 		addOrderValues(values.Context, current)
-		var err error
-		doc, err = s.render(ctx, log, profile, current.Type, values)
-		if err != nil {
-			return false, err
+		doc, failed = s.render(ctx, log, profile, current.Type, values)
+		if failed != nil {
+			return false, errors.New(failed.Message)
 		}
 		return doc.template, nil
 	})
-	return doc, err
+	return doc, failed, err
 }
