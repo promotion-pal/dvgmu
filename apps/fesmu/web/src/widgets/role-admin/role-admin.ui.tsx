@@ -46,13 +46,12 @@ const Picker = <T extends string | number>({ options, value, disabled, empty, ti
             </span>
             <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-[min(26rem,calc(100vw-1rem))] min-w-0">
+        <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-0">
             <DropdownMenuLabel>{title}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {options.map((o) => (
                 <DropdownMenuCheckboxItem
                     key={o.value}
-                    className="min-h-11 text-base"
                     checked={value.includes(o.value)}
                     // Меню не закрывается: можно отметить несколько подряд.
                     onSelect={(event) => event.preventDefault()}

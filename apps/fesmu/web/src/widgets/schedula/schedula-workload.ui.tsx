@@ -129,7 +129,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
     const subjects = new Map(catalog.catalog?.subjects.map(subject => [subject.id, subject]));
     return <div className="space-y-4">
         <div className="portal-filters flex flex-wrap items-end justify-between gap-3">
-            <CommonFilterSelect searchable label="Учебный год" value={term.id} onChange={id => { if (id) selectTerm(id); }}
+            <CommonFilterSelect searchable className="w-40" label="Учебный год" value={term.id} onChange={id => { if (id) selectTerm(id); }}
                 options={terms.map((item) => ({ value: item.id, label: item.name }))} />
             <div className="flex flex-wrap gap-2">
                 {selectedRowId && <Button variant="outline" onClick={() => selectTerm(term.id)}>Все позиции реестра</Button>}

@@ -145,7 +145,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
                     sideOffset={4}
                     collisionBoundary={searchBoundary}
                     collisionPadding={8}
-                    className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-xl bg-popover text-popover-foreground border shadow-floating"
+                    className="z-50 max-h-[min(14rem,var(--radix-popover-content-available-height,14rem))] w-(--radix-popover-trigger-width) overflow-y-auto overscroll-contain rounded-[var(--radius)] border bg-popover p-1 text-popover-foreground shadow-floating"
                     onOpenAutoFocus={(event) => event.preventDefault()}
                     onCloseAutoFocus={(event) => event.preventDefault()}
                     onInteractOutside={(event) => {
@@ -159,7 +159,7 @@ export function UserAccessList({ directoryState, uuids, info, initial, change }:
                           id={`${listId}-${user.uuid}`}
                           role="option"
                           aria-selected={index === activeIndex}
-                          className="min-h-11 cursor-pointer border-b px-3 py-2 text-base last:border-0 hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:inset-ring-2 aria-selected:inset-ring-brand"
+                          className="min-h-11 cursor-pointer rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
                           onMouseDown={(event) => event.preventDefault()}
                           onClick={() => chooseUser(user)}
                         >

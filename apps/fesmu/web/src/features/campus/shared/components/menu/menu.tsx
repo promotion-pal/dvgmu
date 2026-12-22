@@ -1,8 +1,7 @@
 import { MoreVerticalIcon } from "lucide-react";
 import type { FC, ReactNode } from "react";
-import { DropdownMenu } from "radix-ui";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/shared/ui/dropdown-menu";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/lib/utils";
 
 export interface CommonPopoverItem {
   label: string;
@@ -20,8 +19,8 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
   if (items.length === 0) return null;
 
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
         <Button
           aria-label="Действия"
           variant="ghost"
@@ -32,32 +31,23 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items }) => {
         >
           <MoreVerticalIcon aria-hidden="true" className="size-4" />
         </Button>
-      </DropdownMenu.Trigger>
+      </DropdownMenuTrigger>
 
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          className="z-50 min-w-32 rounded-md bg-card p-1 border shadow-floating"
-        >
-          {items.map((item, index) => (
-            <DropdownMenu.Item
-              key={`${item.label}-${index}`}
-              aria-disabled={item.disabled || undefined}
-              className={cn(
-                "flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-muted disabled:pointer-events-none disabled:opacity-50",
-                item.style,
-              )}
-              disabled={item.disabled}
-              onClick={(event) => event.stopPropagation()}
-              onSelect={item.onClick}
-            >
-              {item.icon}
-              {item.label}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+      <DropdownMenuContent align="end">
+        {items.map((item, index) => (
+          <DropdownMenuItem
+            key={`${item.label}-${index}`}
+            className={item.style}
+            disabled={item.disabled}
+            onClick={(event) => event.stopPropagation()}
+            onSelect={item.onClick}
+          >
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
