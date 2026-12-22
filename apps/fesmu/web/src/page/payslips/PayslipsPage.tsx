@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MonthGrid } from "@/features/salaria/MonthGrid";
-import { useHeader } from "@/widgets/layout/header";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { cn } from "@/shared/lib/utils";
@@ -36,13 +35,6 @@ function focusSlip(id: string) {
 }
 
 export default function PayslipsPage() {
-  const { setHeader } = useHeader();
-  const setTitle = useEffectEvent((title: string) => setHeader(title));
-  useLayoutEffect(() => {
-    setTitle("Расчётные листки");
-    return () => setTitle("ДВГМУ");
-  }, []);
-
   const [params, setParams] = useSearchParams();
   const [scenario, setScenario] = useState<Scenario>("regular");
   const [expected, setExpected] = useState(false);

@@ -1,5 +1,5 @@
 import { SectionButton, SectionNav } from "@/shared/components/section-nav";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
@@ -8,7 +8,6 @@ import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
-import { useHeader } from "@/widgets/layout/header";
 import { History } from "../salaria-monitor/History";
 import { PayslipCard } from "./PayslipCard";
 import { MonthSummary } from "./MonthSummary";
@@ -413,12 +412,6 @@ function Workspace({ reload, drafts, setDrafts }: {
 }
 
 export default function ServerPayslipsPage() {
-  const { setHeader } = useHeader();
-  const title = useEffectEvent((text: string) => setHeader(text));
-  useLayoutEffect(() => {
-    title("Расчётные листки");
-    return () => title("ДВГМУ");
-  }, []);
   const [params] = useSearchParams();
   const [drafts, setDrafts] = useState<QuestionDrafts>({});
   const [refresh, setRefresh] = useState({ generation: 0, message: "", url: "" });
