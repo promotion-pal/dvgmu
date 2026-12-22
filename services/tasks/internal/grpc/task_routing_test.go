@@ -109,7 +109,7 @@ func TestTaskDepartmentRouting(t *testing.T) {
 	var certID int64
 	must(db.Raw("SELECT service_id FROM certificate_services WHERE type_id=6").Scan(&certID).Error)
 	for route, want := range map[string]string{"faculty:10": "cert-10", "": "cert-common"} {
-		task, err := svc.Create(t.Context(), service.TaskRegistration{ServiceID: certID, Title: "Certificate", IdempotencyKey: uuid.NewString(), CertificateRoute: route}, first, "")
+		task, err := svc.Create(t.Context(), service.TaskRegistration{ServiceID: certID, Title: "Certificate", IdempotencyKey: uuid.NewString(), CertificateRoute: &route}, first, "")
 		must(err)
 		if task.QueueID == nil || *task.QueueID != want {
 			t.Errorf("certificate route %q: want %s", route, want)

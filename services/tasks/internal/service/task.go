@@ -26,7 +26,7 @@ var (
 type TaskRegistration struct {
 	ExpectedQueueCode    *string
 	ExpectedConfidential *bool
-	CertificateRoute     string
+	CertificateRoute     *string // Only the journal sets this. An empty route uses the common queue.
 	RoomID               string
 	ServiceID            int64
 	FormVersion          int64

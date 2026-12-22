@@ -19,7 +19,7 @@ func TestCertificatePickup(t *testing.T) {
 		t.Fatal(err)
 	}
 	task, err := service.NewTaskService(store, time.UTC, nil).Create(t.Context(), service.TaskRegistration{
-		ServiceID: id, Title: "Об обучении", Description: "Бумажная копия", IdempotencyKey: "fesmu-certificate:42", CertificateRoute: "faculty:10",
+		ServiceID: id, Title: "Об обучении", Description: "Бумажная копия", IdempotencyKey: "fesmu-certificate:42", CertificateRoute: new("faculty:10"),
 	}, author, "")
 	if err != nil {
 		t.Fatal(err)

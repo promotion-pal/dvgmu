@@ -95,7 +95,7 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 			ServiceID: entry.ServiceID, Title: order.Label,
 			Description:      fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
 			IdempotencyKey:   fmt.Sprintf("fesmu-certificate:%d", order.ID),
-			CertificateRoute: route,
+			CertificateRoute: &route,
 		}, order.Author, "")
 		if err != nil {
 			log.Error("certificate registration", "order", order.ID, "error", err)

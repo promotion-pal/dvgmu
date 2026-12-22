@@ -207,7 +207,7 @@ func (c *TaskController) taskReadError(err error, failureMessage string) error {
 
 func (c *TaskController) rpcError(err error, failureMessage string) error {
 	switch {
-	case errors.Is(err, service.ErrTaskPDF):
+	case errors.Is(err, service.ErrTaskPDF), errors.Is(err, storage.ErrCertificateOrderRequired):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrInvalidTask), errors.Is(err, storage.ErrTaskWorkflowComment):
 		return connect.NewError(connect.CodeInvalidArgument, err)
