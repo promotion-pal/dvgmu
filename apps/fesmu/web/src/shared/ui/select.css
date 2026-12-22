@@ -1,0 +1,102 @@
+/* Keep form submission, type-ahead and keyboard navigation native. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  @media not (forced-colors: active) {
+    select:not([multiple], [size]:not([size="1"]), [aria-hidden="true"], .rdp-dropdown) {
+      appearance: base-select;
+      align-items: center;
+      gap: 0.375rem;
+      padding-inline-end: var(--filter-padding, 0.625rem);
+      background-image: none;
+      cursor: pointer;
+
+      &::picker-icon {
+        content: "";
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        margin: 0 0.25rem 0.25rem auto;
+        border: solid var(--muted-foreground);
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+      }
+
+      &::picker(select) {
+        appearance: base-select;
+        inline-size: anchor-size(width);
+        min-inline-size: 0;
+        max-inline-size: calc(100vw - 1rem);
+        max-block-size: min(24rem, 50dvh);
+        margin-block: 0.25rem;
+        padding: 0.25rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--popover);
+        color: var(--popover-foreground);
+        box-shadow: var(--float-shadow);
+        overscroll-behavior: contain;
+      }
+
+      & option:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-block-size: 2.75rem;
+        padding: 0.375rem 0.5rem;
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 400;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+
+      & option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--brand);
+      }
+
+      & option:checked {
+        color: var(--brand);
+        font-weight: 500;
+      }
+
+      & option:enabled:is(:hover, :focus) {
+        color: var(--accent-foreground);
+        background: var(--accent);
+      }
+
+      &:disabled, & option:disabled {
+        cursor: not-allowed;
+      }
+
+      & option:disabled {
+        opacity: 0.5;
+      }
+    }
+  }
+}
+
+/* Searchable popovers also need room for input when opened from an icon-sized control. */
+.portal-picker {
+  inline-size: max(10rem, var(--radix-popover-trigger-width));
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+}
+
+.portal-picker [data-option] {
+  align-items: center;
+  font-size: 0.875rem;
+  border-radius: 0.375rem;
+}
+
+.portal-picker [data-option][aria-pressed="true"] {
+  color: var(--brand);
+  font-weight: 500;
+}
+
+.portal-picker [data-option]:is(:hover, :focus-visible) {
+  color: var(--accent-foreground);
+  background: var(--accent);
+}

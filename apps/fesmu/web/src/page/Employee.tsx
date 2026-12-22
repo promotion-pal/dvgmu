@@ -68,7 +68,7 @@ export default function EmployeePage() {
                     children: (
                         <div className="flex min-w-0 flex-col gap-1">
                             <label htmlFor="employee-department" className="text-xs font-medium text-muted-foreground">Подразделение</label>
-                            <DepartmentFilter id="employee-department" value={departmentFilter} onChange={setDepartmentFilter} />
+                            <DepartmentFilter id="employee-department" className="w-72 max-w-full" value={departmentFilter} onChange={setDepartmentFilter} />
                         </div>
                     ),
                     collapsedSummary: departmentFilter === "all" ? undefined

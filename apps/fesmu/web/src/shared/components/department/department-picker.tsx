@@ -25,7 +25,7 @@ const DepartmentList: FC<{
 
     return (
         <div className="flex min-h-0 flex-col gap-2" onKeyDown={handleOptionKeys}>
-            <Input autoFocus aria-label="Поиск подразделения" placeholder="Найти подразделение" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <Input autoFocus aria-label="Поиск подразделения" placeholder="Поиск…" value={query} onChange={(e) => setQuery(e.target.value)} />
             <div className="max-h-72 overflow-y-auto p-1">
                 {!query && top}
                 {options.length === 0 && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
@@ -48,8 +48,8 @@ const OptionRow: FC<{ selected: boolean; onClick: () => void; children: ReactNod
             selected && "font-medium",
         )}
     >
-        <CheckIcon className={cn("mt-0.5 size-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
-        <span>{children}</span>
+        <span className="min-w-0 wrap-anywhere">{children}</span>
+        {selected && <CheckIcon aria-hidden="true" className="ms-auto size-4 shrink-0" />}
     </button>
 );
 
@@ -83,7 +83,7 @@ export const DepartmentMultiPicker: FC<DepartmentMultiPickerProps> = ({ value, o
                     <ChevronDownIcon className="size-3.5 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" aria-label="Выбор подразделения" className="w-96 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="start" aria-label="Выбор подразделения" className="portal-picker">
                 <DepartmentList isSelected={(d) => value.includes(d)} onPick={toggle} />
                 {value.length > 0 && (
                     <Button type="button" variant="ghost" size="sm" className="mt-2 w-full" onClick={() => onChange([])}>
@@ -122,7 +122,7 @@ export const DepartmentFilter: FC<DepartmentFilterProps> = ({ value, onChange, w
                     <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" aria-label="Выбор подразделения" className="w-96 max-w-[calc(100vw-2rem)]">
+            <PopoverContent align="start" aria-label="Выбор подразделения" className="portal-picker">
                 <DepartmentList
                     filter={withAll}
                     isSelected={(d) => value === d}

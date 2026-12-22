@@ -117,7 +117,7 @@ export function SearchableFilterSelect({
                     <ChevronsUpDownIcon className="text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[max(18rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-2rem)] gap-2 p-2" aria-label={label}
+            <PopoverContent align="start" className="portal-picker" aria-label={label}
                 onKeyDown={handleOptionKeys}
                 onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}>
                 <Input ref={searchRef} type="search" aria-label={`Поиск: ${label}`} placeholder="Поиск…" value={search} onChange={(event) => setSearch(event.target.value)}

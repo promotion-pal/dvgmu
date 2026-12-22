@@ -69,7 +69,7 @@ const InfrastructurePicker: FC<InfrastructurePickerProps> = ({
             </PopoverTrigger>
 
             <PopoverContent onKeyDown={handleOptionKeys} aria-label="Выбор помещения" align="start"
-                className="w-[max(18rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-2rem)] gap-2 p-2"
+                className="portal-picker"
                 onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}>
                 <div className="relative shrink-0">
                     <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
