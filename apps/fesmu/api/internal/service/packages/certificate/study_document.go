@@ -129,7 +129,7 @@ func (s *StudyDocuments) render(ctx context.Context, kind fileenum.FileGenerateT
 		if err != nil {
 			return nil, err
 		}
-		return nil, fmt.Errorf("%w: %s", errStudyRequisites, strings.TrimSpace(string(detail)))
+		return nil, fmt.Errorf("%w: %s", errStudyRequisites, strings.TrimPrefix(strings.TrimSpace(string(detail)), "invalid_argument: "))
 	case http.StatusOK:
 	default:
 		return nil, fmt.Errorf("Tasks study document returned %d", res.StatusCode)
