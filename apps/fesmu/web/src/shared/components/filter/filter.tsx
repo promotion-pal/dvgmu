@@ -31,7 +31,7 @@ export const CommonFilter: FC<CommonFilterProps> = ({
                     <ChevronDown className={cn("text-brand", expanded && "rotate-180")} />
                 </Button>
             )}
-            {search && <div className="min-w-0 flex-[1_1_21rem] max-w-[30rem] [&>div]:w-full">{search}</div>}
+            {search && <div className="min-w-0 flex-[1_1_21rem] max-w-[30rem] [&>label]:w-full">{search}</div>}
             {children && (
                 <div id={panelId} hidden={collapsible && !expanded} className="min-w-0 max-w-full">
                     <div className="flex min-w-0 flex-wrap items-end gap-3 *:min-w-0 *:max-w-full">
@@ -69,15 +69,18 @@ export const CommonSearchInput: FC<CommonSearchInputProps> = ({
     "aria-label": label = placeholder,
     className,
 }) => (
-    <div className={cn("relative w-[23rem] min-w-0 max-w-full", className)}>
-        <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-            type="search"
-            aria-label={label}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={placeholder}
-            className="min-h-11 w-full rounded-control border border-input bg-background py-2 ps-10 pe-4 text-base placeholder:text-muted-foreground"
-        />
-    </div>
+    <label className={cn("flex w-[23rem] min-w-0 max-w-full flex-col gap-1", className)}>
+        <span className="text-xs font-medium text-muted-foreground">Поиск</span>
+        <span className="relative">
+            <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+                type="search"
+                aria-label={label}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={placeholder}
+                className="min-h-11 w-full rounded-control border border-input bg-background py-2 ps-10 pe-4 text-base placeholder:text-muted-foreground"
+            />
+        </span>
+    </label>
 );

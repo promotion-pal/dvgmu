@@ -45,21 +45,24 @@ function Residence({ refresh }: { refresh: () => void }) {
     <details className="rounded-2xl bg-muted px-4 open:pb-2">
       <summary className="portal-action-row -mx-4 min-h-11 rounded-2xl px-4 py-4 font-medium">Заселение и смена комнаты</summary>
       <form
-        className="portal-filters my-2 flex flex-wrap gap-3"
+        className="portal-filters my-2 flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(new FormData(e.currentTarget));
         }}
       >
-        <Input
-          className="min-w-0 flex-[1_1_16rem] rounded-control bg-background dark:bg-background"
-          aria-label="ФИО, группа или зачётка"
-          type="search"
-          required
-          minLength={2}
-          name="query"
-          placeholder="ФИО, группа или зачётка"
-        />
+        <label className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          <span className="text-xs font-medium text-muted-foreground">Поиск</span>
+          <Input
+            className="rounded-control bg-background dark:bg-background"
+            aria-label="ФИО, группа или зачётка"
+            type="search"
+            required
+            minLength={2}
+            name="query"
+            placeholder="ФИО, группа или зачётка"
+          />
+        </label>
         <Button type="submit" disabled={busy}>Найти</Button>
       </form>
       <p role="status">{notice}</p>

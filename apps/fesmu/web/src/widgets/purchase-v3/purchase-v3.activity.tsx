@@ -105,7 +105,7 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
     return (
         <div className="flex flex-col gap-4">
             <Card className="portal-filters gap-3 p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                     <div className="flex flex-wrap gap-1" role="group" aria-label="Период">
                         {PERIODS.map(([d, label]) => (
                             <SectionButton key={d} active={days === d} onClick={() => setDays(d)}>

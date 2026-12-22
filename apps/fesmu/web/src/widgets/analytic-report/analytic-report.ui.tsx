@@ -305,15 +305,12 @@ export const AnalyticReportComponent: FC = () => {
   return (
     <CommonWrapper title="Дашборд аналитики">
       <CommonFilter className="mb-4">
-        <label className="flex min-w-0 flex-auto basis-52 flex-col gap-1">
-          <span className="text-xs font-medium text-muted-foreground">Название</span>
-          <CommonSearchInput
-            value={report.search}
-            onChange={report.setSearch}
-            placeholder="Поиск по названию"
-            className="w-full [&_input]:w-full"
-          />
-        </label>
+        <CommonSearchInput
+          value={report.search}
+          onChange={report.setSearch}
+          placeholder="Поиск по названию"
+          className="w-full flex-auto basis-52"
+        />
         <CommonFilterSelect
           label="Тип"
           value={report.type === "all" ? undefined : String(report.type)}

@@ -41,7 +41,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
 
     return (
         <Card className="portal-filters gap-3 p-4">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-end gap-2">
                 <CommonSearchInput className="min-w-0 flex-[1_1_12rem] [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
                 <Button variant="outline" aria-expanded={open} className="sm:hidden" onClick={() => setOpen((o) => !o)}>
                     <FilterIcon className="size-4" /> Фильтры{state.activeFilters > 0 && ` (${state.activeFilters})`}

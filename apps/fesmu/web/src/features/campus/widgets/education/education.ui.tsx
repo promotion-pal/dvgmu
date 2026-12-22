@@ -307,35 +307,41 @@ export function EducationDisciplineCatalog() {
           </span>
         </div>
         <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
-          <select
-            value={faculty}
-            onChange={(event) => {
-              setFaculty(event.target.value);
-              setCourse("all");
-            }}
-            aria-label="Фильтр дисциплин по факультету"
-            className="min-w-0 w-full border border-input"
-          >
-            <option value="all">Все факультеты</option>
-            {facultyCodes.map((code) => (
-              <option key={code} value={code}>
-                {educationFacultyOptionLabels[code] ?? educationFacultyLabels[code] ?? "Факультет"}
-              </option>
-            ))}
-          </select>
-          <select
-            value={course}
-            onChange={(event) => setCourse(event.target.value)}
-            aria-label="Фильтр дисциплин по курсу"
-            className="min-w-0 w-full border border-input"
-          >
-            <option value="all">Все курсы</option>
-            {courses.map((value) => (
-              <option key={value} value={value}>
-                {value} курс
-              </option>
-            ))}
-          </select>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-medium text-muted-foreground">Факультет</span>
+            <select
+              value={faculty}
+              onChange={(event) => {
+                setFaculty(event.target.value);
+                setCourse("all");
+              }}
+              aria-label="Фильтр дисциплин по факультету"
+              className="min-w-0 w-full border border-input"
+            >
+              <option value="all">Все факультеты</option>
+              {facultyCodes.map((code) => (
+                <option key={code} value={code}>
+                  {educationFacultyOptionLabels[code] ?? educationFacultyLabels[code] ?? "Факультет"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-medium text-muted-foreground">Курс</span>
+            <select
+              value={course}
+              onChange={(event) => setCourse(event.target.value)}
+              aria-label="Фильтр дисциплин по курсу"
+              className="min-w-0 w-full border border-input"
+            >
+              <option value="all">Все курсы</option>
+              {courses.map((value) => (
+                <option key={value} value={value}>
+                  {value} курс
+                </option>
+              ))}
+            </select>
+          </label>
           <CommonSearchInput
             value={query}
             onChange={setQuery}

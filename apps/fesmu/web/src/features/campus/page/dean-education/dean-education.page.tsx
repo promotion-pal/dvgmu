@@ -178,35 +178,41 @@ export function DeanEducationPage() {
                 placeholder="Фамилия студента"
                 aria-label="Поиск по фамилии студента"
               />
-              <select
-                value={facultyFilter}
-                onChange={(event) => {
-                  setFacultyFilter(event.target.value);
-                  setGroupFilter("all");
-                }}
-                aria-label="Фильтр по факультету"
-                className="w-full min-w-0 border border-input"
-              >
-                <option value="all">Все факультеты</option>
-                {facultyOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {educationFacultyOptionLabels[code] ??
-                      educationFacultyLabels[code] ??
-                      "Факультет"}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={groupFilter}
-                onChange={(event) => setGroupFilter(event.target.value)}
-                aria-label="Фильтр по группе"
-                className="w-full min-w-0 border border-input"
-              >
-                <option value="all">Все группы</option>
-                {groups.map((group) => (
-                  <option key={group}>{group}</option>
-                ))}
-              </select>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs font-medium text-muted-foreground">Факультет</span>
+                <select
+                  value={facultyFilter}
+                  onChange={(event) => {
+                    setFacultyFilter(event.target.value);
+                    setGroupFilter("all");
+                  }}
+                  aria-label="Фильтр по факультету"
+                  className="w-full min-w-0 border border-input"
+                >
+                  <option value="all">Все факультеты</option>
+                  {facultyOptions.map((code) => (
+                    <option key={code} value={code}>
+                      {educationFacultyOptionLabels[code] ??
+                        educationFacultyLabels[code] ??
+                        "Факультет"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs font-medium text-muted-foreground">Группа</span>
+                <select
+                  value={groupFilter}
+                  onChange={(event) => setGroupFilter(event.target.value)}
+                  aria-label="Фильтр по группе"
+                  className="w-full min-w-0 border border-input"
+                >
+                  <option value="all">Все группы</option>
+                  {groups.map((group) => (
+                    <option key={group}>{group}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
           {loading ? (

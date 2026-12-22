@@ -65,7 +65,12 @@ export default function EmployeePage() {
                             placeholder="Поиск по ФИО или email"
                         />
                     ),
-                    children: <DepartmentFilter value={departmentFilter} onChange={setDepartmentFilter} />,
+                    children: (
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <label htmlFor="employee-department" className="text-xs font-medium text-muted-foreground">Подразделение</label>
+                            <DepartmentFilter id="employee-department" value={departmentFilter} onChange={setDepartmentFilter} />
+                        </div>
+                    ),
                     collapsedSummary: departmentFilter === "all" ? undefined
                         : departmentFilter === "none" ? "Без подразделения" : departmentOptionLabel(departmentFilter),
                     onReset: search !== "" || departmentFilter !== "all" ? () => {

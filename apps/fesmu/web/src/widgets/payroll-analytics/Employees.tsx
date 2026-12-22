@@ -26,7 +26,8 @@ export function Employees({
       <div className={c.spread}>
         <h2>Сотрудники подразделения</h2>
         <label className={c.search}>
-          <Search size={16} />
+          <span className="mb-1 block text-xs font-medium text-muted-foreground">Поиск</span>
+          <Search size={16} className="mt-3" />
           <Input
             type="search"
             autoComplete="off"
