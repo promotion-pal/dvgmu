@@ -96,6 +96,7 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Черновик сохранён в этой вкладке.": ["Draft saved in this tab.", "草稿已保存在此标签页。"],
   "Не удалось сохранить черновик в браузере.": ["The browser could not save the draft.", "浏览器无法保存草稿。"],
   "Начать заново": ["Start over", "重新开始"],
+  "Сбросить черновик": ["Reset draft", "重置草稿"],
   "Закрыть редактор? Черновик останется в этой вкладке.": ["Close the editor? The draft will remain in this tab.", "关闭编辑器？草稿将保留在此标签页。"],
   "Удалить черновик и вернуть исходные данные?": ["Delete the draft and restore the original data?", "删除草稿并恢复原始数据？"],
   "Переместить тест и его сессии в архив?": ["Move the test and its sessions to the archive?", "将测试及其场次移至归档？"],

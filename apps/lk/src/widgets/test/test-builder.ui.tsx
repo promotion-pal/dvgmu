@@ -376,6 +376,11 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     return { id: section.id, title: section.title.trim(), available, count: Math.min(available, Math.max(0, structure[section.id] ?? available)) };
   });
   const structureTotal = structureRows.reduce((total, row) => total + row.count, 0);
+  const draftStatusText = draftStatus === "error"
+    ? tr("Не удалось сохранить черновик в браузере.")
+    : draftStatus === "restored"
+      ? tr("Черновик восстановлен в этой вкладке.")
+      : tr("Черновик сохранён в этой вкладке.");
   const cancel = () => {
     if (serializeBuilderDraft(snapshot) !== baseline && !window.confirm(tr("Закрыть редактор? Черновик останется в этой вкладке."))) return;
     writeBuilderDraft(draftKey, serializeBuilderDraft(snapshot) === baseline ? null : serializeBuilderDraft(snapshot));
@@ -415,14 +420,12 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         <Button aria-label={tr("Закрыть редактор")} className="shrink-0 gap-2" type="button" variant="outline" onClick={cancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
       <TestingSteps steps={["Основные сведения", "Разделы и вопросы", "Структура и сохранение"]} current={step} />
-      {draftStatus !== "idle" && <div className="flex items-center justify-end gap-2 rounded-lg bg-slate-50 p-2">
-        <span className="inline-flex size-9 items-center justify-center rounded-lg text-slate-600" role="status"
-          aria-label={tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}
-          title={tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}>
-          {draftStatus === "error" ? <AlertCircle aria-hidden="true" className="size-5 text-red-600" /> : draftStatus === "restored" ? <RotateCcw aria-hidden="true" className="size-5 text-blue-600" /> : <CheckCircle2 aria-hidden="true" className="size-5 text-emerald-600" />}
-          <span className="sr-only">{tr(draftStatus === "error" ? "Не удалось сохранить черновик в браузере." : draftStatus === "restored" ? "Черновик восстановлен в этой вкладке." : "Черновик сохранён в этой вкладке.")}</span>
+      {draftStatus !== "idle" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+        <span className={`inline-flex min-w-0 items-center gap-2 text-sm ${draftStatus === "error" ? "text-red-700" : "text-slate-600"}`} role="status">
+          {draftStatus === "error" ? <AlertCircle aria-hidden="true" className="size-5 shrink-0 text-red-600" /> : draftStatus === "restored" ? <RotateCcw aria-hidden="true" className="size-5 shrink-0 text-blue-600" /> : <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-emerald-600" />}
+          <span>{draftStatusText}</span>
         </span>
-        <Button aria-label={tr("Начать заново")} title={tr("Начать заново")} type="button" variant="outline" size="icon" onClick={resetDraft}><RotateCcw aria-hidden="true" className="size-4" /></Button>
+        <Button className="shrink-0 gap-2" type="button" variant="outline" size="sm" onClick={resetDraft}><RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить черновик")}</Button>
       </div>}
       {step === 0 && <>
       <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
