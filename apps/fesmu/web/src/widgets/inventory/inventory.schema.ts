@@ -1,19 +1,22 @@
 import { z } from "zod";
 
 export const inventorySchema = z.object({
-    title: z.string().trim().min(1, "Название обязательно для заполнения"),
-    description: z.string().trim().optional(),
+    title: z.string().regex(/\S/, "Название обязательно для заполнения").max(255),
+    description: z.string().max(1024).optional(),
 
-    inventoryNumber: z.string().trim().min(1, "Инвентарный номер обязателен для заполнения"),
-    serialNumber: z.string().trim().optional(),
+    inventoryNumber: z.string().regex(/\S/, "Инвентарный номер обязателен для заполнения").max(64),
+    serialNumber: z.string().max(64).optional(),
 
     purchasePrice: z.coerce.number().nonnegative("Цена не может быть отрицательной").optional(),
-    purchaseDate: z.string().optional(),
+    purchaseDate: z.union([z.iso.date(), z.literal("")]).optional(),
 
-    locationId: z.coerce.number({ error: "Выберите помещение" }),
-    responsibleUserId: z.coerce.number().optional(),
+    roomId: z.string().min(1, "Выберите помещение").optional(),
+    responsibleUserId: z.string().refine(value => !value || /^\d+$/.test(value) && BigInt(value) <= 9223372036854775807n,
+        "Некорректный ID пользователя").optional(),
 
     status: z.coerce.number({ error: "Выберите статус" }),
     type: z.coerce.number({ error: "Выберите тип" }),
 });
+
+export const inventoryCreateSchema = inventorySchema.required({ roomId: true });
 export type InventorySchema = z.infer<typeof inventorySchema>;

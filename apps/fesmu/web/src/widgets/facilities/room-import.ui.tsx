@@ -7,8 +7,9 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { fetchRoomImport, fetchRooms, fetchSites, roomClient } from "./facilities.api";
+import { siteLabels } from "./site-labels";
 import { Field, selectClass } from "./fields.ui";
-import { departmentOptions, groupRooms, locationKey, newRoomChoice, normalize, numberKey, proposedSite, roomAction, roomTitle, unavailableRoom,
+import { departmentOptions, groupRooms, importSiteLabel, locationKey, newRoomChoice, normalize, numberKey, proposedSite, roomAction, roomTitle, unavailableRoom,
     type RoomImportChoice, type RoomLocation, type RoomSource } from "./room-import.model";
 
 const separateAddress = "__room_import_address__";
@@ -85,6 +86,8 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
     const reading = useRef<AbortController | null>(null);
     useEffect(() => () => reading.current?.abort(), []);
 
+    const labels = siteLabels(sites);
+    const fullLabels = siteLabels(sites, true);
     const siteById = new Map(sites.map(site => [site.id, site]));
     const locations = [...new Map(columns.map(column => [locationKey(column), column])).entries()];
     const resolved = new Map<string, RoomLocation | undefined>(locations.map(([key, column]) => {
@@ -214,7 +217,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
     }
 
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="sm:max-w-5xl">
+        <DialogContent className="grid-cols-1 wrap-anywhere sm:max-w-5xl">
             <DialogHeader>
                 <DialogTitle>Загрузить аудитории из Excel</DialogTitle>
                 <DialogDescription>Выберите книгу «ЭКРАН», сопоставьте корпуса и отметьте проверенные помещения.</DialogDescription>
@@ -232,10 +235,11 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                     <summary className="cursor-pointer font-medium">Корпуса и базы</summary>
                     <ul className="mt-2 grid gap-2">{locations.map(([key, source]) => <li key={key} className="grid gap-1">
                         <div className="flex flex-wrap items-end gap-2">
-                            <CommonFilterSelect searchable label={[source.site, source.address].filter(Boolean).join(" · ") || `Площадка · ${source.source}`}
+                            <CommonFilterSelect searchable wrap className="min-w-0 flex-1 basis-72" label={[source.site, source.address].filter(Boolean).join(" · ") || `Площадка · ${source.source}`}
                                 value={siteIds[key] || undefined} allLabel="Выберите площадку"
                                 disabled={busy}
-                                options={[...sites.filter(site => !site.archived && site.clinical === source.clinical).map(site => ({ value: site.id, label: `${site.name} · ${site.address}` })),
+                                options={[...sites.filter(site => !site.archived && site.clinical === source.clinical).map(site =>
+                                    ({ value: site.id, label: fullLabels.get(site.id)!, selectedLabel: labels.get(site.id) })),
                                     ...(!source.clinical ? [{ value: separateAddress, label: "Отдельный адрес" }] : [])]}
                                 onChange={id => mapSite(key, id ?? "")} />
                             {canEditRoom && !siteIds[key] && <Button variant="outline" type="button" onClick={() => setLocationEditor(source)}>Создать площадку</Button>}
@@ -258,7 +262,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                     </li>)}</ul>
                 </details>
                 <div className="flex flex-wrap items-end gap-2">
-                    <CommonFilterSelect searchable label="Показать площадку" allLabel="Все площадки" value={filter || undefined} disabled={busy}
+                    <CommonFilterSelect searchable wrap className="min-w-0 flex-1 basis-72" label="Показать площадку" allLabel="Все площадки" value={filter || undefined} disabled={busy}
                         options={locations.map(([value, column]) => ({ value, label: [column.site, column.address].filter(Boolean).join(" · ") || column.source }))}
                         onChange={value => setFilter(value ?? "")} />
                     <Button type="button" variant="outline" onClick={() => setSelected([...new Set([...selected, ...visible
@@ -268,7 +272,8 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                 </div>
                 <ul className="divide-y rounded-lg border">{visible.map(({ row, preview, site, choice }) => {
                     const record = preview.record?.room;
-                    const title = roomTitle(record?.name || preview.name, record?.roomNumber || preview.number, site, row.columns[0].address || row.columns[0].site);
+                    const siteLabel = importSiteLabel(site, labels, row.columns[0]);
+                    const title = roomTitle(record?.name || preview.name, record?.roomNumber || preview.number, siteLabel);
                     const kind = row.kinds.map(value => kindLabels[value]).filter(Boolean).join(", ");
                     const summary = [kind, row.departments.join(", ") || "Общее помещение", row.capacities.length ? `${row.capacities.join(" / ")} мест` :
                         row.columns.map(column => column.capacityText).filter(Boolean).join(", ")].filter(Boolean).join(" · ");
@@ -277,7 +282,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                             <label className="flex min-w-0 items-start gap-2">
                                 <input className="mt-1" type="checkbox" checked={selected.includes(row.id)} disabled={!preview.action || results[row.id] === "Сохранено"}
                                     onChange={event => setSelected(event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
-                                <span className="grid min-w-0 break-words"><span className="font-medium">{title}</span>
+                                <span className="grid min-w-0 wrap-anywhere"><span className="font-medium">{title}</span>
                                     <span className="text-xs text-muted-foreground">{row.columns.map(column => column.source).join(", ")} · {summary}</span>
                                     <span className={!preview.action && results[row.id] !== "Сохранено" ? "text-xs text-muted-foreground" : "text-xs"}>
                                         {results[row.id] || preview.status}
@@ -291,12 +296,12 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                                 {editing === row.id ? "Свернуть" : "Настроить"}
                             </Button>
                         </div>
-                        {editing === row.id && <div className="grid min-w-0 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-2">
-                            <CommonFilterSelect searchable disabled={busy} label="Карточка помещения" value={preview.roomId || undefined}
+                        {editing === row.id && <div className="grid min-w-0 grid-cols-1 gap-3 rounded-md bg-muted/40 p-3 sm:grid-cols-2">
+                            <CommonFilterSelect searchable wrap className="min-w-0" disabled={busy} label="Карточка помещения" value={preview.roomId || undefined}
                                 options={[{ value: newRoomChoice, label: "Новая карточка" }, ...preview.onSite.map(({ room, archived }) =>
-                                    ({ value: room!.id, label: roomTitle(room!.name, room!.roomNumber, site) + (archived ? " (архив)" : "") }))]}
+                                    ({ value: room!.id, label: roomTitle(room!.name, room!.roomNumber, siteLabel) + (archived ? " (архив)" : "") }))]}
                                 onChange={value => changeChoice(row.id, { roomId: value })} />
-                            <CommonFilterSelect searchable disabled={busy || Boolean(record?.departments?.ids.length)} label="Кафедра"
+                            <CommonFilterSelect searchable wrap className="min-w-0" disabled={busy || Boolean(record?.departments?.ids.length)} label="Кафедра"
                                 value={record?.departments?.ids.length ? String(record.departments.ids[0]) : preview.department?.toString()}
                                 options={departmentOptions} onChange={value => changeChoice(row.id, { department: value === undefined ? undefined : Number(value) })} />
                             {canEditRoom && <>
@@ -306,12 +311,12 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                                     disabled={record?.capacity !== undefined}
                                     value={record?.capacity ?? preview.capacityText} onChange={event => changeChoice(row.id, { capacity: event.target.value })} /></Field>
                                 {preview.capacityConflict && choice.capacity === undefined && record?.capacity === undefined &&
-                                    <Button type="button" variant="outline" className="self-end" onClick={() => changeChoice(row.id, { capacity: "" })}>Оставить без вместимости</Button>}
-                                <Field title="Тип помещения"><select className={selectClass} value={record?.typeCode || preview.typeCode}
+                                    <Button type="button" variant="outline" className="h-auto min-h-9 self-end whitespace-normal" onClick={() => changeChoice(row.id, { capacity: "" })}>Оставить без вместимости</Button>}
+                                <Field title="Тип помещения"><select className={`${selectClass} min-w-0`} value={record?.typeCode || preview.typeCode}
                                     disabled={Boolean(record?.typeCode)} onChange={event => changeChoice(row.id, { typeCode: event.target.value })}>
                                     <option value="">Не указан</option>{roomTypes.map(type => <option key={type.code} value={type.code}>{type.name}</option>)}
                                 </select></Field>
-                                {!record && <Field title="Принадлежность"><select className={selectClass} value={preview.ownership}
+                                {!record && <Field title="Принадлежность"><select className={`${selectClass} min-w-0`} value={preview.ownership}
                                     onChange={event => changeChoice(row.id, { ownership: Number(event.target.value) })}>
                                     <option value={RoomOwnership.UNSPECIFIED}>Не уточнена</option><option value={RoomOwnership.UNIVERSITY}>ДВГМУ</option>
                                     <option value={RoomOwnership.EXTERNAL}>Внешняя площадка</option>
@@ -320,7 +325,7 @@ export function RoomImport({ canEditRoom, roomTypes, onClose, onSaved }: {
                         </div>}
                     </li>;
                 })}</ul>
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-muted-foreground">Готово к записи {ready.length} из {records.length}</p>
                     <Button type="button" disabled={!pending.length} onClick={() => void saveRows()}>Сохранить выбранные ({pending.length})</Button>
                 </div>

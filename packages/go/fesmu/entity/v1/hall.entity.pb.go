@@ -26,6 +26,8 @@ const (
 // Hall is a bookable lecture hall / auditorium.
 type Hall struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
+	RoomNumber     string                 `protobuf:"bytes,13,opt,name=room_number,json=roomNumber,proto3" json:"room_number,omitempty"`
+	Floor          *int32                 `protobuf:"varint,14,opt,name=floor,proto3,oneof" json:"floor,omitempty"`
 	CalendarHidden bool                   `protobuf:"varint,12,opt,name=calendar_hidden,json=calendarHidden,proto3" json:"calendar_hidden,omitempty"`
 	RoomId         string                 `protobuf:"bytes,7,opt,name=room_id,json=roomId,proto3" json:"room_id,omitempty"`
 	Capacity       int32                  `protobuf:"varint,8,opt,name=capacity,proto3" json:"capacity,omitempty"`
@@ -72,6 +74,20 @@ func (x *Hall) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Hall.ProtoReflect.Descriptor instead.
 func (*Hall) Descriptor() ([]byte, []int) {
 	return file_fesmu_entity_v1_hall_entity_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Hall) GetRoomNumber() string {
+	if x != nil {
+		return x.RoomNumber
+	}
+	return ""
+}
+
+func (x *Hall) GetFloor() int32 {
+	if x != nil && x.Floor != nil {
+		return *x.Floor
+	}
+	return 0
 }
 
 func (x *Hall) GetCalendarHidden() bool {
@@ -445,8 +461,11 @@ var File_fesmu_entity_v1_hall_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
-	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\x8d\x03\n" +
-	"\x04Hall\x12'\n" +
+	"!fesmu/entity/v1/hall.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dfesmu/enum/v1/hall.enum.proto\"\xd3\x03\n" +
+	"\x04Hall\x12\x1f\n" +
+	"\vroom_number\x18\r \x01(\tR\n" +
+	"roomNumber\x12\x19\n" +
+	"\x05floor\x18\x0e \x01(\x05H\x00R\x05floor\x88\x01\x01\x12'\n" +
 	"\x0fcalendar_hidden\x18\f \x01(\bR\x0ecalendarHidden\x12\x17\n" +
 	"\aroom_id\x18\a \x01(\tR\x06roomId\x12\x1a\n" +
 	"\bcapacity\x18\b \x01(\x05R\bcapacity\x12\x1c\n" +
@@ -462,7 +481,8 @@ const file_fesmu_entity_v1_hall_entity_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"X\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\b\n" +
+	"\x06_floor\"X\n" +
 	"\fHallConflict\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -542,6 +562,7 @@ func file_fesmu_entity_v1_hall_entity_proto_init() {
 	if File_fesmu_entity_v1_hall_entity_proto != nil {
 		return
 	}
+	file_fesmu_entity_v1_hall_entity_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -88,6 +88,7 @@ export default function ScheduleHallPage() {
         }
     };
 
+    const hallLabel = (id: string) => scheduleHall.hallOptions.find(option => option.value === id)?.label ?? "Зал";
     const pending = scheduleHall.events.filter((event) => event.status === "pending");
 
     return (
@@ -114,7 +115,7 @@ export default function ScheduleHallPage() {
                                 {conflicts.map(({ booking, conflict }) => (
                                     <Card key={conflict.id}>
                                         <CardContent className="space-y-2">
-                                            <h3 className="font-medium">{scheduleHall.halls.find(h => h.id === booking.hallId)?.name} · {booking.date}</h3>
+                                            <h3 className="font-medium">{hallLabel(booking.hallId)} · {booking.date}</h3>
                                             <p>Бронь · {booking.timeStart}–{booking.timeEnd} · {booking.title}</p>
                                             <p className="text-sm">{[booking.organizer, booking.contact].filter(Boolean).join(" · ")}</p>
                                             <p>Занятие · {conflict.start}–{conflict.end}</p>
@@ -136,7 +137,7 @@ export default function ScheduleHallPage() {
                             <h2 className="text-lg font-semibold">Заявки на проверку ({pending.length})</h2>
                             {!canReview && <p className="text-sm text-muted-foreground">Заявки доступны для просмотра. Для одобрения и отклонения нужен доступ «Правка и модерация» в разделе «Администрирование → Доступы».</p>}
                             {pending.length === 0 ? <p className="text-sm text-muted-foreground">Новых заявок нет.</p> : pending.map((request) => (
-                                <RequestCard key={request.id} request={request} hallName={scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"} onDecision={decide} canReview={canReview} />
+                                <RequestCard key={request.id} request={request} hallName={hallLabel(request.hallId)} onDecision={decide} canReview={canReview} />
                             ))}
                         </section>
                     </div>
@@ -160,7 +161,7 @@ export default function ScheduleHallPage() {
                                 <h2 className="text-lg font-semibold">Мои заявки</h2>
                                 {myRequests.length === 0 ? <p className="text-sm text-muted-foreground">Отправленных заявок пока нет.</p> : myRequests.map((request) => (
                                     <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
-                                        <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
+                                        <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {hallLabel(request.hallId)}</p>
                                         <p>{request.title}</p>
                                         {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>

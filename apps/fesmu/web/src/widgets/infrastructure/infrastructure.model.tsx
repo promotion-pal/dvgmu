@@ -1,12 +1,10 @@
-import { mapRoomKey } from "@/widgets/facilities";
+import { mapRoomKey, planRoomLabel } from "@/widgets/facilities";
 import type { Room } from "@fesmu/contract/facilities/service/room.service_pb";
-import type { Infrastructure } from "@fesmu/contract/fesmu/entity/v1/infrastructure.entity_pb";
 import type { FC } from "react";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import { infrastructureRoomKey, planRoomLabel } from "./infrastructure-map.model";
 import building from "./model/building-1.json";
 
 /* Floor plans of Учебный корпус № 1 from the building's digital model
@@ -62,26 +60,22 @@ const toShape = (polygon: Point[], cx: number, cy: number) =>
 interface RoomMesh {
     mesh: THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>;
     key: string;
-    item?: Infrastructure;
     facility?: Room;
     floor: number;
     base: number;
 }
 
 interface InfrastructureModelProps {
-    /** Every room from the database, to tie plan rooms to records. */
-    itemsByKey: ReadonlyMap<string, Infrastructure>;
     /** Rooms that pass the page filter; they are drawn highlighted. */
     highlighted: ReadonlySet<string>;
     /** Floors to show; empty shows the whole building. */
     floors: number[];
-    selectedId?: bigint;
     facilities?: ReadonlyMap<string, Room>;
     selectedFacility?: string;
-    onSelect: (id?: bigint, facilityId?: string) => void;
+    onSelect: (facilityId?: string) => void;
 }
 
-const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlighted, floors, selectedId, facilities, selectedFacility, onSelect }) => {
+const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors, facilities, selectedFacility, onSelect }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
     const sceneRef = useRef<{
@@ -148,9 +142,8 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             for (const room of floor.rooms) {
                 const label = planRoomLabel(room);
                 const key = mapRoomKey(floor.floor, label);
-                const item = label ? itemsByKey.get(infrastructureRoomKey(floor.floor, label)) : undefined;
                 const facility = label ? facilities?.get(key) : undefined;
-                const isRoom = room.kind === "room" || Boolean(item || facility);
+                const isRoom = room.kind === "room" || Boolean(facility);
                 const height = isRoom ? ROOM_HEIGHT : 1;
                 const base = isRoom ? COLOR.room : COLOR.space;
 
@@ -159,12 +152,12 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
                 mesh.rotation.x = Math.PI / 2;
                 mesh.position.y = height + 0.2;
                 group.add(mesh);
-                rooms.push({ mesh, key, item, facility, floor: floor.floor, base });
+                rooms.push({ mesh, key, facility, floor: floor.floor, base });
 
-                if ((item || facility) && room.number) {
+                if (facility?.roomNumber) {
                     const xs = room.polygon.map(([x]) => x), ys = room.polygon.map(([, y]) => y);
                     const tag = document.createElement("span");
-                    tag.textContent = room.number;
+                    tag.textContent = facility.roomNumber;
                     tag.className = "rounded bg-background/80 px-1 text-[10px] font-medium text-foreground";
                     const object = new CSS2DObject(tag);
                     object.position.set((Math.min(...xs) + Math.max(...xs)) / 2 - cx, height + 1, (Math.min(...ys) + Math.max(...ys)) / 2 - cy);
@@ -226,7 +219,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             const rect = renderer.domElement.getBoundingClientRect();
             pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
             raycaster.setFromCamera(pointer, camera);
-            const visible = rooms.filter((room) => (room.item || room.facility) && room.mesh.parent?.visible);
+            const visible = rooms.filter((room) => room.facility && room.mesh.parent?.visible);
             const hit = raycaster.intersectObjects(visible.map((room) => room.mesh), false)[0];
             return hit ? visible.find((room) => room.mesh === hit.object) : undefined;
         };
@@ -241,16 +234,18 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             if (state.hovered !== room) {
                 const previous = state.hovered;
                 state.hovered = room;
-                if (previous) previous.mesh.material.emissive.setHex(0x000000);
-                if (room) room.mesh.material.emissive.setHex(0x1e3a5f);
+                for (const shape of rooms) {
+                    if (shape.key === previous?.key) shape.mesh.material.emissive.setHex(0x000000);
+                    if (shape.key === room?.key) shape.mesh.material.emissive.setHex(0x1e3a5f);
+                }
             }
             if (!tooltip) return;
-            if (!room?.item && !room?.facility) {
+            if (!room?.facility) {
                 tooltip.style.display = "none";
                 return;
             }
             const rect = container.getBoundingClientRect();
-            tooltip.textContent = `${room.facility?.name ?? room.item?.title} · ${room.floor} этаж`;
+            tooltip.textContent = [room.facility.roomNumber, room.facility.name, `${room.floor} этаж`].filter(Boolean).join(" · ");
             tooltip.style.display = "block";
             tooltip.style.left = `${event.clientX - rect.left + 12}px`;
             tooltip.style.top = `${event.clientY - rect.top + 12}px`;
@@ -262,9 +257,13 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
         const onUp = (event: PointerEvent) => {
             if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 4) return;
             const room = pick(event);
-            onSelectRef.current(room?.item?.id, room?.facility?.id);
+            onSelectRef.current(room?.facility?.id);
         };
         const onLeave = () => {
+            for (const shape of rooms) {
+                if (shape.key === state.hovered?.key) shape.mesh.material.emissive.setHex(0x000000);
+            }
+            state.hovered = undefined;
             if (tooltipRef.current) tooltipRef.current.style.display = "none";
         };
 
@@ -292,7 +291,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
             container.removeChild(labelRenderer.domElement);
             sceneRef.current = undefined;
         };
-    }, [itemsByKey, facilities]);
+    }, [facilities]);
 
     // One floor shown on its own sits at ground level and gets room numbers.
     useEffect(() => {
@@ -306,18 +305,18 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ itemsByKey, highlig
         });
         state.controls.target.y = ((sorted.length - 1) / 2) * FLOOR_GAP;
         state.labels.forEach((objects, floor) => objects.forEach((object) => (object.visible = shown.length === 1 && shown.includes(floor))));
-    }, [floors, itemsByKey, facilities]);
+    }, [floors, facilities]);
 
     useEffect(() => {
         const state = sceneRef.current;
         if (!state) return;
         for (const room of state.rooms) {
-            const selected = (room.item && room.item.id === selectedId) || (room.facility && room.facility.id === selectedFacility);
-            const match = (room.item || room.facility) && highlighted.has(room.key);
+            const selected = room.facility && room.facility.id === selectedFacility;
+            const match = room.facility && highlighted.has(room.key);
             const color = selected ? COLOR.selected : match ? COLOR.match : room.base;
             room.mesh.material.color.setHex(color);
         }
-    }, [highlighted, selectedId, itemsByKey, facilities, selectedFacility]);
+    }, [highlighted, facilities, selectedFacility]);
 
     const [webgl] = useState(() => {
         try {

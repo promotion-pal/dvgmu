@@ -1,19 +1,15 @@
-import { useFetchState } from "@/features/lib/fetch";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
 import { InventoryStatus, InventoryType } from "@fesmu/contract/fesmu/enum/v1/inventory.enum_pb";
-import { InventoryService } from "@fesmu/contract/fesmu/service/v1/inventory.service_pb";
 import { useCommonModal } from "@/shared/components/modal";
-import type { CommonModalConfig } from "@/shared/components/modal";
-import { connectTransport } from "@/shared/config/api";
-import { createClient } from "@connectrpc/connect";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { InventoryCreateModal } from "./inventory.ui";
-import { inventorySchema } from "./inventory.schema";
-import type { InventorySchema } from "./inventory.schema";
-
-const inventoryClient = createClient(InventoryService, connectTransport);
+import { fetchInventory, fetchInventoryRooms, inventoryClient } from "./inventory.api";
+import type { InventoryFilter } from "./inventory.api";
+import { inventoryCreateSchema, inventorySchema } from "./inventory.schema";
+import { inventoryDefaults, inventoryPayload, roomOptions } from "./inventory.utils";
 
 const INVENTORY_TYPE_LABEL: Record<InventoryType, string> = {
     [InventoryType.UNSPECIFIED]: "Не указано",
@@ -39,106 +35,95 @@ const INVENTORY_STATUS_BADGE_VARIANT: Record<InventoryStatus, "default" | "secon
     [InventoryStatus.WRITTEN_OFF]: "outline",
 };
 
-interface UseInventoryFormProps {
-    refresh: () => Promise<void>;
-    onCloseModal: () => void;
+function useInventoryRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
+    const [revision, refresh] = useReducer(value => value + 1, 0);
+    const [result, setResult] = useState<{ load: typeof load; revision: number; data?: T; error: boolean }>();
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        load(signal).then(
+            data => { if (!signal.aborted) setResult({ load, revision, data, error: false }); },
+            () => { if (!signal.aborted) setResult({ load, revision, error: true }); },
+        );
+        return () => controller.abort();
+    }, [load, revision]);
+
+    const current = result?.load === load && result.revision === revision ? result : undefined;
+    return { data: current?.data, loading: !current, error: !!current?.error, refresh };
 }
-const useInventoryForm = ({ refresh, onCloseModal }: UseInventoryFormProps) => {
-    const form = useForm({
-        resolver: zodResolver(inventorySchema),
-        defaultValues: {},
+
+export function useInventoryList({ roomId, unmapped }: InventoryFilter) {
+    const load = useCallback((signal: AbortSignal) => fetchInventory({ roomId, unmapped }, signal), [roomId, unmapped]);
+    const { data, ...state } = useInventoryRequest(load);
+    return { list: data ?? [], ...state };
+}
+
+export function useInventoryItem(id: bigint) {
+    const load = useCallback(async (signal: AbortSignal) => {
+        const { entity } = await inventoryClient.inventoryByID({ id }, { signal });
+        if (entity?.id !== id) throw new Error("Объект не найден");
+        return entity;
+    }, [id]);
+    return useInventoryRequest(load);
+}
+
+export function useInventory(filter: InventoryFilter) {
+    const inventory = useInventoryList(filter);
+    const rooms = useInventoryRequest(fetchInventoryRooms);
+    const options = useMemo(() => roomOptions(rooms.data ?? []), [rooms.data]);
+    const labels = useMemo(() => new Map(options.map(room => [room.value, room.label])), [options]);
+    const [selection, setSelection] = useState<InventoryFilter & { id?: bigint }>({});
+    const modal = useCommonModal<"view" | "create" | "update" | "delete">({
+        fnOpen: id => setSelection({ ...filter, id }),
     });
-
-    const parseToTimestamp = (dateString?: string) => {
-        if (!dateString) return undefined;
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return undefined;
-
-        return {
-            seconds: BigInt(Math.floor(date.getTime() / 1000)),
-            nanos: 0,
-        };
-    };
-
-    const handleSubmit = form.handleSubmit(async (values: InventorySchema) => {
-        try {
-            const response = await inventoryClient.inventoryCreate({
-                title: values.title,
-                description: values.description ?? "",
-                inventoryNumber: values.inventoryNumber,
-                serialNumber: values.serialNumber ?? "",
-                purchasePrice: values.purchasePrice ?? 0,
-                purchaseDate: parseToTimestamp(values.purchaseDate),
-                infrastructureId: BigInt(values.locationId),
-                responsibleUserId: values.responsibleUserId ? BigInt(values.responsibleUserId) : undefined,
-                status: values.status as InventoryStatus,
-                type: values.type as InventoryType,
-            });
-
-            if (response.success) {
-                toast.success("Объект добавлен в инвентарь");
-                form.reset({});
-                onCloseModal();
-                await refresh();
-            } else {
-                toast.error(response.message || "Не удалось добавить объект инвентаря");
-            }
-        } catch (error) {
-            console.error("Ошибка при создании объекта инвентаря:", error);
-            toast.error((error instanceof Error && error.message) || "Произошла ошибка при добавлении объекта");
-        }
-    });
-
-    return { form, handleSubmit };
-};
-
-type InventoryModalType = "create";
-
-const useInventory = () => {
-    const listState = useFetchState<Inventory>();
-    const modal = useCommonModal<InventoryModalType>({ initialType: "create" });
-
-    const fetch = async () => {
-        listState.setLoading(true);
-        listState.setError(false);
-
-        try {
-            const response = await inventoryClient.inventoryFetch({});
-            listState.setList(response.list);
-        } catch (error) {
-            console.error("Ошибка при получении списка инвентаря:", error);
-            listState.setError(true);
-        } finally {
-            listState.setLoading(false);
-        }
-    };
-
-    const formProps = useInventoryForm({ refresh: fetch, onCloseModal: modal.closeModal });
-
-    const modalConfig: CommonModalConfig<InventoryModalType> = {
-        create: {
-            title: "Добавление объекта инвентаря",
-            description: "Заполните форму, чтобы добавить объект инвентаря.",
-            component: <InventoryCreateModal formProps={formProps} />,
-        },
-    };
+    if (modal.open && (selection.roomId !== filter.roomId || selection.unmapped !== filter.unmapped)) {
+        modal.closeModal();
+    }
 
     return {
-        fetch,
-        list: listState.list,
-        error: listState.error,
-        empty: listState.empty,
-        loading: listState.loading,
-        inventoryModal: {
-            ...modal,
-            modalConfig,
+        ...inventory, rooms, options, labels,
+        modal: {
+            ...modal, id: selection.id,
+            onSaved: () => {
+                modal.setModal(current => current === modal.state ? { ...current, isOpen: false } : current);
+                inventory.refresh();
+            },
         },
     };
-};
+}
+
+export function useInventoryForm(onSaved: () => void, item?: Inventory, roomId?: string) {
+    const form = useForm<z.input<typeof inventorySchema>, unknown, z.output<typeof inventorySchema>>({
+        resolver: zodResolver(item ? inventorySchema : inventoryCreateSchema),
+        defaultValues: inventoryDefaults(item, roomId),
+    });
+
+    const handleSubmit = form.handleSubmit(async values => {
+        const payload = inventoryPayload(values, item);
+        if ("updateMask" in payload && !payload.updateMask.paths.length) {
+            onSaved();
+            return;
+        }
+        try {
+            const response = item
+                ? await inventoryClient.inventoryUpdate({ ...payload, id: item.id })
+                : await inventoryClient.inventoryCreate(payload);
+
+            if (!response.success) {
+                toast.error(response.message || "Не удалось сохранить объект инвентаря");
+                return;
+            }
+            toast.success(item ? "Изменения сохранены" : "Объект добавлен в инвентарь");
+            onSaved();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Не удалось сохранить объект инвентаря");
+        }
+    });
+    return { form, handleSubmit };
+}
 
 export {
-    useInventory,
-    useInventoryForm,
     INVENTORY_TYPE_LABEL,
     INVENTORY_STATUS_LABEL,
     INVENTORY_STATUS_BADGE_VARIANT,

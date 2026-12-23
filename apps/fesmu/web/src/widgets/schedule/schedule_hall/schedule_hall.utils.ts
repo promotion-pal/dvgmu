@@ -1,3 +1,5 @@
+import type { RoomRecord, Site } from "@fesmu/contract/facilities/service/room.service_pb";
+import { duplicateLabels, siteLabels } from "../../facilities/site-labels.ts";
 import type { Hall, HallEvent, HallScheduleFilters } from "./schedule_hall.schema";
 
 /* Pure helpers for the month grid: dates are ISO `YYYY-MM-DD` strings handled in
@@ -91,13 +93,13 @@ export const buildMonthWeeks = (
     filters: HallScheduleFilters,
     today: string,
 ): HallCalendarWeek[] => {
-    const hallById = new Map(halls.map((hall) => [hall.id, hall]));
+    const hallById = new Map(buildHallOptions(halls).map(option => [option.value, option]));
 
     const eventsByDate = new Map<string, HallCalendarEvent[]>();
     for (const event of events) {
         if (filters.hallId && event.hallId !== filters.hallId) continue;
-        const hall = hallById.get(event.hallId);
-        if (!hall) continue;
+        const option = hallById.get(event.hallId);
+        if (!option) continue;
 
         const list = eventsByDate.get(event.date) ?? [];
         list.push({
@@ -109,8 +111,8 @@ export const buildMonthWeeks = (
             status: event.status,
             organizer: event.organizer,
             contact: event.contact,
-            hallName: hall.name,
-            tone: hall.tone,
+            hallName: option.title,
+            tone: option.hall.tone,
         });
         eventsByDate.set(event.date, list);
     }
@@ -132,12 +134,12 @@ export const buildMonthWeeks = (
             const date = new Date(time + offset * MS_PER_DAY);
             const iso = toIso(date);
             const eventsToday = eventsByDate.get(iso) ?? [];
-            for (const hall of halls) {
+            for (const { hall, title } of hallById.values()) {
                 if ((filters.hallId && hall.id !== filters.hallId) || !isClosed(hall, iso)) continue;
                 const hours = hall.availability?.hours;
                 if (hours) eventsToday.unshift({
                     id: "closed-" + hall.id, timeStart: hours.start, timeEnd: hours.end,
-                    hallName: hall.name, tone: hall.tone, title: "Помещение закрыто", status: "approved",
+                    hallName: title, tone: hall.tone, title: "Помещение закрыто", status: "approved",
                 });
             }
             days.push({
@@ -155,7 +157,51 @@ export const buildMonthWeeks = (
     return weeks;
 };
 
-export const buildHallOptions = (halls: Hall[]) => halls.map((hall) => ({ value: hall.id, label: [hall.name, hall.building, hall.capacity ? hall.capacity + " мест" : ""].filter(Boolean).join(" · "), hall }));
+type HallPlace = Pick<Hall, "name" | "building" | "floor" | "roomNumber" | "capacity">;
+
+export const hallLabel = (hall: HallPlace) =>
+    [hall.building, hall.floor === undefined ? "" : `${hall.floor} эт.`, hall.roomNumber, hall.name].filter(Boolean).join(" · ");
+
+const plural = new Intl.PluralRules("ru");
+function optionLabel(hall: HallPlace) {
+    if (!hall.capacity) return hallLabel(hall);
+    const form = plural.select(hall.capacity);
+    return `${hallLabel(hall)} · ${hall.capacity} ${form === "one" ? "место" : form === "few" ? "места" : "мест"}`;
+}
+
+export function buildHallOptions(halls: Hall[]) {
+    const options = halls.map(hall => ({
+        value: hall.id, title: hallLabel(hall), label: optionLabel(hall), buildingLabel: hall.building, hall,
+    }));
+    const titles = duplicateLabels(options.map(option => option.title));
+    const labels = duplicateLabels(options.map(option => option.label));
+    for (const option of options) {
+        if (labels.has(option.label)) {
+            const suffix = ` · зал №${option.value}`;
+            option.label += suffix;
+            if (option.buildingLabel) option.buildingLabel += suffix;
+        }
+        if (titles.has(option.title)) option.title = option.label;
+    }
+    return options;
+}
+
+export function buildRoomOptions(records: RoomRecord[], sites: Site[], links: Hall[]) {
+    const buildings = siteLabels(sites.filter(site => !site.archived));
+    const linked = new Set(links.map(hall => hall.roomId));
+    const options = records.flatMap(({ room, archived }) => {
+        if (archived || !room?.profile?.bookable) return [];
+        const building = room.siteId ? buildings.get(room.siteId) : room.location;
+        if (building === undefined) return [];
+        return [{ id: room.id, label: optionLabel({ ...room, building }) }];
+    });
+    const repeated = duplicateLabels(options.map(option => option.label));
+    for (const option of options) {
+        if (repeated.has(option.label)) option.label += ` · ${option.id}`;
+    }
+    return options.filter(option => !linked.has(option.id))
+        .sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
+}
 
 /* Occupancy of one hall on one day: which intervals are taken and which are
  * still free inside the working day. HH:MM strings compare in time order. */

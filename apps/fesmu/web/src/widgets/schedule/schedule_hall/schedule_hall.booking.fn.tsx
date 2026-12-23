@@ -33,7 +33,8 @@ const useHallBookingPage = () => {
     const date = useWatch({ control, name: "date" });
 
     const hallOptions = useMemo(() => buildHallOptions(halls), [halls]);
-    const hall = halls.find((item) => item.id === hallId);
+    const selected = hallOptions.find(item => item.value === hallId);
+    const hall = selected?.hall;
 
     /** Load of each upcoming day of the viewed month, for the day picker's colours. */
     const loadByDay = useMemo(() => {
@@ -64,6 +65,7 @@ const useHallBookingPage = () => {
         error,
         empty: halls.length === 0,
         hall,
+        hallTitle: selected?.title,
         hallOptions,
         today,
         month,

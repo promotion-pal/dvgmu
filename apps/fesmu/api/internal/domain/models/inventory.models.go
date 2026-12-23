@@ -1,6 +1,7 @@
 package models
 
 import (
+	"database/sql"
 	"errors"
 	"time"
 
@@ -24,7 +25,9 @@ type Inventory struct {
 	PurchasePrice float64
 	PurchaseDate  *time.Time
 
-	InfrastructureID  int64
+	RoomID            *string         `gorm:"index:inventories_room_id"`
+	RoomMappingIssue  *sql.NullString `gorm:"type:text;<-:update"`
+	InfrastructureID  int64           `gorm:"->"`
 	ResponsibleUserID int64
 
 	Status enum.InventoryStatus `gorm:"type:smallint"`
@@ -42,12 +45,16 @@ func (i *Inventory) ToProto() *entity.Inventory {
 		InventoryNumber:   i.InventoryNumber,
 		SerialNumber:      i.SerialNumber,
 		PurchasePrice:     i.PurchasePrice,
+		RoomId:            i.RoomID,
 		InfrastructureId:  i.InfrastructureID,
 		ResponsibleUserId: i.ResponsibleUserID,
 		Status:            i.Status,
 		Type:              i.Type,
 		CreatedAt:         timestamppb.New(i.CreatedAt),
 		UpdatedAt:         timestamppb.New(i.UpdatedAt),
+	}
+	if i.RoomMappingIssue != nil {
+		pb.RoomMappingIssue = i.RoomMappingIssue.String
 	}
 	if i.PurchaseDate != nil {
 		pb.PurchaseDate = timestamppb.New(*i.PurchaseDate)
@@ -65,7 +72,7 @@ type InventoryCreateParams struct {
 	PurchasePrice float64
 	PurchaseDate  *time.Time
 
-	InfrastructureID  int64
+	RoomID            *string
 	ResponsibleUserID int64
 
 	Status enum.InventoryStatus
@@ -81,7 +88,7 @@ func NewInventory(params InventoryCreateParams) (*Inventory, error) {
 		SerialNumber:      params.SerialNumber,
 		PurchasePrice:     params.PurchasePrice,
 		PurchaseDate:      params.PurchaseDate,
-		InfrastructureID:  params.InfrastructureID,
+		RoomID:            params.RoomID,
 		ResponsibleUserID: params.ResponsibleUserID,
 		Status:            params.Status,
 		Type:              params.Type,

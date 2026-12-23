@@ -8,20 +8,35 @@ import type { InventoryStatus, InventoryType } from "../../enum/v1/inventory.enu
 import { file_fesmu_enum_v1_inventory_enum } from "../../enum/v1/inventory.enum_pb";
 import type { Inventory } from "../../entity/v1/inventory.entity_pb";
 import { file_fesmu_entity_v1_inventory_entity } from "../../entity/v1/inventory.entity_pb";
-import type { Timestamp } from "@bufbuild/protobuf/wkt";
-import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
+import type { FieldMask, Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_field_mask, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file fesmu/service/v1/inventory.service.proto.
  */
 export const file_fesmu_service_v1_inventory_service: GenFile = /*@__PURE__*/
-  fileDesc("CihmZXNtdS9zZXJ2aWNlL3YxL2ludmVudG9yeS5zZXJ2aWNlLnByb3RvEhNjb250cmFjdC5zZXJ2aWNlLnYxIhcKFUludmVudG9yeUZldGNoUmVxdWVzdCJFChZJbnZlbnRvcnlGZXRjaFJlc3BvbnNlEisKBGxpc3QYASADKAsyHS5jb250cmFjdC5lbnRpdHkudjEuSW52ZW50b3J5ItICChZJbnZlbnRvcnlDcmVhdGVSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhgKEGludmVudG9yeV9udW1iZXIYAyABKAkSFQoNc2VyaWFsX251bWJlchgEIAEoCRIWCg5wdXJjaGFzZV9wcmljZRgFIAEoARIxCg1wdXJjaGFzZV9kYXRlGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIZChFpbmZyYXN0cnVjdHVyZV9pZBgHIAEoAxIbChNyZXNwb25zaWJsZV91c2VyX2lkGAggASgDEjEKBnN0YXR1cxgJIAEoDjIhLmNvbnRyYWN0LmVudW0udjEuSW52ZW50b3J5U3RhdHVzEi0KBHR5cGUYCiABKA4yHy5jb250cmFjdC5lbnVtLnYxLkludmVudG9yeVR5cGUiUQoXSW52ZW50b3J5Q3JlYXRlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEhQKDGludmVudG9yeV9pZBgDIAEoAyIiChRJbnZlbnRvcnlCeUlEUmVxdWVzdBIKCgJpZBgBIAEoAyJGChVJbnZlbnRvcnlCeUlEUmVzcG9uc2USLQoGZW50aXR5GAEgASgLMh0uY29udHJhY3QuZW50aXR5LnYxLkludmVudG9yeSLeAgoWSW52ZW50b3J5VXBkYXRlUmVxdWVzdBIKCgJpZBgBIAEoAxINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIYChBpbnZlbnRvcnlfbnVtYmVyGAQgASgJEhUKDXNlcmlhbF9udW1iZXIYBSABKAkSFgoOcHVyY2hhc2VfcHJpY2UYBiABKAESMQoNcHVyY2hhc2VfZGF0ZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRaW5mcmFzdHJ1Y3R1cmVfaWQYCCABKAMSGwoTcmVzcG9uc2libGVfdXNlcl9pZBgJIAEoAxIxCgZzdGF0dXMYCiABKA4yIS5jb250cmFjdC5lbnVtLnYxLkludmVudG9yeVN0YXR1cxItCgR0eXBlGAsgASgOMh8uY29udHJhY3QuZW51bS52MS5JbnZlbnRvcnlUeXBlIjsKF0ludmVudG9yeVVwZGF0ZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCSIkChZJbnZlbnRvcnlEZWxldGVSZXF1ZXN0EgoKAmlkGAEgASgDIjsKF0ludmVudG9yeURlbGV0ZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCTKvBAoQSW52ZW50b3J5U2VydmljZRJpCg5JbnZlbnRvcnlGZXRjaBIqLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5RmV0Y2hSZXF1ZXN0GisuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlGZXRjaFJlc3BvbnNlEmwKD0ludmVudG9yeUNyZWF0ZRIrLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5Q3JlYXRlUmVxdWVzdBosLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5Q3JlYXRlUmVzcG9uc2USZgoNSW52ZW50b3J5QnlJRBIpLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5QnlJRFJlcXVlc3QaKi5jb250cmFjdC5zZXJ2aWNlLnYxLkludmVudG9yeUJ5SURSZXNwb25zZRJsCg9JbnZlbnRvcnlVcGRhdGUSKy5jb250cmFjdC5zZXJ2aWNlLnYxLkludmVudG9yeVVwZGF0ZVJlcXVlc3QaLC5jb250cmFjdC5zZXJ2aWNlLnYxLkludmVudG9yeVVwZGF0ZVJlc3BvbnNlEmwKD0ludmVudG9yeURlbGV0ZRIrLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5RGVsZXRlUmVxdWVzdBosLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5RGVsZXRlUmVzcG9uc2VCyQEKF2NvbS5jb250cmFjdC5zZXJ2aWNlLnYxQhVJbnZlbnRvcnlTZXJ2aWNlUHJvdG9QAVopZmVzbXUvY29udHJhY3QvZmVzbXUvc2VydmljZS92MTtzZXJ2aWNldjGiAgNDU1iqAhNDb250cmFjdC5TZXJ2aWNlLlYxygITQ29udHJhY3RcU2VydmljZVxWMeICH0NvbnRyYWN0XFNlcnZpY2VcVjFcR1BCTWV0YWRhdGHqAhVDb250cmFjdDo6U2VydmljZTo6VjFiBnByb3RvMw", [file_fesmu_enum_v1_inventory_enum, file_fesmu_entity_v1_inventory_entity, file_google_protobuf_timestamp]);
+  fileDesc("CihmZXNtdS9zZXJ2aWNlL3YxL2ludmVudG9yeS5zZXJ2aWNlLnByb3RvEhNjb250cmFjdC5zZXJ2aWNlLnYxIoUBChVJbnZlbnRvcnlGZXRjaFJlcXVlc3QSIgoRaW5mcmFzdHJ1Y3R1cmVfaWQYASABKANCAhgBSACIAQESEAoIdW5tYXBwZWQYAiABKAgSFAoHcm9vbV9pZBgDIAEoCUgBiAEBQhQKEl9pbmZyYXN0cnVjdHVyZV9pZEIKCghfcm9vbV9pZCIbChlJbnZlbnRvcnlSb29tRmV0Y2hSZXF1ZXN0IoABCg1JbnZlbnRvcnlSb29tEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDwoHc2l0ZV9pZBgDIAEoCRIRCglzaXRlX25hbWUYBCABKAkSEgoFZmxvb3IYBSABKAVIAIgBARITCgtyb29tX251bWJlchgGIAEoCUIICgZfZmxvb3IiTwoaSW52ZW50b3J5Um9vbUZldGNoUmVzcG9uc2USMQoFcm9vbXMYASADKAsyIi5jb250cmFjdC5zZXJ2aWNlLnYxLkludmVudG9yeVJvb20iRQoWSW52ZW50b3J5RmV0Y2hSZXNwb25zZRIrCgRsaXN0GAEgAygLMh0uY29udHJhY3QuZW50aXR5LnYxLkludmVudG9yeSL4AgoWSW52ZW50b3J5Q3JlYXRlUmVxdWVzdBINCgV0aXRsZRgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRIYChBpbnZlbnRvcnlfbnVtYmVyGAMgASgJEhUKDXNlcmlhbF9udW1iZXIYBCABKAkSFgoOcHVyY2hhc2VfcHJpY2UYBSABKAESMQoNcHVyY2hhc2VfZGF0ZRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHQoRaW5mcmFzdHJ1Y3R1cmVfaWQYByABKANCAhgBEhsKE3Jlc3BvbnNpYmxlX3VzZXJfaWQYCCABKAMSMQoGc3RhdHVzGAkgASgOMiEuY29udHJhY3QuZW51bS52MS5JbnZlbnRvcnlTdGF0dXMSLQoEdHlwZRgKIAEoDjIfLmNvbnRyYWN0LmVudW0udjEuSW52ZW50b3J5VHlwZRIUCgdyb29tX2lkGAsgASgJSACIAQFCCgoIX3Jvb21faWQiUQoXSW52ZW50b3J5Q3JlYXRlUmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEhQKDGludmVudG9yeV9pZBgDIAEoAyIiChRJbnZlbnRvcnlCeUlEUmVxdWVzdBIKCgJpZBgBIAEoAyJGChVJbnZlbnRvcnlCeUlEUmVzcG9uc2USLQoGZW50aXR5GAEgASgLMh0uY29udHJhY3QuZW50aXR5LnYxLkludmVudG9yeSK1AwoWSW52ZW50b3J5VXBkYXRlUmVxdWVzdBIKCgJpZBgBIAEoAxINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIYChBpbnZlbnRvcnlfbnVtYmVyGAQgASgJEhUKDXNlcmlhbF9udW1iZXIYBSABKAkSFgoOcHVyY2hhc2VfcHJpY2UYBiABKAESMQoNcHVyY2hhc2VfZGF0ZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASHQoRaW5mcmFzdHJ1Y3R1cmVfaWQYCCABKANCAhgBEhsKE3Jlc3BvbnNpYmxlX3VzZXJfaWQYCSABKAMSMQoGc3RhdHVzGAogASgOMiEuY29udHJhY3QuZW51bS52MS5JbnZlbnRvcnlTdGF0dXMSLQoEdHlwZRgLIAEoDjIfLmNvbnRyYWN0LmVudW0udjEuSW52ZW50b3J5VHlwZRIUCgdyb29tX2lkGAwgASgJSACIAQESLwoLdXBkYXRlX21hc2sYDSABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQgoKCF9yb29tX2lkIjsKF0ludmVudG9yeVVwZGF0ZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCSIkChZJbnZlbnRvcnlEZWxldGVSZXF1ZXN0EgoKAmlkGAEgASgDIjsKF0ludmVudG9yeURlbGV0ZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCTKmBQoQSW52ZW50b3J5U2VydmljZRJpCg5JbnZlbnRvcnlGZXRjaBIqLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5RmV0Y2hSZXF1ZXN0GisuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlGZXRjaFJlc3BvbnNlEnUKEkludmVudG9yeVJvb21GZXRjaBIuLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5Um9vbUZldGNoUmVxdWVzdBovLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5Um9vbUZldGNoUmVzcG9uc2USbAoPSW52ZW50b3J5Q3JlYXRlEisuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlDcmVhdGVSZXF1ZXN0GiwuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlDcmVhdGVSZXNwb25zZRJmCg1JbnZlbnRvcnlCeUlEEikuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlCeUlEUmVxdWVzdBoqLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5QnlJRFJlc3BvbnNlEmwKD0ludmVudG9yeVVwZGF0ZRIrLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5VXBkYXRlUmVxdWVzdBosLmNvbnRyYWN0LnNlcnZpY2UudjEuSW52ZW50b3J5VXBkYXRlUmVzcG9uc2USbAoPSW52ZW50b3J5RGVsZXRlEisuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlEZWxldGVSZXF1ZXN0GiwuY29udHJhY3Quc2VydmljZS52MS5JbnZlbnRvcnlEZWxldGVSZXNwb25zZULJAQoXY29tLmNvbnRyYWN0LnNlcnZpY2UudjFCFUludmVudG9yeVNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_fesmu_enum_v1_inventory_enum, file_fesmu_entity_v1_inventory_entity, file_google_protobuf_timestamp, file_google_protobuf_field_mask]);
 
 /**
  * @generated from message contract.service.v1.InventoryFetchRequest
  */
 export type InventoryFetchRequest = Message<"contract.service.v1.InventoryFetchRequest"> & {
+  /**
+   * @generated from field: optional int64 infrastructure_id = 1 [deprecated = true];
+   * @deprecated
+   */
+  infrastructureId?: bigint | undefined;
+
+  /**
+   * @generated from field: bool unmapped = 2;
+   */
+  unmapped: boolean;
+
+  /**
+   * @generated from field: optional string room_id = 3;
+   */
+  roomId?: string | undefined;
 };
 
 /**
@@ -30,6 +45,78 @@ export type InventoryFetchRequest = Message<"contract.service.v1.InventoryFetchR
  */
 export const InventoryFetchRequestSchema: GenMessage<InventoryFetchRequest> = /*@__PURE__*/
   messageDesc(file_fesmu_service_v1_inventory_service, 0);
+
+/**
+ * @generated from message contract.service.v1.InventoryRoomFetchRequest
+ */
+export type InventoryRoomFetchRequest = Message<"contract.service.v1.InventoryRoomFetchRequest"> & {
+};
+
+/**
+ * Describes the message contract.service.v1.InventoryRoomFetchRequest.
+ * Use `create(InventoryRoomFetchRequestSchema)` to create a new message.
+ */
+export const InventoryRoomFetchRequestSchema: GenMessage<InventoryRoomFetchRequest> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_inventory_service, 1);
+
+/**
+ * @generated from message contract.service.v1.InventoryRoom
+ */
+export type InventoryRoom = Message<"contract.service.v1.InventoryRoom"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string site_id = 3;
+   */
+  siteId: string;
+
+  /**
+   * @generated from field: string site_name = 4;
+   */
+  siteName: string;
+
+  /**
+   * @generated from field: optional int32 floor = 5;
+   */
+  floor?: number | undefined;
+
+  /**
+   * @generated from field: string room_number = 6;
+   */
+  roomNumber: string;
+};
+
+/**
+ * Describes the message contract.service.v1.InventoryRoom.
+ * Use `create(InventoryRoomSchema)` to create a new message.
+ */
+export const InventoryRoomSchema: GenMessage<InventoryRoom> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_inventory_service, 2);
+
+/**
+ * @generated from message contract.service.v1.InventoryRoomFetchResponse
+ */
+export type InventoryRoomFetchResponse = Message<"contract.service.v1.InventoryRoomFetchResponse"> & {
+  /**
+   * @generated from field: repeated contract.service.v1.InventoryRoom rooms = 1;
+   */
+  rooms: InventoryRoom[];
+};
+
+/**
+ * Describes the message contract.service.v1.InventoryRoomFetchResponse.
+ * Use `create(InventoryRoomFetchResponseSchema)` to create a new message.
+ */
+export const InventoryRoomFetchResponseSchema: GenMessage<InventoryRoomFetchResponse> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_inventory_service, 3);
 
 /**
  * @generated from message contract.service.v1.InventoryFetchResponse
@@ -46,7 +133,7 @@ export type InventoryFetchResponse = Message<"contract.service.v1.InventoryFetch
  * Use `create(InventoryFetchResponseSchema)` to create a new message.
  */
 export const InventoryFetchResponseSchema: GenMessage<InventoryFetchResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 1);
+  messageDesc(file_fesmu_service_v1_inventory_service, 4);
 
 /**
  * @generated from message contract.service.v1.InventoryCreateRequest
@@ -83,7 +170,8 @@ export type InventoryCreateRequest = Message<"contract.service.v1.InventoryCreat
   purchaseDate?: Timestamp | undefined;
 
   /**
-   * @generated from field: int64 infrastructure_id = 7;
+   * @generated from field: int64 infrastructure_id = 7 [deprecated = true];
+   * @deprecated
    */
   infrastructureId: bigint;
 
@@ -101,6 +189,11 @@ export type InventoryCreateRequest = Message<"contract.service.v1.InventoryCreat
    * @generated from field: contract.enum.v1.InventoryType type = 10;
    */
   type: InventoryType;
+
+  /**
+   * @generated from field: optional string room_id = 11;
+   */
+  roomId?: string | undefined;
 };
 
 /**
@@ -108,7 +201,7 @@ export type InventoryCreateRequest = Message<"contract.service.v1.InventoryCreat
  * Use `create(InventoryCreateRequestSchema)` to create a new message.
  */
 export const InventoryCreateRequestSchema: GenMessage<InventoryCreateRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 2);
+  messageDesc(file_fesmu_service_v1_inventory_service, 5);
 
 /**
  * @generated from message contract.service.v1.InventoryCreateResponse
@@ -135,7 +228,7 @@ export type InventoryCreateResponse = Message<"contract.service.v1.InventoryCrea
  * Use `create(InventoryCreateResponseSchema)` to create a new message.
  */
 export const InventoryCreateResponseSchema: GenMessage<InventoryCreateResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 3);
+  messageDesc(file_fesmu_service_v1_inventory_service, 6);
 
 /**
  * @generated from message contract.service.v1.InventoryByIDRequest
@@ -152,7 +245,7 @@ export type InventoryByIDRequest = Message<"contract.service.v1.InventoryByIDReq
  * Use `create(InventoryByIDRequestSchema)` to create a new message.
  */
 export const InventoryByIDRequestSchema: GenMessage<InventoryByIDRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 4);
+  messageDesc(file_fesmu_service_v1_inventory_service, 7);
 
 /**
  * @generated from message contract.service.v1.InventoryByIDResponse
@@ -169,7 +262,7 @@ export type InventoryByIDResponse = Message<"contract.service.v1.InventoryByIDRe
  * Use `create(InventoryByIDResponseSchema)` to create a new message.
  */
 export const InventoryByIDResponseSchema: GenMessage<InventoryByIDResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 5);
+  messageDesc(file_fesmu_service_v1_inventory_service, 8);
 
 /**
  * @generated from message contract.service.v1.InventoryUpdateRequest
@@ -211,7 +304,8 @@ export type InventoryUpdateRequest = Message<"contract.service.v1.InventoryUpdat
   purchaseDate?: Timestamp | undefined;
 
   /**
-   * @generated from field: int64 infrastructure_id = 8;
+   * @generated from field: int64 infrastructure_id = 8 [deprecated = true];
+   * @deprecated
    */
   infrastructureId: bigint;
 
@@ -229,6 +323,16 @@ export type InventoryUpdateRequest = Message<"contract.service.v1.InventoryUpdat
    * @generated from field: contract.enum.v1.InventoryType type = 11;
    */
   type: InventoryType;
+
+  /**
+   * @generated from field: optional string room_id = 12;
+   */
+  roomId?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.FieldMask update_mask = 13;
+   */
+  updateMask?: FieldMask | undefined;
 };
 
 /**
@@ -236,7 +340,7 @@ export type InventoryUpdateRequest = Message<"contract.service.v1.InventoryUpdat
  * Use `create(InventoryUpdateRequestSchema)` to create a new message.
  */
 export const InventoryUpdateRequestSchema: GenMessage<InventoryUpdateRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 6);
+  messageDesc(file_fesmu_service_v1_inventory_service, 9);
 
 /**
  * @generated from message contract.service.v1.InventoryUpdateResponse
@@ -258,7 +362,7 @@ export type InventoryUpdateResponse = Message<"contract.service.v1.InventoryUpda
  * Use `create(InventoryUpdateResponseSchema)` to create a new message.
  */
 export const InventoryUpdateResponseSchema: GenMessage<InventoryUpdateResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 7);
+  messageDesc(file_fesmu_service_v1_inventory_service, 10);
 
 /**
  * @generated from message contract.service.v1.InventoryDeleteRequest
@@ -275,7 +379,7 @@ export type InventoryDeleteRequest = Message<"contract.service.v1.InventoryDelet
  * Use `create(InventoryDeleteRequestSchema)` to create a new message.
  */
 export const InventoryDeleteRequestSchema: GenMessage<InventoryDeleteRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 8);
+  messageDesc(file_fesmu_service_v1_inventory_service, 11);
 
 /**
  * @generated from message contract.service.v1.InventoryDeleteResponse
@@ -297,7 +401,7 @@ export type InventoryDeleteResponse = Message<"contract.service.v1.InventoryDele
  * Use `create(InventoryDeleteResponseSchema)` to create a new message.
  */
 export const InventoryDeleteResponseSchema: GenMessage<InventoryDeleteResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_inventory_service, 9);
+  messageDesc(file_fesmu_service_v1_inventory_service, 12);
 
 /**
  * @generated from service contract.service.v1.InventoryService
@@ -310,6 +414,14 @@ export const InventoryService: GenService<{
     methodKind: "unary";
     input: typeof InventoryFetchRequestSchema;
     output: typeof InventoryFetchResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.service.v1.InventoryService.InventoryRoomFetch
+   */
+  inventoryRoomFetch: {
+    methodKind: "unary";
+    input: typeof InventoryRoomFetchRequestSchema;
+    output: typeof InventoryRoomFetchResponseSchema;
   },
   /**
    * @generated from rpc contract.service.v1.InventoryService.InventoryCreate

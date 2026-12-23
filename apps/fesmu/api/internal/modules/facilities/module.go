@@ -11,12 +11,13 @@ import (
 )
 
 type Module struct {
+	links      *roomLinks
 	url, token string
 	auth       *auth.Interceptor
 }
 
 func New(url, token string, interceptor *auth.Interceptor) *Module {
-	return &Module{url, token, interceptor}
+	return &Module{url: url, token: token, auth: interceptor}
 }
 
 func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string {
@@ -33,6 +34,9 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 	}
 	upstream := proxy.WithBearer(proxy.NewServicePassthrough(m.url), m.token, procedures...)
 	mux.Handle("/"+api.RoomServiceName+"/", m.auth.HTTPMiddleware(proxy.AllowProcedures(authorize(upstream), procedures...)))
+	if m.links != nil {
+		return m.mountLinks(mux)
+	}
 	return []string{api.RoomServiceName}
 }
 

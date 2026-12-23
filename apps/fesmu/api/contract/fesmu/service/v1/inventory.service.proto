@@ -5,11 +5,13 @@ package contract.service.v1;
 import "fesmu/enum/v1/inventory.enum.proto";
 import "fesmu/entity/v1/inventory.entity.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/field_mask.proto";
 
 option go_package = "service_v1;service_pb";
 
 service InventoryService {
     rpc InventoryFetch (InventoryFetchRequest) returns (InventoryFetchResponse);
+    rpc InventoryRoomFetch (InventoryRoomFetchRequest) returns (InventoryRoomFetchResponse);
     rpc InventoryCreate (InventoryCreateRequest) returns (InventoryCreateResponse);
     rpc InventoryByID (InventoryByIDRequest) returns (InventoryByIDResponse);
     rpc InventoryUpdate (InventoryUpdateRequest) returns (InventoryUpdateResponse);
@@ -17,6 +19,24 @@ service InventoryService {
 }
 
 message InventoryFetchRequest {
+    optional int64 infrastructure_id = 1 [deprecated = true];
+    bool unmapped = 2;
+    optional string room_id = 3;
+}
+
+message InventoryRoomFetchRequest {}
+
+message InventoryRoom {
+    string id = 1;
+    string name = 2;
+    string site_id = 3;
+    string site_name = 4;
+    optional int32 floor = 5;
+    string room_number = 6;
+}
+
+message InventoryRoomFetchResponse {
+    repeated InventoryRoom rooms = 1;
 }
 
 message InventoryFetchResponse {
@@ -33,11 +53,12 @@ message InventoryCreateRequest {
     double purchase_price = 5;
     google.protobuf.Timestamp purchase_date = 6;
 
-    int64 infrastructure_id = 7;
+    int64 infrastructure_id = 7 [deprecated = true];
     int64 responsible_user_id = 8;
 
     contract.enum.v1.InventoryStatus status = 9;
     contract.enum.v1.InventoryType type = 10;
+    optional string room_id = 11;
 }
 
 message InventoryCreateResponse {
@@ -66,11 +87,13 @@ message InventoryUpdateRequest {
     double purchase_price = 6;
     google.protobuf.Timestamp purchase_date = 7;
 
-    int64 infrastructure_id = 8;
+    int64 infrastructure_id = 8 [deprecated = true];
     int64 responsible_user_id = 9;
 
     contract.enum.v1.InventoryStatus status = 10;
     contract.enum.v1.InventoryType type = 11;
+    optional string room_id = 12;
+    google.protobuf.FieldMask update_mask = 13;
 }
 
 message InventoryUpdateResponse {

@@ -1,53 +1,30 @@
-import { mapRoomKey } from "@/widgets/facilities";
 import type { Room } from "@fesmu/contract/facilities/service/room.service_pb";
-import type { Infrastructure } from "@fesmu/contract/fesmu/entity/v1/infrastructure.entity_pb";
-import { matchesSearch, type InfrastructureFilter } from "./infrastructure.filter";
+import { mapRoomKey, matchesSearch, planRoomLabel } from "../facilities/room-map.model";
 
-type PlanRoom = { number: string; name: string };
-type PlanFloor = { floor: number; rooms: PlanRoom[] };
-
-export function planRoomLabel(room: PlanRoom) {
-    const label = room.number || room.name;
-    return label === "Биб." ? "Библиотека" : label;
-}
-
-export function infrastructureRoomKey(floor: number, label: string) {
-    return `${floor}:${label.toLowerCase()}`;
-}
-
-export function indexInfrastructureRooms(list: Infrastructure[]) {
-    const items = new Map<string, Infrastructure>();
-    for (const item of list) {
-        items.set(infrastructureRoomKey(item.floor, item.title.replace(/^ауд\.\s*/i, "").trim()), item);
-    }
-    return items;
-}
+type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: string }[] };
 
 export function filterInfrastructureMap(
     plan: PlanFloor[],
-    items: ReadonlyMap<string, Infrastructure>,
     facilities: ReadonlyMap<string, Room> | undefined,
-    filter: InfrastructureFilter,
+    filter: { search: string; floors: number[]; typeCodes: string[] },
 ) {
     const floorOptions = plan.map(({ floor }) => ({ value: floor, label: String(floor) }));
     const floors = filter.floors.filter(floor => floorOptions.some(option => option.value === floor));
     const highlighted = new Set<string>();
-    const query = filter.search.trim().toLowerCase();
-
+    const options: { value: string; label: string }[] = [];
     for (const { floor, rooms } of plan) {
         if (floors.length && !floors.includes(floor)) continue;
-        for (const room of rooms) {
-            const label = planRoomLabel(room);
+        for (const shape of rooms) {
+            const label = planRoomLabel(shape);
             if (!label) continue;
             const key = mapRoomKey(floor, label);
-            const item = items.get(infrastructureRoomKey(floor, label));
-            const facility = facilities?.get(key);
-            const itemMatches = item && (filter.location === undefined || item.location === filter.location) && matchesSearch(item, query);
-            const facilityMatches = facility && filter.location === undefined &&
-                `${facility.roomNumber} ${facility.name} ${facility.description ?? ""}`.toLowerCase().includes(query);
-            if (itemMatches || facilityMatches) highlighted.add(key);
+            const room = facilities?.get(key);
+            if (!room || highlighted.has(key) || !matchesSearch(room, filter.search)) continue;
+            if (filter.typeCodes.length && !filter.typeCodes.includes(room.typeCode ?? "")) continue;
+            highlighted.add(key);
+            options.push({ value: room.id, label: [`${floor} этаж`, room.roomNumber, room.name].filter(Boolean).join(" · ") });
         }
     }
 
-    return { floorOptions, floors, highlighted };
+    return { floorOptions, floors, highlighted, options };
 }

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { roomClient, saveRoom } from "./facilities.api";
+import { siteLabels } from "./site-labels";
 import { roomTitle } from "./room-import.model";
 
 import { Field, selectClass } from "./fields.ui";
@@ -48,6 +49,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const [siteId, setSiteId] = useState(room?.siteId ?? "");
     const [address, setAddress] = useState(room?.siteId ? "" : room?.location ?? "");
     const [floor, setFloor] = useState(room?.floor?.toString() ?? "");
+    const labels = siteLabels(sites);
     const site = sites.find(item => item.id === siteId);
     const siteFloors = ownership === RoomOwnership.UNIVERSITY ? site?.floors?.numbers : undefined;
     const isTeaching = purpose === RoomPurpose.TEACHING;
@@ -131,7 +133,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto" {...(!room && { "aria-describedby": undefined })}>
             <DialogHeader><DialogTitle>{room ? "Изменить помещение" : "Новое помещение"}</DialogTitle>
-                {room && <DialogDescription>{roomTitle(room.name, room.roomNumber, sites.find(item => item.id === room.siteId), room.location)}</DialogDescription>}
+                {room && <DialogDescription className="wrap-anywhere">{roomTitle(room.name, room.roomNumber, labels.get(room.siteId) || room.siteId || room.location)}</DialogDescription>}
             </DialogHeader>
             <form onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
                 {canEditRoom && <>
@@ -181,11 +183,12 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <Field title="Площадь, м²"><Input name="area" type="number" min={Number.MIN_VALUE} step="any" defaultValue={profile?.areaM2} placeholder="Не указана" /></Field>
                         {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
                     </div>
-                    <Field title="Можно бронировать (справочно)">
+                    <Field title="Можно бронировать">
                         <select className={selectClass} name="bookable" defaultValue={profile?.bookable?.toString() ?? ""}>
                             <option value="">Не указано</option><option value="true">Да</option><option value="false">Нет</option>
                         </select>
                     </Field>
+                    <p className="text-sm text-muted-foreground">Для бронирования через календарь зала выберите «Да» и свяжите помещение с календарём.</p>
                     <div className="grid min-w-0 gap-3">
                         <Field title="Корпус или клиническая база"><select className={selectClass} value={siteId} onChange={event => {
                             setSiteId(event.target.value);
@@ -194,7 +197,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                             <option value="">Отдельный адрес</option>
                             {room?.siteId && !sites.some(item => item.id === room.siteId) && <option value={room.siteId}>{room.siteId}</option>}
                             {sites.filter(item => !item.archived || item.id === room?.siteId).map(item =>
-                                <option key={item.id} value={item.id}>{item.name}{item.archived && " (архив)"}</option>)}
+                                <option key={item.id} value={item.id}>{labels.get(item.id)}</option>)}
                         </select></Field>
                         {siteId ? <p className="text-sm text-muted-foreground">{site?.address ?? room?.location}</p> :
                             <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"

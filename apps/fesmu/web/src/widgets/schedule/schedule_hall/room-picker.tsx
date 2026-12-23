@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { ConnectError } from "@connectrpc/connect";
-import { fetchRooms } from "@/widgets/facilities/facilities.api";
+import { fetchRooms, fetchSites } from "@/widgets/facilities/facilities.api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import type { Hall, HallBookingSchema } from "./schedule_hall.schema";
-import type { buildHallOptions } from "./schedule_hall.utils";
+import type { HallBookingSchema } from "./schedule_hall.schema";
+import { buildRoomOptions, buildHallOptions } from "./schedule_hall.utils";
 import { hallApi } from "./schedule_hall.api";
 
 const select = "block w-full min-w-0 rounded-md border bg-background p-2 text-sm";
@@ -16,7 +16,7 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
     const [capacity, seats] = useState("");
     const [equipment, item] = useState("");
     const rooms = options.filter(o => !o.hall.unavailable);
-    const filtered = rooms.filter(({ hall }) => (!building || hall.building === building)
+    const filtered = rooms.filter(({ hall, buildingLabel }) => (!building || buildingLabel === building)
         && (!capacity || (hall.capacity ?? 0) >= Number(capacity))
         && (!equipment || hall.equipment?.includes(equipment)));
     function choose(value: string) {
@@ -29,7 +29,7 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
         <details><summary className="cursor-pointer">Подобрать помещение</summary>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 <label>Корпус<select className={select} value={building} onChange={e => { site(e.target.value); choose(""); }}>
-                    <option value="">Все</option>{[...new Set(rooms.map(o => o.hall.building).filter(Boolean))].map(s => <option key={s}>{s}</option>)}
+                    <option value="">Все</option>{[...new Set(rooms.map(o => o.buildingLabel).filter(Boolean))].map(s => <option key={s}>{s}</option>)}
                 </select></label>
                 <label>Минимум мест<Input type="number" min={1} value={capacity} onChange={e => { seats(e.target.value); choose(""); }} /></label>
                 <label>Оснащение<select className={select} value={equipment} onChange={e => { item(e.target.value); choose(""); }}>
@@ -46,18 +46,21 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
 }
 
 export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
-    const [halls, setHalls] = useState<Hall[]>([]);
+    const [halls, setHalls] = useState<ReturnType<typeof buildHallOptions>>([]);
     const [rooms, setRooms] = useState<{id: string; label: string}[]>();
     const [busy, setBusy] = useState(false);
     const [message, show] = useState("");
     async function load() {
         setBusy(true);
         show("");
+        setRooms(undefined);
+        setHalls([]);
         try {
-            const [data, links] = await Promise.all([fetchRooms({ archived: false }, AbortSignal.timeout(20000)), hallApi.fetchLinks()]);
-            setHalls(links);
-            setRooms(data.rooms.flatMap(({room}) => room?.profile?.bookable && !links.some(h => h.roomId === room.id)
-                ? [{id: room.id, label: [room.name, room.location, room.roomNumber].filter(Boolean).join(" · ")}] : []));
+            const signal = AbortSignal.timeout(20000);
+            const [data, sites, links] = await Promise.all([fetchRooms({ archived: false }, signal), fetchSites(signal), hallApi.fetchLinks()]);
+            signal.throwIfAborted();
+            setHalls(buildHallOptions(links));
+            setRooms(buildRoomOptions(data.rooms, sites, links));
         } catch { show("Не удалось загрузить доступные помещения."); }
         finally { setBusy(false); }
     }
@@ -65,17 +68,21 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
         <summary className="cursor-pointer font-medium">Связать календарь с реестром помещений</summary>
         <p className="my-2">Выберите существующий зал для сохранения его броней. Новый календарь создавайте только для помещения без календаря. После привязки помещение будет доступно в том числе гостям. Проверяйте соответствие перед сохранением.</p>
         <Button type="button" disabled={busy} onClick={load} variant="outline">Загрузить помещения</Button>
-        {!!halls.length && <ul className="my-2">{halls.filter(h => h.roomId).map(h =>
-            <li key={h.id}>{h.name} · {h.building} {h.classRoom && "· Класс " + h.classRoom} {h.unavailable && "· Недоступно для бронирования"}</li>)}</ul>}
+        {!!halls.length && <ul className="my-2">{halls.filter(o => o.hall.roomId).map(({ hall: h, title }) =>
+            <li key={h.id}>{title} {h.classRoom && "· Класс " + h.classRoom} {h.unavailable && "· Недоступно для бронирования"}</li>)}</ul>}
         {rooms?.length === 0 && <p>Нет свободных привязок. Проверьте разрешение на бронирование в реестре.</p>}
         {!!rooms?.length && <form className="mt-3 grid gap-3" onSubmit={async e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
-            if (!window.confirm("Подтвердить привязку? Изменить её через интерфейс после сохранения нельзя.")) return;
+            const hall = halls.find(item => item.value === data.get("hall"));
+            const room = rooms.find(item => item.id === data.get("room"));
+            if (!room || (!hall && data.get("hall") !== "0")) return;
+            if (!window.confirm(`Связать ${hall ? "календарь «" + hall.title + "»" : "новый календарь"} с помещением «${room.label}»? Изменить привязку через интерфейс после сохранения нельзя.`)) return;
             setBusy(true);
             try {
-                await hallApi.linkRoom(BigInt(String(data.get("hall"))), String(data.get("room")), String(data.get("class")).trim());
+                await hallApi.linkRoom(BigInt(hall?.value ?? "0"), room.id, String(data.get("class")).trim());
                 setRooms(undefined);
+                setHalls([]);
                 await reload();
                 show("Помещение связано с календарём.");
             } catch (error) { show(ConnectError.from(error).rawMessage); }
@@ -83,7 +90,7 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
         }}>
             <label>Календарь<select className={select} name="hall" required>
                 <option value="">Выберите календарь</option>
-                {halls.filter(h => !h.roomId).map(h => <option key={h.id} value={h.id}>{h.name} · {h.building}</option>)}
+                {halls.filter(o => !o.hall.roomId).map(({ value, title }) => <option key={value} value={value}>{title}</option>)}
                 <option value="0">Создать новый календарь</option>
             </select></label>
             <label>Помещение реестра<select name="room" required className={select}>

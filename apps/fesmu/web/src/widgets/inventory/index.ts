@@ -1,7 +1,8 @@
-export { InventoryCreateModal, InventoryList } from "./inventory.ui";
-export { InventoryForm } from "./inventory.form";
+export { InventoryList } from "./inventory.ui";
+export { searchInventory, unmappedLabel } from "./inventory.utils";
 export {
     useInventory,
+    useInventoryList,
     INVENTORY_TYPE_LABEL,
     INVENTORY_STATUS_LABEL,
     INVENTORY_STATUS_BADGE_VARIANT,

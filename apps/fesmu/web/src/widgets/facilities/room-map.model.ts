@@ -10,19 +10,32 @@ export function mapRoomKey(floor: number, label: string) {
     return `${floor}:${numberKey(label)}`;
 }
 
-type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: string }[] };
+type PlanRoom = { number: string; name: string; kind: string };
+type PlanFloor = { floor: number; rooms: PlanRoom[] };
+
+export function planRoomLabel({ number, name, kind }: PlanRoom) {
+    if (number) return number;
+    if (kind !== "room" || name.startsWith("Неподписан")) return "";
+    return name === "Биб." ? "Библиотека" : name;
+}
+
+export function matchesSearch(room: Room, query: string) {
+    return !query || normalize(`${room.roomNumber} ${room.name} ${room.description ?? ""}`).includes(normalize(query));
+}
 
 export function mapRooms(records: RoomRecord[], site: Site, floors: PlanFloor[]) {
     const numbered = new Map<string, Set<number>>();
     const named = new Set<string>();
     for (const { floor, rooms } of floors) {
-        for (const { number, name, kind } of rooms) {
-            if (number) {
-                const key = numberKey(number);
+        for (const shape of rooms) {
+            const label = planRoomLabel(shape);
+            if (!label) continue;
+            if (shape.number) {
+                const key = numberKey(label);
                 const levels = numbered.get(key) ?? new Set<number>();
                 numbered.set(key, levels.add(floor));
-            } else if (kind === "room" && name && !name.startsWith("Неподписан")) {
-                named.add(mapRoomKey(floor, name === "Биб." ? "Библиотека" : name));
+            } else {
+                named.add(mapRoomKey(floor, label));
             }
         }
     }
@@ -44,11 +57,6 @@ export function mapRooms(records: RoomRecord[], site: Site, floors: PlanFloor[])
     return rooms;
 }
 
-export function mapSelection<T extends { floor: number; title: string }>(
-    rooms: ReadonlyMap<string, Room> | undefined, facilityId: string | undefined, item: T | undefined,
-) {
-    const linked = item && rooms?.get(mapRoomKey(item.floor, item.title.replace(/^ауд\.\s*/iu, "")));
-    if (!facilityId) return { facility: linked, selected: item };
-    const facility = rooms && Array.from(rooms.values()).find(room => room.id === facilityId);
-    return { facility, selected: linked?.id === facilityId ? item : undefined };
+export function mapSelection(rooms: ReadonlyMap<string, Room> | undefined, facilityId?: string) {
+    return facilityId ? rooms && Array.from(rooms.values()).find(room => room.id === facilityId) : undefined;
 }

@@ -34,6 +34,8 @@ const (
 type Hall struct {
 	RoomID      string
 	ClassRoom   string
+	RoomNumber  string   `gorm:"-"`
+	Floor       *int32   `gorm:"-"`
 	Capacity    int32    `gorm:"-"`
 	Equipment   []string `gorm:"-"`
 	Unavailable bool     `gorm:"-"`
@@ -52,6 +54,8 @@ func (h *Hall) ToProto() *entity.Hall {
 		Id:          h.ID,
 		RoomId:      h.RoomID,
 		ClassRoom:   h.ClassRoom,
+		RoomNumber:  h.RoomNumber,
+		Floor:       h.Floor,
 		Capacity:    h.Capacity,
 		Equipment:   h.Equipment,
 		Unavailable: h.Unavailable,

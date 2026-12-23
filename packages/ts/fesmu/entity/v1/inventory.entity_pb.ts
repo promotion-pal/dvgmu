@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file fesmu/entity/v1/inventory.entity.proto.
  */
 export const file_fesmu_entity_v1_inventory_entity: GenFile = /*@__PURE__*/
-  fileDesc("CiZmZXNtdS9lbnRpdHkvdjEvaW52ZW50b3J5LmVudGl0eS5wcm90bxISY29udHJhY3QuZW50aXR5LnYxIrEDCglJbnZlbnRvcnkSCgoCaWQYASABKAMSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSGAoQaW52ZW50b3J5X251bWJlchgEIAEoCRIVCg1zZXJpYWxfbnVtYmVyGAUgASgJEhYKDnB1cmNoYXNlX3ByaWNlGAYgASgBEjEKDXB1cmNoYXNlX2RhdGUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEWluZnJhc3RydWN0dXJlX2lkGAggASgDEhsKE3Jlc3BvbnNpYmxlX3VzZXJfaWQYCSABKAMSMQoGc3RhdHVzGAogASgOMiEuY29udHJhY3QuZW51bS52MS5JbnZlbnRvcnlTdGF0dXMSLQoEdHlwZRgLIAEoDjIfLmNvbnRyYWN0LmVudW0udjEuSW52ZW50b3J5VHlwZRIuCgpjcmVhdGVkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcELBAQoWY29tLmNvbnRyYWN0LmVudGl0eS52MUIUSW52ZW50b3J5RW50aXR5UHJvdG9QAVonZmVzbXUvY29udHJhY3QvZmVzbXUvZW50aXR5L3YxO2VudGl0eXYxogIDQ0VYqgISQ29udHJhY3QuRW50aXR5LlYxygISQ29udHJhY3RcRW50aXR5XFYx4gIeQ29udHJhY3RcRW50aXR5XFYxXEdQQk1ldGFkYXRh6gIUQ29udHJhY3Q6OkVudGl0eTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_fesmu_enum_v1_inventory_enum]);
+  fileDesc("CiZmZXNtdS9lbnRpdHkvdjEvaW52ZW50b3J5LmVudGl0eS5wcm90bxISY29udHJhY3QuZW50aXR5LnYxIvMDCglJbnZlbnRvcnkSCgoCaWQYASABKAMSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSGAoQaW52ZW50b3J5X251bWJlchgEIAEoCRIVCg1zZXJpYWxfbnVtYmVyGAUgASgJEhYKDnB1cmNoYXNlX3ByaWNlGAYgASgBEjEKDXB1cmNoYXNlX2RhdGUYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEh0KEWluZnJhc3RydWN0dXJlX2lkGAggASgDQgIYARIbChNyZXNwb25zaWJsZV91c2VyX2lkGAkgASgDEjEKBnN0YXR1cxgKIAEoDjIhLmNvbnRyYWN0LmVudW0udjEuSW52ZW50b3J5U3RhdHVzEi0KBHR5cGUYCyABKA4yHy5jb250cmFjdC5lbnVtLnYxLkludmVudG9yeVR5cGUSLgoKY3JlYXRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoHcm9vbV9pZBgOIAEoCUgAiAEBEhoKEnJvb21fbWFwcGluZ19pc3N1ZRgPIAEoCUIKCghfcm9vbV9pZELBAQoWY29tLmNvbnRyYWN0LmVudGl0eS52MUIUSW52ZW50b3J5RW50aXR5UHJvdG9QAVonZmVzbXUvY29udHJhY3QvZmVzbXUvZW50aXR5L3YxO2VudGl0eXYxogIDQ0VYqgISQ29udHJhY3QuRW50aXR5LlYxygISQ29udHJhY3RcRW50aXR5XFYx4gIeQ29udHJhY3RcRW50aXR5XFYxXEdQQk1ldGFkYXRh6gIUQ29udHJhY3Q6OkVudGl0eTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_fesmu_enum_v1_inventory_enum]);
 
 /**
  * @generated from message contract.entity.v1.Inventory
@@ -56,7 +56,8 @@ export type Inventory = Message<"contract.entity.v1.Inventory"> & {
   purchaseDate?: Timestamp | undefined;
 
   /**
-   * @generated from field: int64 infrastructure_id = 8;
+   * @generated from field: int64 infrastructure_id = 8 [deprecated = true];
+   * @deprecated
    */
   infrastructureId: bigint;
 
@@ -84,6 +85,16 @@ export type Inventory = Message<"contract.entity.v1.Inventory"> & {
    * @generated from field: google.protobuf.Timestamp updated_at = 13;
    */
   updatedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: optional string room_id = 14;
+   */
+  roomId?: string | undefined;
+
+  /**
+   * @generated from field: string room_mapping_issue = 15;
+   */
+  roomMappingIssue: string;
 };
 
 /**

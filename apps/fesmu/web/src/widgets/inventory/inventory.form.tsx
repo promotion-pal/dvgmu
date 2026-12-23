@@ -1,37 +1,31 @@
-import { PromFieldInput, PromFieldSelect, PromFieldTextArea, PromDateField } from "@/features/lib/form";
-import { InventoryStatus, InventoryType } from "@fesmu/contract/fesmu/enum/v1/inventory.enum_pb";
-import { InfrastructureFieldSelect } from "../infrastructure";
-import type { FC } from "react";
-import { useMemo } from "react";
-import { FormProvider } from "react-hook-form";
-import { INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL } from "./Inventory.fn";
-import type { useInventoryForm } from "./Inventory.fn";
+import { PromFieldInput, PromFieldSelect, PromFieldTextArea } from "@/features/lib/form";
+import { SearchableFilterSelect } from "@/shared/components/filter";
+import { Button } from "@/shared/ui/button";
+import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
+import { Controller, FormProvider } from "react-hook-form";
+import { INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL, useInventoryForm } from "./Inventory.fn";
 import type { InventorySchema } from "./inventory.schema";
+import { roomMappingIssue, type RoomOptions } from "./inventory.utils";
 
-// Computed lazily inside the component, not at module scope — Inventory.fn/inventory.form/
-// inventory.ui form a cycle (see inventory.ui.tsx), so reading INVENTORY_*_LABEL as a module-level
-// constant here can run before Inventory.fn has finished initializing on a cold load.
-const buildTypeOptions = () =>
-    Object.entries(INVENTORY_TYPE_LABEL)
-        .filter(([value]) => Number(value) !== InventoryType.UNSPECIFIED)
-        .map(([value, label]) => ({ value: Number(value), label: label as string }));
+const selectOptions = (labels: Record<number, string>) =>
+    Object.entries(labels).map(([value, label]) => ({ value: Number(value), label }));
 
-const buildStatusOptions = () =>
-    Object.entries(INVENTORY_STATUS_LABEL)
-        .filter(([value]) => Number(value) !== InventoryStatus.UNSPECIFIED)
-        .map(([value, label]) => ({ value: Number(value), label: label as string }));
+const typeOptions = selectOptions(INVENTORY_TYPE_LABEL);
+const statusOptions = selectOptions(INVENTORY_STATUS_LABEL);
 
-type InventoryFormProps = ReturnType<typeof useInventoryForm>;
-const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
+interface InventoryFormProps {
+    item?: Inventory;
+    roomId?: string;
+    options: RoomOptions;
+    onSaved: () => void;
+}
+
+export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormProps) {
+    const { form, handleSubmit } = useInventoryForm(onSaved, item, roomId);
     type FormData = InventorySchema;
     const FieldInput = PromFieldInput<FormData>;
     const FieldSelect = PromFieldSelect<FormData>;
     const FieldTextarea = PromFieldTextArea<FormData>;
-    const DateField = PromDateField<FormData>;
-
-    const typeOptions = useMemo(() => buildTypeOptions(), []);
-    const statusOptions = useMemo(() => buildStatusOptions(), []);
-
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -67,7 +61,28 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
                     <FieldSelect name="status" label="Статус" options={statusOptions} />
                 </div>
 
-                <InfrastructureFieldSelect name="locationId" label="Помещение" />
+                <Controller name="roomId" control={form.control} render={({ field, fieldState }) => (
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <label htmlFor="roomId" className="font-medium">Помещение</label>
+                        <SearchableFilterSelect
+                            id="roomId"
+                            label="Помещение"
+                            triggerClassName="w-full max-w-none"
+                            values={field.value ? [field.value] : []}
+                            onChange={([value]) => field.onChange(value)}
+                            options={options}
+                            required={!item}
+                            emptyLabel={item ? "Помещение не сопоставлено" : "Выберите помещение"}
+                            disabled={!options.length}
+                            modal
+                        />
+                        {item && !field.value && <span className="text-sm text-muted-foreground">{roomMappingIssue(item)}</span>}
+                        {fieldState.error && <span className="text-sm text-destructive">Выберите помещение</span>}
+                        {!!field.value && !options.some(option => option.value === field.value) && (
+                            <span className="text-sm text-muted-foreground">Помещение недоступно. Текущая привязка сохранится.</span>
+                        )}
+                    </div>
+                )} />
 
                 <FieldInput
                     name="responsibleUserId"
@@ -83,17 +98,12 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
                     allowedPattern={/^[0-9]*\.?[0-9]*$/}
                 />
 
-                <DateField name="purchaseDate" label="Дата покупки" required={false} />
+                <FieldInput name="purchaseDate" label="Дата покупки" type="date" />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
-                    Добавить в инвентарь
-                </button>
+                <Button type="submit" className="ml-auto" disabled={form.formState.isSubmitting}>
+                    {item ? "Сохранить изменения" : "Добавить в инвентарь"}
+                </Button>
             </form>
         </FormProvider>
     );
-};
-
-export { InventoryForm };
+}

@@ -101,7 +101,7 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 | tasks | auth | `/.well-known/jwks.json` | проверка сессии FESMU через общий пакет `packages/authsession` |
 | tasks | mdm | `UserFetchByUUID` | проверка профиля и подразделения заявителя, роли администратора и активного профиля получателя права |
 | fesmu api | schedula | Connect RPC со служебным токеном и UUID подтверждённой сессии для закрытых RPC | Личное расписание, планирование и публичный архив |
-| fesmu api | facilities | `RoomService` | Управление фондом и отчёт по выбранным помещениям |
+| fesmu api | facilities | `RoomService` | Управление фондом, отчёт по выбранным помещениям и проверка привязки инвентаря к помещениям |
 | schedula | facilities | `RoomService` | Перенос прежнего фонда, обновление локальных данных для размещения и запись через совместимые RPC расписания |
 | schedula | mdm | `UserService`, `UserDirectoryService` | Эффективные права, группы и численность студентов, справочник преподавателей |
 | fesmu api | file | клиент `FilesService` | справки |

@@ -61,13 +61,9 @@ func New(
 	mustMigrate(log, db, "migrations/infrastructure")
 
 	inventoryStorage := storage.InventoryStorageNew(db)
-	infrastructureStorage := storage.InfrastructureStorageNew(db)
-
-	inventoryService := service.NewInventoryService(log, inventoryStorage, inventoryStorage)
+	inventoryRooms := storage.NewInventoryRooms(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken)
+	inventoryService := service.NewInventoryService(log, inventoryStorage, inventoryStorage, inventoryRooms)
 	inventoryHandler := grpc.InventoryNewController(inventoryService)
-
-	infrastructureService := service.NewInfrastructureService(log, infrastructureStorage, infrastructureStorage)
-	infrastructureHandler := grpc.InfrastructureNewController(infrastructureService)
 
 	scheduleStorage := storage.ScheduleStorageNew(db)
 	scheduleService := service.NewScheduleService(log, scheduleStorage, scheduleStorage)
@@ -234,7 +230,6 @@ func New(
 		authInterceptor.Sections = map[string][]auth.Section{
 			examv2connect.ExamBankServiceName:             {auth.SectionExamTests},
 			serviceconnect.CertificateServiceName:         {auth.SectionCertificate},
-			serviceconnect.InfrastructureServiceName:      {auth.SectionInfrastructure},
 			serviceconnect.InventoryServiceName:           {auth.SectionInventory},
 			serviceconnect.ScheduleServiceName:            {auth.SectionSchedule},
 			serviceconnect.ScheduleCollectServiceName:     {auth.SectionSchedule},
@@ -319,7 +314,6 @@ func New(
 	grpcApp := grpcapp.New(
 		log,
 		inventoryHandler,
-		infrastructureHandler,
 		userImportHandler,
 		certificateHandler,
 		scheduleHandler,
@@ -351,7 +345,7 @@ func New(
 		survey.New(log, cfg.Packages.Analytics),
 		campus.New(db, cfg.Packages.MDM, authInterceptor),
 		deanery.New(log, cfg.Packages.MDM, cfg.Deanery.Demo),
-		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor),
+		facilities.New(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken, authInterceptor).WithRoomLinks(db),
 		hallStorage,
 		schedula.New(cfg.Packages.Schedula, cfg.Packages.SchedulaToken, authInterceptor),
 	)

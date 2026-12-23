@@ -141,22 +141,22 @@ func (s *HallStorage) Availability(ctx context.Context, filter *pb.HallBookingFe
 			ids = append(ids, h.RoomID)
 		}
 	}
-	var registry map[string]*rooms.Room
+	var registry map[string]hallRoom
 	if len(ids) > 0 && s.rooms != nil {
 		// Missing registry information leaves linked rooms unavailable.
-		registry, _ = s.rooms(ctx, ids)
+		registry, _ = s.rooms(ctx, ids, false)
 	}
 	cal := map[int64]*pb.HallAvailability{}
 	for _, h := range halls {
 		if r := rules[h.ID]; r != nil {
-			cal[h.ID] = roomCalendar(h, registry[h.RoomID], !r.AllowCompeting)
+			cal[h.ID] = roomCalendar(h, registry[h.RoomID].Room, !r.AllowCompeting)
 		}
 	}
 	return cal, fillDays(db, cal, filter, classes)
 }
 
 func (s *HallStorage) checkSlot(tx *gorm.DB, h models.Hall, b *models.HallBooking, reserve bool) error {
-	var room *rooms.Room
+	var room hallRoom
 	if h.RoomID != "" {
 		var err error
 		room, err = s.lookup(tx.Statement.Context, h.RoomID)
@@ -171,7 +171,7 @@ func (s *HallStorage) checkSlot(tx *gorm.DB, h models.Hall, b *models.HallBookin
 		}
 		seen[name] = true
 	}
-	a := roomCalendar(h, room, reserve)
+	a := roomCalendar(h, room.Room, reserve)
 	if a.Hours == nil || b.TimeStart < a.Hours.Start || b.TimeEnd > a.Hours.End {
 		return errUnavailable
 	}

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import type { RoomDepartments, RoomRecord, RoomPurpose, Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import type * as RoomImportModel from "../src/widgets/facilities/room-import.model.ts";
 import type { RoomSource } from "../src/widgets/facilities/room-import.model.ts";
+import { siteLabels } from "../src/widgets/facilities/site-labels.ts";
 
 const column = (values: Partial<RoomSource>) => ({
     source: "Корпус 2!A3", address: "", site: "Корпус №2", name: "", number: "201", department: "Кафедра химии",
@@ -21,7 +24,7 @@ test("the directory matches imported room columns using the confirmed physical p
         optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, ws: false },
     });
     t.after(() => vite.close());
-    const { groupRooms, locationKey, matchRoom, numberKey, proposedSite, roomAction, roomTitle, unavailableRoom } =
+    const { groupRooms, importSiteLabel, locationKey, matchRoom, numberKey, proposedSite, roomAction, roomTitle, unavailableRoom } =
         (await vite.ssrLoadModule("/src/widgets/facilities/room-import.model.ts")) as typeof RoomImportModel;
 
     await t.test("the same room number in different buildings stays separate while repeated columns combine", () => {
@@ -36,6 +39,49 @@ test("the directory matches imported room columns using the confirmed physical p
         assert.deepEqual(result[0].capacities, [12, 14]);
         assert.deepEqual(result[0].columns.map(item => item.source), ["Корпус 2!A3", "Комп. классы!B3"]);
         assert.notEqual(locationKey(first), locationKey({ ...first, clinical: true }));
+    });
+
+    await t.test("preview titles identify mapped sites even with a single matching 304 and retain the original cell", () => {
+        const sites = [
+            site("r3-east", "Учебный корпус", "ул. Учебная, 33"), site("r3-west", "Учебный корпус", "ул. Учебная, 34"),
+            site("r3-a", "Лабораторный корпус", "ул. Учебная, 37"), site("r3-b", "Лабораторный корпус", "ул. Учебная, 37"),
+            site("r3-north", "Северный корпус", "ул. Учебная, 35"),
+        ];
+        const labels = siteLabels(sites);
+        const source = column({ source: "корпус 2 (УНИ-СТОМ)!C3", number: "304", address: "ул. Примерная, 1" });
+        assert.deepEqual(sites.map(target => {
+            const [row] = groupRooms([source], { [locationKey(source)]: target.id });
+            const id = target.id + "-304";
+            const rooms = [room(id, target.id, { roomNumber: "304", name: "Практикум" })];
+            const preview = roomAction(row, { department: 42 }, target, rooms, [], true);
+            assert.equal(preview.action, "attach");
+            assert.equal(preview.roomId, id);
+            assert.equal(row.columns[0].source, "корпус 2 (УНИ-СТОМ)!C3");
+            const matched = preview.record!.room!;
+            return roomTitle(matched.name, matched.roomNumber, importSiteLabel(target, labels, row.columns[0]));
+        }), [
+            "Учебный корпус · ул. Учебная, 33 · ауд. 304 · Практикум",
+            "Учебный корпус · ул. Учебная, 34 · ауд. 304 · Практикум",
+            "Лабораторный корпус · ул. Учебная, 37 · r3-a · ауд. 304 · Практикум",
+            "Лабораторный корпус · ул. Учебная, 37 · r3-b · ауд. 304 · Практикум",
+            "Северный корпус · ауд. 304 · Практикум",
+        ]);
+        assert.equal(importSiteLabel(undefined, labels, source), "ул. Примерная, 1");
+    });
+
+    await t.test("closed searchable mappings wrap the destination and preserve short unique labels", async () => {
+        const { CommonFilterSelect } = await vite.ssrLoadModule("/src/shared/components/filter/filter-controls.tsx");
+        const options = [
+            { value: "r3-b", label: "Лабораторный корпус · ул. Учебная, 37 · r3-b" },
+            { value: "r3-north", label: "Северный корпус · ул. Учебная, 35", selectedLabel: "Северный корпус" },
+        ];
+        const render = (value: string) => renderToStaticMarkup(createElement(CommonFilterSelect, {
+            label: "Корпус №2", searchable: true, wrap: true, options, value, onChange() {},
+        }));
+        const mapped = render("r3-b");
+        assert.ok(mapped.includes(`>${options[0].label}</span>`));
+        assert.doesNotMatch(mapped, /truncate/);
+        assert.match(render("r3-north"), />Северный корпус<\/span>/u);
     });
 
     await t.test("room identity follows Facilities normalization without folding distinct characters", () => {
@@ -79,8 +125,9 @@ test("the directory matches imported room columns using the confirmed physical p
         assert.deepEqual(matchRoom(rows, second, "201", "Аудитория №201").legacy.map(item => item.room?.id), ["legacy"]);
         assert.deepEqual(matchRoom(rows, third, "201", "Аудитория №201").exact.map(item => item.room?.id), ["current"]);
         assert.equal(unavailableRoom(rows[1]), "Помещение в архиве");
-        assert.equal(roomTitle("Аудитория №201", "201", second), "Корпус №2 · ауд. 201");
-        assert.equal(roomTitle("Аудитория №201", "201", third), "Корпус №3 · ауд. 201");
+        assert.equal(roomTitle("ауд. 201", "201", second.name), "Корпус №2 · ауд. 201");
+        assert.equal(roomTitle("Аудитория №201", "201", second.name), "Корпус №2 · ауд. 201");
+        assert.equal(roomTitle("Аудитория №201", "201", third.name), "Корпус №3 · ауд. 201");
     });
 
     await t.test("separate rooms match a confirmed address and the number", () => {
@@ -88,7 +135,7 @@ test("the directory matches imported room columns using the confirmed physical p
         const rows = [room("other-address", "", { location: "ул. Мира, 3" }), room("match", "", { location: "УЛ.  МИРА, 2" }),
             room("other-number", "", { location: "ул. Мира, 2", roomNumber: "202" }), room("building", "site", { location: "ул. Мира, 2" })];
         assert.deepEqual(matchRoom(rows, separate, "201", "Аудитория №201").exact.map(item => item.room?.id), ["match"]);
-        assert.equal(roomTitle("Аудитория №201", "201", separate), "ул. Мира, 2 · ауд. 201");
+        assert.equal(roomTitle("Аудитория №201", "201", importSiteLabel(separate, new Map(), column({}))), "ул. Мира, 2 · ауд. 201");
     });
 
     await t.test("missing creation rights or an existing owner restrict the import action", () => {

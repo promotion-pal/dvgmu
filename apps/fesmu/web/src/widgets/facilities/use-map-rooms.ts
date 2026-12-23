@@ -18,13 +18,12 @@ async function loadMap(plan: Plan, signal: AbortSignal): Promise<MapData> {
     return { site, rooms: mapRooms(result.rooms, site, plan.floors), types: catalog.types };
 }
 
-export function useMapRooms(enabled: boolean) {
+export function useMapRooms() {
     const [plan, setPlan] = useState<Plan>();
     const [data, setData] = useState<MapData>();
     const [error, setError] = useState("");
     const [version, setVersion] = useState(0);
     useEffect(() => {
-        if (!enabled) return;
         const controller = new AbortController();
         const { signal } = controller;
         async function load() {
@@ -41,10 +40,10 @@ export function useMapRooms(enabled: boolean) {
         }, cause => {
             if (!signal.aborted) {
                 setData(undefined);
-                setError(ConnectError.from(cause).rawMessage);
+                setError(ConnectError.from(cause).rawMessage || "Не удалось загрузить карточки помещений.");
             }
         });
         return () => controller.abort();
-    }, [enabled, version]);
-    return { plan, data: enabled ? data : undefined, loading: enabled && !data && !error, error, retry: () => setVersion(v => v + 1) };
+    }, [version]);
+    return { plan, data, loading: !data && !error, error, retry: () => { setError(""); setVersion(v => v + 1); } };
 }

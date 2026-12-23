@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"ariga.io/atlas-provider-gorm/gormschema"
 
@@ -13,6 +14,25 @@ import (
 	"dvgmu/api/internal/modules/purchase"
 	"dvgmu/api/internal/modules/purchasev3"
 )
+
+type archivedInfrastructure struct {
+	ID          int64  `gorm:"primaryKey;autoIncrement"`
+	Title       string `gorm:"size:255;not null"`
+	Description string `gorm:"size:1024"`
+	Floor       int32
+	Room        int32
+	Location    int16
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+func (archivedInfrastructure) TableName() string { return "infrastructures" }
+
+type roomLink struct {
+	LegacyID int64  `gorm:"primaryKey;autoIncrement:false"`
+	RoomID   string `gorm:"unique;not null"`
+	Source   string `gorm:"type:jsonb;not null"`
+}
 
 func main() {
 	if len(os.Args) < 2 {
@@ -28,7 +48,8 @@ func main() {
 	case "infrastructure":
 		stmts, err = gormschema.New("postgres").Load(
 			&models.Inventory{},
-			&models.Infrastructure{},
+			&archivedInfrastructure{},
+			&roomLink{},
 			&models.Schedule{},
 			&models.ScheduleCollect{},
 			&models.Hall{},
