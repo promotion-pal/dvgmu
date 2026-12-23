@@ -6,10 +6,35 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 )
 
-func TestSeedPostgres(t *testing.T) {
+func seedDB(t *testing.T) *pgx.Conn {
+	t.Helper()
 	db := importDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec := func(sql string) { t.Helper(); _, err := db.Exec(ctx, sql); must(err) }
+	for _, pattern := range []string{"../../migrations/infrastructure/*.sql", "../../../../../services/facilities/api/migrations/*.sql"} {
+		files, err := filepath.Glob(pattern)
+		must(err)
+		for _, path := range files {
+			sql, err := os.ReadFile(path)
+			must(err)
+			exec(strings.Split(string(sql), "-- +goose Down")[0])
+		}
+	}
+	return db
+}
+
+func TestSeedPostgres(t *testing.T) {
+	db := seedDB(t)
 	ctx := t.Context()
 	must := func(err error) {
 		t.Helper()
@@ -24,15 +49,6 @@ func TestSeedPostgres(t *testing.T) {
 		must(db.QueryRow(ctx, sql).Scan(&ok))
 		if !ok {
 			t.Fatal(sql)
-		}
-	}
-	for _, pattern := range []string{"../../migrations/infrastructure/*.sql", "../../../../../services/facilities/api/migrations/*.sql"} {
-		files, err := filepath.Glob(pattern)
-		must(err)
-		for _, path := range files {
-			sql, err := os.ReadFile(path)
-			must(err)
-			exec(strings.Split(string(sql), "-- +goose Down")[0])
 		}
 	}
 	dir := t.TempDir()
@@ -90,8 +106,16 @@ func TestSeedPostgres(t *testing.T) {
 	check("SELECT count(*)=0 FROM room_links")
 	check("SELECT count(*)=1 AND bool_and(address='' AND floors='[1,2,3,4,5]') FROM sites")
 	check(`SELECT count(*)=207 AND count(profile)=0 AND count(details->'typeCode')=3
-		AND NOT bool_or(details ?| array['purpose','ownership','departments','capacity','equipment'])
+		AND NOT bool_or(details ?| array['ownership','capacity','equipment'])
+		AND count(details->'purpose')=63 AND count(*) FILTER (WHERE details->>'purpose'='ROOM_PURPOSE_TEACHING')=63
+		AND count(details->'departments')=58
+		AND count(*) FILTER (WHERE details ? 'purpose' AND NOT details ? 'departments'
+			AND details->>'roomNumber' IN ('107','111','330','512','522'))=5
 		FROM room_versions`)
+	check(`SELECT count(*)=1 FROM current_rooms WHERE details->>'roomNumber'='241'
+		AND details->'departments'='{"ids":[14]}' AND details->>'purpose'='ROOM_PURPOSE_TEACHING'`)
+	check(`SELECT count(*)=5 AND NOT bool_or(details ?| array['purpose','departments'])
+		FROM current_rooms WHERE details->>'roomNumber' IN ('205','207А','210А','229А','241А')`)
 	exec("DROP TRIGGER refuse_links ON room_links")
 	exec(`CREATE TEMP TABLE missing_source AS SELECT * FROM infrastructures WHERE title='ауд. 100';
 		DELETE FROM infrastructures WHERE title='ауд. 100'`)
@@ -146,5 +170,64 @@ func TestRetryAfterRenumbering(t *testing.T) {
 	m := manifest{Sites: []site{first, {ID: "another", Name: "Корпус 1"}}}
 	if m.prepareSeed(nil) == nil {
 		t.Fatal("replaced archived building")
+	}
+}
+
+func TestUpgradePreviousSeedPostgres(t *testing.T) {
+	db := seedDB(t)
+	ctx := t.Context()
+	dir := t.TempDir()
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := db.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seed := func(name string, apply bool, updates int) {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := run(ctx, options{apply: apply, seed: true}, planFile, path, ""); err != nil {
+			t.Fatal(err)
+		}
+		var m manifest
+		if err := readJSON(path, &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range m.Links {
+			if l.Update != nil {
+				if !l.Existing || l.Create != nil {
+					t.Fatal(l.Key)
+				}
+				updates--
+			}
+		}
+		if updates != 0 {
+			t.Fatalf("%s: unexpected update count, difference %d", name, updates)
+		}
+	}
+	seed("setup", true, 0)
+	// Reproduce the old seed, a manual revision, an explicit removal and a divergent projection.
+	exec(`UPDATE room_versions SET details=details-'purpose'-'departments';
+		UPDATE room_current SET details=details-'purpose'-'departments';
+		INSERT INTO room_versions(room_id,details,archived)
+		SELECT room_id,details||'{"purpose":"ROOM_PURPOSE_TEACHING","departments":{"ids":[9,13]},"capacity":21}',false
+		FROM current_rooms WHERE details->>'roomNumber'='332';
+		INSERT INTO room_versions(room_id,details,archived)
+		SELECT room_id,details,false FROM current_rooms WHERE details->>'roomNumber'='336';
+		UPDATE room_current SET details=details||'{"purpose":"ROOM_PURPOSE_NON_TEACHING"}' WHERE details->>'roomNumber'='338';
+		UPDATE room_versions SET profile='{"areaM2":17}' WHERE details->>'roomNumber'='341';
+		CREATE TEMP TABLE before_seed AS SELECT * FROM current_rooms`)
+	seed("preview", false, 59)
+	seed("upgrade", true, 59)
+	seed("repeat", true, 0)
+	var ok bool
+	if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM room_versions)=268
+		AND count(*) FILTER (WHERE c.revision=b.revision AND c.details=b.details)=148
+		AND count(*) FILTER (WHERE c.details->>'roomNumber' IN ('332','336','338','341','241А')
+			AND c.revision=b.revision AND c.details=b.details)=5
+		AND count(*) FILTER (WHERE c.revision<>b.revision AND c.details->>'purpose'='ROOM_PURPOSE_TEACHING'
+			AND c.details-'purpose'-'departments'=b.details)=59
+		FROM current_rooms c JOIN before_seed b USING(room_id)`).Scan(&ok); err != nil || !ok {
+		t.Fatal("unexpected changes to previous seed", err)
 	}
 }

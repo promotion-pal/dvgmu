@@ -209,10 +209,13 @@ func run(ctx context.Context, opt options, planPath, report, rollback string) er
 	for _, c := range m.Floors {
 		fmt.Printf("%+v\n", c)
 	}
-	var created, mapped, assigned, issues int
+	var created, mapped, assigned, issues, updated int
 	for _, l := range m.Links {
 		if l.Create != nil {
 			created++
+		}
+		if l.Update != nil {
+			updated++
 		}
 		if l.RoomID != "" && l.Issue == "" {
 			mapped++
@@ -226,7 +229,7 @@ func run(ctx context.Context, opt options, planPath, report, rollback string) er
 			issues++
 		}
 	}
-	fmt.Printf("apply=%t create_site=%t sources=%d linked=%d create=%d assets=%d assign=%d review=%d orphan_links=%d\n", opt.apply, m.CreateSite != nil, len(m.Links), mapped, created, len(m.Assets), assigned, issues, len(m.OrphanLinks))
+	fmt.Printf("apply=%t create_site=%t sources=%d linked=%d create=%d assets=%d assign=%d review=%d orphan_links=%d update=%d\n", opt.apply, m.CreateSite != nil, len(m.Links), mapped, created, len(m.Assets), assigned, issues, len(m.OrphanLinks), updated)
 	return nil
 }
 
@@ -334,6 +337,9 @@ func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, opt opt
 		if err := m.checkSeed(); err != nil {
 			return err
 		}
+		if err := m.seedTeaching(ctx, f); err != nil {
+			return err
+		}
 	}
 	return m.checkTypes(ctx, f)
 }
@@ -346,13 +352,17 @@ func (m *manifest) write(ctx context.Context, p, f pgx.Tx) error {
 	}
 	for i := range m.Links {
 		l := &m.Links[i]
-		if l.Existing || l.RoomID == "" {
-			continue
+		details := l.Create
+		if l.Update != nil {
+			details = l.Update
 		}
-		if l.Create != nil {
-			if err := f.QueryRow(ctx, "INSERT INTO room_versions(room_id,details,archived) VALUES($1,$2,false) RETURNING revision", l.RoomID, l.Create).Scan(&l.Revision); err != nil {
+		if details != nil {
+			if err := f.QueryRow(ctx, "INSERT INTO room_versions(room_id,details,archived) VALUES($1,$2,false) RETURNING revision", l.RoomID, details).Scan(&l.Revision); err != nil {
 				return err
 			}
+		}
+		if l.Existing || l.RoomID == "" {
+			continue
 		}
 		if _, err := p.Exec(ctx, "INSERT INTO room_links(legacy_id,room_id,source) VALUES($1,$2,$3)", l.LegacyID, l.RoomID, m.Sources[i].Raw); err != nil {
 			return err

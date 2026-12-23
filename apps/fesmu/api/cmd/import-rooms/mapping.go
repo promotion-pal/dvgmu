@@ -44,6 +44,7 @@ type link struct {
 	LegacyID           int64
 	RoomID, Key, Issue string
 	Create             json.RawMessage `json:",omitempty"`
+	Update             json.RawMessage `json:",omitempty"`
 	Revision           int64           `json:",omitempty"`
 	Existing           bool
 }
@@ -100,6 +101,18 @@ func (m *manifest) firstBuildings() []site {
 }
 
 var typeCodes = map[int]string{1: "office", 2: "classroom", 3: "laboratory", 4: "warehouse", 5: "common_area"}
+
+func (s source) details(id, siteID string) *pb.Room {
+	details := &pb.Room{Id: id, Name: s.Title, SiteId: siteID, Floor: new(int32(*s.Floor)), Description: &s.Description}
+	if s.Room > 0 {
+		label, _ := s.label()
+		details.RoomNumber = strings.ToUpper(label)
+	}
+	if code := typeCodes[s.Location]; code != "" {
+		details.TypeCode = &code
+	}
+	return details
+}
 
 func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 	sites := m.firstBuildings()
@@ -209,13 +222,7 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 				l.Issue = "Идентификатор импорта занят"
 				break
 			}
-			details := &pb.Room{Id: id, Name: s.Title, SiteId: sites[0].ID, Floor: new(int32(*s.Floor)), Description: &s.Description}
-			if numbered {
-				details.RoomNumber = strings.ToUpper(label)
-			}
-			if code := typeCodes[s.Location]; code != "" {
-				details.TypeCode = &code
-			}
+			details := s.details(id, sites[0].ID)
 			data, err := protojson.Marshal(details)
 			if err != nil {
 				l.Issue = err.Error()
