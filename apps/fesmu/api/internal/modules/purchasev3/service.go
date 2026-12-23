@@ -159,9 +159,6 @@ func (s *Service) Overview(ctx context.Context, planYear int32, visit bool) (*pb
 	if err != nil {
 		return nil, err
 	}
-	if !a.anyPerm() {
-		return nil, forbidden("нет доступа к закупкам — обратитесь к администратору")
-	}
 	// A visit that is not recorded must not keep the page from opening.
 	if visit && a.uuid != "" {
 		if err := s.store.addVisit(ctx, &Visit{UserUUID: a.uuid, UserName: a.name, CreatedAt: s.now()}); err != nil {
@@ -295,7 +292,7 @@ func (s *Service) employeeName(ctx context.Context, uuid string, department int3
 }
 
 func (s *Service) CodeSuggest(ctx context.Context, title string) (*entity.PurchaseCodeSuggestion, error) {
-	if err := s.ready(); err != nil {
+	if _, err := s.begin(ctx); err != nil {
 		return nil, err
 	}
 	okpd2, name := purchase.Classify(title)

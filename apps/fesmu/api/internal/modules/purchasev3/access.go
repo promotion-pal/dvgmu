@@ -369,9 +369,13 @@ func (s *Service) actorOf(ctx context.Context) (actor, error) {
 			a.perms[p] = true
 		}
 	}
-	// Full editing is available to every authenticated portal user; it is not
-	// assigned through access sets or tied to an MDM department.
-	a.perms[permLotFullEdit] = true
+	// Students without an employee role have only their explicit grants.
+	if !u.HasRole(auth.RoleStudent) || u.HasRole(auth.RoleStaff, auth.RoleTeacher) {
+		a.perms[permLotFullEdit] = true
+	}
+	if !a.anyPerm() {
+		return actor{}, forbidden("нет доступа к закупкам — обратитесь к администратору")
+	}
 	name, position, departments, err := s.profiles.profile(ctx, u.UUID)
 	if err != nil {
 		s.log.Warn("purchase v3: mdm profile unavailable", "uuid", u.UUID, "error", err.Error())
