@@ -59,6 +59,8 @@ test("five workbook rows keep early starts, long blocks and different dates in a
 
 test("a workload changes the board independently of explicit filters, overview includes all courses", async () => {
     const items = [row("Анатомия", "10101"), row("Химия", "10111"), row("Физика", "10112"), row("История", "20201")];
+    items[1].draftHours = items[1].plannedHours;
+    items[2].publishedHours = items[2].plannedHours - 1;
     const events = [lesson("Биология", 480, 100, ["10112"]), lesson("Иностранный язык", 640, 210, ["10101"])];
     const mock = await createSchedulaServer([{
         name: "education-grid-fixtures", enforce: "pre",
@@ -97,6 +99,11 @@ test("a workload changes the board independently of explicit filters, overview i
     assert.equal(second.match(/scope="rowgroup"/g)?.length, 6);
     assert.match(second, /aria-label="Переход по дням недели".*Пн.*Вт.*Ср.*Чт.*Пт.*Сб/s);
     assert.doesNotMatch(second, /Перейти к курсу/);
+    const remaining = render({ workloadItem: "Химия", remainingOnly: "1" });
+    assert.equal(remaining.match(/stage-flow-choice/g)?.length, 3);
+    assert.match(remaining, /Только непроставленная/);
+    assert.doesNotMatch(remaining, /<strong[^>]*>Химия/);
+    assert.match(remaining, /Остаток 1 из 16/);
     const first = render({ gridFlow: educationFlows(items)[0].id, workloadItem: "Химия" });
     assert.equal(first.match(/stage-flow-choice/g)?.length, 1);
     assert.match(first, /Иностранный язык/);
@@ -109,7 +116,8 @@ test("a workload changes the board independently of explicit filters, overview i
     const all = render({ board: "all" });
     assert.equal(all.match(/<table/g)?.length, 2);
     assert.match(all, /Перейти к курсу.*1 курс.*2 курс/s);
-    assert.doesNotMatch(all, /Выбранная нагрузка уже в расписании/);
+    assert.doesNotMatch(all, /Только непроставленная|Выбранная нагрузка уже в расписании/);
+    assert.equal(render({ board: "all", remainingOnly: "1" }), all);
     assert.match(all, /Иностранный язык/);
     assert.match(all, /Биология/);
     assert.doesNotMatch(all, /stage-flow-choice/);

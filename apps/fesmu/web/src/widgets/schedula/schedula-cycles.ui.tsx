@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { SchedulaDateField } from "./schedula-date-field.ui";
+import { WorkloadRemainingFilter } from "./schedula-workload-status.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, changePlannerPeriod, departments, plannerPeriod, plannerSemesters, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
@@ -120,7 +121,8 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
     });
     const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
     const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, group);
-    const rows = groupRows.filter(i => !subject || i.subjectId === subject);
+    const remainingOnly = params.get("remainingOnly") === "1";
+    const rows = groupRows.filter(i => (!subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
     const savedIds = saved?.data === data ? saved.ids : [];
     const placed = new Map<Cycle, WorkloadItem>();
     for (const item of rows) {
@@ -149,6 +151,7 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
                     options={groups} onChange={v => { setGroup(v); setSubject(undefined); }} />
                 <CommonFilterSelect compact searchable label="Дисциплина" value={subject} allLabel="Все дисциплины"
                     options={[...new Set(groupRows.map(i => i.subjectId))].map(value => ({ value, label: subjects.get(value) ?? value }))} onChange={setSubject} />
+                <WorkloadRemainingFilter checked={remainingOnly} onChange={checked => update({ remainingOnly: checked ? "1" : "" })} />
             </div>
             <div className="stage-palette">{Array.from(registry, ([key, items]) => {
                 const item = items[0];

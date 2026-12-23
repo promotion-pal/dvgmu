@@ -328,9 +328,12 @@ test("placed cycles keep the same resource and group cells on days without assig
         `;
     } }]);
     const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
-    const render = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
-        params: new URLSearchParams({ cycleWorkload: workload[0].id }), allowed: [], update() {},
+    const render = (remainingOnly = "") => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
+        params: new URLSearchParams({ cycleWorkload: workload[0].id, remainingOnly }), allowed: [], update() {},
     })));
+    const filtered = render("1");
+    assert.match(filtered, /Только непроставленная/);
+    assert.doesNotMatch(filtered, /Размещённые циклы|Смирнова И. А./);
     const html = render();
     assert.doesNotMatch(html, /Реестр нагрузки/);
     const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/gs)].map(match => match[1]);

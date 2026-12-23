@@ -18,6 +18,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
+import { WorkloadRemainingFilter } from "./schedula-workload-status.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
@@ -93,7 +94,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const groups = [...new Set(scope.flatMap(f => f.groups))].map(value => ({ value, label: value }));
     const groupRows = scope === flows && !groupFilter ? items : items.filter(item =>
         item.audiences.some(a => (overview || !groupFilter || a.group === groupFilter) && scope.some(f => inFlow(f, a))));
-    const rows = overview || !subject ? groupRows : groupRows.filter(i => i.subjectId === subject);
+    const remainingOnly = !overview && params.get("remainingOnly") === "1";
+    const rows = groupRows.filter(i => (overview || !subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
     const palette = new Map<string, WorkloadItem>();
     for (const row of rows) {
         const key = workloadKey(row);
@@ -103,9 +105,10 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const requested = items.find(i => i.id === requestedId);
     const requestedKey = requested && workloadKey(requested);
     const matching = requestedKey === undefined ? undefined : palette.get(requestedKey);
-    const stream = requested?.type === EventType.LECTURE && matching
+    const selectedStream = requested?.type === EventType.LECTURE && matching
         ? selectedLectureRows(items.filter(i => workloadKey(i) === requestedKey), requested, params.get("stream")) : [];
-    const selected = requested && (rows.includes(requested) || stream.length) ? requested : matching ?? rows[0];
+    const stream = remainingOnly ? selectedStream.filter(i => workloadRemaining(i) > 0) : selectedStream;
+    const selected = stream[0] ?? (requested && rows.includes(requested) ? requested : matching ?? rows[0]);
     const selectedKey = selected && workloadKey(selected);
     const lecture = selected?.type === EventType.LECTURE;
     const choices = lecture ? rows.filter(i => workloadKey(i) === selectedKey) : [];
@@ -188,6 +191,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                     <CommonFilterSelect compact searchable label="Дисциплина" value={subject || undefined} allLabel="Все дисциплины"
                         options={[...new Map(groupRows.map(i => [i.subjectId, { value: i.subjectId, label: label(i) }])).values()].sort((a, b) => a.label.localeCompare(b.label, "ru"))}
                         onChange={value => setSubject(value ?? "")} />
+                    <WorkloadRemainingFilter checked={remainingOnly} onChange={checked => update({ remainingOnly: checked ? "1" : "" })} />
                 </div>
                 <div className="stage-palette">{Array.from(palette, ([key, i]) => {
                     const active = selectedKey === key;
