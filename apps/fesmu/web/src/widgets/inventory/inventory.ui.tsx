@@ -155,7 +155,7 @@ function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemP
             {!item.roomId && <p className="text-sm text-muted-foreground">{roomMappingIssue(item)}</p>}
 
             <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
-                <span>{formatMoney(item.purchasePrice)}</span>
+                <span>{item.purchasePrice === undefined ? "—" : formatMoney(item.purchasePrice)}</span>
                 <span>{formatDate("date", item.purchaseDate)}</span>
             </div>
             {expanded && (

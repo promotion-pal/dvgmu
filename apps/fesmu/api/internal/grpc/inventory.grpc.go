@@ -91,7 +91,7 @@ func (h *InventoryHandler) InventoryCreate(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title and inventory_number are required"))
 	}
 
-	if err := validatePurchase(req.Msg.PurchasePrice, req.Msg.PurchaseDate, nil); err != nil {
+	if err := validatePurchase(req.Msg.GetPurchasePrice(), req.Msg.PurchaseDate, nil); err != nil {
 		return nil, err
 	}
 
@@ -100,7 +100,7 @@ func (h *InventoryHandler) InventoryCreate(
 		Description:       req.Msg.GetDescription(),
 		InventoryNumber:   req.Msg.GetInventoryNumber(),
 		SerialNumber:      req.Msg.GetSerialNumber(),
-		PurchasePrice:     req.Msg.GetPurchasePrice(),
+		PurchasePrice:     req.Msg.PurchasePrice,
 		RoomID:            req.Msg.RoomId,
 		ResponsibleUserID: req.Msg.GetResponsibleUserId(),
 		Status:            req.Msg.GetStatus(),
@@ -176,7 +176,7 @@ func (h *InventoryHandler) InventoryUpdate(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title and inventory_number are required"))
 	}
 
-	if err := validatePurchase(req.Msg.PurchasePrice, req.Msg.PurchaseDate, paths); err != nil {
+	if err := validatePurchase(req.Msg.GetPurchasePrice(), req.Msg.PurchaseDate, paths); err != nil {
 		return nil, err
 	}
 
@@ -185,7 +185,7 @@ func (h *InventoryHandler) InventoryUpdate(
 		Description:       req.Msg.GetDescription(),
 		InventoryNumber:   req.Msg.GetInventoryNumber(),
 		SerialNumber:      req.Msg.GetSerialNumber(),
-		PurchasePrice:     req.Msg.GetPurchasePrice(),
+		PurchasePrice:     req.Msg.PurchasePrice,
 		RoomID:            req.Msg.RoomId,
 		ResponsibleUserID: req.Msg.GetResponsibleUserId(),
 		Status:            req.Msg.GetStatus(),

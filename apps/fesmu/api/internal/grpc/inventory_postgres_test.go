@@ -48,11 +48,11 @@ func TestInventoryPurchaseValidation(t *testing.T) {
 	}{
 		{price: -1}, {price: math.NaN()}, {price: math.Inf(1)}, {date: &timestamppb.Timestamp{Nanos: -1}},
 	} {
-		create := &pb.InventoryCreateRequest{Title: "item", InventoryNumber: "1", RoomId: new("a-205"), PurchasePrice: tc.price, PurchaseDate: tc.date}
+		create := &pb.InventoryCreateRequest{Title: "item", InventoryNumber: "1", RoomId: new("a-205"), PurchasePrice: &tc.price, PurchaseDate: tc.date}
 		if _, err := h.InventoryCreate(t.Context(), connect.NewRequest(create)); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatal("invalid purchase on create", err)
 		}
-		update := &pb.InventoryUpdateRequest{Id: 1, PurchasePrice: tc.price, PurchaseDate: tc.date, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"purchase_date", "purchase_price"}}}
+		update := &pb.InventoryUpdateRequest{Id: 1, PurchasePrice: &tc.price, PurchaseDate: tc.date, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"purchase_date", "purchase_price"}}}
 		if _, err := h.InventoryUpdate(t.Context(), connect.NewRequest(update)); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Fatal("invalid purchase on update", err)
 		}
@@ -144,7 +144,7 @@ func TestInventoryPostgres(t *testing.T) {
 	}
 	up("20260912063019_init.sql")
 	must(tx.Exec(`INSERT INTO inventories (title,inventory_number,infrastructure_id,created_at)
-		VALUES ('old','001',205,'2020-01-01'),('other','002',NULL,'2020-01-02')`).Error)
+		VALUES ('old','001',205,'2020-01-01'),('other','002',NULL,NULL)`).Error)
 	must(tx.Exec(`UPDATE inventories SET title=' Old ', inventory_number='001 ', description='details',
 		serial_number='SN', purchase_date='2026-03-14T00:00:00+10:00', purchase_price=123.45,
 		responsible_user_id=42, status=1, type=1 WHERE id=1`).Error)
@@ -180,8 +180,12 @@ func TestInventoryPostgres(t *testing.T) {
 	fetch(nil, true, "001 ", "001")
 	fetch(a, false)
 	before := byID(1).Entity
-	if before.InfrastructureId != 205 || before.RoomMappingIssue != "ambiguous" || byID(2).Entity.InventoryNumber != "001" {
+	other := byID(2).Entity
+	if before.InfrastructureId != 205 || before.RoomMappingIssue != "ambiguous" || other.InventoryNumber != "001" {
 		t.Fatal("migration changed existing assets")
+	}
+	if before.CreatedAt == nil || before.UpdatedAt != nil || other.CreatedAt != nil || other.UpdatedAt != nil {
+		t.Fatal("incorrect legacy timestamps", before, other)
 	}
 	for _, req := range []*pb.InventoryFetchRequest{{RoomId: new("")}, {RoomId: new(" ")}, {RoomId: a, Unmapped: true}} {
 		if _, err := h.InventoryFetch(ctx, connect.NewRequest(req)); connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -218,7 +222,7 @@ func TestInventoryPostgres(t *testing.T) {
 	update.RoomId = a
 	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
 	must(err)
-	create := &pb.InventoryCreateRequest{Title: "new", InventoryNumber: "003", RoomId: new("missing"), Description: "test", SerialNumber: "SN", PurchasePrice: 10, PurchaseDate: timestamppb.Now(), ResponsibleUserId: 3, Status: 1, Type: 1}
+	create := &pb.InventoryCreateRequest{Title: "new", InventoryNumber: "003", RoomId: new("missing"), Description: "test", SerialNumber: "SN", PurchasePrice: new(10.0), PurchaseDate: timestamppb.Now(), ResponsibleUserId: 3, Status: 1, Type: 1}
 	if _, err := h.InventoryCreate(ctx, connect.NewRequest(create)); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatal("accepted unknown room", err)
 	}
@@ -256,7 +260,7 @@ func TestInventoryPostgres(t *testing.T) {
 	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
 	must(err)
 	item := byID(id).Entity
-	if item.GetRoomId() != *b || item.Title != "changed" || item.Description != "test" || item.SerialNumber != "SN" || item.PurchaseDate == nil || item.PurchasePrice != 10 || item.ResponsibleUserId != 3 || item.Status != 1 || item.Type != 1 {
+	if item.GetRoomId() != *b || item.Title != "changed" || item.Description != "test" || item.SerialNumber != "SN" || item.PurchaseDate == nil || item.GetPurchasePrice() != 10 || item.ResponsibleUserId != 3 || item.Status != 1 || item.Type != 1 {
 		t.Fatal("partial update lost attributes", item)
 	}
 	update.RoomId = a
@@ -265,7 +269,7 @@ func TestInventoryPostgres(t *testing.T) {
 	must(err)
 	update.UpdateMask = nil
 	item = byID(id).Entity
-	if item.SerialNumber != "" || item.GetRoomId() != *b || item.Title != "changed" || item.Description != "" || item.PurchaseDate != nil || item.PurchasePrice != 0 || item.ResponsibleUserId != 0 || item.Status != 0 || item.Type != 0 {
+	if item.SerialNumber != "" || item.GetRoomId() != *b || item.Title != "changed" || item.Description != "" || item.PurchaseDate != nil || item.PurchasePrice != nil || item.ResponsibleUserId != 0 || item.Status != 0 || item.Type != 0 {
 		t.Fatal("lost room or failed to clear fields", item)
 	}
 	rooms.offline = false
@@ -282,8 +286,34 @@ func TestInventoryPostgres(t *testing.T) {
 	must(err)
 	var unresolved int
 	must(tx.Raw("SELECT count(*) FROM inventories WHERE room_mapping_issue IS NOT NULL").Scan(&unresolved).Error)
-	if unresolved != 0 || byID(2).Entity.GetRoomId() != *a {
+	assigned := byID(2).Entity
+	if unresolved != 0 || assigned.GetRoomId() != *a {
 		t.Fatal("manual assignment did not clear mapping issue")
+	}
+	if assigned.CreatedAt != nil || assigned.PurchaseDate != nil || assigned.PurchasePrice != nil || assigned.UpdatedAt == nil {
+		t.Fatal("manual assignment should only set the update timestamp", assigned)
+	}
+	update = &pb.InventoryUpdateRequest{Id: 2, Title: "edited", RoomId: b, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"title", "room_id"}}}
+	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
+	must(err)
+	var preserved bool
+	must(tx.Raw(`SELECT title='edited' AND room_id=? AND created_at IS NULL AND updated_at IS NOT NULL
+		AND purchase_date IS NULL AND purchase_price IS NULL AND responsible_user_id IS NULL
+		FROM inventories WHERE id=2`, *b).Scan(&preserved).Error)
+	if !preserved {
+		t.Fatal("editing and moving an asset changed unknown legacy fields")
+	}
+	created, err := h.InventoryCreate(ctx, connect.NewRequest(&pb.InventoryCreateRequest{Title: "unpriced", InventoryNumber: "004", RoomId: a}))
+	must(err)
+	unpriced := created.Msg.InventoryId
+	if byID(unpriced).Entity.PurchasePrice != nil {
+		t.Fatal("invented a purchase price")
+	}
+	update = &pb.InventoryUpdateRequest{Id: unpriced, PurchasePrice: new(0.0), UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"purchase_price"}}}
+	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
+	must(err)
+	if price := byID(unpriced).Entity.PurchasePrice; price == nil || *price != 0 {
+		t.Fatal("lost explicit zero purchase price")
 	}
 	if _, err := h.InventoryByID(ctx, connect.NewRequest(&pb.InventoryByIDRequest{Id: id})); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatal("deleted asset still visible", err)

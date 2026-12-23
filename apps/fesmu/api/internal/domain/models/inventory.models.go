@@ -22,7 +22,7 @@ type Inventory struct {
 	InventoryNumber string `gorm:"size:64;not null;unique"`
 	SerialNumber    string `gorm:"size:64"`
 
-	PurchasePrice float64
+	PurchasePrice *float64
 	PurchaseDate  *time.Time
 
 	RoomID            *string         `gorm:"index:inventories_room_id"`
@@ -33,8 +33,8 @@ type Inventory struct {
 	Status enum.InventoryStatus `gorm:"type:smallint"`
 	Type   enum.InventoryType   `gorm:"type:smallint"`
 
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt *time.Time
+	UpdatedAt *time.Time
 }
 
 func (i *Inventory) ToProto() *entity.Inventory {
@@ -50,8 +50,12 @@ func (i *Inventory) ToProto() *entity.Inventory {
 		ResponsibleUserId: i.ResponsibleUserID,
 		Status:            i.Status,
 		Type:              i.Type,
-		CreatedAt:         timestamppb.New(i.CreatedAt),
-		UpdatedAt:         timestamppb.New(i.UpdatedAt),
+	}
+	if i.CreatedAt != nil {
+		pb.CreatedAt = timestamppb.New(*i.CreatedAt)
+	}
+	if i.UpdatedAt != nil {
+		pb.UpdatedAt = timestamppb.New(*i.UpdatedAt)
 	}
 	if i.RoomMappingIssue != nil {
 		pb.RoomMappingIssue = i.RoomMappingIssue.String
@@ -69,7 +73,7 @@ type InventoryCreateParams struct {
 	InventoryNumber string
 	SerialNumber    string
 
-	PurchasePrice float64
+	PurchasePrice *float64
 	PurchaseDate  *time.Time
 
 	RoomID            *string
@@ -92,8 +96,8 @@ func NewInventory(params InventoryCreateParams) (*Inventory, error) {
 		ResponsibleUserID: params.ResponsibleUserID,
 		Status:            params.Status,
 		Type:              params.Type,
-		CreatedAt:         now,
-		UpdatedAt:         now,
+		CreatedAt:         &now,
+		UpdatedAt:         &now,
 	}
 
 	if err := i.Validate(); err != nil {

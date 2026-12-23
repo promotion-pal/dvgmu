@@ -16,7 +16,7 @@ message Inventory {
   string inventory_number = 4;
   string serial_number = 5;
 
-  double purchase_price = 6;
+  optional double purchase_price = 6;
   google.protobuf.Timestamp purchase_date = 7;
 
   int64 infrastructure_id = 8 [deprecated = true];

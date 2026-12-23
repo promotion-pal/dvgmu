@@ -301,7 +301,7 @@ type InventoryCreateRequest struct {
 	Description     string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	InventoryNumber string                 `protobuf:"bytes,3,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
 	SerialNumber    string                 `protobuf:"bytes,4,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
-	PurchasePrice   float64                `protobuf:"fixed64,5,opt,name=purchase_price,json=purchasePrice,proto3" json:"purchase_price,omitempty"`
+	PurchasePrice   *float64               `protobuf:"fixed64,5,opt,name=purchase_price,json=purchasePrice,proto3,oneof" json:"purchase_price,omitempty"`
 	PurchaseDate    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
 	// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
 	InfrastructureId  int64               `protobuf:"varint,7,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
@@ -372,8 +372,8 @@ func (x *InventoryCreateRequest) GetSerialNumber() string {
 }
 
 func (x *InventoryCreateRequest) GetPurchasePrice() float64 {
-	if x != nil {
-		return x.PurchasePrice
+	if x != nil && x.PurchasePrice != nil {
+		return *x.PurchasePrice
 	}
 	return 0
 }
@@ -576,7 +576,7 @@ type InventoryUpdateRequest struct {
 	Description     string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
 	InventoryNumber string                 `protobuf:"bytes,4,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
 	SerialNumber    string                 `protobuf:"bytes,5,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
-	PurchasePrice   float64                `protobuf:"fixed64,6,opt,name=purchase_price,json=purchasePrice,proto3" json:"purchase_price,omitempty"`
+	PurchasePrice   *float64               `protobuf:"fixed64,6,opt,name=purchase_price,json=purchasePrice,proto3,oneof" json:"purchase_price,omitempty"`
 	PurchaseDate    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
 	// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
 	InfrastructureId  int64                  `protobuf:"varint,8,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
@@ -655,8 +655,8 @@ func (x *InventoryUpdateRequest) GetSerialNumber() string {
 }
 
 func (x *InventoryUpdateRequest) GetPurchasePrice() float64 {
-	if x != nil {
-		return x.PurchasePrice
+	if x != nil && x.PurchasePrice != nil {
+		return *x.PurchasePrice
 	}
 	return 0
 }
@@ -884,20 +884,21 @@ const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\x1aInventoryRoomFetchResponse\x128\n" +
 	"\x05rooms\x18\x01 \x03(\v2\".contract.service.v1.InventoryRoomR\x05rooms\"K\n" +
 	"\x16InventoryFetchResponse\x121\n" +
-	"\x04list\x18\x01 \x03(\v2\x1d.contract.entity.v1.InventoryR\x04list\"\x83\x04\n" +
+	"\x04list\x18\x01 \x03(\v2\x1d.contract.entity.v1.InventoryR\x04list\"\x9b\x04\n" +
 	"\x16InventoryCreateRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12)\n" +
 	"\x10inventory_number\x18\x03 \x01(\tR\x0finventoryNumber\x12#\n" +
-	"\rserial_number\x18\x04 \x01(\tR\fserialNumber\x12%\n" +
-	"\x0epurchase_price\x18\x05 \x01(\x01R\rpurchasePrice\x12?\n" +
+	"\rserial_number\x18\x04 \x01(\tR\fserialNumber\x12*\n" +
+	"\x0epurchase_price\x18\x05 \x01(\x01H\x00R\rpurchasePrice\x88\x01\x01\x12?\n" +
 	"\rpurchase_date\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12/\n" +
 	"\x11infrastructure_id\x18\a \x01(\x03B\x02\x18\x01R\x10infrastructureId\x12.\n" +
 	"\x13responsible_user_id\x18\b \x01(\x03R\x11responsibleUserId\x129\n" +
 	"\x06status\x18\t \x01(\x0e2!.contract.enum.v1.InventoryStatusR\x06status\x123\n" +
 	"\x04type\x18\n" +
 	" \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\x12\x1c\n" +
-	"\aroom_id\x18\v \x01(\tH\x00R\x06roomId\x88\x01\x01B\n" +
+	"\aroom_id\x18\v \x01(\tH\x01R\x06roomId\x88\x01\x01B\x11\n" +
+	"\x0f_purchase_priceB\n" +
 	"\n" +
 	"\b_room_id\"p\n" +
 	"\x17InventoryCreateResponse\x12\x18\n" +
@@ -907,23 +908,24 @@ const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\x14InventoryByIDRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"N\n" +
 	"\x15InventoryByIDResponse\x125\n" +
-	"\x06entity\x18\x01 \x01(\v2\x1d.contract.entity.v1.InventoryR\x06entity\"\xd0\x04\n" +
+	"\x06entity\x18\x01 \x01(\v2\x1d.contract.entity.v1.InventoryR\x06entity\"\xe8\x04\n" +
 	"\x16InventoryUpdateRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12)\n" +
 	"\x10inventory_number\x18\x04 \x01(\tR\x0finventoryNumber\x12#\n" +
-	"\rserial_number\x18\x05 \x01(\tR\fserialNumber\x12%\n" +
-	"\x0epurchase_price\x18\x06 \x01(\x01R\rpurchasePrice\x12?\n" +
+	"\rserial_number\x18\x05 \x01(\tR\fserialNumber\x12*\n" +
+	"\x0epurchase_price\x18\x06 \x01(\x01H\x00R\rpurchasePrice\x88\x01\x01\x12?\n" +
 	"\rpurchase_date\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12/\n" +
 	"\x11infrastructure_id\x18\b \x01(\x03B\x02\x18\x01R\x10infrastructureId\x12.\n" +
 	"\x13responsible_user_id\x18\t \x01(\x03R\x11responsibleUserId\x129\n" +
 	"\x06status\x18\n" +
 	" \x01(\x0e2!.contract.enum.v1.InventoryStatusR\x06status\x123\n" +
 	"\x04type\x18\v \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\x12\x1c\n" +
-	"\aroom_id\x18\f \x01(\tH\x00R\x06roomId\x88\x01\x01\x12;\n" +
+	"\aroom_id\x18\f \x01(\tH\x01R\x06roomId\x88\x01\x01\x12;\n" +
 	"\vupdate_mask\x18\r \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
-	"updateMaskB\n" +
+	"updateMaskB\x11\n" +
+	"\x0f_purchase_priceB\n" +
 	"\n" +
 	"\b_room_id\"M\n" +
 	"\x17InventoryUpdateResponse\x12\x18\n" +

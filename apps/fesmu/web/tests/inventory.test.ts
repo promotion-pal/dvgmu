@@ -61,7 +61,21 @@ test("Inventory registry and forms", async t => {
         for (const purchasePrice of ["42,7.5", "-42", ".", "4e2"]) {
             assert.ok(!inventorySchema.safeParse({ ...values, purchasePrice }).success);
         }
-        assert.equal(inventorySchema.parse({ ...values, purchasePrice: "" }).purchasePrice, 0);
+        assert.equal(inventorySchema.parse({ ...values, purchasePrice: "0" }).purchasePrice, 0);
+    });
+
+    await t.test("unknown purchase prices stay blank and can be set to zero or cleared", () => {
+        const unknown = { ...item, purchasePrice: undefined };
+        const values = inventoryDefaults(unknown);
+        const blank = inventoryCreateSchema.parse({ ...values, purchasePrice: "" });
+        assert.equal(inventoryPayload(blank).purchasePrice, undefined);
+        assert.deepEqual(inventoryPayload(blank, unknown).updateMask.paths, []);
+        const cleared = inventoryPayload(blank, { ...item, purchasePrice: 0 });
+        assert.equal(cleared.purchasePrice, undefined);
+        assert.deepEqual(cleared.updateMask.paths, ["purchase_price"]);
+        const free = inventoryPayload(inventorySchema.parse({ ...values, purchasePrice: "0,00" }), unknown);
+        assert.equal(free.purchasePrice, 0);
+        assert.deepEqual(free.updateMask.paths, ["purchase_price"]);
     });
 
     await t.test("manual assignment explains the unresolved mapping without resubmitting import metadata", async () => {
@@ -202,15 +216,17 @@ test("Inventory registry and forms", async t => {
         const { default: InventoryPage } = await vite.ssrLoadModule("/src/page/Inventory.tsx");
         let permission = "inventory.fetch";
         t.mock.method(useUserProvider.getInitialState(), "hasPermission", (...codes: string[]) => codes.includes(permission));
-        const render = () => renderToStaticMarkup(createElement(MemoryRouter, null,
+        const render = (secondPrice?: number) => renderToStaticMarkup(createElement(MemoryRouter, null,
             createElement(InventoryPage), createElement(InventoryList, {
                 state: { modal: { open: false }, labels: new Map(options.map(({ value, label }) => [value, label])) },
-                list: [item, { ...item, id: 2n, roomId: undefined, roomMappingIssue: "Не найдено на плане" }],
+                list: [item, { ...item, id: 2n, purchasePrice: secondPrice, roomId: undefined, roomMappingIssue: "Не найдено на плане" }],
                 isLoading: false, isEmpty: false, isError: false,
             })));
         const readOnly = render();
         assert.match(readOnly, /Подробнее/);
         assert.match(readOnly, /42,75/);
+        assert.doesNotMatch(readOnly, /0,00/);
+        assert.match(render(0), /0,00/);
         assert.match(readOnly, /Помещение не сопоставлено/);
         assert.match(readOnly, /Не найдено на плане/);
         assert.ok(readOnly.includes(options[1].label));
