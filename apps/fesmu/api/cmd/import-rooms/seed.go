@@ -30,12 +30,26 @@ func (m *manifest) checkSeed() error {
 	if len(m.Links) != 207 || len(m.OrphanLinks) != 0 || len(m.Floors) != len(want) || len(m.Contours) != 341 {
 		return errors.New("expected the complete building 1 seed and plan; check portal migrations and -plan")
 	}
+	contours := make(map[int64]int)
+	for _, c := range m.Contours {
+		if c.Status == "linked" {
+			contours[c.LegacyID]++
+		}
+	}
+	doubleContour := key(2, "205")
 	for _, l := range m.Links {
 		if l.Issue != "" {
 			return fmt.Errorf("cannot bootstrap legacy ID %d: %s", l.LegacyID, l.Issue)
 		}
 		if l.RoomID != fmt.Sprintf("%s-%d", seedSiteID, l.LegacyID) || (l.Create != nil) != (m.CreateSite != nil) {
 			return fmt.Errorf("unexpected seed room for legacy ID %d: %q", l.LegacyID, l.RoomID)
+		}
+		expected := 1
+		if l.Key == doubleContour {
+			expected = 2
+		}
+		if contours[l.LegacyID] != expected {
+			return fmt.Errorf("expected %d seed contours for %s, got %d", expected, l.Key, contours[l.LegacyID])
 		}
 	}
 	for i, f := range m.Floors {

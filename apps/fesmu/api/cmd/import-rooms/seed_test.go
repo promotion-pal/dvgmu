@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,6 +54,21 @@ func TestSeedPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec("UPDATE infrastructures SET floor=1 WHERE title='ауд. 100'")
+	var altered plan
+	must(readJSON(planFile, &altered))
+	for i, r := range altered.Floors[1].Rooms {
+		if r.Number == "205" {
+			altered.Floors[1].Rooms[i].Number = "207А"
+			break
+		}
+	}
+	data, err := json.Marshal(altered)
+	must(err)
+	wrongPlan := filepath.Join(dir, "plan.json")
+	must(os.WriteFile(wrongPlan, data, 0600))
+	if err := run(ctx, options{seed: true}, wrongPlan, filepath.Join(dir, "wrong-duplicate"), ""); err == nil || !strings.Contains(err.Error(), "seed contours") {
+		t.Fatal("expected rejection of a second contour for 207А instead of 205", err)
+	}
 	must(seed("preview", false))
 	check("SELECT NOT EXISTS(SELECT FROM sites) AND NOT EXISTS(SELECT FROM room_versions)")
 	exec(`CREATE FUNCTION check_room_lock() RETURNS trigger LANGUAGE plpgsql AS $$
