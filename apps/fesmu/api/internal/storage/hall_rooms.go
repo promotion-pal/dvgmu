@@ -130,7 +130,7 @@ func (s *HallStorage) LinkRoom(ctx context.Context, hallID int64, id, class stri
 	db := s.db.WithContext(ctx)
 	if class != "" {
 		var n int64
-		if err := db.Model(&models.ComputerClassSession{}).Where("lower(trim(room)) = lower(?)", class).Count(&n).Error; err != nil {
+		if err := db.Model(&models.ComputerClassSession{}).Where("hall_class_key(room) = hall_class_key(?)", class).Count(&n).Error; err != nil {
 			return err
 		}
 		if n == 0 {
@@ -172,7 +172,7 @@ func (s *HallStorage) ClassIntervals(ctx context.Context, filter *service.HallBo
 	return append(local, extra...), err
 }
 func classIntervals(db *gorm.DB, filter *service.HallBookingFetchRequest) ([]*service.ClassInterval, error) {
-	q := db.Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND lower(trim(h.class_room))=lower(trim(c.room))")
+	q := db.Table("computer_class_sessions AS c").Select("c.id AS session_id, h.id AS hall_id,c.date,c.time_start,c.time_end").Joins("JOIN halls h ON h.class_room <> '' AND hall_class_key(h.class_room)=hall_class_key(c.room)")
 	if filter.HallId != 0 {
 		q = q.Where("h.id=?", filter.HallId)
 	}

@@ -253,7 +253,7 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	server := httptest.NewServer(registry)
 	defer server.Close()
 	store.ConfigureRooms(server.URL, "test")
-	if err := db.Exec("INSERT INTO computer_class_sessions(date,time_start,time_end,room,title) VALUES('2099-09-01','14:00','15:00','Класс 1','Тестирование')").Error; err != nil {
+	if err := db.Exec("INSERT INTO computer_class_sessions(date,time_start,time_end,room,title) VALUES('2099-09-01','14:00','15:00','КЛАСС 1','Тестирование')").Error; err != nil {
 		t.Fatal(err)
 	}
 	bookings := func() []models.HallBooking {
@@ -279,6 +279,9 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	}
 	if _, err := h.HallRoomLink(manager, link); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatal("replaced existing binding", err)
+	}
+	if err := db.Exec("INSERT INTO halls(name, tone, class_room) VALUES ('Другой зал','sky',' кЛаСС 1 ')").Error; err == nil || !strings.Contains(err.Error(), "halls_class_room_key") {
+		t.Fatal("duplicate class binding", err)
 	}
 	if len(beforeLink) < 2 || !reflect.DeepEqual(beforeLink, bookings()) {
 		t.Fatal("link changed existing bookings")
