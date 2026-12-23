@@ -290,6 +290,18 @@ func TestImportPostgres(t *testing.T) {
 	}
 	check("SELECT count(*)=207 FROM room_links")
 	exec("DELETE FROM halls")
+	exec("UPDATE inventories SET room_id='test-102' WHERE id=1")
+	if reverse(false) == nil {
+		t.Fatal("overwrote a manual room assignment")
+	}
+	check("SELECT room_id='test-102' FROM inventories WHERE id=1")
+	exec("UPDATE inventories SET room_id=(SELECT room_id FROM room_links WHERE legacy_id=infrastructure_id) WHERE id=1")
+	exec("INSERT INTO inventories(title,inventory_number,room_id) SELECT 'Manual','manual',room_id FROM inventories WHERE id=1")
+	if reverse(true) == nil {
+		t.Fatal("archived a room with a new asset")
+	}
+	check("SELECT count(*)=207 FROM room_links")
+	exec("DELETE FROM inventories WHERE inventory_number='manual'")
 	exec("UPDATE inventories SET title='manual' WHERE id=1")
 	if reverse(true) == nil {
 		t.Fatal("overwrote manual change")

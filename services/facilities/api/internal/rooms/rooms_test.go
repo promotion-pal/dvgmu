@@ -73,9 +73,18 @@ func TestEditImportedRoom(t *testing.T) {
 	}
 	entry := list.Msg.Rooms[0]
 	room := entry.Room
+	site := &pb.Site{Id: room.SiteId, Name: "Корпус", Address: "ул. Учебная, 1", Revision: 1, Floors: &pb.SiteFloors{Numbers: []int32{2}}}
+	if _, err := s.SiteSave(ctx, connect.NewRequest(&pb.SiteSaveRequest{Site: site})); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("removed a floor used by an imported room", err)
+	}
 	room.Profile = &pb.RoomProfile{AreaM2: new(17.5)}
 	save := &pb.RoomSaveRequest{Room: room, ExpectedRevision: entry.Revision,
 		Placement: &pb.RoomPlacement{SiteId: room.SiteId, Floor: room.Floor, RoomNumber: room.RoomNumber}}
+	save.Placement.Floor = new(int32(2))
+	if _, err := s.RoomProfileSave(ctx, connect.NewRequest(save)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("moved an imported room to an unknown floor", err)
+	}
+	save.Placement.Floor = room.Floor
 	updated, err := s.RoomProfileSave(ctx, connect.NewRequest(save))
 	if err != nil || !proto.Equal(updated.Msg.Room, room) {
 		t.Fatal(updated, err)

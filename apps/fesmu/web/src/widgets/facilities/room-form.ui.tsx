@@ -51,7 +51,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const [floor, setFloor] = useState(room?.floor?.toString() ?? "");
     const labels = siteLabels(sites);
     const site = sites.find(item => item.id === siteId);
-    const siteFloors = ownership === RoomOwnership.UNIVERSITY ? site?.floors?.numbers : undefined;
+    const siteFloors = ownership !== RoomOwnership.EXTERNAL ? site?.floors?.numbers : undefined;
     const isTeaching = purpose === RoomPurpose.TEACHING;
     const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
     const canAttach = !record?.archived;
@@ -151,7 +151,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <Field title="Принадлежность"><select className={selectClass} value={ownership} onChange={event => {
                             const value = Number(event.target.value);
                             setOwnership(value);
-                            if (value === RoomOwnership.UNIVERSITY && site?.floors && !site.floors.numbers.includes(Number(floor))) setFloor("");
+                            if (value !== RoomOwnership.EXTERNAL && site?.floors && !site.floors.numbers.includes(Number(floor))) setFloor("");
                         }}>
                             <option value={RoomOwnership.UNSPECIFIED}>Не уточнена</option><option value={RoomOwnership.UNIVERSITY}>ДВГМУ</option><option value={RoomOwnership.EXTERNAL}>Внешняя площадка</option>
                         </select></Field>

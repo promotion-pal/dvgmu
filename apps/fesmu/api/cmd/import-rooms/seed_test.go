@@ -55,7 +55,16 @@ func TestSeedPostgres(t *testing.T) {
 	exec("UPDATE infrastructures SET floor=1 WHERE title='ауд. 100'")
 	must(seed("preview", false))
 	check("SELECT NOT EXISTS(SELECT FROM sites) AND NOT EXISTS(SELECT FROM room_versions)")
-	exec(`CREATE FUNCTION refuse_links() RETURNS trigger LANGUAGE plpgsql AS $$
+	exec(`CREATE FUNCTION check_room_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+	BEGIN
+		IF NOT EXISTS (SELECT FROM pg_locks WHERE locktype='advisory' AND pid=pg_backend_pid()
+			AND objid=748595201 AND mode='ExclusiveLock' AND granted) THEN
+			RAISE EXCEPTION 'missing Facilities write lock';
+		END IF;
+		RETURN NEW;
+	END; $$;
+	CREATE TRIGGER check_room_lock BEFORE INSERT ON room_versions FOR EACH ROW EXECUTE FUNCTION check_room_lock();
+	CREATE FUNCTION refuse_links() RETURNS trigger LANGUAGE plpgsql AS $$
 	BEGIN RAISE EXCEPTION 'simulate portal commit failure'; END; $$;
 	CREATE CONSTRAINT TRIGGER refuse_links AFTER INSERT ON room_links DEFERRABLE INITIALLY DEFERRED
 	FOR EACH ROW EXECUTE FUNCTION refuse_links()`)
@@ -68,6 +77,13 @@ func TestSeedPostgres(t *testing.T) {
 		AND NOT bool_or(details ?| array['purpose','ownership','departments','capacity','equipment'])
 		FROM room_versions`)
 	exec("DROP TRIGGER refuse_links ON room_links")
+	exec(`CREATE TEMP TABLE missing_source AS SELECT * FROM infrastructures WHERE title='ауд. 100';
+		DELETE FROM infrastructures WHERE title='ауд. 100'`)
+	if err := seed("retry-incomplete", true); err == nil || !strings.Contains(err.Error(), "complete building 1") {
+		t.Fatal("accepted incomplete source on retry", err)
+	}
+	check("SELECT count(*)=0 FROM room_links")
+	exec("INSERT INTO infrastructures SELECT * FROM missing_source")
 	if err := seed("apply-01", true); !os.IsExist(err) {
 		t.Fatal("manifest overwritten", err)
 	}
@@ -86,6 +102,10 @@ func TestSeedPostgres(t *testing.T) {
 	check("SELECT count(*)=0 FROM room_links")
 	check("SELECT count(*)=207 AND bool_and(archived) FROM current_rooms")
 	check("SELECT count(*)=414 FROM room_versions")
+	if err := seed("after-archive", true); err == nil || !strings.Contains(err.Error(), "cannot bootstrap") {
+		t.Fatal("retried seed with archived rooms", err)
+	}
+	check("SELECT count(*)=0 FROM room_links")
 }
 
 func TestRetryAfterRenumbering(t *testing.T) {

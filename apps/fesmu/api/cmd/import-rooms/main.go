@@ -147,7 +147,9 @@ func run(ctx context.Context, opt options, planPath, report, rollback string) er
 		if _, err = p.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s'; LOCK inventories, infrastructures, room_links, halls IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
-		if _, err = f.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s'; LOCK sites, room_versions, room_current, room_types IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		if _, err = f.Exec(ctx, `SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s';
+			SELECT pg_advisory_xact_lock(748595201);
+			LOCK sites, room_versions, room_current, room_types IN SHARE ROW EXCLUSIVE MODE`); err != nil {
 			return err
 		}
 	} else {
@@ -328,7 +330,7 @@ func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, opt opt
 		}
 	}
 	m.match(geometry, links, opt.create || m.CreateSite != nil)
-	if m.CreateSite != nil {
+	if opt.seed {
 		if err := m.checkSeed(); err != nil {
 			return err
 		}

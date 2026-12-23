@@ -330,7 +330,7 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 		if previous != nil && room.SiteId == previous.SiteId && (room.SiteId != "" || room.Location == previous.Location) {
 			room.Floor, room.RoomNumber = previous.Floor, previous.RoomNumber
 		}
-		checkFloor := room.Floor != nil && room.Ownership == pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY && previous.GetOwnership() != room.Ownership
+		checkFloor := room.Floor != nil && room.Ownership != pb.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL && previous.GetOwnership() != room.Ownership
 		if room.SiteId == "" || room.SiteId == previous.GetSiteId() && !checkFloor {
 			return nil
 		}
@@ -369,7 +369,7 @@ func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPl
 		if site.Clinical {
 			return invalid("для клинической базы этаж не указывается")
 		}
-		if room.Ownership == pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY && !slices.Contains(site.Floors, *room.Floor) {
+		if room.Ownership != pb.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL && !slices.Contains(site.Floors, *room.Floor) {
 			return invalid("выберите этаж из справочника корпуса")
 		}
 	}

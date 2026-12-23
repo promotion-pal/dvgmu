@@ -173,8 +173,8 @@ func insertSite(db *gorm.DB, row *siteRow) error {
 
 func checkAssignedFloors(tx *gorm.DB, siteID string, floors []int32) error {
 	var assigned []int32
-	err := tx.Table("current_rooms").Where("COALESCE(details->>'siteId', '') = ? AND details->>'ownership' = ? AND details->>'floor' IS NOT NULL",
-		siteID, pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY.String()).Distinct("(details->>'floor')::integer").Pluck("(details->>'floor')::integer", &assigned).Error
+	err := tx.Table("current_rooms").Where("COALESCE(details->>'siteId', '') = ? AND details->>'ownership' IS DISTINCT FROM ? AND details->>'floor' IS NOT NULL",
+		siteID, pb.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL.String()).Distinct("(details->>'floor')::integer").Pluck("(details->>'floor')::integer", &assigned).Error
 	if err != nil {
 		return err
 	}

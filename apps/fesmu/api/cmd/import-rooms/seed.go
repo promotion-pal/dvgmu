@@ -26,17 +26,20 @@ func (m *manifest) prepareSeed(links map[int64]string) error {
 }
 
 func (m *manifest) checkSeed() error {
-	want := []int{39, 49, 57, 33, 29}
-	if len(m.Links) != 207 || len(m.Floors) != len(want) || len(m.Contours) != 341 {
+	want := []struct{ keys, contours int }{{39, 39}, {49, 50}, {57, 57}, {33, 33}, {29, 29}}
+	if len(m.Links) != 207 || len(m.OrphanLinks) != 0 || len(m.Floors) != len(want) || len(m.Contours) != 341 {
 		return errors.New("expected the complete building 1 seed and plan; check portal migrations and -plan")
 	}
 	for _, l := range m.Links {
-		if l.Create == nil || l.Issue != "" {
+		if l.Issue != "" {
 			return fmt.Errorf("cannot bootstrap legacy ID %d: %s", l.LegacyID, l.Issue)
+		}
+		if l.RoomID != fmt.Sprintf("%s-%d", seedSiteID, l.LegacyID) || (l.Create != nil) != (m.CreateSite != nil) {
+			return fmt.Errorf("unexpected seed room for legacy ID %d: %q", l.LegacyID, l.RoomID)
 		}
 	}
 	for i, f := range m.Floors {
-		if f.Floor != i+1 || f.LinkedKeys != want[i] || f.Linked != f.Eligible || f.Keys != f.LinkedKeys {
+		if f.Floor != i+1 || f.Keys != want[i].keys || f.LinkedKeys != f.Keys || f.Eligible != want[i].contours || f.Linked != f.Eligible {
 			return fmt.Errorf("incomplete seed coverage: %+v", f)
 		}
 	}
