@@ -6,6 +6,19 @@ type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: s
 
 const roomOrder = new Intl.Collator("ru", { numeric: true });
 
+type LabelBounds = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+export function visibleLabels(labels: { bounds: LabelBounds; priority: number }[]) {
+    const visible = new Set<LabelBounds>();
+    for (const { bounds } of labels.sort((a, b) => b.priority - a.priority)) {
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) continue;
+        if ([...visible].some(other => bounds.left < other.right && bounds.right > other.left &&
+            bounds.top < other.bottom && bounds.bottom > other.top)) continue;
+        visible.add(bounds);
+    }
+    return visible;
+}
+
 export function pickMapRoom<T extends { mesh: Mesh; facility?: Room }>(raycaster: Raycaster, rooms: T[]) {
     const visible = rooms.filter(room => room.mesh.parent?.visible);
     const hit = raycaster.intersectObjects(visible.map(room => room.mesh), false)[0];

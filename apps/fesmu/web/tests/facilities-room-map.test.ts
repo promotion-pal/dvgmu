@@ -159,6 +159,16 @@ test("Facilities cards on the first building plan", async t => {
         assert.equal(filterInfrastructureMap(plan.floors, rooms, { ...filter, floors: [0, 3] }).highlighted.size, 0);
     });
 
+    await t.test("overlapping numbers yield to hovered and selected rooms and return on zoom", async () => {
+        const { visibleLabels } =
+            await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
+        const tag = (left: number, priority: number) => ({ bounds: { top: 0, bottom: 20, left, right: left + 36 }, priority });
+        const first = tag(0, 1), selected = tag(12, 2), hovered = tag(16, 3), other = tag(60, 1);
+        assert.deepEqual([...visibleLabels([first, other, selected])], [selected.bounds, other.bounds]);
+        assert.deepEqual([...visibleLabels([first, other, selected, hovered])], [hovered.bounds, other.bounds]);
+        assert.equal(visibleLabels([tag(0, 1), tag(40, 2), tag(80, 3)]).size, 3);
+    });
+
     await t.test("the keyboard picker and the selected card follow floor, type and search filters", async () => {
         const { filterInfrastructureMap } =
             await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
