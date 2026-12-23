@@ -1,22 +1,11 @@
-import { useMemo } from "react";
-import { ArrowLeft, BookOpen, ChevronRight, FileText, Search, X } from "lucide-react";
-import { Link, useSearchParams } from "react-router";
+import { useLayoutEffect, useMemo } from "react";
+import { BookOpen, Search, X } from "lucide-react";
+import { Navigate, Link, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { CommonWrapperPage } from "@/shared/components/wrapper";
-import { DOCS, DOC_INDEX, type SearchableDoc } from "@/widgets/docs";
+import { ArticleFooter, ArticleNavigation, CatalogNavigation, DocumentCard, docsUrl, DOCS, DOC_INDEX } from "@/widgets/docs";
 import { useAppLanguage } from "@/widgets/test/testing-i18n";
 import "./documents.page.css";
-
-type CatalogView = { q?: string; cat?: string; grp?: string; doc?: string };
-
-function docsUrl(view: CatalogView = {}) {
-  const params = new URLSearchParams();
-  for (const key of ["doc", "cat", "grp", "q"] as const) {
-    if (view[key]) params.set(key, view[key]);
-  }
-  const query = params.toString();
-  return query ? "?" + query : "?";
-}
 
 function normalize(value: string) {
   return value.trim().toLocaleLowerCase("ru-RU").replace(/\s+/g, " ");
@@ -33,7 +22,7 @@ export function DocumentsPage() {
   const category = DOCS.find((item) => item.id === categoryId);
   const group = category?.groups.find((item) => item.title === groupTitle);
   const invalid = Boolean((docId && !doc) || (categoryId && !category) || (groupTitle && !group));
-  const catalogView: CatalogView = {
+  const catalogView = {
     q: query || undefined,
     cat: categoryId || undefined,
     grp: groupTitle || undefined,
@@ -56,6 +45,26 @@ export function DocumentsPage() {
     setParams(next, { replace: true });
   }
 
+  useLayoutEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [docId, categoryId, groupTitle]);
+
+  if (docId === "portal-current-tests-guide" || docId === "portal-exam-tests-guide") {
+    const next = new URLSearchParams(params);
+    next.set("doc", "testing-guide");
+    next.set("audience", "student");
+    next.set("section", docId === "portal-current-tests-guide" ? "current" : "pre-exam");
+    return <Navigate replace to={{ search: next.toString() }} />;
+  }
+
+  if (categoryId === "staff" && (groupTitle === "Обучение" || docId === "testing-guide")) {
+    const next = new URLSearchParams(params);
+    next.delete("cat");
+    next.delete("grp");
+    next.set("doc", "testing-guide");
+    return <Navigate replace to={{ search: next.toString() }} />;
+  }
+
   if (invalid) {
     return (
       <CommonWrapperPage className="documents-page" contentClassName="max-w-[76.25rem]" title="Материалы" icon={<BookOpen className="size-6" />}>
@@ -75,13 +84,10 @@ export function DocumentsPage() {
         title={doc.title}
         description={doc.summary}
         icon={<BookOpen aria-hidden="true" className="size-6" />}
-        actions={<Button asChild variant="outline" className="gap-2"><Link to={docsUrl(catalogView)}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К материалам")}</Link></Button>}
+        eyebrow={<ArticleNavigation doc={doc} view={catalogView} />}
       >
-        {doc.id === "testing-guide"
-          ? <article aria-label={doc.title}>{doc.content}</article>
-          : <article className="documents-surface documents-article" aria-label={doc.title}>
-              <div className="docs-content documents-article-body">{doc.content}</div>
-            </article>}
+        <article className="testing-guide" aria-label={tr(doc.title)}>{doc.content}</article>
+        <ArticleFooter doc={doc} view={catalogView} results={results} />
       </CommonWrapperPage>
     );
   }
@@ -115,14 +121,7 @@ export function DocumentsPage() {
         </div>
       </section>
 
-      {!query && !categoryId && sections.length > 1 && (
-        <nav className="documents-jumps" aria-label={tr("Разделы")}>
-          <span>{tr("Разделы")}</span>
-          <div>{sections.map((section) => <a key={section.id} href={`#${section.id}`}>{tr(section.title)}</a>)}</div>
-        </nav>
-      )}
-
-      {categoryId && <Link className="documents-back" to={docsUrl({ q: query || undefined })}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Все материалы")}</Link>}
+      <CatalogNavigation view={catalogView} />
 
       {results.length === 0 ? (
         <section className="documents-surface documents-empty" role="status">
@@ -133,7 +132,11 @@ export function DocumentsPage() {
         <div className="documents-sections" aria-live="polite">
           {sections.map((section) => (
             <section className="documents-section" id={section.id} key={section.id}>
-              <h2>{tr(section.title)}</h2>
+              <h2>
+                <Link to={docsUrl({ cat: section.category.id, grp: section.title, q: query })}>
+                  {tr(section.title)} <span>{section.entries.length}</span>
+                </Link>
+              </h2>
               <div className="documents-grid">
                 {section.entries.map((entry) => <DocumentCard key={entry.id} entry={entry} view={catalogView} />)}
               </div>
@@ -142,19 +145,5 @@ export function DocumentsPage() {
         </div>
       )}
     </CommonWrapperPage>
-  );
-}
-
-function DocumentCard({ entry, view }: { entry: SearchableDoc; view: CatalogView }) {
-  const { tr } = useAppLanguage();
-  return (
-    <Link className="documents-card" to={docsUrl({ ...view, doc: entry.id })}>
-      <span className="documents-card-icon"><FileText aria-hidden="true" className="size-5" /></span>
-      <span className="documents-card-copy">
-        <span className="documents-card-title">{tr(entry.title)}</span>
-        {entry.summary && <span className="documents-card-summary">{tr(entry.summary)}</span>}
-      </span>
-      <ChevronRight aria-hidden="true" className="documents-card-arrow size-5 shrink-0" />
-    </Link>
   );
 }

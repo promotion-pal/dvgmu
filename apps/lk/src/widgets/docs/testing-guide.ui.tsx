@@ -1,7 +1,8 @@
-import { Children, isValidElement, type ReactNode } from "react";
-import { Award, Check, ClipboardList, GraduationCap, ZoomIn } from "lucide-react";
+import { type ReactNode } from "react";
+import { Award, Check, ClipboardList, GraduationCap } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
-import { DocImage } from "./doc-image.ui";
+import { GuideImage, GuideStep } from "./guide-step.ui";
+import { ROUTER } from "@/shared/config/path";
 import "./testing-guide.css";
 
 const guides = [
@@ -22,29 +23,6 @@ const phases = [
 ] as const;
 type PhaseId = typeof phases[number]["id"];
 
-function GuideImage({ name, alt, caption }: { name: string; alt: string; caption: string }) {
-  return <div className="testing-guide-image">
-    <DocImage src={`/docs/img/testing/${name}.png`} alt={alt} caption={caption} />
-    <span className="testing-guide-zoom" aria-hidden="true"><ZoomIn size={16} /></span>
-  </div>;
-}
-
-function GuideStep({ number, title, children }: { number: number; title: string; children: ReactNode }) {
-  const content = Children.toArray(children);
-  const images = content.filter((child) => isValidElement(child) && child.type === GuideImage);
-  const text = content.filter((child) => !isValidElement(child) || child.type !== GuideImage);
-  return <section className="testing-guide-step">
-    <div className="testing-guide-step-text">
-      <header className="testing-guide-step-header">
-        <span className="testing-guide-number" aria-hidden="true">{number}</span>
-        <h3>{title}</h3>
-      </header>
-      <div className="testing-guide-copy">{text}</div>
-    </div>
-    {images.length > 0 && <div className="testing-guide-images">{images}</div>}
-  </section>;
-}
-
 function GuidePhase({ id, title, children }: { id: PhaseId; title: string; children: ReactNode }) {
   return <section className="testing-guide-phase" id={id} aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`}>{title}</h2>
@@ -54,7 +32,7 @@ function GuidePhase({ id, title, children }: { id: PhaseId; title: string; child
 
 function OverviewGuide({ kind }: { kind: GuideId }) {
   return <GuidePhase id="guide-basics" title="Тесты и сессии">
-    <GuideStep number={1} title="Что хранится в тесте">
+    <GuideStep number={1} title="Подготовьте вопросы и настройте оценивание">
       <p>Тест в банке содержит название, дисциплину или специальность, курс, разделы, вопросы, варианты ответов и пороги оценок. Один тест можно использовать для нескольких сессий.</p>
       <p>В конструкторе можно добавлять и удалять разделы и вопросы, копировать разделы, импортировать вопросы из TXT или DOCX и прикреплять изображения. Порядок ответов можно перемешать для раздела. Из меню карточки можно скопировать банк или переместить его в архив.</p>
     </GuideStep>
@@ -65,12 +43,12 @@ function OverviewGuide({ kind }: { kind: GuideId }) {
       <p>При выдаче структурированного теста выберите «Вариант для сессии» или «Вариант для каждого студента». В первом случае набор формируется один раз для всех, во втором вопросы подбираются отдельно для каждой попытки.</p>
       <p>Например, если взять 4 вопроса из первого раздела и 3 из второго, в попытке будет 7 вопросов.</p>
     </GuideStep>
-    <GuideStep number={3} title="Что задаёт сессия">
-      <p>Сессия назначает тест всему курсу, выбранным группам или отдельным студентам. В ней задаются длительность попытки и, для контролируемого режима, время открытия и закрытия.</p>
+    <GuideStep number={3} title="Выберите участников и время тестирования">
+      <p>Создайте сессию для курса, группы или отдельных студентов. Укажите длительность попытки. Для теста под контролем преподавателя задайте время начала и окончания доступа.</p>
       {kind === "current"
         ? <p>Текущий контроль можно проводить самостоятельно без окна доступа или под контролем преподавателя в заданное время.</p>
         : <p>{kind === "gia" ? "ГИА" : "Предэкзаменационное тестирование"} проводится под контролем. Студент находит назначенную сессию по номеру зачётной книжки.</p>}
-      <p>При выдаче сохраняется снимок теста. Последующее редактирование банка не меняет уже выданную сессию. Для нового назначения создайте новую сессию.</p>
+      <p>После выдачи сессии изменения в банке вопросов не попадут в этот тест. Чтобы студенты получили обновлённые вопросы, создайте новую сессию.</p>
     </GuideStep>
     <GuideStep number={4} title="Что происходит при прохождении">
       <p>У студента одна попытка на сессию. При повторном открытии незавершённая попытка продолжается с прежним временем и сохранёнными ответами. После старта ответы отправляются на сервер по мере выбора.</p>
@@ -209,11 +187,11 @@ function IssueGuide({ kind }: { kind: GuideId }) {
 
 function TakeGuide({ kind }: { kind: GuideId }) {
   const image = kind === "pre-exam" ? "pre" : kind;
-  return <GuidePhase id="guide-take" title="Прохождение студентом">
+  return <GuidePhase id="guide-take" title="Как пройти тест">
     <GuideStep number={1} title="Найдите назначенный тест">
       {kind === "current"
-        ? <p>Студент входит в личный кабинет, открывает «Текущий контроль» и находит назначенный тест.</p>
-        : <p>Студент открывает <Link to={`/exam-test?category=${kind === "gia" ? "gia" : "exam"}`}>страницу тестирования по зачётной книжке</Link>, вводит семь цифр и нажимает «Найти мои тесты». Затем выбирает назначенный тест.</p>}
+        ? <p>Откройте <Link to={ROUTER.TESTING + "?category=current"}>«Текущий контроль»</Link> и выберите назначенный тест.</p>
+        : <p>Откройте <Link to={`/exam-test?category=${kind === "gia" ? "gia" : "exam"}`}>страницу тестирования по зачётной книжке</Link>, введите семь цифр номера и нажмите «Найти мои тесты». Выберите нужный тест.</p>}
       {kind !== "current" && <GuideImage name={`${image}-public`} alt="Поиск тестов по зачётной книжке" caption="Поиск назначенных тестов" />}
     </GuideStep>
     <GuideStep number={2} title="Подтвердите правила и начните">
@@ -253,9 +231,19 @@ function ResultsGuide({ kind }: { kind: GuideId }) {
 export function TestingGuide() {
   const [params] = useSearchParams();
   const selected: GuideId = guides.find((guide) => guide.id === params.get("section"))?.id ?? "current";
-  return <div className="testing-guide">
+  const student = params.get("audience") === "student";
+  return <>
+    <nav aria-label="Для кого инструкция" className="testing-guide-phase-nav">
+      <div>{["student", "teacher"].map((role) => {
+        const next = new URLSearchParams(params);
+        next.set("audience", role);
+        return <Link key={role} to={{ search: next.toString() }} aria-current={student === (role === "student") ? "page" : undefined}>
+          {role === "student" ? "Студентам" : "Преподавателям"}
+        </Link>;
+      })}</div>
+    </nav>
     <nav aria-label="Вид тестирования" className="testing-guide-nav">
-      <h2>Выберите инструкцию</h2>
+      <h2>Вид тестирования</h2>
       <div className="testing-guide-options">
         {guides.map(({ id, title, icon: Icon }) => {
           const next = new URLSearchParams(params);
@@ -269,6 +257,12 @@ export function TestingGuide() {
         })}
       </div>
     </nav>
+    {student ? <div className="testing-guide-phases" key={selected}>
+      <TakeGuide kind={selected} />
+      <GuidePhase id="guide-results" title="Где посмотреть результат">
+        <p>{selected === "current" ? "В разделе «Текущий контроль» нажмите «Вся история». Там появится результат после публикации." : "Оценки за экзамены и ГИА на странице поиска пока скрыты. Уточните результат у преподавателя."}</p>
+      </GuidePhase>
+    </div> : <>
     <nav aria-label="Этапы инструкции" className="testing-guide-phase-nav">
       <h2>На этой странице</h2>
       <div>{phases.map(({ id, title }) => <a key={id} href={`#${id}`}>{title}</a>)}</div>
@@ -282,5 +276,6 @@ export function TestingGuide() {
       <StatusGuide kind={selected} />
       <ResultsGuide kind={selected} />
     </div>
-  </div>;
+  </>}
+  </>;
 }

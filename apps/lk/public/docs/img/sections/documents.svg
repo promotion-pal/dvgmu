@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="268" font-family="Arial, sans-serif" font-size="21">
+  <g transform="translate(16 16)">
+    <rect width="448" height="56" rx="14" fill="#fff" stroke="#c5cee8"/>
+    <circle cx="32" cy="28" r="17" fill="#eaf0ff"/>
+    <text x="32" y="35" text-anchor="middle" fill="#142879">1</text>
+    <text x="64" y="35" fill="#132143">Документы</text>
+    <path d="M32 59v20m-7-8 7 8 7-8" stroke="#4866bd" stroke-width="2.5" fill="none"/>
+  </g>
+  <g transform="translate(16 100)">
+    <rect width="448" height="56" rx="14" fill="#fff" stroke="#c5cee8"/>
+    <circle cx="32" cy="28" r="17" fill="#eaf0ff"/>
+    <text x="32" y="35" text-anchor="middle" fill="#142879">2</text>
+    <text x="64" y="35" fill="#132143">Поиск по слову «справка»</text>
+    <path d="M32 59v20m-7-8 7 8 7-8" stroke="#4866bd" stroke-width="2.5" fill="none"/>
+  </g>
+  <g transform="translate(16 184)">
+    <rect width="448" height="56" rx="14" fill="#142879" stroke="#c5cee8"/>
+    <circle cx="32" cy="28" r="17" fill="#eaf0ff"/>
+    <text x="32" y="35" text-anchor="middle" fill="#142879">3</text>
+    <text x="64" y="35" fill="white">Заказ справки об обучении</text>
+  </g>
+</svg>
