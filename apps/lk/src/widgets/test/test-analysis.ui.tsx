@@ -180,9 +180,11 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {session && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
+            ...(session.type === TestType.PRE_EXAM ? [{ label: tr("Распечатать ведомость"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults }] : [
             { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults },
-            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : session.type === TestType.PRE_EXAM ? tr("Ведомость предэкзаменационного тестирования (DOCX)") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("results") },
-            ...(isExamTestType(session.type) && session.type !== TestType.PRE_EXAM ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : session.type === TestType.GIA ? tr("Ведомость ГИА (DOCX)") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
+            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("results") },
+            ...(isExamTestType(session.type) ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : session.type === TestType.GIA ? tr("Ведомость ГИА (DOCX)") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
+            ]),
           ]} />}
           <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К сессиям")}</Button>
         </div>

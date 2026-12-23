@@ -6,6 +6,7 @@
   .test-results-print p { margin: 0 0 12pt; }
   .test-results-print table { width: 100%; border-collapse: collapse; }
   .test-results-print th, .test-results-print td { border: 1px solid #444; padding: 5pt; text-align: left; }
+  .test-results-print th { white-space: nowrap; word-break: normal; overflow-wrap: normal; hyphens: none; }
   .test-results-print thead { display: table-header-group; }
   .test-results-print tr { break-inside: avoid; }
 }
@@ -17,6 +18,11 @@
   .pre-exam-print p { margin: 12pt 0 0; }
   .pre-exam-print .pre-exam-variant { font-weight: bold; margin: 0; }
   .pre-exam-print table { width: 100%; }
+  .pre-exam-print table { table-layout: auto; }
+  .pre-exam-print .pre-exam-summary th, .pre-exam-print .pre-exam-summary td { font-size: 10pt; padding: 2pt; }
+  .pre-exam-print table:not(.pre-exam-summary) th:nth-child(2) { width: 48%; }
+  .pre-exam-print table:not(.pre-exam-summary) th:nth-child(3),
+  .pre-exam-print table:not(.pre-exam-summary) th:nth-child(5) { width: 15%; }
   .pre-exam-print th, .pre-exam-print td { border: 0.5pt solid #000; padding: 1pt 4pt; text-align: center; }
   .pre-exam-print td:nth-child(2) { text-align: left; }
   .pre-exam-print .pre-exam-summary { margin-top: 12pt; }

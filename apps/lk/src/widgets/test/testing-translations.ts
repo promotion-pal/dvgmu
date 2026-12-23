@@ -1,5 +1,6 @@
 // Interface labels and catalog terms. User-authored test content is kept as entered.
 export const testingTranslations: Record<string, readonly [string, string]> = {
+  "Распечатать ведомость": ["Print statement", "打印成绩表"],
   "Личный кабинет ДВГМУ доступен студентам и сотрудникам. Для входа используется общая форма. На скриншотах приведены условные данные.": ["The FESMU personal account is available to students and staff. Both use the same sign-in form. The screenshots use sample data.", "远东国立医科大学个人中心对学生和教职工开放。两类用户共用一个登录表单。截图使用示例数据。"],
   "Открыть личный кабинет": ["Open personal account", "打开个人中心"],
   "Вход студентов по зачётной книжке": ["Student sign-in with a record book number", "学生使用学号登录"],
