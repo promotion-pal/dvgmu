@@ -22,7 +22,7 @@ export default function HallBookingPage() {
             title="Запись в лекционные залы"
             description="Выберите зал и день, затем свободное время — и оставьте контакты, чтобы с вами могли связаться."
             action={
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline">
                     <Link to={ROUTE.PUBLIC.SCHEDULE_HALL}>
                         <CalendarDaysIcon className="size-4" />
                         Занятость залов

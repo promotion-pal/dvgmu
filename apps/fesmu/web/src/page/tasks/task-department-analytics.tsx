@@ -6,14 +6,33 @@ import { formatResponseTime } from "./task-sla";
 
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat("ru-RU", { style: "percent", maximumFractionDigits: 1 });
-const columns = ["Открыто", "Завершено", "Среднее время выполнения", "Выполнено в срок", "Средняя оценка"];
+const columns = [
+  "Открыто",
+  "Завершено",
+  "Среднее время выполнения",
+  "Выполнено в срок",
+  "Средняя оценка",
+];
 
-type Metrics = Pick<TaskAssigneeSummary,
-  "open" | "completed" | "completionSeconds" | "completedWithSla" | "completedOnTime" | "ratings" | "ratingSum"
+type Metrics = Pick<
+  TaskAssigneeSummary,
+  | "open"
+  | "completed"
+  | "completionSeconds"
+  | "completedWithSla"
+  | "completedOnTime"
+  | "ratings"
+  | "ratingSum"
 >;
 
 const zero: Metrics = {
-  open: 0n, completed: 0n, completionSeconds: 0, completedWithSla: 0n, completedOnTime: 0n, ratings: 0n, ratingSum: 0n,
+  open: 0n,
+  completed: 0n,
+  completionSeconds: 0,
+  completedWithSla: 0n,
+  completedOnTime: 0n,
+  ratings: 0n,
+  ratingSum: 0n,
 };
 
 function addMetrics(total: Metrics, item: Metrics): Metrics {
@@ -32,9 +51,15 @@ function metricValues(stats: Metrics) {
   return [
     number.format(stats.open),
     number.format(stats.completed),
-    stats.completed ? formatResponseTime(Math.round(stats.completionSeconds / Number(stats.completed))) : "—",
-    stats.completedWithSla ? percent.format(Number(stats.completedOnTime) / Number(stats.completedWithSla)) : "—",
-    stats.ratings ? `${number.format(Number(stats.ratingSum) / Number(stats.ratings))} из 5 · ${number.format(stats.ratings)} оценок` : "—",
+    stats.completed
+      ? formatResponseTime(Math.round(stats.completionSeconds / Number(stats.completed)))
+      : "—",
+    stats.completedWithSla
+      ? percent.format(Number(stats.completedOnTime) / Number(stats.completedWithSla))
+      : "—",
+    stats.ratings
+      ? `${number.format(Number(stats.ratingSum) / Number(stats.ratings))} из 5 · ${number.format(stats.ratings)} оценок`
+      : "—",
   ];
 }
 
@@ -42,20 +67,33 @@ function groupByDepartment(assignees: TaskAssigneeSummary[], selectedDepartment?
   const groups = new Map<number, TaskAssigneeSummary[]>();
   for (const assignee of assignees) {
     const { departmentCodes } = assignee;
-    const code = selectedDepartment ?? (departmentCodes.length === 1 ? departmentCodes[0] : departmentCodes.length > 1 ? -1 : 0);
+    const code =
+      selectedDepartment ??
+      (departmentCodes.length === 1 ? departmentCodes[0] : departmentCodes.length > 1 ? -1 : 0);
     const group = groups.get(code);
     if (group) group.push(assignee);
     else groups.set(code, [assignee]);
   }
-  return [...groups].map(([code, employees]) => ({
-    code,
-    name: code === -1 ? "Несколько отделов" : DEPARTMENT_LABEL[code as UserEmployeeDepartment] ?? "Отдел не указан",
-    employees: employees.sort((a, b) => a.fullName.localeCompare(b.fullName, "ru")),
-    total: employees.reduce(addMetrics, zero),
-  })).sort((a, b) => Number(a.code <= 0) - Number(b.code <= 0) || a.name.localeCompare(b.name, "ru"));
+  return [...groups]
+    .map(([code, employees]) => ({
+      code,
+      name:
+        code === -1
+          ? "Несколько отделов"
+          : (DEPARTMENT_LABEL[code as UserEmployeeDepartment] ?? "Отдел не указан"),
+      employees: employees.sort((a, b) => a.fullName.localeCompare(b.fullName, "ru")),
+      total: employees.reduce(addMetrics, zero),
+    }))
+    .sort(
+      (a, b) => Number(a.code <= 0) - Number(b.code <= 0) || a.name.localeCompare(b.name, "ru"),
+    );
 }
 
-export function TaskDepartmentAnalytics({ assignees, unavailable, selectedDepartment }: {
+export function TaskDepartmentAnalytics({
+  assignees,
+  unavailable,
+  selectedDepartment,
+}: {
   assignees: TaskAssigneeSummary[];
   unavailable: boolean;
   selectedDepartment?: number;
@@ -63,17 +101,25 @@ export function TaskDepartmentAnalytics({ assignees, unavailable, selectedDepart
   const departments = groupByDepartment(assignees, selectedDepartment);
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="task-department-analytics">
-      <h2 id="task-department-analytics" className="text-lg font-semibold">Работа отделов</h2>
+      <h2 id="task-department-analytics" className="text-lg font-semibold">
+        Работа отделов
+      </h2>
       <p className="text-sm text-muted-foreground">
-        По текущим исполнителям и их отделам в MDM. Средние считаются по всем подходящим заявкам отдела.
+        По текущим исполнителям и их отделам в MDM. Средние считаются по всем подходящим заявкам
+        отдела.
       </p>
-      {unavailable ? <p role="status" className="text-sm text-muted-foreground">Справочник сотрудников временно недоступен.</p>
-        : departments.length === 0 ? <p className="text-sm text-muted-foreground">В выбранной выборке нет назначенных заявок.</p>
-        : departments.map(({ code, name, employees, total }) => (
-          <details key={code} className="rounded-lg border">
-            <summary className="cursor-pointer rounded-lg px-4 py-3 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+      {unavailable ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Справочник сотрудников временно недоступен.
+        </p>
+      ) : departments.length === 0 ? (
+        <p className="text-sm text-muted-foreground">В выбранной выборке нет назначенных заявок.</p>
+      ) : (
+        departments.map(({ code, name, employees, total }) => (
+          <details key={code} className="@container rounded-xl border">
+            <summary className="portal-action-row min-h-11 rounded-xl px-4 py-3">
               <strong>{name}</strong>
-              <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+              <dl className="portal-kpis mt-2 text-sm">
                 {metricValues(total).map((value, index) => (
                   <div key={columns[index]}>
                     <dt className="text-muted-foreground">{columns[index]}</dt>
@@ -82,20 +128,41 @@ export function TaskDepartmentAnalytics({ assignees, unavailable, selectedDepart
                 ))}
               </dl>
             </summary>
-            <div className="overflow-x-auto border-t px-4">
-              <table className="w-full text-sm" aria-label={`Сотрудники отдела «${name}»`}>
+            <p className="px-4 pb-2 text-sm text-muted-foreground @min-[48rem]:hidden">
+              Прокрутите таблицу по горизонтали →
+            </p>
+            <div
+              className="overflow-x-auto border-t"
+              tabIndex={0}
+              role="region"
+              aria-label={`Сотрудники отдела «${name}»`}
+            >
+              <table
+                className="w-full min-w-[48rem] table-fixed text-sm"
+                aria-label={`Сотрудники отдела «${name}»`}
+              >
                 <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th scope="col" className="py-2 pe-4">Сотрудник</th>
-                    {columns.map((column) => <th key={column} scope="col" className="px-2 py-2">{column}</th>)}
+                  <tr className="border-b bg-muted text-left text-muted-foreground">
+                    <th scope="col" className="p-3">
+                      Сотрудник
+                    </th>
+                    {columns.map((column) => (
+                      <th key={column} scope="col" className="px-2 py-2 text-end">
+                        {column}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {employees.map((employee, index) => (
                     <tr key={index}>
-                      <th scope="row" className="py-2 pe-4 text-left font-medium">{employee.fullName || "Имя недоступно"}</th>
+                      <th scope="row" className="p-3 text-left font-medium">
+                        {employee.fullName || "Имя недоступно"}
+                      </th>
                       {metricValues(employee).map((value, metric) => (
-                        <td key={columns[metric]} className="px-2 py-2 tabular-nums">{value}</td>
+                        <td key={columns[metric]} className="px-2 py-2 text-end tabular-nums">
+                          {value}
+                        </td>
                       ))}
                     </tr>
                   ))}
@@ -103,7 +170,8 @@ export function TaskDepartmentAnalytics({ assignees, unavailable, selectedDepart
               </table>
             </div>
           </details>
-        ))}
+        ))
+      )}
     </section>
   );
 }

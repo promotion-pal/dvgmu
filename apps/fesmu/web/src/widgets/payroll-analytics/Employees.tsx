@@ -1,4 +1,4 @@
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Input } from "@/shared/ui/input";
 import { money, paidInFullLabel, titles } from "@/features/salaria/format";
 import { active, roster } from "./aggregate";
@@ -26,7 +26,7 @@ export function Employees({
       <div className={c.spread}>
         <h2>Сотрудники подразделения</h2>
         <label className={c.search}>
-          <Search size={16} />
+          <span className="mb-1 block text-xs font-medium text-muted-foreground">Поиск</span>
           <Input
             type="search"
             autoComplete="off"

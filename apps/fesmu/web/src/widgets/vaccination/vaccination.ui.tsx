@@ -27,7 +27,7 @@ const VaccinationDayFilter: FC<{ state: Vaccination }> = ({ state }) => (
         value={state.day?.id}
         onChange={state.selectDay}
         options={state.dayOptions}
-        className="[&_button]:min-w-72"
+        className="w-72 [&_button]:w-full"
     />
 );
 
@@ -38,7 +38,7 @@ const VaccinationDayHeader: FC<{ state: Vaccination }> = ({ state }) => {
     const capacity = day.slots.reduce((sum, slot) => sum + slot.capacity, 0);
 
     return (
-        <Card className="gap-2 p-5">
+        <Card className="gap-2 p-4 wrap-anywhere">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                     <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{formatLongDate(day.date)}</span>
@@ -50,7 +50,7 @@ const VaccinationDayHeader: FC<{ state: Vaccination }> = ({ state }) => {
                         </span>
                     )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline" className="tabular-nums">
                         Записано {taken} из {capacity}
                     </Badge>
@@ -76,8 +76,8 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
     const share = Math.min(taken / slot.capacity, 1);
 
     return (
-        <Card className={cn("gap-3 p-4", full && "bg-muted/40")}>
-            <div className="flex items-center justify-between gap-2">
+        <Card className={cn("gap-3 p-4", full && "bg-muted/40", !full && !state.past && "portal-action-card")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 text-base font-semibold tabular-nums">
                     <ClockIcon className="size-4 text-muted-foreground" />
                     {slot.timeStart}–{slot.timeEnd}
@@ -88,7 +88,7 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
             </div>
 
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className={cn("h-full rounded-full", full ? "bg-destructive" : "bg-emerald-500")} style={{ width: `${share * 100}%` }} />
+                <div className={cn("h-full rounded-full", full ? "bg-destructive" : "bg-success")} style={{ width: `${share * 100}%` }} />
             </div>
 
             {slot.signups.length === 0 ? (
@@ -96,18 +96,20 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
             ) : (
                 <ol className="flex flex-col gap-1 text-sm">
                     {slot.signups.map((signup, index) => (
-                        <li key={signup.id} className="group flex items-center gap-2">
+                        <li key={signup.id} className={cn("flex items-center gap-2 rounded-xl", state.editable && "portal-action-row")}>
                             <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{index + 1}.</span>
-                            <span className="truncate">{signup.fullName}</span>
+                            <span className="min-w-0 wrap-anywhere">{signup.fullName}</span>
                             {state.editable && (
-                                <button
+                                <Button
                                     type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
                                     onClick={() => state.removeSignup(signup.id, signup.fullName)}
-                                    className="ml-auto text-muted-foreground opacity-0 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
+                                    className="ml-auto shrink-0 text-muted-foreground hover:bg-transparent hover:text-destructive"
                                     aria-label={`Удалить запись: ${signup.fullName}`}
                                 >
                                     <XIcon className="size-3.5" />
-                                </button>
+                                </Button>
                             )}
                         </li>
                     ))}
@@ -126,7 +128,7 @@ const SlotCard: FC<{ state: Vaccination; slot: VaccinationSlot }> = ({ state, sl
 const VaccinationBoard: FC<{ state: Vaccination }> = ({ state }) => {
     if (!state.day) {
         return (
-            <Empty className="rounded-xl border border-dashed">
+            <Empty role="status" className="rounded-xl border border-dashed">
                 <EmptyHeader>
                     <EmptyMedia variant="icon">
                         <CalendarXIcon />
@@ -141,7 +143,7 @@ const VaccinationBoard: FC<{ state: Vaccination }> = ({ state }) => {
     return (
         <div className="flex flex-col gap-4">
             <VaccinationDayHeader state={state} />
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-2 @min-[74rem]/page:grid-cols-4">
                 {state.day.slots.map((slot) => (
                     <SlotCard key={slot.id} state={state} slot={slot} />
                 ))}
@@ -170,7 +172,7 @@ const VaccinationSignupModal: FC<{ state: Vaccination }> = ({ state }) => {
                         label={
                             <span>
                                 Даю согласие на обработку ФИО и его публикацию в списке записавшихся в соответствии с{" "}
-                                <Link to={ROUTE.DOCS.LEGAL.PRIVACY} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
+                                <Link to={ROUTE.DOCS.LEGAL.PRIVACY} target="_blank" rel="noopener noreferrer" className="text-brand underline underline-offset-4">
                                     политикой конфиденциальности
                                 </Link>
                             </span>

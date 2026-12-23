@@ -1,57 +1,57 @@
 .papers {display:grid;gap:26px}
-.paper {border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 5px #00000005;background:var(--surface);overflow:hidden;scroll-margin-top:84px;min-width:0}
+.paper {border:1px solid var(--border);border-radius:1.25rem;background:var(--surface);scroll-margin-top:84px;min-width:0}
 .paperHead {padding:22px 24px 17px}
-.job {gap:14px}
-.jobIcon {color:var(--violet);background:var(--tint);padding:11px;display:flex;border-radius:12px}
+.job {gap:14px;min-width:0}
+.jobIcon {color:var(--brand);background:var(--tint);padding:11px;display:flex;border-radius:12px}
 .jobIcon svg {width:22px;height:22px}
 .department {color:var(--secondary-text);margin-top:4px}
 .meta {display:flex;align-items:center;gap:5px 18px;flex-wrap:wrap;margin-top:16px}
 .docActions {justify-content:flex-start}
-.docActions .outline {min-height:35px;padding:7px 11px}
+.docActions .outline {min-height:2.75rem;padding:7px 11px}
 .docActions .outline svg {width:16px;height:16px}
-.salary {color:var(--secondary-text);font-size:13px;margin-top:10px}
+.salary {color:var(--secondary-text);font-size:0.875rem;margin-top:10px}
 .salary b {color:var(--text);margin-left:4px;font-weight:550}
-.slip {--split:59%;--pad:20px;container-type:inline-size}
+.slip {--split:59%;--pad:20px;container-type:inline-size;overflow:clip}
 .slip .paperHead {padding:20px 0 14px}
 .headMain,.detail,.debt {display:grid;grid-template-columns:var(--split) minmax(0,1fr)}
 .headMain {align-items:center}
 .headMain>* {padding:0 var(--pad)}
-.headMain .job p {font-size:13px}
+.headMain .job p {font-size:0.875rem}
 .terms {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.terms h3 {font-size:17px;letter-spacing:-.02em}
+.terms h3 {font-size:1.0625rem;letter-spacing:-.02em}
 .terms .salary {margin-top:4px}
-.due {text-align:right;font-size:13px;color:var(--secondary-text);font-weight:530}
-.due strong {display:block;font-size:clamp(21px,2.3cqw,28px);letter-spacing:-.035em;line-height:1.3;font-weight:680}
+.due {flex-shrink:0;max-width:100%;text-align:right;font-size:0.875rem;color:var(--secondary-text);font-weight:530}
+.due strong {display:block;font-size:clamp(1.3125rem, 2.3cqi, 1.75rem);letter-spacing:-.035em;line-height:1.3;font-weight:680}
 .slip .meta {margin:14px var(--pad) 0}
 .paperHead .banner {margin:14px var(--pad) 0}
-.valueAdd {color:var(--violet)}
+.valueAdd {color:var(--brand)}
 .valueTake {color:var(--warn)}
 .valueDue {color:var(--payable)}
 .unknown {color:var(--text)}
 .detail {border-top:1px solid var(--line)}
 .ledger {min-width:0;padding:0 calc(var(--pad) - 9px) 12px}
 .ledger+.ledger,.debt .after {border-left:1px solid var(--line)}
-.group {--work-gap:24px;--cell-pad:5px;border-spacing:0;width:100%;table-layout:fixed;font-size:14px}
+.group {--work-gap:24px;--cell-pad:5px;border-spacing:0;width:100%;table-layout:fixed;font-size:0.875rem}
 .group col.when {width:83px}
 .group col.days {width:calc(40px + var(--work-gap))}
 .group col.hours {width:calc(48px + var(--work-gap))}
-.group col.paidTime {width:75px}
+.group col.paidTime {width:5.25rem}
 .group col.amount {width:112px}
 .group col.question {width:33px}
 .group td,.group th {text-align:left;padding:0 var(--cell-pad);vertical-align:middle}
 .group .workStart {padding-inline-start:calc(var(--cell-pad) + var(--work-gap))}
 .group .workEnd {padding-inline-end:calc(var(--cell-pad) + var(--work-gap))}
 .group .money {text-align:right}
-.group thead {height:54px;font-size:12px;color:var(--secondary-text)}
-.group thead th {white-space:nowrap;font-weight:520;text-align:center}
+.group thead {height:54px;font-size:0.875rem;color:var(--secondary-text)}
+.group thead th {font-weight:520;text-align:center}
 .group thead tr:first-child th:first-child {text-align:left;padding-left:9px}
 .group thead th[colspan] {
  border-bottom:1px solid transparent;
  background:linear-gradient(var(--line),var(--line)) center bottom / calc(100% - 2 * var(--work-gap)) 1px no-repeat;
 }
-.group thead tr+tr th {font-size:11px}
-.group .band>* {background:var(--shade);padding-block:10px;font-size:15px;font-weight:635}
-.group .subhead>* {background:var(--tint);color:var(--violet);font-size:13px;font-weight:570;padding-block:8px;border-top:6px solid var(--surface);background-clip:padding-box}
+.group thead tr+tr th {font-size:0.875rem}
+.group .band>* {background:var(--shade);padding-block:10px;font-size:0.9375rem;font-weight:635}
+.group .subhead>* {background:var(--tint);color:var(--brand);font-size:0.875rem;font-weight:570;padding-block:8px;border-top:6px solid var(--surface);background-clip:padding-box}
 .group :is(.band,.subhead)>:first-child {border-radius:8px 0 0 8px;padding-left:9px}
 .group :is(.band,.subhead)>:last-child {border-radius:0 8px 8px 0}
 .group .subhead>:first-child {border-top-left-radius:13px}
@@ -60,43 +60,43 @@
 .entry td {padding-block:7px}
 .entry .kind {padding-left:9px;overflow-wrap:anywhere}
 .entry+.entry td {border-top:1px solid var(--line)}
-.entry:hover,.entry:focus-within {background:var(--tint)}
+.entry:is(:hover,:has(:focus-visible)) {background:var(--action-hover)}
 .entry .money {font-weight:520}
-.entry .aux {font-variant-numeric:tabular-nums;font-size:12px;color:var(--secondary-text);text-align:center;white-space:nowrap}
+.entry .aux {font-variant-numeric:tabular-nums;font-size:0.875rem;color:var(--secondary-text);text-align:center;white-space:normal}
 .group .question {color:var(--secondary-text);padding-inline:0}
-.question button {width:29px;height:30px;padding:0}
+.question button {width:2rem;height:2rem;padding:0}
 .question svg {width:15px;height:15px}
-.entry:hover .question {color:var(--violet)}
+.entry:is(:hover,:has(:focus-visible)) .question {color:var(--brand)}
 .lineNote {display:block;margin-top:3px}
 .mobileInfo {display:none}
 .docFooter {background:var(--nav);border-top:1px solid var(--line);padding-bottom:14px}
-.debt {font-size:13px;color:var(--secondary-text);border-bottom:1px solid var(--line)}
+.debt {font-size:0.875rem;color:var(--secondary-text);border-bottom:1px solid var(--line)}
 .debt>div {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px var(--pad)}
-.docFooter b {font-weight:560;color:var(--text);font-size:14px}
+.docFooter b {font-weight:560;color:var(--text);font-size:0.875rem}
 .balance {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:14px var(--pad) 0}
 .balanceDetails {display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;flex-basis:100%}
 .balance section {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-.balance h3 {font-size:13px;font-weight:560}
-.balance :is(.docActions,.income)>* {font-size:13px;font-weight:560}
+.balance h3 {font-size:0.875rem;font-weight:560}
+.balance :is(.docActions,.income)>* {font-size:0.875rem;font-weight:560}
 .income {margin-left:auto}
-@container (max-width:1120px){
- .group {--cell-pad:3px;font-size:13px}
+@container (max-width: 70.0rem){
+ .group {--cell-pad:3px;font-size:0.875rem}
  .group col.amount {width:101px}
  .group col.when {width:76px}
- .group col.paidTime {width:66px}
- .group .band>* {font-size:14px}
+ .group col.paidTime {width:5rem}
+ .group .band>* {font-size:0.875rem}
 }
-@container (max-width:980px){
+@container (max-width: 61.25rem){
  .group {--work-gap:16px}
 }
-@container (max-width:870px){
+@container (max-width: 54.375rem){
  .detail {display:block}
  .ledger+.ledger {border-left:0;border-top:1px solid var(--line)}
  .terms {align-items:flex-end;flex-direction:column;text-align:right}
  .debt {grid-template-columns:1fr 1fr}
  .headMain .jobIcon {display:none}
 }
-@container (max-width:620px){
+@container (max-width: 38.75rem){
  .slip .paperHead {padding-top:15px}
  .slip :is(.paperHead,.detail,.docFooter) {--pad:15px}
  .headMain,.debt {display:block}
@@ -107,7 +107,7 @@
  .ledger+.ledger {border:0;padding-bottom:9px}
  .group,.group tbody {display:block}
  .group colgroup,.group thead,.group .aux {display:none}
- .group tr {display:grid;grid-template-columns:minmax(0,1fr) auto 28px;align-items:center;column-gap:5px;padding:9px 6px}
+ .group tr {display:grid;grid-template-columns:minmax(0,1fr) fit-content(45%) 2rem;align-items:center;column-gap:5px;padding:9px 6px}
  .group .band {background:var(--shade);border-radius:8px}
  .group .subhead {margin-top:6px;border-radius:7px;background:var(--tint)}
  .group tr>*,.group :is(.band,.subhead)>* {border:0!important;padding:0!important;background:none}
@@ -118,7 +118,7 @@
  .debt {padding:12px var(--pad)}
  .debt>div {padding:0}
  .debt .after {margin-top:6px;border:0}
- .balance .income {display:grid;grid-template-columns:1fr auto;width:100%}
+ .balance .income {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
  .income h3 {grid-column:1/-1}
 }
 .banner,.statusChip {background:var(--warn-bg);color:var(--warn)}
@@ -127,10 +127,10 @@
   display:inline-block;
   padding:3px 9px;
   border-radius:7px;
-  font-size:12px;
-  line-height:18px;
+  font-size:0.875rem;
+  line-height:1.4;
   font-weight:570;
-  white-space:nowrap;
+  white-space:normal;
   vertical-align:middle;
   letter-spacing:normal;
 }
@@ -151,12 +151,12 @@
 .empty p {margin-top:12px}
 .empty .banner>svg {width:28px;height:28px;margin-bottom:12px}
 .sumHead {padding:22px 24px}
-.sumGrid {display:grid;gap:14px;grid-template-columns:repeat(3,1fr);margin-top:18px}
-.sumGrid strong {display:block;font-size:21px;font-weight:630;text-align:left;margin-top:4px;letter-spacing:-.02em}
+.sumGrid {display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+.sumGrid strong {display:block;font-size:1.3125rem;font-weight:630;text-align:left;margin-top:4px;letter-spacing:-.02em}
 
 .sumRow {padding:20px 24px;border-top:1px solid var(--line)}
-.sumRow .sumGrid strong {font-size:15px}
-.sumRow button {color:var(--violet)}
+.sumRow .sumGrid strong {font-size:0.9375rem}
+.sumRow button {color:var(--brand)}
 .sumRow .banner {margin:12px 0 0}
 .incomeInfo {margin-top:18px;padding:19px 24px}
 .incomeInfo p {margin-top:4px}
@@ -168,60 +168,55 @@
   --nav:var(--sidebar);
   --shade:var(--muted);
   --text:var(--foreground);
-  --line:var(--border);
-  --secondary-text:#66666f;
-  --violet:#6723d2;
-  --tint:#f4efff;
-  --warn:#905214;
-  --warn-bg:#fff7e8;
-  --payable:#157447;
-  width:100%;max-width:1400px;min-width:0;padding:24px clamp(16px,3vw,44px) 48px;
-  font-size:14px;line-height:1.45;
+  --line:var(--divider);
+  --secondary-text:var(--muted-foreground);
+  --tint:var(--muted);
+  --warn:var(--warning);
+  --warn-bg:color-mix(in srgb,var(--warning) 8%,var(--surface));
+  --payable:var(--success);
+  width:100%;max-width:76.25rem;min-width:0;margin-inline:auto;padding:1rem var(--gutter) 3rem;
+  overflow-wrap:anywhere;container-type:inline-size;
+  font-size:1rem;line-height:1.5;
 }
-:global(.dark) .page {
-  --secondary-text:#afaeb9;--violet:#bf9bff;--tint:#302342;
-  --warn:#f4c379;--warn-bg:#372c1a;
-  --payable:#71dca7;
-}
-.page h2 {font-size:20px;line-height:1.25;letter-spacing:-.03em;font-weight:650}
+.page h2 {font-size:1.25rem;line-height:1.25;letter-spacing:-.03em;font-weight:650}
 .page h3 {font-weight:620}
-.note {color:var(--secondary-text);font-size:12px}
-.money {font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.note {color:var(--secondary-text);font-size:0.875rem}
+.money {font-variant-numeric:tabular-nums;white-space:normal;text-align:right}
 .job,.docActions,.bar,.tools,.jumps {display:flex;align-items:center;gap:10px}
-.job {gap:14px}
+.job>* {min-width:0}
 .bar,.tools,.docActions,.jumps {flex-wrap:wrap}
 .bar {justify-content:space-between;margin-bottom:16px}
 .tools {gap:6px}
 .demo {color:var(--secondary-text)}
-.month {font-size:clamp(21px,2vw,27px);font-weight:680;letter-spacing:-.04em;padding-inline:4px}
-.month:hover {background:transparent;color:var(--violet)}
+.month {font-size:clamp(1.3125rem, 2cqi, 1.6875rem);font-weight:680;letter-spacing:-.04em;padding-inline:4px}
+.month:is(:hover,:focus-visible) {background:var(--action-hover);color:var(--brand)}
 .jumps {gap:4px}
-.jobLink {font-size:13px;color:var(--secondary-text)}
+.jobLink {font-size:0.875rem;color:var(--secondary-text)}
 .group {border-collapse:separate}
-.entry button:focus-visible {outline:2px solid var(--violet);border-radius:5px}
+.entry button:focus-visible {outline:2px solid var(--brand);border-radius:5px}
 .entry button {display:flex;align-items:center;justify-content:center;cursor:pointer}
 .empty svg {margin:auto}
 .message {white-space:pre-wrap;overflow-wrap:anywhere}
-.choice {height:auto;min-height:40px;justify-content:space-between;white-space:normal;text-align:left}
-.choice[aria-pressed="true"] {background:var(--muted);color:var(--primary)}
-:global(.dark) .choice[aria-pressed="true"] {color:#bf9bff}
-@media(max-width:750px) {
- .page {padding:16px 12px 40px}
+.choice {height:auto;min-height:2.75rem;justify-content:space-between;white-space:normal;text-align:left}
+.choice[aria-pressed="true"] {background:var(--muted);color:var(--brand)}
+@container (30rem <= width < 45rem) {
+ .sumGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (width < 30rem) {
  .sumHead,.sumRow,.incomeInfo {padding:17px}
  .sumGrid {grid-template-columns:1fr}
  .sumGrid>div {display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
- .sumGrid strong {font-size:18px}
+ .sumGrid strong {font-size:1.125rem}
 }
-@media(max-width:535px) {
+@container (max-width:33.4375rem) {
  .docActions .outline {width:100%;min-height:44px}
  .tools {width:100%}
  .tools button:last-child {margin-left:auto}
- .page {padding-inline:9px}
 }
 
 .readonly .entry {cursor:default}
 .readonly .entry:hover {background:transparent}
 .readonly .money {padding-right:9px}
-@container (max-width:620px){
- .group.readonly tr {grid-template-columns:minmax(0,1fr) auto}
+@container (max-width: 38.75rem){
+ .group.readonly tr {grid-template-columns:minmax(0,1fr) fit-content(45%)}
 }

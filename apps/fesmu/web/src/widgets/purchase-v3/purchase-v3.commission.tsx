@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useState } from "react";
 import type { FC } from "react";
 import { DownloadIcon, FileCheck2Icon, UploadIcon } from "lucide-react";
@@ -94,9 +95,9 @@ const Agenda: FC<{ state: PurchaseV3State }> = ({ state }) => {
                     {list.map((l) => {
                         const d = draft(l);
                         return (
-                            <div key={l.id.toString()} className="grid gap-2 rounded-lg border p-3 lg:grid-cols-[1fr_200px]">
+                            <div key={l.id.toString()} className="portal-action-card grid min-w-0 gap-2 rounded-xl border p-3 lg:grid-cols-[minmax(0,1fr)_200px]">
                                 <div className="flex min-w-0 flex-col gap-1">
-                                    <button type="button" className="text-left text-sm font-medium hover:underline" onClick={() => state.select(lotKey(l))}>
+                                    <button type="button" className="text-left text-sm font-medium text-brand wrap-anywhere" onClick={() => state.select(lotKey(l))}>
                                         №{l.id.toString()} {l.title}
                                     </button>
                                     <span className="text-xs text-muted-foreground">
@@ -159,7 +160,7 @@ const Agenda: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             <input className={FIELD_CLASS} value={number} onChange={(e) => setNumber(e.target.value)} />
                         </Field>
                         <Field label="Дата заседания *">
-                            <input type="date" className={FIELD_CLASS} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
+                            <DateTimeInput type="date" className={FIELD_CLASS} value={heldAt} onChange={(e) => setHeldAt(e.target.value)} />
                         </Field>
                         <Field label="Председатель">
                             <input className={FIELD_CLASS} value={chairman} onChange={(e) => setChairman(e.target.value)} />
@@ -180,7 +181,7 @@ const Agenda: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             <FileCheck2Icon className="size-4" /> Оформить протокол
                         </Button>
                     </div>
-                    {missingComment && <p className="text-xs text-red-600">Укажите причину для каждого отклонения и возврата.</p>}
+                    {missingComment && <p className="text-xs text-destructive">Укажите причину для каждого отклонения и возврата.</p>}
                 </div>
             )}
         </Section>
@@ -195,8 +196,8 @@ const Protocols: FC<{ state: PurchaseV3State }> = ({ state }) => {
             {state.protocols.map((p) => {
                 const approved = p.decisions.filter((d) => d.decision === PurchaseCommissionDecision.APPROVE);
                 return (
-                    <details key={p.id.toString()} className="rounded-lg border p-3">
-                        <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <details key={p.id.toString()} className="rounded-xl border p-3">
+                        <summary className="portal-action-row -m-3 flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl p-3 text-sm">
                             <span className="font-medium">
                                 № {p.number} от {formatDate(p.heldAt)}
                             </span>
@@ -209,16 +210,16 @@ const Protocols: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                 </Button>
                             )}
                             {commission && (
-                                <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-primary" onClick={(e) => e.stopPropagation()}>
+                                <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-brand" onClick={(e) => e.stopPropagation()}>
                                     <UploadIcon className="size-3.5" /> {p.fileSize > 0n ? "Заменить файл" : "Загрузить подписанный"}
                                     <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && state.uploadProtocolFile(p, e.target.files[0])} />
                                 </label>
                             )}
                         </summary>
-                        <ul className="mt-2 flex flex-col gap-1 text-sm">
+                        <ul className="mt-4 flex flex-col gap-1 text-sm">
                             {p.decisions.map((d) => (
-                                <li key={d.lotId.toString()} className="flex flex-wrap gap-x-2">
-                                    <button type="button" className="hover:underline" onClick={() => state.select(`l${d.lotId}`)}>
+                                <li key={d.lotId.toString()} className="portal-action-row flex min-h-11 flex-wrap items-center gap-x-2 rounded-xl px-2 py-1">
+                                    <button type="button" className="text-left text-brand wrap-anywhere" onClick={() => state.select(`l${d.lotId}`)}>
                                         №{d.lotId.toString()} {d.lotTitle}
                                     </button>
                                     <span className="text-muted-foreground">
@@ -262,7 +263,7 @@ const Plan: FC<{ state: PurchaseV3State }> = ({ state }) => {
                             </span>
                         </p>
                         {list.map((l) => (
-                            <button key={l.id.toString()} type="button" className="flex justify-between gap-2 text-left hover:underline" onClick={() => state.select(lotKey(l))}>
+                            <button key={l.id.toString()} type="button" className="portal-action-row flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-1 text-left wrap-anywhere" onClick={() => state.select(lotKey(l))}>
                                 <span>
                                     №{l.id.toString()} {l.title} <span className="text-xs text-muted-foreground">· {PLAN_LABEL[l.planType].toLowerCase()} · {state.curatorName(l.curatorId)}</span>
                                 </span>

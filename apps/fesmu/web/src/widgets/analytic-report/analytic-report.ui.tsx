@@ -1,9 +1,15 @@
 /* eslint-disable react-hooks/set-state-in-effect -- перенесено из старого dvgmu (shared/models_v2) как есть, в проде работает */
-import type { FC} from "react";
+import type { FC } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { BriefcaseIcon, ChartColumnIcon, GraduationCapIcon, ShieldCheckIcon, ToiletIcon, WrenchIcon } from "lucide-react";
-import { cn } from "@/shared/lib/utils";
+import { Link } from "react-router-dom";
+import {
+  BriefcaseIcon,
+  ChartColumnIcon,
+  GraduationCapIcon,
+  ShieldCheckIcon,
+  ToiletIcon,
+  WrenchIcon,
+} from "lucide-react";
 import { analyticShortName } from "@/widgets/analytic/analytic.utils";
 import { ROUTE } from "@/shared/config/path";
 import { CommonWrapper } from "@/shared/components/wrapper";
@@ -15,16 +21,13 @@ import {
   CommonSearchInput,
 } from "@/shared/components/filter";
 import { FieldDistributionChart } from "@/shared/components/chart";
+import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 import { AnalyticType } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 
-import {
-  ANALYTIC_TYPE_OPTIONS,
-  analyticTypeLabel,
-  useAnalyticReport,
-} from "./analytic-report.fn";
+import { ANALYTIC_TYPE_OPTIONS, analyticTypeLabel, useAnalyticReport } from "./analytic-report.fn";
 import {
   groupByCategory,
   plural,
@@ -53,7 +56,8 @@ const fieldHeadline = (summary: FieldSummary): string => {
     case "rating":
       return summary.average ? `${summary.average} / 5` : "Н/Д";
     case "bool":
-      if (summary.def.key === "hasSoap") return `Нет мыла: ${Number((100 - summary.truePercent).toFixed(1))}%`;
+      if (summary.def.key === "hasSoap")
+        return `Нет мыла: ${Number((100 - summary.truePercent).toFixed(1))}%`;
       return `${Number(summary.truePercent.toFixed(1))}%`;
     case "enum":
     case "enumList":
@@ -66,14 +70,10 @@ const fieldHeadline = (summary: FieldSummary): string => {
 };
 
 const FieldStatCard: FC<{ summary: FieldSummary }> = ({ summary }) => (
-  <div className="min-w-0 rounded-lg border p-3">
-    <p className="break-words text-xs font-medium uppercase tracking-wide text-muted-foreground">
-      {summary.def.label}
-    </p>
+  <div className="min-w-0 rounded-xl bg-muted p-3 tabular-nums">
+    <p className="wrap-anywhere text-sm font-medium text-muted-foreground">{summary.def.label}</p>
     <p className="mt-1 text-lg font-semibold">{fieldHeadline(summary)}</p>
-    <p className="text-xs text-muted-foreground">
-      заполнили: {summary.answered}
-    </p>
+    <p className="text-xs text-muted-foreground">заполнили: {summary.answered}</p>
   </div>
 );
 
@@ -104,8 +104,7 @@ export const AnalyticDetail: FC<{
     setActiveKey(metricFields[0]?.key ?? "");
   }, [entity.id, metricFields]);
 
-  const activeField =
-    metricFields.find((f) => f.key === activeKey) ?? metricFields[0];
+  const activeField = metricFields.find((f) => f.key === activeKey) ?? metricFields[0];
 
   const fieldSummaries = useMemo(
     () => summary.activeFields.map((def) => summarizeField(entity.ratings, def)),
@@ -121,11 +120,15 @@ export const AnalyticDetail: FC<{
       <Card className="p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="font-heading text-base font-semibold">{analyticShortName(entity)}</p>
+            <p className="font-heading text-lg font-semibold">{analyticShortName(entity)}</p>
             {objectNames ? (
-              <p className="text-xs text-muted-foreground">Сводка по объектам: {objectNames.size}</p>
+              <p className="text-xs text-muted-foreground">
+                Сводка по объектам: {objectNames.size}
+              </p>
             ) : (
-              entity.transcript.trim() && <p className="text-xs text-muted-foreground">{entity.name}</p>
+              entity.transcript.trim() && (
+                <p className="text-xs text-muted-foreground">{entity.name}</p>
+              )
             )}
           </div>
           <Badge variant="secondary">{analyticTypeLabel(entity.type)}</Badge>
@@ -160,10 +163,8 @@ export const AnalyticDetail: FC<{
       ) : (
         <>
           <Card className="p-4">
-            <p className="mb-3 font-heading text-sm font-semibold">
-              Краткая статистика по полям
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <p className="font-heading text-lg font-semibold">Краткая статистика по полям</p>
+            <div className="portal-kpis">
               {fieldSummaries
                 .filter((s) => s.def.role !== "identity")
                 .map((s) => (
@@ -174,30 +175,24 @@ export const AnalyticDetail: FC<{
 
           {activeField && activeSummary && (
             <Card className="p-4">
-              <div className="mb-3 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Поле отчёта">
                 {metricFields.map((f) => (
-                  <button
+                  <Button
                     key={f.key}
                     type="button"
+                    aria-pressed={f.key === activeField.key}
                     onClick={() => setActiveKey(f.key)}
-                    className={cn(
-                      "max-w-full break-words rounded-md border px-2.5 py-1 text-left text-xs transition-colors",
-                      f.key === activeField.key
-                        ? "border-primary bg-primary/10 text-foreground"
-                        : "text-muted-foreground hover:bg-muted",
-                    )}
+                    variant={f.key === activeField.key ? "default" : "secondary"}
+                    className="rounded-full"
                   >
                     {f.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
-              <p className="font-heading text-sm font-semibold">
-                {activeField.label}
-              </p>
+              <p className="font-heading text-lg font-semibold">{activeField.label}</p>
               <p className="mb-3 text-xs text-muted-foreground">
-                {activeField.group} · заполнили {activeSummary.answered} из{" "}
-                {summary.responses}
+                {activeField.group} · заполнили {activeSummary.answered} из {summary.responses}
               </p>
 
               <FieldDistributionChart buckets={activeSummary.buckets} />
@@ -211,33 +206,37 @@ export const AnalyticDetail: FC<{
 
 export const AnalyticSummaryCard: FC<{
   entity: Analytic;
-  onOpen: () => void;
+  to: string;
   /** Карточка категории: вместо QR — число объектов. */
   objectsCount?: number;
   /** Показывать значения всех метрик сразу в карточке объекта. */
   showAllFields?: boolean;
-}> = ({ entity, onOpen, objectsCount, showAllFields = false }) => {
+}> = ({ entity, to, objectsCount, showAllFields = false }) => {
   const brief = useMemo(() => summarizeAnalytic(entity), [entity]);
   const metrics = brief.activeFields.filter((f) => f.role !== "identity");
   const fieldSummaries = useMemo(
-    () => showAllFields ? metrics.map((def) => summarizeField(entity.ratings, def)) : [],
+    () => (showAllFields ? metrics.map((def) => summarizeField(entity.ratings, def)) : []),
     [showAllFields, entity.ratings, metrics],
   );
-  const missingSoapCount = entity.type === AnalyticType.TOILET
-    ? entity.ratings.filter((rating) => !rating.hasSoap).length
-    : 0;
+  const missingSoapCount =
+    entity.type === AnalyticType.TOILET
+      ? entity.ratings.filter((rating) => !rating.hasSoap).length
+      : 0;
   const TypeIcon = analyticIcons[entity.type] ?? ChartColumnIcon;
 
   return (
-    <div className="relative flex h-full min-w-0 flex-col gap-3 rounded-xl border p-4">
-      <div className="flex min-w-0 items-center gap-3 pr-2">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+    <div className="portal-action-card flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 tabular-nums transition-colors">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-brand">
           <TypeIcon className="size-5" aria-hidden="true" />
         </span>
-        <p className="min-w-0 flex-1 break-words font-semibold leading-tight" title={entity.name}>
+        <p
+          className="min-w-0 flex-auto basis-36 wrap-anywhere text-lg font-semibold leading-tight"
+          title={entity.name}
+        >
           {analyticShortName(entity)}
         </p>
-        <Badge variant="secondary" className="shrink-0">
+        <Badge variant="secondary">
           {objectsCount !== undefined
             ? `${objectsCount} ${plural(objectsCount, "объект", "объекта", "объектов")}`
             : analyticTypeLabel(entity.type)}
@@ -245,29 +244,25 @@ export const AnalyticSummaryCard: FC<{
       </div>
 
       {entity.type === AnalyticType.TOILET && missingSoapCount > 0 && (
-        <Badge
-          variant="destructive"
-          className={cn(
-            "h-auto w-fit whitespace-normal py-1 text-left",
-            "xl:absolute xl:right-4 xl:top-[4.5rem] xl:max-w-[48%]",
-          )}
-        >
+        <Badge variant="destructive" className="w-fit py-1 text-left">
           ⚠ Нет мыла: {missingSoapCount} {plural(missingSoapCount, "ответ", "ответа", "ответов")}
         </Badge>
       )}
 
-      <div className={cn("flex items-baseline gap-2", missingSoapCount > 0 && "xl:max-w-[48%]")}>
+      <div className="flex flex-wrap items-baseline gap-2">
         <span className="text-2xl font-semibold">{brief.headline}</span>
         <span className="text-xs text-muted-foreground">
           {brief.responses} {plural(brief.responses, "ответ", "ответа", "ответов")}
         </span>
       </div>
-      <p className={cn("text-xs text-muted-foreground", missingSoapCount > 0 && "xl:max-w-[48%]")}>{brief.headlineHint}</p>
+      <p className="text-sm text-muted-foreground">{brief.headlineHint}</p>
       {showAllFields && fieldSummaries.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
           {fieldSummaries.map((summary) => (
-            <div key={summary.def.key} className="min-w-0 rounded-lg bg-muted/40 p-2.5">
-              <p className="truncate text-xs text-muted-foreground" title={summary.def.label}>{summary.def.label}</p>
+            <div key={summary.def.key} className="min-w-0 rounded-xl bg-muted p-3">
+              <p className="wrap-anywhere text-sm text-muted-foreground" title={summary.def.label}>
+                {summary.def.label}
+              </p>
               <p className="mt-1 break-words text-sm font-semibold">
                 {summary.answered ? fieldHeadline(summary) : "Нет данных"}
               </p>
@@ -282,13 +277,11 @@ export const AnalyticSummaryCard: FC<{
         {objectsCount === undefined && (
           <p className="text-xs text-muted-foreground">QR {entity.qr.toString()}</p>
         )}
-        <button
-          type="button"
-          onClick={onOpen}
-          className="inline-flex h-11 w-full items-center justify-center rounded-lg border px-3 text-sm hover:bg-muted"
-        >
-          Подробнее
-        </button>
+        <Button asChild variant="outline" className="w-full rounded-full text-brand">
+          <Link to={to}>
+            Подробнее<span className="sr-only"> · {analyticShortName(entity)}</span>
+          </Link>
+        </Button>
       </div>
     </div>
   );
@@ -296,10 +289,12 @@ export const AnalyticSummaryCard: FC<{
 
 export const AnalyticReportComponent: FC = () => {
   const report = useAnalyticReport();
-  const navigate = useNavigate();
   const categories = useMemo(() => groupByCategory(report.list), [report.list]);
-  const withPeriod = (path: string) => report.periodSearch ? `${path}?${report.periodSearch}` : path;
-  const invalidDateRange = Boolean(report.dateFrom && report.dateTo && report.dateFrom > report.dateTo);
+  const withPeriod = (path: string) =>
+    report.periodSearch ? `${path}?${report.periodSearch}` : path;
+  const invalidDateRange = Boolean(
+    report.dateFrom && report.dateTo && report.dateFrom > report.dateTo,
+  );
   const hasFilters = Boolean(
     report.search ||
     report.type !== "all" ||
@@ -309,23 +304,26 @@ export const AnalyticReportComponent: FC = () => {
 
   return (
     <CommonWrapper title="Дашборд аналитики">
-      <CommonFilter className="mb-4 w-full p-3 md:items-end">
-        <div className="flex w-full flex-col gap-1 sm:w-56">
-          <span className="text-xs font-medium text-muted-foreground">Название</span>
-          <CommonSearchInput
-            value={report.search}
-            onChange={report.setSearch}
-            placeholder="Поиск по названию"
-            className="w-full [&_input]:h-9 [&_input]:w-full [&_input]:py-1.5"
-          />
-        </div>
+      <CommonFilter className="mb-4">
+        <CommonSearchInput
+          value={report.search}
+          onChange={report.setSearch}
+          placeholder="Поиск по названию"
+          className="w-full flex-auto basis-52"
+        />
         <CommonFilterSelect
           label="Тип"
-          value={String(report.type)}
-          onChange={(value) => report.setType(value === undefined || value === "all" ? "all" : Number(value) as AnalyticType)}
+          value={report.type === "all" ? undefined : String(report.type)}
+          onChange={(value) =>
+            report.setType(
+              value === undefined || value === "all" ? "all" : (Number(value) as AnalyticType),
+            )
+          }
           allLabel="Все типы"
-          options={ANALYTIC_TYPE_OPTIONS.map((option) => ({ value: String(option.value), label: option.label }))}
-          className="[&_button]:h-9 [&_button]:min-w-36"
+          options={ANALYTIC_TYPE_OPTIONS.map((option) => ({
+            value: String(option.value),
+            label: option.label,
+          }))}
         />
         <CommonFilterDateRange
           label="Период"
@@ -336,41 +334,54 @@ export const AnalyticReportComponent: FC = () => {
           }}
         />
         {hasFilters && (
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => {
               report.setSearch("");
               report.setType("all");
               report.setDateRange(report.defaultDateFrom, report.defaultDateTo);
             }}
-            className="h-9 rounded-lg px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             Сбросить
-          </button>
+          </Button>
         )}
       </CommonFilter>
       {invalidDateRange && (
-        <p className="mb-4 text-xs text-destructive">Начало периода должно быть раньше окончания.</p>
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          Начало периода должно быть раньше окончания.
+        </p>
       )}
 
+      {report.error && report.list.length > 0 && (
+        <p role="status" className="mb-4 rounded-xl bg-muted p-3 text-warning">
+          Загружена только часть данных.{" "}
+          <Button variant="link" onClick={report.retry}>
+            Повторить
+          </Button>
+        </p>
+      )}
       <CommonControlState
         isLoading={report.loading}
-        isError={report.error}
-        isEmpty={report.empty}
-        error={
-          <CommonServiceError service="аналитики" onRetry={report.retry} />
+        isError={report.error && !report.list.length}
+        empty={
+          <p className="rounded-xl bg-muted p-4">
+            {hasFilters
+              ? "По выбранным условиям ничего не найдено."
+              : "Объектов аналитики пока нет."}
+          </p>
         }
+        isEmpty={report.empty}
+        error={<CommonServiceError service="аналитики" onRetry={report.retry} />}
       >
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="portal-kpis">
           {categories.map((group) => (
             <AnalyticSummaryCard
               key={group.type}
               entity={group.merged}
               objectsCount={group.objects.length}
               showAllFields
-              onOpen={() =>
-                navigate(withPeriod(ROUTE.ANALYTICS.REPORT_CATEGORY.replace(":type", String(group.type))))
-              }
+              to={withPeriod(ROUTE.ANALYTICS.REPORT_CATEGORY.replace(":type", String(group.type)))}
             />
           ))}
         </div>

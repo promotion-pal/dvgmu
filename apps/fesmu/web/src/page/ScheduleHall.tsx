@@ -95,7 +95,7 @@ export default function ScheduleHallPage() {
             title="Лекционные залы"
             description={isReviewer ? "Расписание залов и заявки на проверку" : "Подайте заявку на использование лекционного зала"}
             action={isReviewer ? (
-                <Button type="button" size="sm" onClick={scheduleHall.openBooking}>
+                <Button type="button" onClick={scheduleHall.openBooking}>
                     <CalendarPlusIcon className="size-4" />
                     Подать заявку
                 </Button>
@@ -145,7 +145,7 @@ export default function ScheduleHallPage() {
                 <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
                     <Card>
                         <CardHeader><CardTitle>Заявка на бронирование</CardTitle></CardHeader>
-                        <CardContent className="space-y-6">
+                        <CardContent className="space-y-6 wrap-anywhere">
                             <FormProvider {...scheduleHall.bookingForm.form}>
                                 <form onSubmit={scheduleHall.bookingForm.handleSubmit} className="flex flex-col gap-4">
                                     <HallBookingFields hallOptions={scheduleHall.hallOptions} readOnlyApplicant />
@@ -160,7 +160,7 @@ export default function ScheduleHallPage() {
                                 <h2 className="text-lg font-semibold">Мои заявки</h2>
                                 {myRequests.length === 0 ? <p className="text-sm text-muted-foreground">Отправленных заявок пока нет.</p> : myRequests.map((request) => (
                                     <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
-                                        <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
+                                        <p className="font-medium">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span> · {scheduleHall.halls.find((hall) => hall.id === request.hallId)?.name ?? "Зал"}</p>
                                         <p>{request.title}</p>
                                         {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
                                         <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
@@ -190,18 +190,18 @@ export default function ScheduleHallPage() {
 const statusLabel = (status: HallEvent["status"]) => ({ pending: "На проверке", approved: "Одобрена", rejected: "Отклонена", cancelled: "Отменена" })[status];
 
 function RequestCard({ request, hallName, onDecision, canReview }: { request: HallEvent; hallName: string; onDecision: (request: HallEvent, status: "approved" | "rejected") => void; canReview: boolean }) {
-    return <Card><CardContent className="flex flex-col gap-3 pt-5 sm:flex-row sm:items-center sm:justify-between">
+    return <Card><CardContent className="flex flex-col gap-3 wrap-anywhere @min-[45rem]/page:flex-row @min-[45rem]/page:items-center @min-[45rem]/page:justify-between">
         <div className="min-w-0 space-y-1 text-sm">
-            <p className="font-medium">{request.date} · {request.timeStart}–{request.timeEnd} · {hallName}</p>
+            <p className="font-medium">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span> · {hallName}</p>
             <p>{request.title}</p>
             {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
             <p className="text-muted-foreground">Заявитель: {request.organizer || "не указан"}{request.contact ? ` · ${request.contact}` : ""}</p>
             <Badge variant="secondary">На проверке</Badge>
             {request.reviewDue && <p>Рассмотреть до {request.reviewDue}</p>}
         </div>
-        {canReview && <div className="flex shrink-0 gap-2">
-            <Button size="sm" onClick={() => onDecision(request, "approved")}><CheckIcon className="size-4" />Одобрить</Button>
-            <Button size="sm" variant="destructive" onClick={() => onDecision(request, "rejected")}><XIcon className="size-4" />Отклонить</Button>
+        {canReview && <div className="flex flex-wrap gap-2">
+            <Button onClick={() => onDecision(request, "approved")}><CheckIcon className="size-4" />Одобрить</Button>
+            <Button variant="destructive" onClick={() => onDecision(request, "rejected")}><XIcon className="size-4" />Отклонить</Button>
         </div>}
     </CardContent></Card>;
 }

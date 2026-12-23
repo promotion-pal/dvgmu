@@ -1,4 +1,6 @@
 import { useCallback, useRef } from "react";
+import { RefreshCw, Upload, X } from "lucide-react";
+import { Button } from "@/shared/ui/button";
 import type { FieldValues, Path } from "react-hook-form";
 import { useFormField } from "../prom.form";
 
@@ -71,82 +73,59 @@ export const PromFieldFile = <T extends FieldValues>({
   };
 
   return (
-    <div className={`flex flex-col gap-1 mt-5 ${className}`}>
+    <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       {label && <label className="font-medium text-sm">{label}</label>}
 
       <div>
         {preview && hasValue && (
-          <div className="mb-3 relative group">
+          <div className="group/file relative mb-3">
             <img
               ref={attachPreview}
               src={previewUrl}
-              alt="Preview"
+              alt={selectedFile?.name ?? label ?? "Предпросмотр"}
               className="w-full h-[120px] object-cover rounded-lg border"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}
             />
 
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-200 rounded-lg flex items-center justify-center gap-2">
-              <button
+            <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-lg transition-colors group-hover/file:bg-black/30 group-focus-within/file:bg-black/30">
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Заменить файл"
+                disabled={disabled}
                 onClick={handleReplaceFile}
-                className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white p-2 rounded-full shadow-lg hover:bg-gray-100"
               >
-                <svg
-                  className="w-4 h-4 text-gray-700"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  />
-                </svg>
-              </button>
+                <RefreshCw />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Убрать файл"
+                className="text-destructive hover:text-destructive"
+                disabled={disabled}
+                onClick={handleRemoveFile}
+              >
+                <X />
+              </Button>
             </div>
-
-            <button
-              type="button"
-              onClick={handleRemoveFile}
-              className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            </button>
           </div>
         )}
 
         {/* Without an image preview (e.g. .xlsx), the chosen file would otherwise
             vanish from the UI entirely — the dropzone hides once a value is set. */}
         {!preview && selectedFile && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm">
+          <div aria-disabled={disabled} className="portal-action-card flex min-w-0 items-center justify-between gap-3 rounded-xl border p-3 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-medium text-gray-800">{selectedFile.name}</p>
-              <p className="text-xs text-gray-500">{formatFileSize(selectedFile.size)}</p>
+              <p className="wrap-anywhere font-medium text-foreground">{selectedFile.name}</p>
+              <p className="text-xs text-muted-foreground">{formatFileSize(selectedFile.size)}</p>
             </div>
-            <button
-              type="button"
-              onClick={handleRemoveFile}
-              disabled={disabled}
-              className="shrink-0 text-xs text-gray-500 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <Button type="button" variant="destructive" onClick={handleRemoveFile} disabled={disabled}>
               Убрать
-            </button>
+            </Button>
           </div>
         )}
 
@@ -164,32 +143,18 @@ export const PromFieldFile = <T extends FieldValues>({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
-            className="w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="portal-action-card flex w-full flex-col items-center rounded-xl border border-dashed border-input px-4 py-3 text-sm font-medium text-foreground transition-colors disabled:opacity-50"
           >
-            <div className="flex flex-col items-center">
-              <svg
-                className="w-6 h-6 mb-1 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                />
-              </svg>
-              <span>{placeholder}</span>
-              <span className="text-xs text-gray-500 mt-1">
-                Макс. размер: {maxFileSize / 1024 / 1024}MB
-              </span>
-            </div>
+            <Upload className="mb-1 size-6 text-brand" />
+            <span>{placeholder}</span>
+            <span className="mt-1 text-xs text-muted-foreground">
+              До {maxFileSize / 1024 / 1024} МБ
+            </span>
           </button>
         )}
       </div>
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span className="text-destructive text-sm">{error}</span>}
     </div>
   );
 };

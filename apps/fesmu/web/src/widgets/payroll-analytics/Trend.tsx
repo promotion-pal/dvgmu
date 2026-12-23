@@ -15,8 +15,8 @@ export function MonthlyTable({ series, year = 2026 }: { series: TrendPoint[]; ye
     <table className={c.table}>
       <thead>
         <tr>
-          <th>Месяц</th>
-          <th>Начислено</th>
+          <th scope="col">Месяц</th>
+          <th scope="col">Начислено</th>
         </tr>
       </thead>
       <tbody>
@@ -114,7 +114,7 @@ export function Trend({
                 <stop offset="100%" stopColor="var(--color-amount)" stopOpacity={0.01} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+            <CartesianGrid vertical={false} stroke="var(--divider)" strokeDasharray="3 4" />
             <XAxis dataKey="month" type="number" domain={[0.5, n + 0.5]} hide />
             <YAxis
               width={44}
@@ -169,7 +169,7 @@ export function Trend({
               aria-pressed={annual ? v.add !== null : month === i + 1}
               aria-label={period(i + 1, false, year) + ", " + money(v.add) + (v.partial.add ? ", неполные данные" : "")}
               data-current={annual ? v.add !== null : current === i + 1}
-              data-skip={!annual && n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - (current ?? 1)) < 2)}
+              data-skip={n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - (current ?? 1)) < 2)}
               onPointerMove={() => set(i + 1)}
               onFocus={() => set(i + 1)}
               onBlur={() => set(undefined)}

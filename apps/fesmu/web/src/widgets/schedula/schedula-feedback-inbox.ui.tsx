@@ -5,6 +5,7 @@ import { FlagIcon } from "lucide-react";
 import type { FeedbackCursor, FeedbackEntry, FeedbackFetchResponse } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Badge } from "@/shared/ui/badge";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { schedulaClient } from "./schedula.api";
@@ -39,12 +40,11 @@ export function SchedulaFeedbackInbox() {
     }, [request]);
 
     return <div className="space-y-4">
-        <h1 className="text-xl font-semibold">Отзывы о занятиях</h1>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Тип отзыва">
-            {filters.map(({ label, complaint }) => <Button key={label} size="sm"
-                variant={request.complaint === complaint ? "default" : "outline"} aria-pressed={request.complaint === complaint}
-                onClick={() => setRequest({ complaint, pages: [undefined] })}>{label}</Button>)}
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">Отзывы о занятиях</h1>
+        <SectionNav label="Тип отзыва">
+            {filters.map(({ label, complaint }) => <SectionButton key={label} active={request.complaint === complaint}
+                onClick={() => setRequest({ complaint, pages: [undefined] })}>{label}</SectionButton>)}
+        </SectionNav>
         <CommonControlState isLoading={!result} isError={Boolean(error)} isEmpty={data?.entries.length === 0}
             error={error && <CommonServiceError hint={error.rawMessage} onRetry={() => setRequest({ ...request })} />}
             empty={<p className="rounded-lg border p-4 text-sm text-muted-foreground">
@@ -55,10 +55,10 @@ export function SchedulaFeedbackInbox() {
             </ul>
         </CommonControlState>
         {(request.pages.length > 1 || data?.next) && <nav aria-label="Страницы отзывов" className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" disabled={!result || request.pages.length === 1}
+            <Button variant="outline" disabled={!result || request.pages.length === 1}
                 onClick={() => setRequest({ ...request, pages: request.pages.slice(0, -1) })}>Назад</Button>
             <span className="text-sm text-muted-foreground">Страница {request.pages.length}</span>
-            <Button size="sm" variant="outline" disabled={!data?.next} onClick={() => {
+            <Button variant="outline" disabled={!data?.next} onClick={() => {
                 if (data?.next) setRequest({ ...request, pages: [...request.pages, data.next] });
             }}>Далее</Button>
         </nav>}

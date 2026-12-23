@@ -1,3 +1,5 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
+import { Button } from "@/shared/ui/button";
 import { ClipboardCheck, ChevronRight, X } from "lucide-react";
 import { sessionCountTitle, inputClass } from "./testing.utils";
 import type { DatePreset } from "./testing-filters";
@@ -24,7 +26,7 @@ export function ExamSectionCard({
 }) {
   return (
     <button
-      className="group flex min-h-20 items-center gap-2.5 rounded-xl border border-border bg-card p-3 text-left transition hover:border-violet-300 dark:hover:border-violet-800 hover:bg-violet-50/40 dark:hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+      className="group flex min-h-20 items-center gap-2.5 rounded-xl border border-border bg-card p-3 text-left portal-action-card"
       onClick={onClick}
       type="button"
     >
@@ -38,7 +40,7 @@ export function ExamSectionCard({
       </span>
       <ChevronRight
         aria-hidden="true"
-        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-violet-700 dark:group-hover:text-violet-300"
+        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand"
       />
     </button>
   );
@@ -72,7 +74,7 @@ export function TestListFilters({
   onDateToChange: (value: string) => void;
 }) {
   return (
-    <section aria-label="Фильтры тестов" className="flex flex-wrap items-end gap-2">
+    <section aria-label="Фильтры тестов" className="portal-filters flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4 *:min-w-0 *:max-w-full">
       <EducationFilterSelects
         faculty={faculty}
         course={course}
@@ -91,11 +93,11 @@ export function TestListFilters({
         onDateToChange={onDateToChange}
         label="Дата создания"
       />
-      <label className="w-36 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
         Порядок
         <select
           aria-label="Сортировка по дате создания"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={sort}
           onChange={(event) => onSortChange(event.target.value as "newest" | "oldest")}
         >
@@ -124,11 +126,11 @@ export function EducationFilterSelects({
       : (educationCoursesByFaculty[Number(faculty) as UserStudentFaculty] ?? []);
   return (
     <>
-      <label className="w-56 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid w-56 min-w-0 max-w-full gap-1 text-sm font-medium text-muted-foreground">
         Факультет
         <select
           aria-label="Фильтр по факультету"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={faculty}
           onChange={(event) => onFacultyChange(event.target.value)}
         >
@@ -140,11 +142,11 @@ export function EducationFilterSelects({
           ))}
         </select>
       </label>
-      <label className="w-32 space-y-1.5 text-xs font-medium text-muted-foreground">
+      <label className="grid min-w-0 max-w-full gap-1 text-sm font-medium text-muted-foreground">
         Курс
         <select
           aria-label="Фильтр по курсу"
-          className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+          className={`${inputClass} max-w-full`}
           value={course}
           onChange={(event) => onCourseChange(event.target.value)}
         >
@@ -179,11 +181,11 @@ function DateRangeControl({
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</legend>
+      <legend className="mb-1 text-sm font-medium text-muted-foreground">{label}</legend>
       <div className="flex flex-wrap items-end gap-1.5">
         <select
           aria-label={label}
-          className={`${inputClass} h-9 !w-40 px-2.5 text-xs`}
+          className="max-w-full border border-input"
           value={preset}
           onChange={(event) => onPresetChange(event.target.value as DatePreset)}
         >
@@ -195,22 +197,22 @@ function DateRangeControl({
         </select>
         {preset === "custom" && (
           <>
-            <label className="flex h-9 items-center gap-1 text-xs text-muted-foreground">
+            <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               С{" "}
-              <input
+              <DateTimeInput
                 aria-label="Дата начала периода"
-                className="h-9 w-32 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 max={dateTo || undefined}
                 type="date"
                 value={dateFrom}
                 onChange={(event) => onDateFromChange(event.target.value)}
               />
             </label>
-            <label className="flex h-9 items-center gap-1 text-xs text-muted-foreground">
+            <label className="flex min-h-11 max-w-full flex-wrap items-center gap-1 text-xs text-muted-foreground">
               По{" "}
-              <input
+              <DateTimeInput
                 aria-label="Дата окончания периода"
-                className="h-9 w-32 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                className="min-h-11 max-w-full rounded-control border border-input bg-card px-3 text-base text-foreground"
                 min={dateFrom || undefined}
                 type="date"
                 value={dateTo}
@@ -235,7 +237,7 @@ export function SessionTimeBlock({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-baseline justify-between gap-2 border-b border-border py-1 last:border-0 ${compact ? "text-xs" : "text-sm"}`}
+      className={`flex min-w-0 items-baseline justify-between gap-2 border-b py-1 last:border-0 ${compact ? "text-xs" : "text-sm"}`}
     >
       <span className="shrink-0 text-muted-foreground">{label}</span>
       <strong className="min-w-0 break-words text-right font-medium text-foreground">{value}</strong>
@@ -255,16 +257,16 @@ export function TabButton({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <Button
       aria-selected={active}
-      className={`rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300" : "text-muted-foreground hover:bg-muted"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+      variant={active ? "default" : "ghost"}
       disabled={disabled}
       onClick={onClick}
       role="tab"
       type="button"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -310,14 +312,14 @@ export function Notice({
       role="status"
     >
       <span>{children}</span>
-      <button
+      <Button
         aria-label="Закрыть сообщение"
-        className="opacity-70 hover:opacity-100"
+        variant="ghost" size="icon" className="shrink-0"
         onClick={onClose}
         type="button"
       >
         <X className="size-4" />
-      </button>
+      </Button>
     </div>
   );
 }

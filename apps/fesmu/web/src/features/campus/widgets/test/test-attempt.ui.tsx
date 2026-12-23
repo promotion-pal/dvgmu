@@ -301,7 +301,7 @@ export function AttemptRunner({
         onKeyDown={advanceOnEnter}
         onSubmit={submit}
       >
-        <header className="space-y-3 border-b border-border pb-3">
+        <header className="space-y-3 border-b pb-3">
           <div className="flex justify-end">
             <TestingLanguageSelect language={language} setLanguage={setLanguage} />
           </div>
@@ -360,7 +360,7 @@ export function AttemptRunner({
                     <button
                       aria-current={current ? "step" : undefined}
                       aria-label={`Вопрос ${index + 1}${answered ? ", отвечен" : ", без ответа"}`}
-                      className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${current ? "border-blue-700 bg-blue-700 text-white" : answered ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900" : "border-border bg-muted text-muted-foreground hover:bg-muted"}`}
+                      className={`flex size-8 shrink-0 items-center justify-center gap-0.5 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${current ? "border-primary bg-primary text-primary-foreground" : answered ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 enabled:hover:bg-emerald-100 dark:enabled:hover:bg-emerald-900" : "portal-action-row border-border bg-muted text-muted-foreground"}`}
                       key={question.id.toString()}
                       disabled={inputLocked}
                       onClick={() => goToQuestion(index)}
@@ -377,7 +377,7 @@ export function AttemptRunner({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t pt-2 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-blue-700" />
                   {t("currentLabel")}
@@ -395,7 +395,7 @@ export function AttemptRunner({
 
             <section
               aria-label={`Вопрос ${currentIndex + 1}`}
-              className="min-w-0 border-t border-border pt-3"
+              className="min-w-0 border-t pt-3"
             >
               <div className="mb-3 flex items-start gap-2.5">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 dark:bg-blue-950 text-sm font-semibold text-blue-700 dark:text-blue-300">
@@ -424,12 +424,12 @@ export function AttemptRunner({
                     answers[currentQuestion.id.toString()]?.includes(option.id) ?? false;
                   return (
                     <label
-                      className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors ${selected ? "border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-foreground ring-1 ring-blue-100 dark:ring-blue-800" : "border-border bg-card text-foreground hover:border-border hover:bg-muted"}`}
+                      className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm text-foreground transition-colors has-disabled:cursor-not-allowed ${selected ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                       key={option.id.toString()}
                     >
                       <input
                         checked={selected}
-                        className="size-4 shrink-0 accent-blue-700"
+                        className="size-4 shrink-0 accent-primary"
                         disabled={inputLocked}
                         name={singleAnswer ? `answer-${currentQuestion.id}` : undefined}
                         onChange={(event) => {
@@ -490,7 +490,7 @@ export function AttemptRunner({
           </p>
         )}
 
-        <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border pt-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2.5 border-t pt-3">
           <Button
             disabled={inputLocked || currentIndex === 0 || !currentQuestion}
             type="button"
@@ -503,7 +503,6 @@ export function AttemptRunner({
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {currentIndex < totalQuestions - 1 && (
               <Button
-                className="bg-blue-700 text-white hover:bg-blue-800"
                 disabled={inputLocked || !currentQuestion}
                 type="button"
                 onClick={() => goToQuestion(currentIndex + 1)}
@@ -519,7 +518,6 @@ export function AttemptRunner({
             )}
             {!timeoutSubmitting && totalQuestions > 0 && answeredCount === totalQuestions && (
               <Button
-                className="bg-blue-700 text-white hover:bg-blue-800"
                 disabled={inputLocked || !currentQuestion}
                 onClick={finishTest}
                 type="button"

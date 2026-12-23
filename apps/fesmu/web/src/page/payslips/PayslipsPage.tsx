@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MonthGrid } from "@/features/salaria/MonthGrid";
-import { useHeader } from "@/widgets/layout/header";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { cn } from "@/shared/lib/utils";
@@ -36,13 +35,6 @@ function focusSlip(id: string) {
 }
 
 export default function PayslipsPage() {
-  const { setHeader } = useHeader();
-  const setTitle = useEffectEvent((title: string) => setHeader(title));
-  useLayoutEffect(() => {
-    setTitle("Расчётные листки");
-    return () => setTitle("ДВГМУ");
-  }, []);
-
   const [params, setParams] = useSearchParams();
   const [scenario, setScenario] = useState<Scenario>("regular");
   const [expected, setExpected] = useState(false);
@@ -110,6 +102,7 @@ export default function PayslipsPage() {
   );
   return (
     <section className={s.page} aria-label="Расчётные листки">
+      <h1 className="h1 mb-4">Расчётные листки</h1>
       <div className={s.bar}>
         {inbox ? (
           back
@@ -261,7 +254,7 @@ export default function PayslipsPage() {
                   </Button>
                 ))}
               </div>
-              <label className="flex gap-2">
+              <label className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl p-2">
                 <input
                   type="checkbox"
                   checked={expected}

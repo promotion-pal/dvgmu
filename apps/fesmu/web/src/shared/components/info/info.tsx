@@ -29,8 +29,8 @@ export const CommonInfo: FC<CommonInfoProps> = ({
 }) => {
   return (
     <Popover>
-      <PopoverTrigger className={cn("text-accent cursor-pointer", style)}>
-        <CircleQuestionMarkIcon size={25} />
+      <PopoverTrigger aria-label={title} className={cn("portal-action-row inline-flex size-11 shrink-0 items-center justify-center rounded-full text-brand", style)}>
+        <CircleQuestionMarkIcon className="size-5" />
       </PopoverTrigger>
 
       <PopoverContent>
@@ -42,7 +42,7 @@ export const CommonInfo: FC<CommonInfoProps> = ({
             <a
               href={link.href}
               target="_blank"
-              className="text-blue-600 hover:text-blue-800 hover:underline transition-colors font-medium flex items-center justify-between mt-3"
+              className="portal-action-row mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl px-2 font-medium text-brand transition-colors"
             >
               {link.label}
               <ArrowUpRight />

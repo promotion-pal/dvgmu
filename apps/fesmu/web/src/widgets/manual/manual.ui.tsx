@@ -42,33 +42,33 @@ export const ManualList: FC<{ state: ManualListState; readPath?: string }> = ({ 
     <div className="space-y-8">
         {state.groups.map(([discipline, list]) => (
             <section key={discipline}>
-                <h3 className="mb-3 text-lg font-semibold">{discipline}</h3>
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <h2 className="mb-3 text-lg font-semibold">{discipline}</h2>
+                <div className="grid grid-cols-1 gap-4 wrap-anywhere @min-[45rem]/page:grid-cols-2 @min-[66rem]/page:grid-cols-3">
                     {list.map((m) => (
-                        <article key={m.id} className="flex flex-col rounded-xl border p-4">
+                        <article key={m.id} className="portal-action-card flex flex-col min-w-0 rounded-2xl border bg-card p-4">
                             <div className="flex items-start gap-3">
-                                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-brand">
                                     <BookOpenTextIcon className="size-5" />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <div className="font-medium">{m.title}</div>
+                                    <h3 className="font-semibold">{m.title}</h3>
                                     <div className="text-sm text-muted-foreground">{manualMeta(m)}</div>
                                     {m.authors && <div className="mt-0.5 text-sm text-muted-foreground">{m.authors}</div>}
                                 </div>
                             </div>
-                            {m.annotation && <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">{m.annotation}</p>}
+                            {m.annotation && <p className="mt-3 text-sm text-muted-foreground">{m.annotation}</p>}
                             <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                                 <Can section={PermissionSection.MANUALS}>
                                     <ManualStatusBadge manual={m} />
                                 </Can>
-                                <div className="ml-auto flex gap-2">
+                                <div className="ml-auto flex flex-wrap gap-2">
                                     <Can section={PermissionSection.MANUALS}>
-                                        <Button variant="outline" size="sm" asChild>
+                                        <Button variant="outline" asChild>
                                             <Link to={generatePath(ROUTE.LIBRARY.MANUAL_EDIT, { id: m.id })}><PencilIcon />Править</Link>
                                         </Button>
                                     </Can>
                                     {m.status === "published" && (
-                                        <Button size="sm" asChild>
+                                        <Button asChild>
                                             <Link to={generatePath(readPath, { id: m.id })}>Читать</Link>
                                         </Button>
                                     )}
@@ -89,36 +89,35 @@ export const ManualCardFields: FC<{ card: ManualCard; onChange: (card: ManualCar
         <div className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
-                    <Label>Дисциплина</Label>
-                    <Input value={card.discipline} onChange={(e) => set({ discipline: e.target.value })} list="manual-disciplines" placeholder="Анатомия человека" required />
-                    <datalist id="manual-disciplines">{disciplines.map((d) => <option key={d} value={d} />)}</datalist>
+                    <Label htmlFor="manual-discipline">Дисциплина</Label>
+                    <Input id="manual-discipline" value={card.discipline} onChange={(e) => set({ discipline: e.target.value })} suggestions={disciplines} placeholder="Анатомия человека" required />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label>Специальность</Label>
-                    <Input value={card.specialty} onChange={(e) => set({ specialty: e.target.value })} placeholder="Лечебное дело" />
+                    <Label htmlFor="manual-specialty">Специальность</Label>
+                    <Input id="manual-specialty" value={card.specialty} onChange={(e) => set({ specialty: e.target.value })} placeholder="Лечебное дело" />
                 </div>
             </div>
             <div className="grid gap-1.5">
-                <Label>Название</Label>
-                <Input value={card.title} onChange={(e) => set({ title: e.target.value })} placeholder="Методические указания к практическим занятиям" required />
+                <Label htmlFor="manual-title">Название</Label>
+                <Input id="manual-title" value={card.title} onChange={(e) => set({ title: e.target.value })} placeholder="Методические указания к практическим занятиям" required />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
                 <div className="grid gap-1.5">
-                    <Label>Курс</Label>
-                    <Input type="number" min={1} max={6} value={card.course || ""} onChange={(e) => set({ course: Number(e.target.value) || 0 })} />
+                    <Label htmlFor="manual-course">Курс</Label>
+                    <Input id="manual-course" type="number" min={1} max={6} value={card.course || ""} onChange={(e) => set({ course: Number(e.target.value) || 0 })} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label>Семестр</Label>
-                    <Input type="number" min={1} max={12} value={card.semester || ""} onChange={(e) => set({ semester: Number(e.target.value) || 0 })} />
+                    <Label htmlFor="manual-semester">Семестр</Label>
+                    <Input id="manual-semester" type="number" min={1} max={12} value={card.semester || ""} onChange={(e) => set({ semester: Number(e.target.value) || 0 })} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label>Авторы</Label>
-                    <Input value={card.authors} onChange={(e) => set({ authors: e.target.value })} />
+                    <Label htmlFor="manual-authors">Авторы</Label>
+                    <Input id="manual-authors" value={card.authors} onChange={(e) => set({ authors: e.target.value })} />
                 </div>
             </div>
             <div className="grid gap-1.5">
-                <Label>Аннотация</Label>
-                <Textarea rows={3} value={card.annotation} onChange={(e) => set({ annotation: e.target.value })} />
+                <Label htmlFor="manual-annotation">Аннотация</Label>
+                <Textarea id="manual-annotation" rows={3} value={card.annotation} onChange={(e) => set({ annotation: e.target.value })} />
             </div>
         </div>
     );
@@ -137,7 +136,7 @@ export const ManualCreateModal: FC<{ state: ManualListState; onCreated: (id: str
                 }}
             >
                 <ManualCardFields card={f.card} onChange={f.setCard} disciplines={state.disciplines} />
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => f.setOpen(false)}>Отмена</Button>
                     <Button type="submit" disabled={f.saving}>{f.saving ? "Создаём…" : "Создать и открыть редактор"}</Button>
                 </div>

@@ -1,8 +1,11 @@
 import { UserRole as Role } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { ConnectError } from "@connectrpc/connect";
+import { CommonWrapper } from "./shared/components/common-wrapper";
 import { DormitoryPage } from "./page/dormitory.page";
 import { TestingPage } from "./page/testing.page";
 import { activeResidentStudent, searchDormitoryUsers } from "./widgets/dormitory";
@@ -39,23 +42,28 @@ function Residence({ refresh }: { refresh: () => void }) {
     }
   }
   return (
-    <details className="mx-auto my-4 max-w-6xl rounded-lg border p-4">
-      <summary className="cursor-pointer font-medium">Заселение и смена комнаты</summary>
+    <details className="rounded-2xl bg-muted px-4 open:pb-2">
+      <summary className="portal-action-row -mx-4 min-h-11 rounded-2xl px-4 py-4 font-medium">Заселение и смена комнаты</summary>
       <form
-        className="mt-4 flex gap-3"
+        className="portal-filters my-2 flex flex-wrap items-end gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(new FormData(e.currentTarget));
         }}
       >
-        <input
-          className="min-w-0 flex-1 rounded border p-2"
-          required
-          minLength={2}
-          name="query"
-          placeholder="ФИО, группа или зачётка"
-        />
-        <button disabled={busy}>Найти</button>
+        <label className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
+          <span className="text-xs font-medium text-muted-foreground">Поиск</span>
+          <Input
+            className="rounded-control bg-background dark:bg-background"
+            aria-label="ФИО, группа или зачётка"
+            type="search"
+            required
+            minLength={2}
+            name="query"
+            placeholder="ФИО, группа или зачётка"
+          />
+        </label>
+        <Button type="submit" disabled={busy}>Найти</Button>
       </form>
       <p role="status">{notice}</p>
       {results.map(
@@ -77,6 +85,7 @@ function Residence({ refresh }: { refresh: () => void }) {
                 <>
                   <select
                     aria-label="Общежитие"
+                    className="min-h-11 max-w-full rounded-md border border-input bg-background px-3"
                     name="building"
                     required
                     defaultValue={dormitory?.building ?? ""}
@@ -88,8 +97,9 @@ function Residence({ refresh }: { refresh: () => void }) {
                       </option>
                     ))}
                   </select>
-                  <input
-                    className="w-28 rounded border p-2"
+                  <Input
+                    className="w-32 max-w-full bg-background dark:bg-background"
+                    aria-label="Комната"
                     name="room"
                     required
                     type="number"
@@ -98,13 +108,14 @@ function Residence({ refresh }: { refresh: () => void }) {
                     defaultValue={dormitory?.room}
                     placeholder="Комната"
                   />
-                  <button disabled={busy}>Сохранить</button>
+                  <Button type="submit" disabled={busy}>Сохранить</Button>
                 </>
               ) : (
                 <span>Общежитие №{dormitory?.building}, комната {dormitory?.room} · нет активного зачисления</span>
               )}
               {dormitory && (
-                <button
+                <Button
+                  variant="destructive"
                   type="button"
                   disabled={busy}
                   onClick={() => {
@@ -113,7 +124,7 @@ function Residence({ refresh }: { refresh: () => void }) {
                   }}
                 >
                   Выселить
-                </button>
+                </Button>
               )}
             </form>
           ),
@@ -130,12 +141,28 @@ export default function Campus({ mode }: { mode: "dormitory" | "student" | "mana
   if (mode === "dormitory")
     return (
       <>
-        {can("dormitory.manage") && <Residence refresh={() => setRevision((n) => n + 1)} />}
+        {can("dormitory.manage") && (
+          <CommonWrapper className="pb-0">
+            <Residence refresh={() => setRevision((n) => n + 1)} />
+          </CommonWrapper>
+        )}
         <DormitoryPage key={revision} />
       </>
     );
-  if (mode === "student" && !student) return <p>Раздел доступен студентам.</p>;
-  if (sessionId && !/^[1-9]\d{0,17}$/.test(sessionId)) return <p>Некорректный номер сессии</p>;
+  if (mode === "student" && !student) {
+    return (
+      <CommonWrapper title="Экзаменационные тесты">
+        <p className="rounded-2xl bg-muted p-4 text-muted-foreground">Раздел доступен студентам.</p>
+      </CommonWrapper>
+    );
+  }
+  if (sessionId && !/^[1-9]\d{0,17}$/.test(sessionId)) {
+    return (
+      <CommonWrapper title="Анализ сессии">
+        <p role="alert" className="rounded-2xl bg-muted p-4 text-destructive">Некорректный номер сессии</p>
+      </CommonWrapper>
+    );
+  }
   return (
     <TestingPage
       key={`${mode}:${sessionId ?? "list"}`}

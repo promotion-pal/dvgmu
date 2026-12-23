@@ -238,10 +238,10 @@ type Tone = "gray" | "blue" | "amber" | "green" | "red";
 
 export const TONE_CLASS: Record<Tone, string> = {
     gray: "bg-muted text-muted-foreground border-border",
-    blue: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900",
-    amber: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900",
-    green: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-900",
-    red: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900",
+    blue: "bg-brand/10 text-brand border-brand/40",
+    amber: "bg-warning/10 text-warning border-warning/40",
+    green: "bg-success/10 text-success border-success/40",
+    red: "bg-destructive/10 text-destructive border-destructive/40",
 };
 
 export const REQUEST_STATUS: Record<PurchaseRequestStatus, { label: string; tone: Tone }> = {
@@ -400,12 +400,12 @@ export const formatDateTime = (date?: Date) =>
 
 /** The money stages, in flow order; each owns a fixed chart color. */
 export const MONEY_STAGES = [
-    { key: "forming", label: "Реализующий отдел", color: "bg-[#2a78d6] dark:bg-[#3987e5]" },
-    { key: "curator", label: "У проректора", color: "bg-[#eb6834] dark:bg-[#d95926]" },
-    { key: "economist", label: "Экономисты", color: "bg-[#1baf7a] dark:bg-[#199e70]" },
-    { key: "commission", label: "Бюджетная комиссия", color: "bg-[#eda100] dark:bg-[#c98500]" },
-    { key: "planned", label: "ПФХД: плановые", color: "bg-[#e87ba4] dark:bg-[#d55181]" },
-    { key: "unplanned", label: "ПФХД: внеплановые", color: "bg-[#008300] dark:bg-[#008300]" },
+    { key: "forming", label: "Реализующий отдел", color: "bg-chart-1" },
+    { key: "curator", label: "У проректора", color: "bg-chart-3" },
+    { key: "economist", label: "Экономисты", color: "bg-chart-2" },
+    { key: "commission", label: "Бюджетная комиссия", color: "bg-chart-5" },
+    { key: "planned", label: "ПФХД: плановые", color: "bg-muted-foreground" },
+    { key: "unplanned", label: "ПФХД: внеплановые", color: "bg-chart-4" },
 ] as const;
 
 export type MoneyStage = (typeof MONEY_STAGES)[number]["key"];

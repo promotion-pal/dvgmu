@@ -36,7 +36,10 @@ import {
 } from "@/features/campus/widgets/education/education.catalog";
 import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar } from "@/shared/ui/calendar";
+import { TimeColumn } from "@/shared/ui/date-time-input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { ArrowLeft, CalendarDays, Clock } from "lucide-react";
 import { Field } from "./testing-shared.ui";
 
 export type SessionTargetDraft = {
@@ -464,15 +467,16 @@ export function SessionIssueForm({
                 {studentResults.map((student) => {
                   const key = enrollmentKey(student);
                   const selected = selectedStudents.some((item) => enrollmentKey(item) === key);
+                  const selectable = canSelectEnrollment(selectedStudents, student);
                   return (
                     <label
-                      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${selected ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950" : "border-border bg-card"}`}
+                      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${selectable ? "cursor-pointer" : "cursor-not-allowed"} ${selected ? "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950" : selectable ? "portal-action-card border-border bg-card" : "border-border bg-card"}`}
                       key={key}
                     >
                       <input
                         checked={selected}
-                        disabled={!canSelectEnrollment(selectedStudents, student)}
-                        className="mt-0.5 size-4 shrink-0 accent-blue-700"
+                        disabled={!selectable}
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
                         onChange={(event) => {
                           const checked = event.currentTarget.checked;
                           setSelectedStudents((current) => selectEnrollment(current, student, checked));
@@ -529,7 +533,7 @@ export function SessionIssueForm({
                   >
                     <input
                       checked={selectedGroups.includes(group)}
-                      className="size-4 accent-blue-700"
+                      className="size-4 accent-primary"
                       onChange={(event) =>
                         setSelectedGroups((current) =>
                           event.target.checked
@@ -560,7 +564,7 @@ export function SessionIssueForm({
             <div className="grid gap-2 sm:grid-cols-2">
               <button
                 aria-pressed={mode === SessionMode.SELF}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SELF ? "border-blue-500 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-100 dark:ring-blue-800" : "border-border bg-card hover:bg-muted"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SELF ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SELF)}
                 type="button"
               >
@@ -568,7 +572,7 @@ export function SessionIssueForm({
               </button>
               <button
                 aria-pressed={mode === SessionMode.SUPERVISED}
-                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${mode === SessionMode.SUPERVISED ? "border-blue-500 bg-blue-50 dark:bg-blue-950 ring-2 ring-blue-100 dark:ring-blue-800" : "border-border bg-card hover:bg-muted"}`}
+                className={`rounded-xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${mode === SessionMode.SUPERVISED ? "border-brand bg-muted" : "portal-action-card bg-card"}`}
                 onClick={() => changeMode(SessionMode.SUPERVISED)}
                 type="button"
               >
@@ -715,7 +719,7 @@ export function SessionIssueForm({
                 </thead>
                 <tbody>
                   {sectionPools.map((pool, index) => (
-                    <tr className="border-t border-border" key={pool.section || "unassigned"}>
+                    <tr className="border-t" key={pool.section || "unassigned"}>
                       <th className="px-3 py-2 text-left font-medium text-foreground" scope="row">
                         {pool.label}
                       </th>
@@ -753,10 +757,10 @@ export function SessionIssueForm({
         )}
 
         {canShowAttemptSettings && isExam && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
+          <label className="portal-action-card flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
             <input
               checked={showResult}
-              className="mt-0.5 size-4 shrink-0 accent-blue-700"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
               onChange={(event) => setShowResult(event.target.checked)}
               type="checkbox"
             />
@@ -784,12 +788,11 @@ export function SessionIssueForm({
           </Field>
         )}
         {canShowAttemptSettings && (
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
+          <div className="flex justify-end gap-2 border-t pt-4">
             <Button type="button" variant="outline" onClick={onCancel}>
               Отмена
             </Button>
             <Button
-              className="bg-blue-700 text-white hover:bg-blue-800"
               disabled={
                 busy ||
                 !validWindow ||
@@ -816,124 +819,29 @@ function TimePicker({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const hourListRef = useRef<HTMLDivElement>(null);
-  const minuteListRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const selectedHour = value ? Number(value.slice(0, 2)) : null;
-  const selectedMinute = value ? Number(value.slice(3, 5)) : null;
-  const initialHour = selectedHour ?? new Date().getHours();
-  const initialMinute = selectedMinute ?? 0;
-  const hours = Array.from({ length: 24 }, (_, index) => index);
-  const minutes = Array.from({ length: 60 }, (_, index) => index);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const frame = requestAnimationFrame(() => {
-      const center = (list: HTMLDivElement | null, index: number) => {
-        if (!list) return;
-        const rowHeight = 36;
-        list.scrollTop = Math.max(0, index * rowHeight - (list.clientHeight - rowHeight) / 2);
-      };
-      center(hourListRef.current, initialHour);
-      center(minuteListRef.current, initialMinute);
-    });
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("mousedown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open, initialHour, initialMinute]);
-
-  const selectHour = (hour: number) =>
-    onChange(`${String(hour).padStart(2, "0")}:${String(selectedMinute ?? 0).padStart(2, "0")}`);
-  const selectMinute = (minute: number) =>
-    onChange(
-      `${String(selectedHour ?? initialHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-    );
-  const optionClass = (selected: boolean) =>
-    `flex h-9 w-full shrink-0 items-center justify-center rounded-md text-sm tabular-nums transition ${selected ? "bg-blue-700 font-semibold text-white" : "text-foreground hover:bg-blue-50 dark:hover:bg-blue-950"}`;
-
+  const hour = value ? Number(value.slice(0, 2)) : new Date().getHours();
+  const minute = value ? Number(value.slice(3, 5)) : 0;
+  const pad = (n: number) => String(n).padStart(2, "0");
   return (
-    <div className="relative min-w-0" ref={rootRef}>
+    <div className="min-w-0">
       <span className="mb-1.5 block text-xs font-medium text-muted-foreground">{label}</span>
-      <button
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={`${label}${value ? `: ${value}` : ": выберите время"}`}
-        className={`${inputClass} flex items-center justify-between text-left`}
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span className={value ? "text-foreground tabular-nums" : "text-muted-foreground"}>
-          {value || "Выберите время"}
-        </span>
-        <span aria-hidden="true" className="ml-3 text-muted-foreground">
-          ▾
-        </span>
-      </button>
-      {open && (
-        <div
-          aria-label={`${label}: выбор времени`}
-          className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-card p-3 shadow-lg"
-          role="dialog"
-        >
-          <div className="mb-2 grid grid-cols-2 gap-2 text-center text-xs font-medium text-muted-foreground">
-            <span>Часы</span>
-            <span>Минуты</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div
-              aria-label="Часы"
-              className="h-40 snap-y overflow-y-auto rounded-lg bg-muted p-1"
-              ref={hourListRef}
-              role="listbox"
-            >
-              {hours.map((hour) => (
-                <button
-                  aria-label={`${String(hour).padStart(2, "0")} часов`}
-                  aria-selected={selectedHour === hour}
-                  className={optionClass((selectedHour ?? initialHour) === hour)}
-                  key={hour}
-                  role="option"
-                  type="button"
-                  onClick={() => selectHour(hour)}
-                >
-                  {String(hour).padStart(2, "0")}
-                </button>
-              ))}
-            </div>
-            <div
-              aria-label="Минуты"
-              className="h-40 snap-y overflow-y-auto rounded-lg bg-muted p-1"
-              ref={minuteListRef}
-              role="listbox"
-            >
-              {minutes.map((minute) => (
-                <button
-                  aria-label={`${String(minute).padStart(2, "0")} минут`}
-                  aria-selected={selectedMinute === minute}
-                  className={optionClass((selectedMinute ?? initialMinute) === minute)}
-                  key={minute}
-                  role="option"
-                  type="button"
-                  onClick={() => selectMinute(minute)}
-                >
-                  {String(minute).padStart(2, "0")}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            aria-label={`${label}: ${value || "выберите время"}`}
+            className={`${inputClass} flex items-center justify-between gap-1.5 text-left`}
+            type="button"
+          >
+            <span className={value ? "tabular-nums" : "text-muted-foreground"}>{value || "Выберите время"}</span>
+            <Clock aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" aria-label={label}
+          className="max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-44 flex-row gap-2 overflow-auto p-3">
+          <TimeColumn label="Часы" min={0} max={23} value={hour} choose={(h) => onChange(`${pad(h)}:${pad(minute)}`)} />
+          <TimeColumn label="Минуты" min={0} max={59} value={minute} choose={(m) => onChange(`${pad(hour)}:${pad(m)}`)} />
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -949,157 +857,43 @@ function SessionDatePicker({
   min?: string;
   onChange: (value: string) => void;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(() =>
-    startOfCalendarMonth(parseCalendarDate(value) ?? parseCalendarDate(min) ?? new Date()),
-  );
-  const today = dateInputValue(new Date());
-  const tomorrowDate = new Date();
-  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-  const tomorrow = dateInputValue(tomorrowDate);
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1);
-  const leadingDays = (firstDay.getDay() + 6) % 7;
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const calendarDays = Array.from({ length: leadingDays + daysInMonth }, (_, index) =>
-    index < leadingDays
-      ? null
-      : new Date(month.getFullYear(), month.getMonth(), index - leadingDays + 1),
-  );
-  const monthLabel = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(
-    month,
-  );
-  const currentMonthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
-  const minMonthKey = min?.slice(0, 7);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("mousedown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
+  const selected = value ? new Date(value + "T00:00:00") : undefined;
+  const earliest = min ? new Date(min + "T00:00:00") : undefined;
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
   const selectDate = (date: Date) => {
     onChange(dateInputValue(date));
-    setMonth(startOfCalendarMonth(date));
     setOpen(false);
   };
 
   return (
     <Field label={label}>
-      <div className="relative" ref={rootRef}>
-        <Button
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          className={`${inputClass} justify-start gap-2 text-left font-normal`}
-          type="button"
-          variant="outline"
-          onClick={() => setOpen((current) => !current)}
-        >
-          <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          <span className={value ? "truncate text-foreground" : "truncate text-muted-foreground"}>
-            {value ? formatSessionDate(parseCalendarDate(value) ?? new Date()) : "Выберите дату"}
-          </span>
-        </Button>
-        {open && (
-          <div
-            aria-label="Выбор даты сессии"
-            className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-[min(20rem,calc(100vw-2.5rem))] rounded-xl border border-border bg-card p-3 shadow-lg"
-            role="dialog"
-          >
-            <div className="mb-3 flex gap-2">
-              <Button
-                className={`h-8 flex-1 ${value === today ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300" : "text-foreground"}`}
-                size="sm"
-                type="button"
-                variant="outline"
-                onClick={() => selectDate(parseCalendarDate(today) ?? new Date())}
-              >
-                Сегодня
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" className={`${inputClass} flex items-center justify-between gap-2 text-left font-normal`}>
+            <span className={selected ? "truncate" : "truncate text-muted-foreground"}>
+              {selected ? formatSessionDate(selected) : "Выберите дату"}
+            </span>
+            <CalendarDays aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="start" aria-label="Выбор даты сессии"
+          className="max-h-(--radix-popover-content-available-height) w-fit max-w-[calc(100vw-1rem)] gap-0 overflow-auto p-0">
+          <div className="flex gap-2 px-3 pt-3">
+            {[today, tomorrow].map((date, index) => (
+              <Button key={index} type="button" size="sm" className="flex-1"
+                variant={value === dateInputValue(date) ? "default" : "outline"}
+                disabled={!!earliest && date < earliest} onClick={() => selectDate(date)}>
+                {index ? "Завтра" : "Сегодня"}
               </Button>
-              <Button
-                className={`h-8 flex-1 ${value === tomorrow ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300" : "text-foreground"}`}
-                size="sm"
-                type="button"
-                variant="outline"
-                onClick={() => selectDate(parseCalendarDate(tomorrow) ?? tomorrowDate)}
-              >
-                Завтра
-              </Button>
-            </div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <Button
-                aria-label="Предыдущий месяц"
-                className="size-8"
-                disabled={Boolean(minMonthKey && currentMonthKey <= minMonthKey)}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-                onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}
-              >
-                <ChevronLeft aria-hidden="true" className="size-4" />
-              </Button>
-              <h4 className="m-0 text-sm font-semibold capitalize text-foreground">{monthLabel}</h4>
-              <Button
-                aria-label="Следующий месяц"
-                className="size-8"
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-                onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}
-              >
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </Button>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-muted-foreground">
-              {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((weekday) => (
-                <span className="py-1" key={weekday}>
-                  {weekday}
-                </span>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-1">
-              {calendarDays.map((date, index) => {
-                if (!date)
-                  return <span aria-hidden="true" className="h-9" key={`blank-${index}`} />;
-                const key = dateInputValue(date);
-                const selected = key === value;
-                return (
-                  <button
-                    aria-pressed={selected}
-                    className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:text-muted-foreground ${selected ? "bg-blue-700 font-semibold text-white" : "text-foreground hover:bg-blue-50 dark:hover:bg-blue-950"}`}
-                    disabled={Boolean(min && key < min)}
-                    key={key}
-                    onClick={() => selectDate(date)}
-                    type="button"
-                  >
-                    {date.getDate()}
-                  </button>
-                );
-              })}
-            </div>
+            ))}
           </div>
-        )}
-      </div>
+          <Calendar mode="single" required autoFocus selected={selected} defaultMonth={selected ?? earliest}
+            startMonth={earliest} disabled={earliest ? { before: earliest } : undefined} onSelect={selectDate} />
+        </PopoverContent>
+      </Popover>
     </Field>
   );
-}
-
-function parseCalendarDate(value?: string) {
-  if (!value) return null;
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function startOfCalendarMonth(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
 }

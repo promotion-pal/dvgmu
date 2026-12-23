@@ -1,3 +1,4 @@
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { startTransition, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -119,6 +120,7 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
   );
   return (
     <div className={c.root} id="payroll-top">
+      <h1 className="h1">Аналитика зарплаты</h1>
       {/* Keep the theme and focus target mounted while correcting the URL to the allowed scope. */}
       {problem && (
         <Navigate
@@ -175,26 +177,16 @@ export function PayrollAnalytics({ sample }: { sample: Sample }) {
         <EmployeeDetail docs={scoped} />
       ) : detail ? (
         <>
-          <div className={c.tabs} role="group" aria-label="Сведения о подразделении">
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-pressed={!view.trend}
-              onClick={() => go({ ...view, trend: false })}
-            >
+          <SectionNav label="Сведения о подразделении">
+            <SectionButton active={!view.trend} onClick={() => go({ ...view, trend: false })}>
               <UsersRound />
               Сотрудники
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-pressed={!!view.trend}
-              onClick={() => go({ ...view, trend: true })}
-            >
+            </SectionButton>
+            <SectionButton active={!!view.trend} onClick={() => go({ ...view, trend: true })}>
               <ChartLine />
               Динамика
-            </Button>
-          </div>
+            </SectionButton>
+          </SectionNav>
           {view.trend ? (
             chart
           ) : (

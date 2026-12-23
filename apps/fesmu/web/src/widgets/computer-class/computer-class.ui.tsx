@@ -31,7 +31,7 @@ const ComputerClassFilters: FC<{ state: ComputerClass }> = ({ state }) => (
             onChange={(room) => state.changeFilters({ room })}
             options={state.roomOptions}
             allLabel="Все кабинеты"
-            className="[&_button]:min-w-56"
+            className="[&_button]:min-w-[min(100%,14rem)]"
         />
         <CommonFilterSelect
             label="Что проходит"
@@ -47,7 +47,7 @@ const ComputerClassFilters: FC<{ state: ComputerClass }> = ({ state }) => (
             onChange={({ from, to }) => state.changeFilters({ dateFrom: from, dateTo: to })}
         />
         {state.hasActiveFilters && (
-            <Button type="button" variant="ghost" size="sm" onClick={state.resetFilters} className="text-muted-foreground">
+            <Button type="button" variant="ghost" onClick={state.resetFilters} className="text-brand hover:bg-background">
                 <FilterXIcon className="size-4" />
                 Сбросить фильтры
             </Button>
@@ -62,7 +62,7 @@ const ComputerClassConflictNotice: FC<{ state: ComputerClass }> = ({ state }) =>
     const onlyConflicts = state.filters.conflicts === "only";
 
     return (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             <TriangleAlertIcon className="size-4 shrink-0" />
             <span className="flex-1">
                 Накладки в расписании: {state.conflictCount} {plural(state.conflictCount, "запись пересекается", "записи пересекаются", "записей пересекаются")} с
@@ -72,7 +72,7 @@ const ComputerClassConflictNotice: FC<{ state: ComputerClass }> = ({ state }) =>
                 type="button"
                 size="sm"
                 variant="outline"
-                className="bg-background"
+                className="text-foreground" aria-pressed={onlyConflicts}
                 onClick={() => state.changeFilters({ conflicts: onlyConflicts ? undefined : "only" })}
             >
                 {onlyConflicts ? "Показать все записи" : "Показать только накладки"}
@@ -94,7 +94,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 const SessionsTable: FC<{ state: ComputerClass }> = ({ state }) => (
     <Card className="gap-0 overflow-hidden p-0">
         <div className="overflow-x-auto">
-            <Table>
+            <Table aria-label="Расписание компьютерных классов">
                 <TableHeader>
                     <TableRow>
                         <TableHead>Дата</TableHead>
@@ -102,14 +102,14 @@ const SessionsTable: FC<{ state: ComputerClass }> = ({ state }) => (
                         <TableHead>Кабинет</TableHead>
                         <TableHead>Что проходит</TableHead>
                         <TableHead>Группы</TableHead>
-                        {state.editable && <TableHead className="w-10" />}
+                        {state.editable && <TableHead className="w-10" aria-label="Действия" />}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {state.visible.map((session) => {
                         const conflicts = state.conflicts.get(session.id);
                         return (
-                            <TableRow key={session.id} className={cn(conflicts && "bg-rose-50 hover:bg-rose-100/70 dark:bg-rose-950/30 dark:hover:bg-rose-950/50")}>
+                            <TableRow key={session.id} className={cn(conflicts && "bg-destructive/5 hover:bg-destructive/10")}>
                                 <TableCell className="whitespace-nowrap">{formatDayTitle(session.date)}</TableCell>
                                 <TableCell className="whitespace-nowrap font-mono text-xs">{formatTime(session)}</TableCell>
                                 <TableCell className="max-w-56 whitespace-normal">
@@ -128,7 +128,7 @@ const SessionsTable: FC<{ state: ComputerClass }> = ({ state }) => (
                                     <span className="block">{session.title}</span>
                                     {session.note && <span className="block text-xs font-normal text-muted-foreground">{session.note}</span>}
                                     {conflicts && (
-                                        <span className="mt-1 flex items-start gap-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                                        <span className="mt-1 flex items-start gap-1 text-xs font-medium text-destructive">
                                             <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" />
                                             {describeConflict(conflicts)}
                                         </span>
@@ -218,12 +218,14 @@ const ComputerClassFormModal: FC<{ state: ComputerClass }> = ({ state }) => {
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <FieldInput name="date" label="Дата" type="date" />
-                        <FieldInput name="timeStart" label="Время с" type="time" />
-                        <FieldInput name="timeEnd" label="Время по" type="time" />
+                    <div className="@container">
+                        <div className="grid grid-cols-2 gap-4 @min-[32rem]:grid-cols-3">
+                            <div className="col-span-full @min-[32rem]:col-span-1"><FieldInput name="date" label="Дата" type="date" /></div>
+                            <FieldInput name="timeStart" label="Время с" type="time" />
+                            <FieldInput name="timeEnd" label="Время по" type="time" />
+                        </div>
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-4">
                         <PromFieldSelect<ComputerClassSessionFormInput>
                             name="kind"
                             label="Что проходит"

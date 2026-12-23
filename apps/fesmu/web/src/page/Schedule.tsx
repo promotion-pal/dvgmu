@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CalendarPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonShareLink } from "@/shared/components/share";
@@ -13,7 +13,6 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { ScheduleBoard, ScheduleExportButton, ScheduleFilters, ScheduleOverview, useSchedule } from "@/widgets/schedule";
 
 export default function SchedulePage() {
-    const navigate = useNavigate();
     const schedule = useSchedule();
     const viewModeState = useUrlViewMode("table");
 
@@ -34,7 +33,7 @@ export default function SchedulePage() {
             title="Расписание"
             description="Учебное расписание по специальностям, курсам и группам"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2">
                     <ScheduleExportButton
                         label={schedule.exportLabel}
                         exporting={schedule.exporting}
@@ -46,29 +45,36 @@ export default function SchedulePage() {
                     <Can section={PermissionSection.SCHEDULE}>
                         {timetable && (
                             <>
-                                <span
-                                    className="icon-inline cursor-pointer text-destructive"
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-destructive hover:text-destructive"
                                     onClick={handleRemove}
+                                    aria-label="Удалить это расписание"
                                     title="Удалить это расписание"
                                 >
-                                    <Trash2Icon className="size-4" />
-                                </span>
-                                {/* The editor builds weekly grids; senior-course lectures and cycles come from the seed for now. */}
+                                    <Trash2Icon />
+                                </Button>
                                 {timetable.format !== "cycles" && (
-                                    <span
-                                        className="icon-inline cursor-pointer"
-                                        onClick={() => navigate(ROUTE.STUDY.SCHEDULE_EDIT.replace(":id", timetable.id))}
-                                        title="Редактировать это расписание"
-                                    >
-                                        <PencilIcon className="size-4" />
-                                    </span>
+                                    <Button asChild variant="outline" size="icon">
+                                        <Link
+                                            to={ROUTE.STUDY.SCHEDULE_EDIT.replace(":id", timetable.id)}
+                                            aria-label="Редактировать это расписание"
+                                            title="Редактировать это расписание"
+                                        >
+                                            <PencilIcon />
+                                        </Link>
+                                    </Button>
                                 )}
                             </>
                         )}
-                        <PlusIcon
-                            className="size-4 cursor-pointer"
-                            onClick={() => navigate(ROUTE.STUDY.SCHEDULE_NEW)}
-                        />
+                        <Button asChild>
+                            <Link to={ROUTE.STUDY.SCHEDULE_NEW}>
+                                <PlusIcon />
+                                Составить расписание
+                            </Link>
+                        </Button>
                     </Can>
                 </div>
             }

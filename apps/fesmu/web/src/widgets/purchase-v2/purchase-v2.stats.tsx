@@ -16,11 +16,11 @@ export const PurchaseCuratorFilter: FC<{ state: PurchaseV2State }> = ({ state })
     const { statCurators, curatorShown, toggleCurator, showAllCurators, hiddenCurators } = state;
     return (
         <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-medium text-muted-foreground">Проректоры</p>
                 <button
                     type="button"
-                    className="text-xs text-primary hover:underline"
+                    className="portal-action-row min-h-11 rounded-control px-3 text-xs font-medium text-brand"
                     onClick={() => showAllCurators(hiddenCurators.length > 0)}
                 >
                     {hiddenCurators.length > 0 ? "Выбрать всех" : "Снять всех"}
@@ -28,7 +28,7 @@ export const PurchaseCuratorFilter: FC<{ state: PurchaseV2State }> = ({ state })
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
                 {statCurators.map(({ curator: c }) => (
-                    <label key={c.id} className="flex cursor-pointer items-center gap-2 text-sm">
+                    <label key={c.id} className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-2 text-sm">
                         <Checkbox checked={curatorShown(c.id)} onCheckedChange={() => toggleCurator(c.id)} />
                         <span>{c.name}</span>
                     </label>
@@ -100,17 +100,17 @@ export const PurchaseStats: FC<{ state: PurchaseV2State }> = ({ state }) => {
                         Стоимость закупки — средняя цена по КП × количество (НМЦК). Заявки до объединения в закупку ещё без цены.
                     </p>
                 </div>
-                <div className="flex gap-1">
-                    <Button size="sm" variant={view === "chart" ? "secondary" : "ghost"} onClick={() => setView("chart")}>
+                <div className="flex flex-wrap gap-1">
+                    <Button aria-pressed={view === "chart"} variant={view === "chart" ? "default" : "ghost"} onClick={() => setView("chart")}>
                         <BarChart3Icon className="size-4" /> График
                     </Button>
-                    <Button size="sm" variant={view === "table" ? "secondary" : "ghost"} onClick={() => setView("table")}>
+                    <Button aria-pressed={view === "table"} variant={view === "table" ? "default" : "ghost"} onClick={() => setView("table")}>
                         <Table2Icon className="size-4" /> Таблица
                     </Button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="portal-kpis">
                 <Tile label="Заявки у начальников" value={String(waiting(PurchaseRequestStatus.HEAD_REVIEW))} hint="шт., без цены" />
                 <Tile label="Заявки у проректоров" value={String(waiting(PurchaseRequestStatus.VICE_RECTOR_REVIEW))} hint="шт., без цены" />
                 {MONEY_STAGES.map((s) => (
@@ -127,10 +127,10 @@ export const PurchaseStats: FC<{ state: PurchaseV2State }> = ({ state }) => {
                 <TooltipProvider delayDuration={100}>
                     <div className="flex flex-col gap-3">
                         <Legend />
-                        <div className="grid grid-cols-[minmax(0,22rem)_1fr_auto] items-center gap-x-3 gap-y-2">
+                        <div className="grid grid-cols-1 @min-[45rem]/page:grid-cols-[minmax(0,22rem)_1fr_auto] items-center gap-x-3 gap-y-2">
                             {rows.map((row) => (
                                 <div key={row.curator.id} className="contents">
-                                    <span className="truncate text-sm" title={row.curator.name}>
+                                    <span className="wrap-anywhere text-sm" title={row.curator.name}>
                                         {row.curator.name}
                                     </span>
                                     <StackedBar row={row} max={max} />
@@ -201,7 +201,7 @@ const Tile: FC<{ label: string; value: string; hint?: string; swatch?: string }>
     <div className="flex flex-col gap-1 rounded-lg border p-3" title={hint}>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {swatch && <span className={cn("size-2.5 shrink-0 rounded-[3px]", swatch)} />}
-            <span className="line-clamp-2">{label}</span>
+            <span className="wrap-anywhere">{label}</span>
         </span>
         <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{value}</span>
     </div>

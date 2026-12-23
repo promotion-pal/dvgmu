@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -42,7 +43,7 @@ export function QueueDictionary() {
       <ActivityFilter value={active} onChange={setActive} />
       <DictionaryData key={`${revision}:${active}`} load={load}>
         {(queues) => queues.length ? (
-          <Table>
+          <Table aria-label="Очереди" className="tasks-dictionary-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Название</TableHead>
@@ -54,10 +55,10 @@ export function QueueDictionary() {
             <TableBody>
               {queues.map((queue) => (
                 <TableRow key={queue.code}>
-                  <TableCell className="font-medium whitespace-normal">{queue.name}</TableCell>
-                  <TableCell className="font-mono text-xs">{queue.code}</TableCell>
-                  <TableCell><Badge variant={queue.active ? "secondary" : "outline"}>{queue.active ? "Активна" : "Неактивна"}</Badge></TableCell>
-                  <TableCell>
+                  <TableCell data-label="Название" className="font-semibold">{queue.name}</TableCell>
+                  <TableCell data-label="Код" className="font-mono">{queue.code}</TableCell>
+                  <TableCell data-label="Состояние"><Badge variant={queue.active ? "secondary" : "outline"}>{queue.active ? "Активна" : "Неактивна"}</Badge></TableCell>
+                  <TableCell data-label="Действия">
                     <div className="flex flex-wrap justify-end gap-2">
                       <Button variant="outline" size="sm" onClick={() => setDialog({ kind: "access", queue })}>
                         Доступ к просмотру
@@ -190,10 +191,10 @@ function EditQueue({ queue, onSaved }: { queue?: Queue; onSaved: () => void }) {
               <Input name="name" defaultValue={queue?.name} maxLength={150} required />
             </label>
             {queue ? (
-              <label className="flex items-center gap-2 text-sm font-medium">
+              <TaskToggleRow className="font-medium">
                 <Switch name="active" defaultChecked={queue.active} />
                 Очередь активна
-              </label>
+              </TaskToggleRow>
             ) : (
               <label className="grid gap-1.5 text-sm font-medium">
                 Код

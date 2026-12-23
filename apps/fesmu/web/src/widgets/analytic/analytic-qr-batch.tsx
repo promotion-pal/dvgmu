@@ -2,6 +2,7 @@ import type { FC } from "react";
 import { useState } from "react";
 import { QrCodeIcon } from "lucide-react";
 
+import { Button } from "@/shared/ui/button";
 import { CommonModal } from "@/shared/components/modal";
 import { QrBatchExport } from "@/shared/components/qr-designer";
 import type { Analytic } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
@@ -15,15 +16,15 @@ export const AnalyticQrBatchButton: FC<{ list: Analytic[]; fileName?: string }> 
 
   return (
     <>
-      <button
+      <Button
+        variant="outline"
         type="button"
         disabled={!list.length}
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
       >
         <QrCodeIcon className="size-4" />
         QR на печать ({list.length})
-      </button>
+      </Button>
       <CommonModal
         open={open}
         onOpenChange={setOpen}

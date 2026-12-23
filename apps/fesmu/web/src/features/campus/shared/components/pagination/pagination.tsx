@@ -26,17 +26,17 @@ export function Pagination({
   return (
     <nav
       aria-label="Постраничная навигация"
-      className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between"
+      className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-t pt-3"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
         <span>
           Показано {firstItem}–{lastItem} из {totalItems}
         </span>
-        <label className="flex items-center gap-2">
+        <label className="portal-filters flex flex-wrap items-center gap-2">
           <span>На странице</span>
           <select
             aria-label="Количество записей на странице"
-            className="h-8 rounded-md border border-border bg-card px-2 text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-blue-600/30"
+            className="max-w-full border border-input"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
           >
@@ -48,11 +48,10 @@ export function Pagination({
           </select>
         </label>
       </div>
-      <div className="flex items-center gap-2 self-end sm:self-auto">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
-          size="sm"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
         >
@@ -68,7 +67,6 @@ export function Pagination({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
         >

@@ -324,19 +324,21 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const boardState = state?.error || meta?.error ? <CommonServiceError service="schedula" hint={state?.error ?? meta?.error} onRetry={retryBoard} /> :
         meta?.data && !terms.length ? <p>Нет настроенных учебных годов.</p> : !board ? <p role="status">Загружаем пары и занятость…</p> : null;
     if (makeups) return <>
-        <div className="stage-heading"><h1>Отработки</h1><div className="stage-tools">{termSelect}{departmentSelect}</div></div>
+        <div className="stage-heading"><h1>Отработки</h1><div className="stage-tools portal-filters">{termSelect}{departmentSelect}</div></div>
         {boardState ?? (term && board && <SchedulaMakeups key={dep + "/" + term.id} board={board} departmentId={dep} term={term} semester={semester} params={params}
             update={update} busy={busy} setBusy={setBusy} version={retry} reload={retryBoard} />)}
     </>;
     return <>
-        <div className="stage-heading"><div><small>{term?.name}</small><h1>Шахматка</h1>
+        <div className="stage-heading portal-filters"><div><small>{term?.name}</small><h1>Шахматка</h1>
             {board && <p>Аудитория и преподаватель назначены для {complete.size} из {lessons.length} занятий.</p>}</div>
             {departmentSelect}</div>
-        <div className="stage-tools stage-department-tools"><nav aria-label="Вид назначений">{[
+        <div className="stage-tools portal-filters"><nav className="flex min-w-0 flex-wrap gap-2" aria-label="Вид назначений">{[
             { view: "list", label: "Шахматка списком", Icon: List }, { view: "resources", label: "Ресурсная диаграмма", Icon: ChartNoAxesGantt },
-        ].map(({ view, label, Icon }) =>
-            <button key={view} aria-current={(chart ? "resources" : "list") === view ? "page" : undefined}
-                onClick={() => { setPicked(undefined); if (!chart) setListBreak(minBreak); update({ view }); }}><Icon aria-hidden size={16} />{label}</button>)}</nav>
+        ].map(({ view, label, Icon }) => {
+            const active = (chart ? "resources" : "list") === view;
+            return <Button key={view} variant={active ? "default" : "ghost"} aria-current={active ? "page" : undefined}
+                onClick={() => { setPicked(undefined); if (!chart) setListBreak(minBreak); update({ view }); }}><Icon aria-hidden />{label}</Button>;
+        })}</nav>
             {termSelect}
             <fieldset className="stage-weeks">
                 <legend>Показать пары</legend>
@@ -375,7 +377,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         </div></div>
                         {chartLesson && <div className="stage-context-assignments">{kinds.map(k => <div key={k}>{target(chartLesson, k)}</div>)}</div>}
                     </div>
-                    <div className="stage-tools">
+                    <div className="stage-tools portal-filters">
                         <SchedulaDateField label="Занятость на дату" value={chartDate} min={dates[0]} max={dates.at(-1)} disabled={!dates.length}
                             isDateDisabled={value => !dates.includes(value)} onChange={value => update({ chartDate: value })} />
                         <label className="flex items-center gap-2 self-center">

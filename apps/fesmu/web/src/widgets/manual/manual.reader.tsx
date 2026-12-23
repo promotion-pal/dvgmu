@@ -54,11 +54,11 @@ export const ManualReader: FC<ManualReaderProps> = ({ id, draft = false, open = 
             backLabel={draft ? "В редактор" : "К методичкам"}
             sections={manual.sections}
             env={env}
-            notice={draft && <div className="border-b bg-amber-500/10 px-6 py-2 text-sm text-amber-700 dark:text-amber-400">Предпросмотр черновика — студенты видят опубликованную версию.</div>}
+            notice={draft && <div className="border-b bg-muted px-(--gutter) py-2 text-sm text-warning">Предпросмотр черновика — студенты видят опубликованную версию.</div>}
             tools={
                 !draft && (
                     <Can section={PermissionSection.MANUALS}>
-                        <Button variant="ghost" size="icon-sm" asChild aria-label="Править"><Link to={editHref}><PencilIcon /></Link></Button>
+                        <Button variant="ghost" size="icon" asChild aria-label="Править"><Link to={editHref}><PencilIcon /></Link></Button>
                     </Can>
                 )
             }

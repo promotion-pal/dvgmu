@@ -1,4 +1,3 @@
-import { cn } from "@/shared/lib/utils";
 import { Field, FieldLabel } from "@/shared/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { useEffect, useMemo, useState } from "react";
@@ -59,26 +58,19 @@ export const PromDateField = <T extends FieldValues>({
     return (
         <Field className="w-full">
             {label && (
-                <FieldLabel className="mb-2 block text-sm font-medium text-gray-700">
+                <FieldLabel className="mb-2 block text-sm font-medium text-foreground">
                     {label}
-                    {required && <span className="text-red-500 ml-1">*</span>}
+                    {required && <span className="text-destructive ml-1">*</span>}
                 </FieldLabel>
             )}
 
-            <div
-                className={cn(
-                    "flex items-center gap-3 p-3 rounded-xl border bg-white shadow-sm transition-colors",
-                    error
-                        ? "border-red-500 bg-red-50/10 focus-within:ring-1 focus-within:ring-red-500"
-                        : "border-gray-200 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500",
-                )}
-            >
-                <div className="flex-1">
+            <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.75rem),1fr))] gap-2">
+                <div className="min-w-0">
                     <Select
                         value={selectedDay || undefined}
                         onValueChange={setSelectedDay}
                     >
-                        <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
+                        <SelectTrigger aria-label={label + " · День"} aria-invalid={!!error} aria-describedby={error ? name + "-error" : undefined} className="w-full bg-background">
                             <SelectValue placeholder="День" />
                         </SelectTrigger>
                         <SelectContent>
@@ -93,14 +85,12 @@ export const PromDateField = <T extends FieldValues>({
                     </Select>
                 </div>
 
-                <div className="h-5 w-[1px] bg-gray-200" />
-
-                <div className="flex-[1.2]">
+                <div className="min-w-0">
                     <Select
                         value={selectedMonth || undefined}
                         onValueChange={setSelectedMonth}
                     >
-                        <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
+                        <SelectTrigger aria-label={label + " · Месяц"} aria-invalid={!!error} aria-describedby={error ? name + "-error" : undefined} className="w-full bg-background">
                             <SelectValue placeholder="Месяц" />
                         </SelectTrigger>
                         <SelectContent>
@@ -115,14 +105,12 @@ export const PromDateField = <T extends FieldValues>({
                     </Select>
                 </div>
 
-                <div className="h-5 w-[1px] bg-gray-200" />
-
-                <div className="flex-1">
+                <div className="min-w-0">
                     <Select
                         value={selectedYear || undefined}
                         onValueChange={setSelectedYear}
                     >
-                        <SelectTrigger className="border-none shadow-none focus:ring-0 px-2 h-9 bg-transparent">
+                        <SelectTrigger aria-label={label + " · Год"} aria-invalid={!!error} aria-describedby={error ? name + "-error" : undefined} className="w-full bg-background">
                             <SelectValue placeholder="Год" />
                         </SelectTrigger>
                         <SelectContent>
@@ -139,13 +127,13 @@ export const PromDateField = <T extends FieldValues>({
             </div>
 
             {description && !error && (
-                <span className="text-gray-400 text-xs mt-1.5 block px-1">
+                <span className="text-muted-foreground text-xs mt-1.5 block px-1">
                     {description}
                 </span>
             )}
 
             {error && (
-                <span className="text-red-500 text-xs font-medium mt-1.5 block px-1">
+                <span id={name + "-error"} role="alert" className="text-destructive text-xs font-medium mt-1.5 block px-1">
                     {error}
                 </span>
             )}

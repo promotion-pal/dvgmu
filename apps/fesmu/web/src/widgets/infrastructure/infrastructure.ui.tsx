@@ -26,11 +26,11 @@ const InfrastructureList: FC<InfrastructureListProps> = ({ list, activeMenu, inf
                     {groupByFloor(list).map(group => (
                         <section key={group.floor} className="flex flex-col gap-3">
                             <div className="flex items-center gap-2">
-                                <p className="h3">{floorLabel(group.floor)}</p>
+                                <h2 className="h3">{floorLabel(group.floor)}</h2>
                                 <span className="text-xs text-muted-foreground">{group.items.length}</span>
                             </div>
 
-                            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-4">
                                 {group.items.map(item => <InfrastructureItem
                                     item={item}
                                     key={item.id.toString()}
@@ -58,41 +58,39 @@ interface InfrastructureItemProps extends InfrastructureProps {
 }
 const InfrastructureItem: FC<InfrastructureItemProps> = ({ item, activeMenu }) => {
     return (
-        <Card className="p-4 border border-slate-100 rounded-xl shadow-sm bg-white hover:border-slate-200 transition-colors">
-            <div className="flex flex-col gap-3">
-                <div className="flex justify-between items-start gap-4">
-                    <p className="icon-inline gap-2 font-semibold text-base text-slate-800 tracking-tight">
-                        <Building2Icon className="size-4 text-muted-foreground shrink-0" />
-                        {item.title || "Без названия"}
-                    </p>
+        <Card className="portal-action-card gap-3 p-4 wrap-anywhere transition-colors">
+            <div className="flex items-center justify-between gap-2">
+                <p className="icon-inline min-w-0 gap-2 text-base font-semibold tracking-tight">
+                    <Building2Icon className="size-4 shrink-0 text-brand" />
+                    {item.title || "Без названия"}
+                </p>
 
-                    {activeMenu && (
-                        <CommonPopover items={activeMenu(item.id)} />
-                    )}
-                </div>
-
-                {item.description && (
-                    <p className="text-sm text-slate-600 line-clamp-3">
-                        {item.description}
-                    </p>
+                {activeMenu && (
+                    <CommonPopover label={`Действия · ${item.title || "Без названия"}`} items={activeMenu(item.id)} />
                 )}
+            </div>
 
-                <div className="flex items-center justify-between gap-4 text-xs text-slate-400">
-                    <span>
-                        {[
-                            item.floor ? `Этаж ${item.floor}` : "",
-                            item.room && !item.title.includes(String(item.room)) ? `каб. ${item.room}` : "",
-                            item.location !== LocationCommonType.UNSPECIFIED ? LOCATION_COMMON_TYPE_LABEL[item.location] : "",
-                        ].filter(Boolean).join(" · ")}
+            {item.description && (
+                <p className="text-sm text-muted-foreground">
+                    {item.description}
+                </p>
+            )}
+
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
+                <span>
+                    {[
+                        item.floor ? `Этаж ${item.floor}` : "",
+                        item.room && !item.title.includes(String(item.room)) ? `каб. ${item.room}` : "",
+                        item.location !== LocationCommonType.UNSPECIFIED ? LOCATION_COMMON_TYPE_LABEL[item.location] : "",
+                    ].filter(Boolean).join(" · ")}
+                </span>
+
+                {item.userIds.length > 0 && (
+                    <span className="icon-inline gap-1">
+                        <UsersIcon className="size-4" /><span className="sr-only">Пользователей</span>
+                        {item.userIds.length}
                     </span>
-
-                    {item.userIds.length > 0 && (
-                        <span className="icon-inline gap-1">
-                            <UsersIcon className="size-3" />
-                            {item.userIds.length}
-                        </span>
-                    )}
-                </div>
+                )}
             </div>
         </Card>
     );

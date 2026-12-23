@@ -47,13 +47,13 @@ export function DocsPage() {
         <SidebarProvider>
             <DocsSidebar />
 
-            <SidebarInset>
-                <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+            <SidebarInset className="min-w-0">
+                <header className="top-0 z-30 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-(--gutter) py-1 backdrop-blur [@media(min-height:48rem)_and_(min-width:64rem)]:sticky [&_nav]:min-w-0 [&_nav]:wrap-anywhere">
                     <SidebarTrigger className="-ml-1" />
                     <Separator orientation="vertical" />
                     <Breadcrumb>
                         <BreadcrumbList>
-                            <BreadcrumbItem className="hidden md:block">
+                            <BreadcrumbItem className={category ? "hidden md:block" : undefined}>
                                 {doc || category ? (
                                     <BreadcrumbLink asChild>
                                         <Link to={ROUTE.DOCS.COMMON}>Документы</Link>
@@ -66,7 +66,7 @@ export function DocsPage() {
                             {category && (
                                 <>
                                     <BreadcrumbSeparator className="hidden md:block" />
-                                    <BreadcrumbItem className="hidden md:block">
+                                    <BreadcrumbItem className={group ? "hidden md:block" : undefined}>
                                         {doc || group ? (
                                             <BreadcrumbLink asChild>
                                                 <Link to={catHref(category.id)}>{category.title}</Link>
@@ -107,12 +107,11 @@ export function DocsPage() {
                     </Breadcrumb>
                 </header>
 
-                <div className="flex flex-1 flex-col gap-4 p-4">
+                <div className="mx-auto flex w-full min-w-0 max-w-[calc(76.25rem+2*var(--gutter))] flex-1 flex-col gap-4 px-(--gutter) py-4 wrap-anywhere">
                     {showBack && (
                         <div>
                             <Button
                                 variant="ghost"
-                                size="sm"
                                 className="-ml-2.5"
                                 onClick={() => navigate(-1)}
                             >
@@ -122,6 +121,7 @@ export function DocsPage() {
                         </div>
                     )}
 
+                    {!doc && <h1 className="h1">{group?.title ?? category?.title ?? "Документы"}</h1>}
                     {doc ? (
                         <DocsItem doc={doc} />
                     ) : (

@@ -1,4 +1,5 @@
 import { useNavigate, generatePath } from "react-router-dom";
+import { Button } from "@/shared/ui/button";
 import { PlusIcon } from "lucide-react";
 import { Can } from "@/features/access";
 import { PermissionSection } from "@/shared/config/permissions";
@@ -18,7 +19,7 @@ export default function ManualsPage() {
             description="Методические пособия кафедр — темы, задачи, алгоритмы и самопроверка"
             action={
                 <Can section={PermissionSection.MANUALS}>
-                    <PlusIcon className="size-4 cursor-pointer" onClick={state.openCreate} aria-label="Создать методичку" />
+                    <Button onClick={state.openCreate}><PlusIcon />Создать методичку</Button>
                 </Can>
             }
             filter={{ render: { count: state.count, children: <ManualFilters state={state} /> } }}

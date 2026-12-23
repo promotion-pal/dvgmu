@@ -220,7 +220,7 @@ function DurationFields({ label, minutes, min = 1 }: { label: string; minutes?: 
   const defaultUnit = [...units].reverse().find(({ value }) => minutes && minutes % value === 0)?.value ?? 1;
   const [unit, setUnit] = useState(defaultUnit);
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
       <label className={labelClass}>
         {label}
         <Input name="duration" type="number" defaultValue={minutes === undefined ? "" : minutes / defaultUnit} min={min} max={Math.floor(maxMinutes / unit)} step={1} required />

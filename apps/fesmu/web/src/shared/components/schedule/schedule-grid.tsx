@@ -3,9 +3,6 @@ import { Card } from "@/shared/ui/card";
 import { ScheduleLessonCard } from "./schedule-lesson";
 import type { ScheduleGridColumn, ScheduleGridSection } from "./schedule.types";
 
-const TIME_COLUMN_PX = 92;
-const COLUMN_MIN_PX = 108;
-
 interface ScheduleGridProps {
     columns: ScheduleGridColumn[];
     sections: ScheduleGridSection[];
@@ -29,20 +26,24 @@ const ScheduleGrid: FC<ScheduleGridProps> = ({ columns, sections, slotHeading = 
                 const slotIndex = new Map(section.slots.map((slot, index) => [slot.id, index]));
 
                 const gridStyle: CSSProperties = {
-                    gridTemplateColumns: `${TIME_COLUMN_PX}px repeat(${columns.length}, minmax(${COLUMN_MIN_PX}px, 1fr))`,
-                    minWidth: TIME_COLUMN_PX + columns.length * COLUMN_MIN_PX,
+                    gridTemplateColumns: `7rem repeat(${columns.length}, minmax(11rem, 1fr))`,
                 };
 
                 return (
-                    <Card key={section.id} className="gap-0 overflow-hidden p-0">
-                        <div className="flex items-baseline justify-between gap-3 border-b bg-muted/40 px-4 py-2.5">
+                    <Card key={section.id} className="@container gap-0 overflow-hidden p-0">
+                        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b bg-muted px-4 py-2.5">
                             <h3 className="text-sm font-semibold">{section.title}</h3>
                             {section.subtitle && <span className="text-xs text-muted-foreground">{section.subtitle}</span>}
                         </div>
 
-                        <div className="overflow-x-auto">
-                            <div className="grid text-xs" style={gridStyle}>
-                                <div className="sticky left-0 z-10 border-b bg-card px-2 py-1.5 font-medium text-muted-foreground">
+                        <div
+                            role="region"
+                            aria-label={`Расписание · ${section.title}`}
+                            tabIndex={0}
+                            className="overflow-x-auto focus-visible:-outline-offset-2"
+                        >
+                            <div className="grid text-sm wrap-anywhere" style={gridStyle}>
+                                <div className="@min-[22rem]:sticky left-0 z-10 border-b border-r bg-card px-2 py-1.5 font-medium text-muted-foreground">
                                     {slotHeading}
                                 </div>
                                 {columns.map((column) => (
@@ -57,7 +58,7 @@ const ScheduleGrid: FC<ScheduleGridProps> = ({ columns, sections, slotHeading = 
                                 {section.slots.map((slot, row) => (
                                     <div
                                         key={slot.id}
-                                        className="sticky left-0 z-10 flex items-start border-b bg-card px-2 py-2 font-mono text-[0.7rem] text-muted-foreground"
+                                        className="@min-[22rem]:sticky left-0 z-10 flex items-start border-b border-r bg-card px-2 py-2 font-mono text-sm text-muted-foreground"
                                         style={{ gridRow: row + 2, gridColumn: 1 }}
                                     >
                                         {slot.label}
@@ -102,7 +103,7 @@ const ScheduleGrid: FC<ScheduleGridProps> = ({ columns, sections, slotHeading = 
                             </div>
                         </div>
 
-                        {columnsHeading && <p className="border-t px-4 py-1.5 text-[0.7rem] text-muted-foreground">{columnsHeading}</p>}
+                        {columnsHeading && <p className="border-t px-4 py-1.5 text-sm text-muted-foreground">{columnsHeading}</p>}
                     </Card>
                 );
             })}

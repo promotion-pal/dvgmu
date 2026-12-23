@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create, equals } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
@@ -51,7 +52,7 @@ export function DocumentTemplates() {
         <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}><PlusIcon />Создать шаблон</Button>
         {!templates.length && <p className={dictionaryCard}>Шаблонов пока нет.</p>}
         {templates.map(({ id, draft, versions: [latest] }) => (
-          <button key={String(id)} type="button" className={dictionaryCard + " flex flex-wrap items-center justify-between gap-2 text-left hover:bg-muted"}
+          <button key={String(id)} type="button" className={dictionaryCard + " portal-action-card flex flex-wrap items-center justify-between gap-2 text-left transition-colors"}
             onClick={() => open({ id, sources, certificateServiceIds })}>
             <span className="wrap-anywhere font-semibold">{draft?.title}</span>
             <Badge variant="secondary">{latest ? "Опубликована версия " + latest.version : "Черновик"}</Badge>
@@ -190,7 +191,7 @@ function Editor({ initial, services, sources, certificateServiceIds }: {
             <Input value={view.title} required onChange={e => edit(d => { d.title = e.target.value; })} />
           </label>
           <p className="text-sm text-muted-foreground">Укажите поля в тексте HTML в двойных фигурных скобках, например {"{{full_name}}"}. Скрипты и внешние ресурсы запрещены.</p>
-          <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+          <div className="grid min-w-0 items-start gap-3 @min-[45rem]/page:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
             {(["html", "css"] as const).map(key => (
               <TemplateCode key={key} fields={snapshot ? undefined : view.fields} language={key} value={view[key]}
                 restore={!snapshot && history.restored?.language === key ? history.restored.selection : undefined}
@@ -206,10 +207,10 @@ function Editor({ initial, services, sources, certificateServiceIds }: {
             {!snapshot && <p className="text-sm text-muted-foreground">Привязки услуг и настройки выдачи PDF вступят в силу после публикации.</p>}
             {!snapshot && services.length === 0 && <p className="text-sm text-muted-foreground">Услуг пока нет.</p>}
             {!snapshot && services.length > 0 && (
-              <div className="grid max-h-56 gap-2 overflow-auto p-1 sm:grid-cols-2">
+              <div className="grid max-h-56 gap-2 overflow-auto p-1 @min-[45rem]/page:grid-cols-2">
                 {services.map(service => (
                   <div key={String(service.id)} className="grid min-w-0 content-start gap-2 text-sm">
-                    <label className="flex items-start gap-2">
+                    <TaskToggleRow>
                       <Checkbox checked={serviceIds.includes(service.id)} disabled={busy}
                         onCheckedChange={checked => {
                           const ids = checked === true ? [...serviceIds, service.id] : serviceIds.filter(id => id !== service.id);
@@ -219,7 +220,7 @@ function Editor({ initial, services, sources, certificateServiceIds }: {
                           setError("");
                         }} />
                       <span className="wrap-anywhere">{documentServiceName(service)}{service.active === false && " (неактивна)"}</span>
-                    </label>
+                    </TaskToggleRow>
                     {serviceIds.includes(service.id) && (
                       <ServicePDF service={service} certificate={certificateServiceIds.includes(service.id)}
                         busy={busy} checked={draft.autoPdfServiceIds.includes(service.id)}

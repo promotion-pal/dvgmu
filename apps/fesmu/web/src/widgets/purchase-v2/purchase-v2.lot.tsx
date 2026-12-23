@@ -139,7 +139,7 @@ const LotSummary: FC<{ state: PurchaseV2State; lot: PurchaseLot }> = ({ state, l
                 <dt className="text-muted-foreground">ОКПД2 / КТРУ</dt>
                 <dd>
                     {lot.okpd2 || "—"} / {lot.ktru || "—"}
-                    {lot.codesAuto && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">подобрано автоматически</span>}
+                    {lot.codesAuto && <span className="ml-2 rounded bg-warning/10 px-1.5 text-xs text-warning">подобрано автоматически</span>}
                 </dd>
                 <dt className="text-muted-foreground">ОКВЭД2</dt>
                 <dd>{lot.okved || "—"}</dd>
@@ -160,8 +160,8 @@ const LotSummary: FC<{ state: PurchaseV2State; lot: PurchaseLot }> = ({ state, l
             </dl>
 
             {lot.comment && (
-                <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm dark:border-blue-900 dark:bg-blue-950">
-                    <p className="text-xs font-medium text-blue-700 dark:text-blue-300">Комментарий проректора для бюджетной комиссии</p>
+                <div className="rounded-md border bg-brand/10 px-3 py-2 text-sm">
+                    <p className="text-xs font-medium text-brand">Комментарий проректора для бюджетной комиссии</p>
                     <p className="whitespace-pre-wrap">{lot.comment}</p>
                 </div>
             )}
@@ -178,7 +178,7 @@ const LotSummary: FC<{ state: PurchaseV2State; lot: PurchaseLot }> = ({ state, l
                 </p>
             )}
             {lot.lastComment && (
-                <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                     Причина возврата / отказа: {lot.lastComment}
                 </p>
             )}
@@ -327,7 +327,7 @@ const LotQuotations: FC<{ state: PurchaseV2State; lot: PurchaseLot; editable: bo
                                         <p className="font-medium">
                                             {q.supplier}
                                             {q.unitPrice === lot.minUnitPrice && lot.quotations.length > 1 && (
-                                                <span className="ml-2 text-xs text-emerald-600">мин.</span>
+                                                <span className="ml-2 text-xs text-success">мин.</span>
                                             )}
                                         </p>
                                         {q.note && <p className="text-xs text-muted-foreground">{q.note}</p>}
@@ -336,9 +336,9 @@ const LotQuotations: FC<{ state: PurchaseV2State; lot: PurchaseLot; editable: bo
                                     <TableCell className="text-right tabular-nums">{rub(Math.round(q.unitPrice * lot.quantity))}</TableCell>
                                     <TableCell>
                                         {q.fileSize > 0 ? (
-                                            <button className="flex items-center gap-1 text-primary hover:underline" onClick={() => state.downloadQuotation(q)}>
+                                            <button className="flex items-center gap-1 text-brand hover:underline" onClick={() => state.downloadQuotation(q)}>
                                                 <FileDownIcon className="size-4" />
-                                                <span className="max-w-40 truncate">{q.fileName}</span>
+                                                <span className="max-w-40 wrap-anywhere">{q.fileName}</span>
                                                 <span className="text-xs text-muted-foreground">{kb(q.fileSize)}</span>
                                             </button>
                                         ) : (
@@ -452,8 +452,8 @@ const LotEditor: FC<{ state: PurchaseV2State; lot: PurchaseLot; role: PurchaseAc
         return (
             <Section title="Коды и бюджет (экономический отдел)">
                 <p className="text-xs text-muted-foreground">
-                    {lot.codesAuto && <span className="text-amber-700">Коды подобраны автоматически по названию — проверьте и укажите точную позицию КТРУ. </span>}
-                    <a className="text-primary hover:underline" href={`${ROUTE.DOCS.COMMON}?doc=purchases-codes`} target="_blank" rel="noreferrer">
+                    {lot.codesAuto && <span className="text-warning">Коды подобраны автоматически по названию — проверьте и укажите точную позицию КТРУ. </span>}
+                    <a className="text-brand hover:underline" href={`${ROUTE.DOCS.COMMON}?doc=purchases-codes`} target="_blank" rel="noreferrer">
                         Как подбираются коды
                     </a>
                 </p>
@@ -464,7 +464,7 @@ const LotEditor: FC<{ state: PurchaseV2State; lot: PurchaseLot; role: PurchaseAc
                     <Field
                         label="КТРУ"
                         hint={
-                            <a className="inline-flex items-center gap-1 text-primary hover:underline" href={ktruSearchUrl(form.okpd2 || lot.title)} target="_blank" rel="noreferrer">
+                            <a className="inline-flex items-center gap-1 text-brand hover:underline" href={ktruSearchUrl(form.okpd2 || lot.title)} target="_blank" rel="noreferrer">
                                 Найти позицию в каталоге КТРУ <ExternalLinkIcon className="size-3" />
                             </a>
                         }
@@ -563,7 +563,7 @@ const NmckField: FC<{ lot: PurchaseLot; value: string; onChange: (v: string) => 
                             <TableCell className="text-right tabular-nums">{rub(lot.minUnitPrice)}</TableCell>
                             <TableCell className="text-right tabular-nums">
                                 {rub(calc.minAmount)}{" "}
-                                <button type="button" className="ml-1 text-xs text-primary hover:underline" onClick={() => onChange(rubInput(calc.minAmount))}>
+                                <button type="button" className="ml-1 text-xs text-brand hover:underline" onClick={() => onChange(rubInput(calc.minAmount))}>
                                     подставить
                                 </button>
                             </TableCell>
@@ -573,7 +573,7 @@ const NmckField: FC<{ lot: PurchaseLot; value: string; onChange: (v: string) => 
                             <TableCell className="text-right tabular-nums">{rub(lot.unitPrice)}</TableCell>
                             <TableCell className="text-right font-semibold tabular-nums">
                                 {rub(calc.avgAmount)}{" "}
-                                <button type="button" className="ml-1 text-xs font-normal text-primary hover:underline" onClick={() => onChange(rubInput(calc.avgAmount))}>
+                                <button type="button" className="ml-1 text-xs font-normal text-brand hover:underline" onClick={() => onChange(rubInput(calc.avgAmount))}>
                                     подставить
                                 </button>
                             </TableCell>
@@ -582,7 +582,7 @@ const NmckField: FC<{ lot: PurchaseLot; value: string; onChange: (v: string) => 
                 </Table>
             </div>
             {calc.variation !== undefined && (
-                <p className={cn("text-xs", uniform ? "text-muted-foreground" : "text-amber-700")}>
+                <p className={cn("text-xs", uniform ? "text-muted-foreground" : "text-warning")}>
                     Коэффициент вариации цен: {calc.variation.toFixed(1).replace(".", ",")} %
                     {uniform
                         ? " — цены однородные (не больше 33 %)."

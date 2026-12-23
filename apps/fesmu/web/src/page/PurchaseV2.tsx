@@ -52,25 +52,25 @@ export default function PurchaseV2Page() {
             title="Закупки — демо"
             description="Демонстрация прежнего процесса (v2), рабочие закупки — в разделе «Закупки». Заявка сотрудника → начальник отдела → курирующий проректор → реализующий отдел (характеристики, КП) → проректор → экономисты → бюджетная комиссия → ПФХД"
             action={
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     {state.me.admin && (
-                        <Button variant={directories ? "secondary" : "outline"} size="sm" onClick={() => setDirectories((d) => !d)}>
+                        <Button variant={directories ? "secondary" : "outline"} onClick={() => setDirectories((d) => !d)}>
                             <BookMarkedIcon className="size-4" /> Справочники
                         </Button>
                     )}
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" asChild>
                         <Link to={`${ROUTE.DOCS.COMMON}?doc=purchases-flow`} target="_blank">
                             <BookOpenIcon className="size-4" /> Инструкция
                         </Link>
                     </Button>
-                    <Button variant="outline" size="sm" disabled={state.loading} onClick={() => state.fetch()}>
+                    <Button variant="outline" disabled={state.loading} onClick={() => state.fetch()}>
                         <RefreshCwIcon className="size-4" /> Обновить
                     </Button>
                 </div>
             }
         >
             <CommonControlState isLoading={state.loading && state.overview.curators.length === 0} isError={state.error} isEmpty={false}>
-                <div className="flex flex-col gap-4">
+                <div className="flex min-w-0 flex-col gap-4 wrap-anywhere" aria-busy={state.loading}>
                     <PurchaseActorBar state={state} />
                     {directories && <PurchaseDirectories state={state} />}
                     <PurchaseStats state={state} />
@@ -82,7 +82,7 @@ export default function PurchaseV2Page() {
                             <div className="flex flex-col gap-4">{detail}</div>
                         </>
                     ) : (
-                        <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+                        <div className="grid grid-cols-1 gap-4 @min-[52rem]/page:grid-cols-[21rem_minmax(0,1fr)]">
                             <PurchaseList state={state} onNewRequest={() => setForm({ open: true })} onMerge={setMerging} />
                             <div className="flex min-w-0 flex-col gap-4">{detail}</div>
                         </div>

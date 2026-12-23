@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FC } from "react";
 import { ChevronRightIcon } from "lucide-react";
 import type { PurchaseActivity } from "@fesmu/contract/fesmu/entity/v3/purchase.entity_pb";
+import { SectionButton } from "@/shared/components/section-nav";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
@@ -43,11 +44,11 @@ const Tile: FC<{ label: string; value: number | string; hint?: string }> = ({ la
 const Num: FC<{ label: string; value: number; className?: string }> = ({ label, value, className }) => (
     <span className={cn("flex flex-col items-end tabular-nums", value === 0 && "text-muted-foreground", className)}>
         <span className="text-sm font-medium">{value}</span>
-        <span className="text-[11px] text-muted-foreground sm:hidden">{label}</span>
+        <span className="text-xs text-muted-foreground @min-[64rem]/page:hidden">{label}</span>
     </span>
 );
 
-const COLUMNS = "sm:grid-cols-[minmax(0,1fr)_repeat(7,64px)_110px]";
+const COLUMNS = "@min-[64rem]/page:grid-cols-[minmax(0,1fr)_repeat(7,5rem)_7rem]";
 
 /** Who uses the module: openings of the page and actions per employee, for
  *  administrators and those with «Статистика работы сотрудников». */
@@ -103,21 +104,16 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
 
     return (
         <div className="flex flex-col gap-4">
-            <Card className="gap-2 p-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                    <div className="flex rounded-lg border p-0.5 text-xs" role="group" aria-label="Период">
+            <Card className="portal-filters gap-3 p-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                    <div className="flex flex-wrap gap-1" role="group" aria-label="Период">
                         {PERIODS.map(([d, label]) => (
-                            <button
-                                key={d}
-                                type="button"
-                                onClick={() => setDays(d)}
-                                className={cn("flex-1 rounded-md px-3 py-1", days === d ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
-                            >
+                            <SectionButton key={d} active={days === d} onClick={() => setDays(d)}>
                                 {label}
-                            </button>
+                            </SectionButton>
                         ))}
                     </div>
-                    <CommonSearchInput className="min-w-0 flex-1 [&_input]:w-full" value={search} onChange={setSearch} placeholder="Сотрудник или должность" />
+                    <CommonSearchInput className="min-w-0 flex-[1_1_12rem] [&_input]:w-full" value={search} onChange={setSearch} placeholder="Сотрудник или должность" />
                     {departments.length > 1 && (
                         <select className={cn(FIELD_CLASS, "w-full sm:w-auto sm:max-w-56")} value={department} onChange={(e) => setDepartment(Number(e.target.value))} aria-label="Отдел">
                             <option value={0}>Все отделы</option>
@@ -142,12 +138,12 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                 </p>
             </Card>
 
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            {!list && !error && <p className="p-4 text-center text-sm text-muted-foreground">Загрузка…</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {!list && !error && <p role="status" className="p-4 text-center text-sm text-muted-foreground">Загрузка…</p>}
 
             {list && (
                 <>
-                    <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+                    <div className="portal-kpis">
                         <Tile label="Заходили в закупки" value={visited} hint="открывали страницу за период" />
                         <Tile label="Работали в модуле" value={working} hint={`${actions} действий за период`} />
                         <Tile label="Только смотрят" value={watching} hint="заходили, но ничего не сделали" />
@@ -156,7 +152,7 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                     </div>
 
                     <Card className="gap-0 overflow-hidden p-0">
-                        <div className={cn("hidden gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground sm:grid", COLUMNS)}>
+                        <div className={cn("hidden gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground @min-[64rem]/page:grid", COLUMNS)}>
                             <span>Сотрудник</span>
                             <span className="text-right">Заходов</span>
                             <span className="text-right">Действий</span>
@@ -175,14 +171,15 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                 <div key={a.uuid} className="border-b last:border-b-0">
                                     <button
                                         type="button"
+                                        aria-expanded={opened}
                                         onClick={() => setOpen(opened ? "" : a.uuid)}
-                                        className={cn("grid w-full grid-cols-4 items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 sm:grid-cols-none", COLUMNS, opened && "bg-muted/40")}
+                                        className={cn("portal-action-row grid w-full grid-cols-2 @min-[30rem]/page:grid-cols-4 items-center gap-3 px-3 py-2 text-left", COLUMNS, opened && "bg-muted/40")}
                                     >
-                                        <span className="col-span-4 flex min-w-0 items-start gap-2 sm:col-span-1">
+                                        <span className="col-span-full flex min-w-0 items-start gap-2 @min-[64rem]/page:col-span-1">
                                             <ChevronRightIcon className={cn("mt-0.5 size-4 shrink-0 transition-transform", opened && "rotate-90")} />
                                             <span className="min-w-0">
-                                                <span className="block truncate text-sm font-medium">{a.name || "Без имени"}</span>
-                                                <span className="block truncate text-xs text-muted-foreground">
+                                                <span className="block wrap-anywhere text-sm font-medium">{a.name || "Без имени"}</span>
+                                                <span className="block wrap-anywhere text-xs text-muted-foreground">
                                                     {[a.position, a.departments.map((d) => state.departmentName(d)).join(", ")].filter(Boolean).join(" · ") || "Должность не указана"}
                                                 </span>
                                             </span>
@@ -194,8 +191,8 @@ export const ActivityView: FC<{ state: PurchaseV3State }> = ({ state }) => {
                                         <Num label="вернул" value={a.returns} />
                                         <Num label="правки" value={a.edits} />
                                         <Num label="файлы" value={a.files} />
-                                        <span className="col-span-4 flex flex-col text-xs sm:col-span-1 sm:items-end">
-                                            <span className={cn(last >= IDLE_DAYS && "text-amber-600 dark:text-amber-400")}>{ago(last)}</span>
+                                        <span className="col-span-full flex flex-col text-xs @min-[64rem]/page:col-span-1 sm:items-end">
+                                            <span className={cn(last >= IDLE_DAYS && "text-warning")}>{ago(last)}</span>
                                             <span className="text-muted-foreground">{a.activeDays} дн. активности</span>
                                         </span>
                                     </button>

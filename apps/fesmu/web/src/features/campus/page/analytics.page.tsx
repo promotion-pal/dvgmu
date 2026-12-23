@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useMemo, useState } from "react";
 import {
   Activity,
@@ -5,7 +6,6 @@ import {
   ClipboardList,
   MessageSquareText,
   RefreshCw,
-  Search,
 } from "lucide-react";
 import {
   AnalyticType,
@@ -15,6 +15,8 @@ import {
   type AnalyticType as AnalyticTypeValue,
 } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
+import { Button } from "@/shared/ui/button";
+import { CommonSearchInput } from "@/shared/components/filter";
 import { Card } from "@/shared/ui/card";
 import {
   CommonWrapper,
@@ -137,15 +139,15 @@ export function AnalyticsPage() {
       <CommonWrapperTitle
         title="Аналитика"
         actions={
-          <button
+          <Button
             onClick={() => void refetch()}
             type="button"
             disabled={loading}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted disabled:opacity-60"
+            variant="outline"
           >
             <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />
             Обновить данные
-          </button>
+          </Button>
         }
       />
 
@@ -197,36 +199,36 @@ export function AnalyticsPage() {
             ["week", "7 дней"],
             ["custom", "Свои даты"],
           ].map(([value, label]) => (
-            <button
+            <Button
               key={value}
               type="button"
               onClick={() => setDatePreset(value as typeof datePreset)}
               aria-pressed={datePreset === value}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium ${datePreset === value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
+              variant={datePreset === value ? "default" : "outline"}
             >
               {label}
-            </button>
+            </Button>
           ))}
           {datePreset === "custom" && (
             <>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 С{" "}
-                <input
+                <DateTimeInput
                   type="date"
                   value={dateFrom}
                   max={dateTo || undefined}
                   onChange={(event) => setDateFrom(event.target.value)}
-                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
+                  className="min-h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-3 py-1.5 text-base text-foreground"
                 />
               </label>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 До{" "}
-                <input
+                <DateTimeInput
                   type="date"
                   value={dateTo}
                   min={dateFrom || undefined}
                   onChange={(event) => setDateTo(event.target.value)}
-                  className="rounded-lg border border-border px-2 py-1.5 text-sm text-foreground"
+                  className="min-h-11 min-w-0 max-w-full rounded-control border border-input bg-background px-3 py-1.5 text-base text-foreground"
                 />
               </label>
             </>
@@ -319,7 +321,7 @@ export function AnalyticsPage() {
                     </div>
                   </div>
                   {summary.metrics.length > 0 && (
-                    <div className="mt-4 border-t border-border pt-3">
+                    <div className="mt-4 border-t pt-3">
                       <h4 className="m-0 text-xs font-semibold text-foreground">
                         Оценки по каждому пункту
                       </h4>
@@ -336,7 +338,7 @@ export function AnalyticsPage() {
                               >
                                 {metric.value}
                               </span>
-                              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                              <span className="mt-0.5 block text-sm text-muted-foreground">
                                 {metric.detail}
                               </span>
                             </dd>
@@ -345,7 +347,7 @@ export function AnalyticsPage() {
                       </dl>
                     </div>
                   )}
-                  <p className="mb-0 mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+                  <p className="mb-0 mt-3 border-t pt-3 text-xs leading-5 text-muted-foreground">
                     {summary.issueSummary.description}
                   </p>
                 </>
@@ -357,36 +359,34 @@ export function AnalyticsPage() {
 
       <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="border-b border-border p-4 sm:p-5">
+          <div className="border-b p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="m-0 text-base font-semibold text-foreground">Опросы</h2>
               <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
                 {filtered.length}
               </span>
             </div>
-            <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted px-3 focus-within:border-blue-400 focus-within:bg-card">
-              <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Название, корпус или QR"
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-                aria-label="Поиск по опросам"
-              />
-            </label>
+            <CommonSearchInput
+              className="w-full"
+              value={search}
+              onChange={setSearch}
+              placeholder="Название, корпус или QR"
+              aria-label="Поиск по опросам"
+            />
             <div
-              className="hide-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1"
+              className="mt-3 flex flex-wrap gap-2"
               aria-label="Фильтр по типу опроса"
             >
               {filters.map((filter) => (
-                <button
+                <Button
                   key={filter.value}
                   onClick={() => setActiveType(filter.value)}
                   type="button"
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeType === filter.value ? "bg-slate-900 text-white" : "bg-muted text-muted-foreground hover:bg-secondary"}`}
+                  aria-pressed={activeType === filter.value}
+                  variant={activeType === filter.value ? "default" : "outline"}
                 >
                   {filter.label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -415,7 +415,7 @@ export function AnalyticsPage() {
               {analytics.length ? "По этому фильтру ничего не найдено." : "Опросы пока не созданы."}
             </p>
           ) : (
-            <ul className="m-0 max-h-[600px] list-none divide-y divide-border overflow-y-auto p-0">
+            <ul className="m-0 max-h-[600px] list-none divide-y overflow-y-auto p-0">
               {filtered.map((analytic) => (
                 <SurveyListItem
                   key={analytic.id.toString()}
@@ -480,7 +480,7 @@ function SurveyListItem({
         onClick={onSelect}
         type="button"
         aria-pressed={active}
-        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-muted ${active ? "bg-blue-50/70 dark:bg-blue-950" : "bg-card"}`}
+        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${active ? "bg-muted" : "portal-action-row bg-card"}`}
       >
         <span
           className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold ${type.color}`}
@@ -501,7 +501,7 @@ function SurveyListItem({
           </span>
           {analytic.ratings.length > 0 && (
             <span
-              className={`rounded-full px-2 py-1 text-[10px] font-semibold ${average === null ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : averageTone(average)}`}
+              className={`rounded-full px-2 py-1 text-sm font-semibold ${average === null ? "bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : averageTone(average)}`}
             >
               {average === null
                 ? `${issueCount} ${issueLabel}`
@@ -540,7 +540,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
   return (
     <>
       <Card className="gap-0 overflow-hidden p-0">
-        <div className="border-b border-border p-5 sm:p-6">
+        <div className="border-b p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -569,7 +569,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
               </span>
             </span>
           </div>
-          <div className="mt-5 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
+          <div className="mt-5 grid gap-3 border-t pt-4 sm:grid-cols-3">
             <Meta label="Создан" value={formatTimestamp(analytic.createdAt?.seconds)} />
             <Meta
               label="Период ответов"
@@ -667,7 +667,7 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
         </time>
       </header>
       {details.length > 0 && (
-        <dl className="flex flex-wrap gap-2 border-t border-border pt-3">
+        <dl className="flex flex-wrap gap-2 border-t pt-3">
           {details.map(([label, value]) => {
             const tone = ratingTone(type, label, value);
             return (

@@ -12,7 +12,11 @@ import type { AnalyticType } from "@fesmu/contract/analytics/enum/analytic.enum_
 import type { Analytic } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 import { AnalyticSchema } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 
-import { analyticCategoryLabel, extractAnalyticCategory, isAnalyticTypeEnabled } from "@/widgets/analytic";
+import {
+  analyticCategoryLabel,
+  extractAnalyticCategory,
+  isAnalyticTypeEnabled,
+} from "@/widgets/analytic";
 import { resolveDate } from "@/widgets/analytic/analytic.lib";
 
 export const analyticClient = createClient(AnalyticService, connectTransport);
@@ -45,33 +49,58 @@ export const useAnalyticReport = () => {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [type, setType] = useState<AnalyticReportCategory>("all");
   const [initialWeek] = useState(currentWeekDateRange);
-  const hasPeriodInUrl = searchParams.has("from") || searchParams.has("to") || searchParams.has("period");
-  const [dateFrom, setDateFromState] = useState(() => hasPeriodInUrl ? searchParams.get("from") ?? "" : initialWeek.from);
-  const [dateTo, setDateToState] = useState(() => hasPeriodInUrl ? searchParams.get("to") ?? "" : initialWeek.to);
+  const hasPeriodInUrl =
+    searchParams.has("from") || searchParams.has("to") || searchParams.has("period");
+  const [dateFrom, setDateFromState] = useState(() =>
+    hasPeriodInUrl ? (searchParams.get("from") ?? "") : initialWeek.from,
+  );
+  const [dateTo, setDateToState] = useState(() =>
+    hasPeriodInUrl ? (searchParams.get("to") ?? "") : initialWeek.to,
+  );
 
   const setDateRange = (from: string, to: string) => {
     setDateFromState(from);
     setDateToState(to);
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      if (from) next.set("from", from); else next.delete("from");
-      if (to) next.set("to", to); else next.delete("to");
-      next.set("period", from === initialWeek.from && to === initialWeek.to ? "week" : from || to ? "custom" : "all");
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (from) next.set("from", from);
+        else next.delete("from");
+        if (to) next.set("to", to);
+        else next.delete("to");
+        next.set(
+          "period",
+          from === initialWeek.from && to === initialWeek.to
+            ? "week"
+            : from || to
+              ? "custom"
+              : "all",
+        );
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   useEffect(() => {
     if (searchParams.has("from") || searchParams.has("to") || searchParams.has("period")) return;
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set("from", initialWeek.from);
-      next.set("to", initialWeek.to);
-      next.set("period", "week");
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set("from", initialWeek.from);
+        next.set("to", initialWeek.to);
+        next.set("period", "week");
+        return next;
+      },
+      { replace: true },
+    );
   }, [initialWeek.from, initialWeek.to, searchParams, setSearchParams]);
 
   const requestId = useRef(0);
@@ -83,15 +112,15 @@ export const useAnalyticReport = () => {
     (async () => {
       setLoading(true);
       setError(false);
+      const acc: Analytic[] = [];
       try {
         const stream = analyticClient.analyticFetch(
           create(AnalyticFetchRequestSchema, {
-            name: search || undefined,
+            name: query || undefined,
             type: type === "all" ? undefined : type,
           }),
         );
 
-        const acc: Analytic[] = [];
         for await (const chunk of stream) {
           if (chunk.entity && isAnalyticTypeEnabled(chunk.entity.type)) acc.push(chunk.entity);
         }
@@ -100,6 +129,7 @@ export const useAnalyticReport = () => {
       } catch (err) {
         if (!cancelled && rid === requestId.current) {
           console.error("Ошибка загрузки аналитики:", err);
+          setSourceList(acc);
           setError(true);
         }
       } finally {
@@ -110,26 +140,22 @@ export const useAnalyticReport = () => {
     return () => {
       cancelled = true;
     };
-  }, [search, type, reloadKey]);
+  }, [query, type, reloadKey]);
 
   const list = useMemo(() => {
     if (!dateFrom && !dateTo) return sourceList;
     const from = dateFrom ? new Date(`${dateFrom}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY;
     const to = dateTo ? new Date(`${dateTo}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY;
-    return sourceList.map((entity) => create(AnalyticSchema, {
-      ...entity,
-      ratings: entity.ratings.filter((rating) => {
-        const date = resolveDate(rating.createdAt)?.getTime();
-        return date !== undefined && date >= from && date <= to;
+    return sourceList.map((entity) =>
+      create(AnalyticSchema, {
+        ...entity,
+        ratings: entity.ratings.filter((rating) => {
+          const date = resolveDate(rating.createdAt)?.getTime();
+          return date !== undefined && date >= from && date <= to;
+        }),
       }),
-    }));
+    );
   }, [sourceList, dateFrom, dateTo]);
-
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const setSearchDebounced = (value: string) => {
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setSearch(value), 300);
-  };
 
   return {
     list,
@@ -139,7 +165,7 @@ export const useAnalyticReport = () => {
     retry: () => setReloadKey((k) => k + 1),
 
     search,
-    setSearch: setSearchDebounced,
+    setSearch,
     type,
     setType,
     dateFrom,

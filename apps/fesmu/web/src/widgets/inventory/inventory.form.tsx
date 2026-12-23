@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { PromFieldInput, PromFieldSelect, PromFieldTextArea, PromDateField } from "@/features/lib/form";
 import { InventoryStatus, InventoryType } from "@fesmu/contract/fesmu/enum/v1/inventory.enum_pb";
 import { InfrastructureFieldSelect } from "../infrastructure";
@@ -34,7 +35,7 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
 
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="@container flex flex-col gap-4">
                 <FieldInput
                     name="title"
                     label="Название"
@@ -48,7 +49,7 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
                     rows={3}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2">
                     <FieldInput
                         name="inventoryNumber"
                         label="Инвентарный номер"
@@ -62,7 +63,7 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
                     />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2">
                     <FieldSelect name="type" label="Тип" options={typeOptions} />
                     <FieldSelect name="status" label="Статус" options={statusOptions} />
                 </div>
@@ -85,12 +86,9 @@ const InventoryForm: FC<InventoryFormProps> = ({ form, handleSubmit }) => {
 
                 <DateField name="purchaseDate" label="Дата покупки" required={false} />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
+                <Button type="submit" className="self-end" disabled={form.formState.isSubmitting}>
                     Добавить в инвентарь
-                </button>
+                </Button>
             </form>
         </FormProvider>
     );

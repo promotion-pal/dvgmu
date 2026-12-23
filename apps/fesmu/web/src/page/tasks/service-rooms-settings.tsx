@@ -86,9 +86,9 @@ function RoomPicker({ serviceId, selected, onChange, pending }: {
   return (
     <div className="space-y-4">
       {selected.length > 0 && (
-        <ul className="divide-y rounded-md border" aria-label="Выбранные помещения">
+        <ul className="divide-y overflow-hidden rounded-xl border" aria-label="Выбранные помещения">
           {selected.map((room) => (
-            <li key={room.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+            <li key={room.id} className="portal-action-row flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm wrap-anywhere">
               <span className="min-w-0 wrap-anywhere">{room.name}</span>
               <Button type="button" size="sm" variant="ghost" disabled={pending}
                 aria-label={`Убрать ${room.name}`} onClick={() => onChange(selected.filter(({ id }) => id !== room.id))}>
@@ -106,9 +106,9 @@ function RoomPicker({ serviceId, selected, onChange, pending }: {
             <Input value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
           </label>
           {available.length ? (
-            <ul className="max-h-56 divide-y overflow-auto rounded-md border" aria-label="Справочник помещений">
+            <ul className="max-h-56 divide-y overflow-auto rounded-xl border" aria-label="Справочник помещений">
               {available.map((room) => (
-                <li key={room.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                <li key={room.id} className="portal-action-row flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm wrap-anywhere">
                   <span className="min-w-0 wrap-anywhere">{room.name}</span>
                   <Button type="button" size="sm" variant="outline" disabled={pending || selectedIds.size >= maxRooms}
                     aria-label={`Добавить ${room.name}`} onClick={() => onChange([...selected, room])}>

@@ -21,7 +21,7 @@ import { AttachmentView, FigureView } from "./blocks.view";
 export type EditProps<K extends BlockKind> = { block: BlockOf<K>; onChange: (block: BlockOf<K>) => void };
 
 const Field: FC<{ label: string; children: ReactNode; className?: string }> = ({ label, children, className }) => (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid min-w-0 grid-cols-1 gap-1.5 wrap-anywhere", className)}>
         <Label className="text-xs text-muted-foreground">{label}</Label>
         {children}
     </div>
@@ -76,16 +76,16 @@ const FilePick: FC<{ accept?: string; onPicked: (f: BlockFile) => void; label: s
 };
 
 export const HeadingEdit: FC<EditProps<"heading">> = ({ block, onChange }) => (
-    <div className="flex gap-2">
+    <div className="flex min-w-0 flex-wrap gap-2">
         <Select value={String(block.level)} onValueChange={(v) => onChange({ ...block, level: Number(v) as 2 | 3 | 4 })}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Уровень заголовка" className="w-44 max-w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
                 <SelectItem value="2">Заголовок</SelectItem>
                 <SelectItem value="3">Подзаголовок</SelectItem>
                 <SelectItem value="4">Малый</SelectItem>
             </SelectContent>
         </Select>
-        <Input value={block.text} placeholder="Текст заголовка" onChange={(e) => onChange({ ...block, text: e.target.value })} className="font-semibold" />
+        <Input value={block.text} placeholder="Текст заголовка" onChange={(e) => onChange({ ...block, text: e.target.value })} className="flex-[1_1_12rem] font-semibold" />
     </div>
 );
 
@@ -96,10 +96,10 @@ export const TextEdit: FC<EditProps<"text">> = ({ block, onChange }) => (
 );
 
 export const FigureEdit: FC<EditProps<"figure">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
         {block.file && <FigureView block={{ ...block, caption: "", source: "" }} />}
         <FilePick accept="image/*" label={block.file ? "Заменить изображение" : "Выбрать изображение"} onPicked={(file) => onChange({ ...block, file })} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Подпись"><Input value={block.caption} onChange={(e) => onChange({ ...block, caption: e.target.value })} placeholder="Рис. 1. Кости черепа" /></Field>
             <Field label="Источник"><Input value={block.source} onChange={(e) => onChange({ ...block, source: e.target.value })} /></Field>
         </div>
@@ -112,7 +112,7 @@ export const TableEdit: FC<EditProps<"table">> = ({ block, onChange }) => {
     const set = (r: number, c: number, v: string) =>
         onChange({ ...block, rows: rows.map((row, i) => (i === r ? Array.from({ length: cols }, (_, j) => (j === c ? v : row[j] ?? "")) : row)) });
     return (
-        <div className="grid gap-3">
+        <div className="grid min-w-0 grid-cols-1 gap-3">
             <div className="flex flex-wrap items-center gap-4">
                 <Input className="max-w-md" value={block.caption} placeholder="Название таблицы" onChange={(e) => onChange({ ...block, caption: e.target.value })} />
                 <label className="flex items-center gap-2 text-sm">
@@ -139,7 +139,7 @@ export const TableEdit: FC<EditProps<"table">> = ({ block, onChange }) => {
                     </tbody>
                 </table>
             </div>
-            <div className="flex gap-2">
+            <div className="flex min-w-0 flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => onChange({ ...block, rows: [...rows, Array(cols).fill("")] })}><PlusIcon />Строка</Button>
                 <Button variant="outline" size="sm" onClick={() => onChange({ ...block, rows: rows.map((row) => [...row, ...Array(cols - row.length).fill(""), ""]) })}><PlusIcon />Столбец</Button>
                 {cols > 1 && (
@@ -151,29 +151,29 @@ export const TableEdit: FC<EditProps<"table">> = ({ block, onChange }) => {
 };
 
 export const CalloutEdit: FC<EditProps<"callout">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
-        <div className="flex gap-2">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+        <div className="flex min-w-0 flex-wrap gap-2">
             <Select value={block.tone} onValueChange={(tone) => onChange({ ...block, tone: tone as CalloutTone })}>
-                <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Оформление блока" className="w-52 max-w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                     {Object.entries(CALLOUT_TONES).map(([tone, t]) => <SelectItem key={tone} value={tone}>{t.label}</SelectItem>)}
                 </SelectContent>
             </Select>
-            <Input value={block.title} placeholder={`Заголовок (по умолчанию «${CALLOUT_TONES[block.tone].label}»)`} onChange={(e) => onChange({ ...block, title: e.target.value })} />
+            <Input className="flex-[1_1_14rem]" value={block.title} placeholder={`Заголовок (по умолчанию «${CALLOUT_TONES[block.tone].label}»)`} onChange={(e) => onChange({ ...block, title: e.target.value })} />
         </div>
         <Field label={MARKUP_HINT}><Textarea rows={3} value={block.text} onChange={(e) => onChange({ ...block, text: e.target.value })} /></Field>
     </div>
 );
 
 export const VideoEdit: FC<EditProps<"video">> = ({ block, onChange }) => (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Ссылка на видео (RuTube, VK Видео, YouTube)"><Input value={block.url} placeholder="https://rutube.ru/video/…" onChange={(e) => onChange({ ...block, url: e.target.value })} /></Field>
         <Field label="Подпись"><Input value={block.caption} onChange={(e) => onChange({ ...block, caption: e.target.value })} /></Field>
     </div>
 );
 
 export const AttachmentEdit: FC<EditProps<"attachment">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
         {block.file && <AttachmentView block={block} />}
         <div className="flex flex-wrap items-end gap-3">
             <FilePick label={block.file ? "Заменить файл" : "Выбрать файл"} onPicked={(file) => onChange({ ...block, file })} />
@@ -183,7 +183,7 @@ export const AttachmentEdit: FC<EditProps<"attachment">> = ({ block, onChange })
 );
 
 export const CaseEdit: FC<EditProps<"case">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
         <Field label="Название"><Input value={block.title} placeholder="Задача 1" onChange={(e) => onChange({ ...block, title: e.target.value })} /></Field>
         <Field label="Условие"><Textarea rows={4} value={block.condition} onChange={(e) => onChange({ ...block, condition: e.target.value })} /></Field>
         <LinesField label="Вопросы" value={block.questions} onChange={(questions) => onChange({ ...block, questions })} />
@@ -193,14 +193,15 @@ export const CaseEdit: FC<EditProps<"case">> = ({ block, onChange }) => (
 
 const QuizQuestionEdit: FC<{ q: QuizQuestion; n: number; onChange: (q: QuizQuestion) => void; onRemove: () => void }> = ({ q, n, onChange, onRemove }) => (
     <div className="grid gap-2 rounded-md border p-3">
-        <div className="flex gap-2">
-            <Input value={q.text} placeholder={`Вопрос ${n}`} onChange={(e) => onChange({ ...q, text: e.target.value })} />
+        <div className="flex min-w-0 flex-wrap gap-2">
+            <Input className="flex-[1_1_9rem]" value={q.text} placeholder={`Вопрос ${n}`} onChange={(e) => onChange({ ...q, text: e.target.value })} />
             <Button variant="ghost" size="icon" aria-label="Удалить вопрос" onClick={onRemove}><Trash2Icon /></Button>
         </div>
         <div className="text-xs text-muted-foreground">Отметьте верные варианты</div>
         {q.options.map((option, i) => (
             <div key={i} className="flex items-center gap-2">
                 <Checkbox
+                    aria-label={`Верный ответ, вариант ${i + 1}`}
                     checked={q.correct.includes(i)}
                     onCheckedChange={(on) => onChange({ ...q, correct: on ? [...q.correct, i].sort() : q.correct.filter((c) => c !== i) })}
                 />
@@ -221,7 +222,7 @@ const QuizQuestionEdit: FC<{ q: QuizQuestion; n: number; onChange: (q: QuizQuest
 );
 
 export const QuizEdit: FC<EditProps<"quiz">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
         <Input value={block.title} placeholder="Проверьте себя" onChange={(e) => onChange({ ...block, title: e.target.value })} />
         {block.questions.map((q, i) => (
             <QuizQuestionEdit
@@ -244,7 +245,7 @@ export const QuizEdit: FC<EditProps<"quiz">> = ({ block, onChange }) => (
 );
 
 export const ChecklistEdit: FC<EditProps<"checklist">> = ({ block, onChange }) => (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
         <div className="flex flex-wrap items-center gap-4">
             <Input className="max-w-md" value={block.title} placeholder="Алгоритм внутримышечной инъекции" onChange={(e) => onChange({ ...block, title: e.target.value })} />
             <label className="flex items-center gap-2 text-sm">
@@ -258,9 +259,9 @@ export const ChecklistEdit: FC<EditProps<"checklist">> = ({ block, onChange }) =
 export const GlossaryEdit: FC<EditProps<"glossary">> = ({ block, onChange }) => (
     <div className="grid gap-2">
         {block.terms.map((t, i) => (
-            <div key={i} className="flex gap-2">
-                <Input className="w-56" value={t.term} placeholder="Термин" onChange={(e) => onChange({ ...block, terms: block.terms.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)) })} />
-                <Input value={t.definition} placeholder="Определение" onChange={(e) => onChange({ ...block, terms: block.terms.map((x, j) => (j === i ? { ...x, definition: e.target.value } : x)) })} />
+            <div key={i} className="flex min-w-0 flex-wrap gap-2">
+                <Input className="flex-[1_1_10rem]" value={t.term} placeholder="Термин" onChange={(e) => onChange({ ...block, terms: block.terms.map((x, j) => (j === i ? { ...x, term: e.target.value } : x)) })} />
+                <Input className="flex-[2_1_12rem]" value={t.definition} placeholder="Определение" onChange={(e) => onChange({ ...block, terms: block.terms.map((x, j) => (j === i ? { ...x, definition: e.target.value } : x)) })} />
                 <Button variant="ghost" size="icon" aria-label="Удалить термин" onClick={() => onChange({ ...block, terms: block.terms.filter((_, j) => j !== i) })}><Trash2Icon /></Button>
             </div>
         ))}
@@ -278,8 +279,8 @@ export const LiteratureEdit: FC<EditProps<"literature">> = ({ block, onChange })
     const toggle = (id: string) =>
         onChange({ ...block, itemIds: block.itemIds.includes(id) ? block.itemIds.filter((x) => x !== id) : [...block.itemIds, id] });
     return (
-        <div className="grid gap-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                 <Input value={block.title} placeholder="Литература" onChange={(e) => onChange({ ...block, title: e.target.value })} />
                 <Input value={query} placeholder="Найти в каталоге…" onChange={(e) => setQuery(e.target.value)} />
             </div>
@@ -288,7 +289,7 @@ export const LiteratureEdit: FC<EditProps<"literature">> = ({ block, onChange })
             ) : (
                 <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
                     {shown.map((it) => (
-                        <label key={it.id} className="flex cursor-pointer items-start gap-2 rounded px-2 py-1 text-sm hover:bg-muted/50">
+                        <label key={it.id} className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-lg px-2 py-3 text-sm">
                             <Checkbox className="mt-0.5" checked={block.itemIds.includes(it.id)} onCheckedChange={() => toggle(it.id)} />
                             <span>{it.authors && `${it.authors}. `}{it.title}{it.year ? `, ${it.year}` : ""}</span>
                         </label>

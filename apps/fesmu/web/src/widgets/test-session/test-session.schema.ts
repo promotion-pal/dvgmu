@@ -73,9 +73,9 @@ export const ATTEMPT_STATUS_LABEL: Record<TestAttemptStatus, string> = {
 
 export const ATTEMPT_STATUS_TONE: Record<TestAttemptStatus, string> = {
     [TestAttemptStatus.UNSPECIFIED]: "bg-muted-foreground/50",
-    [TestAttemptStatus.IN_PROGRESS]: "bg-sky-500",
-    [TestAttemptStatus.FINISHED]: "bg-emerald-500",
-    [TestAttemptStatus.EXPIRED]: "bg-amber-500",
+    [TestAttemptStatus.IN_PROGRESS]: "bg-brand",
+    [TestAttemptStatus.FINISHED]: "bg-success",
+    [TestAttemptStatus.EXPIRED]: "bg-warning",
 };
 
 /** The student link of a session. */

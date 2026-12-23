@@ -32,13 +32,13 @@ export function SchedulaLecture({ lecture, choices, selected, onSelect, date }: 
     const visible = [...outsideFilters, ...choices.filter(row => !search || selected.includes(row) || workloadGroups(row).toLowerCase().includes(search))];
     const counts = selected.flatMap(row => row.audiences.map((_, index) => count(row, index)));
     const totalLabel = selected.length && !attendance ? "уточняем численность…" : lectureAttendanceLabel(counts);
-    return <fieldset aria-label="Группы лекции" className="min-w-0 space-y-2 border-x border-b p-2">
+    return <fieldset aria-label="Группы лекции" className="portal-filters min-w-0 space-y-2 border-x border-b p-2">
         <div role="status" className="text-sm">
             <p className="font-semibold">Всего выбрано: {totalLabel}</p>
             <p className="text-xs text-muted-foreground">Численность на {dateLabel(date, true)}</p>
             {attendance?.error && <p className="text-xs text-destructive">{attendance.error}</p>}
         </div>
-        <Input aria-label="Поиск по группе" placeholder="Поиск по группе" value={query} onChange={e => setQuery(e.target.value)} />
+        <Input type="search" aria-label="Поиск по группе" placeholder="Поиск по группе" value={query} onChange={e => setQuery(e.target.value)} />
         <ul className="space-y-1">{visible.map(row => {
             const checked = selected.includes(row);
             const remaining = workloadRemaining(row);

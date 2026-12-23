@@ -10,14 +10,14 @@ const UserImportButton = () => {
 
     return (
         <>
-            <button
+            <Button variant="outline" size="icon"
                 type="button"
                 onClick={modal.openModal}
                 title={`Загрузить из Excel: ${IMPORT_KIND_LABEL[kind]}`}
-                className="icon-inline size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                aria-label={`Загрузить из Excel: ${IMPORT_KIND_LABEL[kind]}`}
             >
                 <UploadIcon className="size-4" />
-            </button>
+            </Button>
 
             <CommonModal
                 open={modal.open}

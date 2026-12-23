@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDownIcon, Grid2X2Icon, Grid3X3Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { Dialog as DialogPrimitive } from "radix-ui";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
@@ -13,7 +12,7 @@ import { teachingDepartmentLabel } from "@/shared/config/departments";
 import { ROUTE } from "@/shared/config/path";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogOverlay, DialogPortal, DialogTitle } from "@/shared/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "./schedula-radio-group.ui";
@@ -150,15 +149,17 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     return <>
         <div className="stage-heading"><div><small>{term?.name}</small><h1>Сетка занятий групп</h1>
             <p>{overview ? "Нажмите на заголовок потока, чтобы открыть его шахматку." : "Выберите нагрузку и поставьте занятие на свободное время группы."}</p></div>
-            <div className="stage-tools">
-                {canEditCatalog && <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch("", term?.id) }}>Учебные годы и праздники</Link>}
+            <div className="flex min-w-0 flex-wrap gap-2">
+                {canEditCatalog && <Button asChild variant="outline">
+                    <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch("", term?.id) }}>Учебные годы и праздники</Link>
+                </Button>}
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
             </div></div>
         {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
             onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :
             !catalog?.data ? <p role="status">Загружаем справочники…</p> : !term ? <p>Нет настроенных учебных годов.</p> :
             <>
-            <div className="stage-flow-tools">
+            <div className="stage-flow-tools portal-filters">
                 <CommonFilterSelect compact searchable label="Учебный год" value={term.id} options={terms.map(t => ({ value: t.id, label: t.name }))} onChange={selectTerm} />
                 {semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
                     onChange={value => selectTerm(term.id, value)} />}
@@ -184,7 +185,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
             {schedule?.error && <CommonError title="Не удалось загрузить занятия потока" description={schedule.error} onRetry={reload} />}
             <div className={overview ? "min-w-0" : "stage-layout"}>{!overview && <aside className="stage-panel">
                 <h2>Нагрузка семестра <span className="text-muted-foreground">{palette.size}</span></h2>
-                <div className="mt-2 grid gap-2">
+                <div className="portal-filters mt-2 grid gap-2">
                     <CommonFilterSelect compact searchable label="Группа" value={groupFilter || undefined} allLabel="Все группы"
                         options={groups}
                         onChange={value => { setGroupFilter(value ?? ""); setSubject(""); }} />
@@ -396,7 +397,7 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
                 {previewDates.map(date => {
                     const reason = slot.dateBlockers[date];
                     const checked = selectedDates.includes(date) && !blocker;
-                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer has-[:enabled]:hover:bg-muted">
+                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer">
                         <Checkbox className="mt-0.5" checked={checked} disabled={busy || !!reason || (!checked && selectedDates.length >= limit)}
                             onCheckedChange={next => toggleDate(date, next === true)} />
                         <span>{placementDateLabel(date)}{reason && ` · ${reason}`}</span></label>;
@@ -458,13 +459,15 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
                 </ul>
                 {!detail[0].cycleId && <div className="flex flex-wrap gap-2">
                     {(detail[0].status === EventStatus.DRAFT || canPublish && detail[0].status === EventStatus.PUBLISHED) &&
-                        <Button size="sm" variant="outline" onClick={() => setRemoval({ event: detail[0], requiresReason: detail[0].status === EventStatus.PUBLISHED })}>
+                        <Button variant="outline" onClick={() => setRemoval({ event: detail[0], requiresReason: detail[0].status === EventStatus.PUBLISHED })}>
                             {detail[0].seriesId ? "Снять серию с сетки" : "Снять с сетки"}
                         </Button>}
                     {detail[0].status === EventStatus.DRAFT && detail[0].departmentId > 0 && openDepartment && allowed.includes(detail[0].departmentId) &&
-                        <Button size="sm" variant="outline" onClick={() => openDepartment(detail[0])}>Открыть на кафедре</Button>}
+                        <Button variant="outline" onClick={() => openDepartment(detail[0])}>Открыть на кафедре</Button>}
                 </div>}
-                <Link to={{ pathname: ROUTE.SCHEDULA, search: new URLSearchParams({ from: detail[0].details!.date, to: detail[0].details!.date, view: "all" }).toString(), hash: new URLSearchParams({ event: detail[0].id }).toString() }}>Открыть в календаре</Link>
+                <Button asChild variant="outline" className="justify-self-start">
+                    <Link to={{ pathname: ROUTE.SCHEDULA, search: new URLSearchParams({ from: detail[0].details!.date, to: detail[0].details!.date, view: "all" }).toString(), hash: new URLSearchParams({ event: detail[0].id }).toString() }}>Открыть в календаре</Link>
+                </Button>
             </>}
         </DialogContent></Dialog>}
     </section>;
@@ -481,7 +484,7 @@ function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, 
             <span><strong>Оставить без аудитории</strong><small>Кафедра назначит аудиторию из своих.</small></span></label>
         {error ? <CommonError title="Не удалось проверить лекционные залы" description={error} onRetry={onRetry} /> :
             !halls ? <p role="status" className="stage-placement-muted">Проверяем лекционные залы…</p> : <>
-                {recommended && <Button type="button" className="mb-1 h-auto min-h-8 justify-self-start whitespace-normal py-1 text-left" variant="outline" size="sm"
+                {recommended && <Button type="button" className="mb-1 justify-self-start text-left" variant="outline"
                     disabled={busy} onClick={() => onSelect(recommended.id)}>Автовыбор · {recommended.name}</Button>}
                 {!halls.options.length && <p className="stage-placement-muted">Нет лекционных залов для выбора.</p>}
                 {halls.options.map(({ room, dates }) => {
@@ -506,23 +509,21 @@ function PlacementPreview({ title, children, busy, canApply, onClose, onCloseAut
     title: string; children: React.ReactNode; busy: boolean; canApply: boolean; onClose: () => void; onCloseAutoFocus: (event: globalThis.Event) => void; onApply?: () => void;
 }) {
     return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
-        <DialogPortal>
-            <DialogOverlay className="stage-placement-overlay" />
-            <DialogPrimitive.Content data-schedula className="stage-placement-dialog" aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
-                <div className="stage-placement-head">
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogClose type="button" className="stage-placement-button stage-placement-close" aria-label="Закрыть" title="Закрыть" disabled={busy}>
+        <DialogContent data-schedula showCloseButton={false} aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}
+            className="gap-4 sm:max-w-[34rem]">
+            <DialogHeader className="flex-row items-center justify-between">
+                <DialogTitle>{title}</DialogTitle>
+                <DialogClose asChild>
+                    <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Закрыть" title="Закрыть" disabled={busy}>
                         <XIcon aria-hidden strokeWidth={1.7} />
-                    </DialogClose>
-                </div>
-                <div className="stage-placement-body">
-                    {children}
-                    <div className="stage-placement-actions">
-                        <DialogClose type="button" className="stage-placement-button" disabled={busy}>Закрыть</DialogClose>
-                        {onApply && <button type="button" className="stage-placement-button stage-placement-primary" disabled={busy || !canApply} onClick={onApply}>Поставить в сетку</button>}
-                    </div>
-                </div>
-            </DialogPrimitive.Content>
-        </DialogPortal>
+                    </Button>
+                </DialogClose>
+            </DialogHeader>
+            {children}
+            <DialogFooter>
+                <DialogClose asChild><Button type="button" variant="outline" disabled={busy}>Закрыть</Button></DialogClose>
+                {onApply && <Button type="button" disabled={busy || !canApply} onClick={onApply}>Поставить в сетку</Button>}
+            </DialogFooter>
+        </DialogContent>
     </Dialog>;
 }

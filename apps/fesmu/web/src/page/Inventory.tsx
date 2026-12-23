@@ -1,7 +1,9 @@
 import { CommonWrapper } from "@/shared/components/wrapper";
+import { CommonServiceError } from "@/shared/components/state";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { InventoryList, useInventory } from "@/widgets/inventory";
 import { InfrastructurePicker, useInfrastructure } from "@/widgets/infrastructure";
+import { Button } from "@/shared/ui/button";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -43,22 +45,26 @@ export default function InventoryPage() {
             title="Инвентарь"
             description="Список объектов инвентаря"
             action={
-                <PlusIcon
-                    className="size-4 cursor-pointer"
-                    onClick={() => inventoryModal.openModal("create")}
-                />
+                <Button onClick={() => inventoryModal.openModal("create")}><PlusIcon />Добавить объект</Button>
             }
             filter={{
                 render: {
-                    count: filteredList.length,
+                    count: loading || error ? undefined : filteredList.length,
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder="Поиск по ШК, серийному номеру или названию"
+                        />
+                    ),
+                    collapsedSummary: selectedLocationId !== undefined ? locationLabelById.get(selectedLocationId) : undefined,
+                    onReset: search || selectedLocationId !== undefined ? () => {
+                        setSearch("");
+                        setSelectedLocationId(undefined);
+                    } : undefined,
                     children: (
-                        <div className="flex items-center gap-3">
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="Поиск по ШК, серийному номеру или названию"
-                            />
-
+                        <div className="flex flex-col gap-1">
+                            <span className="text-sm font-medium text-muted-foreground">Помещение</span>
                             <InfrastructurePicker
                                 list={infrastructureRes.list}
                                 value={selectedLocationId}
@@ -69,13 +75,15 @@ export default function InventoryPage() {
                 },
             }}
         >
+            {infrastructureRes.error && <CommonServiceError hint="Не удалось загрузить помещения" onRetry={infrastructureRes.fetch} />}
             <InventoryList
                 list={filteredList}
                 locationLabelById={locationLabelById}
                 inventoryModal={inventoryModal}
                 isLoading={loading}
                 isError={!!error}
-                isEmpty={empty}
+                isEmpty={filteredList.length === 0}
+                filtered={!empty}
             />
         </CommonWrapper>
     )

@@ -131,13 +131,13 @@ export const PdfReader: FC<PdfReaderProps> = ({ refId, fileId, title, subtitle, 
             percent={progress.percent}
             tools={
                 <>
-                    <Button variant="ghost" size="icon-sm" aria-label="Уменьшить" disabled={zoomStep === 0} onClick={() => setZoomStep(zoomStep - 1)}><ZoomOutIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Увеличить" disabled={zoomStep === ZOOMS.length - 1} onClick={() => setZoomStep(zoomStep + 1)}><ZoomInIcon /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Уменьшить" disabled={zoomStep === 0} onClick={() => setZoomStep(zoomStep - 1)}><ZoomOutIcon /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Увеличить" disabled={zoomStep === ZOOMS.length - 1} onClick={() => setZoomStep(zoomStep + 1)}><ZoomInIcon /></Button>
                     {tools}
                 </>
             }
         >
-            <div ref={area} className="overflow-x-auto bg-muted/40 px-4 py-6">
+            <div ref={area} role="region" aria-label="Страницы PDF" tabIndex={0} className="overflow-x-auto bg-muted/40 px-4 py-6">
                 {error ? (
                     <CommonError />
                 ) : !doc ? (

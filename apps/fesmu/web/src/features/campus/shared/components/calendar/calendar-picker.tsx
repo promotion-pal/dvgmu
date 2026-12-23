@@ -101,16 +101,16 @@ export function CalendarPicker({
               aria-label={`${new Intl.DateTimeFormat("ru-RU", { dateStyle: "long" }).format(day)}${occupied ? ", этаж уже занят" : ""}`}
               title={occupied ? "На этом этаже уже есть дежурный" : undefined}
               onClick={() => onChange(key)}
-              className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed ${selected ? "bg-blue-600 font-semibold text-white" : occupied ? "bg-amber-50 dark:bg-amber-950 font-medium text-amber-700 dark:text-amber-300 line-through" : disabled ? "text-muted-foreground" : "text-foreground hover:bg-blue-50 dark:hover:bg-blue-950"}`}
+              className={`grid h-9 place-items-center rounded-lg text-sm transition focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed ${selected ? "bg-primary font-semibold text-primary-foreground" : occupied ? "bg-amber-50 dark:bg-amber-950 font-medium text-amber-700 dark:text-amber-300 line-through" : disabled ? "text-muted-foreground" : "text-foreground hover:bg-action-hover"}`}
             >
               {day.getDate()}
             </button>
           );
         })}
       </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <i className="size-2.5 rounded-sm bg-blue-600" />
+          <i className="size-2.5 rounded-sm bg-primary" />
           Выбрано
         </span>
         <span className="inline-flex items-center gap-1.5">

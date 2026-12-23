@@ -1,108 +1,164 @@
-import { useTaskAccess } from "@/features/tasks/task-access";
-import { Link, matchPath, useLocation } from "react-router-dom";
-import type { ComponentProps } from "react";
-import { CircleUserIcon, LogOutIcon, TerminalIcon } from "lucide-react";
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from "@/shared/ui/sidebar";
-import { appConfig } from "@/shared/config/app";
-import { payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
-import { signOut } from "@/shared/config/session";
-import { visibleGroups } from "./nav";
-import { TooltipProvider } from "@/shared/ui/tooltip";
+import { useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowRight, ChevronRight, LayoutGrid, Search, Star, Terminal } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { usePayrollAccess } from "@/features/salaria/payroll-access";
+import { ROUTE } from "@/shared/config/path";
+import { Sidebar, SidebarFooter } from "@/shared/ui/sidebar";
+import { useSidebar } from "@/shared/ui/sidebar-context";
+import {
+  NavigationContext,
+  roleNames,
+  useNavigation,
+  useNavigationModel,
+  type Section,
+} from "../navigation";
+import { PortalDialogs } from "../portal-dialogs";
+import "../portal.css";
 
-export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
-    const location = useLocation();
-    const pathname = location.pathname.replace(/\/+$/, "");
-    const queue = payrollServer?.questionQueue;
-    const activeUrl = queue && pathname === payslipsDemo?.path &&
-        new URLSearchParams(location.search).get("view") === queue.view
-        ? queue.path
-        : matchPath(ROUTE.TEST_SESSION_ANALYSIS, pathname) ? ROUTE.TESTING : pathname;
-    const hasRole = useUserProvider((s) => s.hasRole);
-    const hasPermission = useUserProvider((s) => s.hasPermission);
-    const profile = useUserProvider((s) => s.profile);
+function SectionGroup({ group }: { group: ReturnType<typeof useNavigation>["groups"][number] }) {
+  const { active } = useNavigation();
+  const { setOpenMobile } = useSidebar();
+  const selected = group.items.some((item) => item.url === active);
+  const [expanded, setExpanded] = useState(selected);
+  return (
+    <div>
+      <button className="nav-row" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <group.icon />
+        <span>{group.label}</span>
+        <ChevronRight className={expanded ? "rotate-90" : ""} />
+      </button>
+      {expanded && (
+        <div className="ms-3 border-s ps-1">
+          {group.items.map((item) => (
+            <Link
+              className="nav-row"
+              key={item.url}
+              to={item.url}
+              data-active={item.url === active}
+              aria-current={item.url === active ? "page" : undefined}
+              onClick={() => setOpenMobile(false)}
+            >
+              <item.icon />
+              <span>{item.title}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
-    const roles = useUserProvider((s) => s.user?.roles);
-    const payroll = usePayrollAccess();
-    const tasks = useTaskAccess();
-    const groups = visibleGroups(hasRole, hasPermission, roles, payroll, tasks?.rights);
-    const userName = profile ? `${profile.lastName} ${profile.firstName}`.trim() || profile.username : "";
+function FavoriteRow({ item }: { item: Section }) {
+  const { toggleFavorite, active } = useNavigation();
+  const { setOpenMobile } = useSidebar();
+  return (
+    <div className="nav-favorite flex items-center">
+      <Link
+        className="nav-row"
+        to={item.url}
+        aria-current={item.url === active ? "page" : undefined}
+        onClick={() => setOpenMobile(false)}
+      >
+        <item.icon />
+        <span>{item.title}</span>
+      </Link>
+      <button
+        className="portal-icon"
+        aria-label={`Убрать из избранного «${item.title}»`}
+        onClick={() => toggleFavorite(item.url)}
+      >
+        <Star className="fill-current" />
+      </button>
+    </div>
+  );
+}
 
-    return (
-        <TooltipProvider>
-        <Sidebar {...props}>
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link to={ROUTE.HOME}>
-                                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                    <TerminalIcon className="size-4" />
-                                </div>
-                                <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-medium">{appConfig.name}</span>
-                                    <span className="truncate text-xs">{appConfig.fullName}</span>
-                                </div>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarHeader>
+function MainNavigation() {
+  const { groups, active, role, favorites, setPanel } = useNavigation();
+  const { setOpenMobile, isMobile } = useSidebar();
+  const profile = useUserProvider((state) => state.profile);
+  const name =
+    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
+    profile?.username ||
+    "Профиль";
+  const { pathname } = useLocation();
+  return (
+    <Sidebar>
+      <nav aria-label="Основная навигация" className="portal-nav">
+        <div className="portal-nav-scroll">
+          <Link
+            to={ROUTE.HOME}
+            className="portal-mark"
+            aria-current={pathname === ROUTE.HOME ? "page" : undefined}
+            onClick={() => setOpenMobile(false)}
+          >
+            <Terminal />
+            <span>
+              ДВГМУ<small>FESMU</small>
+            </span>
+          </Link>
+          <button className="nav-row nav-search" onClick={() => setPanel("search")}>
+            <Search />
+            <span>Найти раздел</span>
+            <kbd>⌘ K</kbd>
+          </button>
+          <div className="flex items-center justify-between ps-2">
+            <h2>Избранное</h2>
+            <button className="portal-link px-2" onClick={() => setPanel("favorites")}>
+              {favorites.length ? "Ещё" : "Настроить"}
+            </button>
+          </div>
+          {favorites.slice(0, 4).map((item) => (
+            <FavoriteRow key={item.url} item={item} />
+          ))}
+          <h2 className="mx-2 mt-4 border-t pt-3 pb-1">Разделы</h2>
+          <div key={active}>
+            {groups.map((group) => (
+              <SectionGroup key={group.label} group={group} />
+            ))}
+          </div>
+        </div>
+        <SidebarFooter className="shrink-0 px-3 pt-0">
+          <div className="border-y py-1 text-brand">
+            <button className="nav-row" onClick={() => setPanel("directory")}>
+              <LayoutGrid />
+              <span>Все разделы</span>
+              <ArrowRight />
+            </button>
+          </div>
+          <button className="nav-row py-2" onClick={() => setPanel("account")}>
+            <b
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-brand"
+              aria-hidden
+            >
+              {name
+                .split(" ")
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")
+                .toUpperCase()}
+            </b>
+            <span>
+              <strong className="block">{name}</strong>
+              <span className="text-sm font-normal text-muted-foreground">{roleNames[role]}</span>
+            </span>
+            <ChevronRight />
+          </button>
+        </SidebarFooter>
+        {isMobile && <PortalDialogs />}
+      </nav>
+    </Sidebar>
+  );
+}
 
-            <SidebarContent>
-                {groups.map((group) => (
-                    <SidebarGroup key={group.label}>
-                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-                        <SidebarMenu>
-                            {group.items.map((item) => (
-                                <SidebarMenuItem key={item.url}>
-                                    <SidebarMenuButton
-                                        asChild
-                                        isActive={activeUrl === item.url || (!item.end && activeUrl.startsWith(`${item.url}/`))}
-                                        tooltip={item.title}
-                                    >
-                                        <Link to={item.url}>
-                                            <item.icon className="size-4" />
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    </SidebarMenuButton>
-                                </SidebarMenuItem>
-                            ))}
-                        </SidebarMenu>
-                    </SidebarGroup>
-                ))}
-            </SidebarContent>
-
-            <SidebarFooter>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton asChild isActive={pathname === ROUTE.USER.PROFILE} tooltip="Профиль">
-                            <Link to={ROUTE.USER.PROFILE}>
-                                <CircleUserIcon className="size-4" />
-                                <span className="truncate">{userName || "Профиль"}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton onClick={signOut} tooltip="Выйти">
-                            <LogOutIcon className="size-4" />
-                            <span>Выйти</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarFooter>
-        </Sidebar>
-        </TooltipProvider>
-    );
+export function AppSidebar({ children }: { children?: ReactNode }) {
+  const model = useNavigationModel();
+  const { openMobile, isMobile } = useSidebar();
+  return (
+    <NavigationContext.Provider value={model}>
+      <MainNavigation />
+      {children}
+      {(!openMobile || !isMobile) && <PortalDialogs />}
+    </NavigationContext.Provider>
+  );
 }

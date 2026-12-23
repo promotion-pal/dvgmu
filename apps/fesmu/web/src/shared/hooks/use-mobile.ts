@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 
-const MOBILE_QUERY = "(max-width: 767px)"
+const MOBILE_QUERY = "(width < 64rem)"
 
 function subscribe(onChange: () => void) {
   const media = window.matchMedia(MOBILE_QUERY)

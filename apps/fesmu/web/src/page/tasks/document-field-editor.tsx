@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import type { DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import { ChevronsUpDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -70,7 +71,7 @@ export function DocumentFieldEditor({
     <div className="grid min-w-0 gap-2">
       <fieldset disabled={readOnly} className="grid min-w-0 gap-2">
         <div className="flex items-start gap-3">
-          <div className="grid min-w-0 flex-1 gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.6fr_1fr]">
+          <div className="grid min-w-0 flex-1 gap-3 @min-[45rem]/page:grid-cols-2 @min-[68rem]/page:grid-cols-[1fr_1fr_1.6fr_1fr]">
             <label className={label}>Название
               <Input maxLength={150} value={field.label} placeholder="Название поля" onChange={e => change({ label: e.target.value })} />
             </label>
@@ -101,12 +102,12 @@ export function DocumentFieldEditor({
           {sourceKey === "task.field" ? " — выберите вопрос или реквизит заявки в разделе «Услуги» ниже." : source.hint && " — " + source.hint}
         </p>}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <label className="flex items-center gap-2">
+          <TaskToggleRow>
             <Switch checked={required} onCheckedChange={required => change({ required })} />Обязательное поле
-          </label>
+          </TaskToggleRow>
           {selectable && (
             <label className="flex min-w-0 flex-wrap items-center gap-2">Отображение
-              <select className={selectClass + " sm:w-auto"} value={display || "text"} onChange={e => {
+              <select className={selectClass + " @min-[45rem]/page:w-auto"} value={display || "text"} onChange={e => {
                 const display = e.target.value;
                 change({ display, options: type === "boolean" && display === "underline" && !options.length ? booleanOptions : options });
               }}>
@@ -123,13 +124,13 @@ export function DocumentFieldEditor({
               Вставьте варианты в HTML или свяжите с ними фразы в тексте. На бланке останутся все фразы.
             </p>}
             {options.map(({ code, label: text }, index) => (
-              <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(8rem,1fr)_2fr_auto]" key={index}>
+              <div className="grid min-w-0 items-start gap-2 @min-[45rem]/page:grid-cols-[minmax(8rem,1fr)_2fr_auto]" key={index}>
                 <Identifier key={code} code value={code} disabled={!codeEditable} used={options.map(o => o.code)}
                   rename={next => change(editOptionCode(field, index, next), [code, next])} />
                 <label className={label}>Подпись
                   <Input maxLength={150} value={text} onChange={e => change({ options: options.map((o, i) => i === index ? { ...o, label: e.target.value } : o) })} />
                 </label>
-                {codeEditable && !readOnly && <Button type="button" variant="outline" size="icon" className="sm:mt-6"
+                {codeEditable && !readOnly && <Button type="button" variant="outline" size="icon" className="@min-[45rem]/page:mt-6"
                   aria-label={"Удалить вариант " + code} onClick={() => change(editOptionCode(field, index))}><Trash2Icon /></Button>}
               </div>
             ))}
@@ -146,7 +147,7 @@ export function DocumentFieldEditor({
             {!services.length && <p className="text-sm text-muted-foreground">
               {serviceIds ? "Выберите услуги ниже, чтобы задать значение для каждой." : "В этой версии значения для услуг не заданы."}
             </p>}
-            {!!services.length && <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            {!!services.length && <div className="grid min-w-0 gap-3 @min-[45rem]/page:grid-cols-2">
               {services.map(id => {
                 const title = serviceNames.get(id) || "Услуга № " + id;
                 return <div className={label} key={id}>
@@ -162,10 +163,10 @@ export function DocumentFieldEditor({
       <div className="flex flex-wrap items-center gap-1">
         <Popover open={openMenu === valuesMenu} onOpenChange={open => onMenuChange(valuesMenu, open)}>
           <PopoverTrigger asChild>
-            <Button type="button" size="sm" variant="ghost" className="h-7 text-muted-foreground">Значения <ChevronsUpDownIcon /></Button>
+            <Button type="button" variant="ghost" className="text-muted-foreground">Значения <ChevronsUpDownIcon /></Button>
           </PopoverTrigger>
           <PopoverContent align="start" aria-label={"Значения поля " + name} className="max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto">
-            <fieldset disabled={readOnly} className="grid gap-3">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-3">
               <div className={label}>
                 Значение по умолчанию
                 <ValueInput field={field} aria-label="Значение по умолчанию"
@@ -181,10 +182,10 @@ export function DocumentFieldEditor({
         </Popover>
         <Popover open={openMenu === rulesMenu} onOpenChange={open => onMenuChange(rulesMenu, open)}>
           <PopoverTrigger asChild>
-            <Button type="button" size="sm" variant="ghost" className="h-7 text-muted-foreground">Подсказка и ограничения <ChevronsUpDownIcon /></Button>
+            <Button type="button" variant="ghost" className="text-muted-foreground">Подсказка и ограничения <ChevronsUpDownIcon /></Button>
           </PopoverTrigger>
           <PopoverContent align="start" aria-label={"Подсказка и ограничения поля " + name} className="max-h-(--radix-popover-content-available-height) max-w-[calc(100vw-2rem)] overflow-y-auto">
-            <fieldset disabled={readOnly} className="grid gap-3">
+            <fieldset disabled={readOnly} className="grid min-w-0 gap-3">
               <label className={label}>Подсказка
                 <Input maxLength={500} value={field.hint} onChange={e => change({ hint: e.target.value })} />
               </label>
@@ -192,7 +193,7 @@ export function DocumentFieldEditor({
                 <Input type="number" min={1} max={32768} value={field.maxLength || ""}
                   onChange={e => change({ maxLength: Math.min(32768, Math.max(0, Math.trunc(Number(e.target.value)))) })} />
               </label>}
-              {type === "number" && <div className="grid grid-cols-2 gap-3">
+              {type === "number" && <div className="grid min-w-0 gap-3">
                 {(["min", "max"] as const).map(key => (
                   <label key={key} className={label}>{key === "min" ? "Минимум" : "Максимум"}
                     <Input type="number" step="any" value={field[key] ?? ""} onChange={e => change({ [key]: e.target.value ? e.target.valueAsNumber : undefined })} />

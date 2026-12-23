@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Button } from "@/shared/ui/button";
 import { PlusIcon } from "lucide-react";
 import { Can, useCan } from "@/features/access";
 import { useUrlViewMode } from "@/features/lib/url-state";
@@ -26,11 +27,14 @@ export default function ComputerClassPage() {
             title="Расписание компьютерных классов"
             description="Занятия и компьютерное тестирование: когда и в каком кабинете"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2">
                     <CommonShareLink label="Ссылка" />
                     {/* Изменять — только с правом computer_classes.post */}
                     <Can section={PermissionSection.COMPUTER_CLASSES}>
-                        <PlusIcon className="size-4 cursor-pointer" onClick={state.openCreate} aria-label="Добавить запись" />
+                        <Button type="button" onClick={state.openCreate}>
+                            <PlusIcon />
+                            Добавить запись
+                        </Button>
                     </Can>
                 </div>
             }

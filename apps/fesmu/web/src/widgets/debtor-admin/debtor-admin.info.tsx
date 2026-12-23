@@ -17,12 +17,12 @@ import { DEBTOR_COLUMN_ORIGIN, DEBTOR_COLUMNS } from "./debtor-admin.columns";
 const CONTENT = "h-auto [&_p:not(:last-child)]:mb-0";
 
 const Code: FC<{ children: ReactNode }> = ({ children }) => (
-    <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{children}</code>
+    <code className="rounded bg-muted px-1 wrap-anywhere py-0.5 font-mono text-xs text-foreground">{children}</code>
 );
 
 const Section: FC<{ value: string; title: string; children: ReactNode }> = ({ value, title, children }) => (
     <AccordionItem value={value}>
-        <AccordionTrigger className="py-3">{title}</AccordionTrigger>
+        <AccordionTrigger className="px-4">{title}</AccordionTrigger>
         <AccordionContent className={`${CONTENT} flex flex-col gap-2 text-muted-foreground`}>{children}</AccordionContent>
     </AccordionItem>
 );
@@ -177,16 +177,16 @@ interface DebtorInfoProps {
 }
 
 const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
-    <Accordion type="single" collapsible className="mb-4 rounded-lg border border-border px-4">
+    <Accordion type="single" collapsible className="mb-4 rounded-xl border wrap-anywhere">
         <AccordionItem value="info">
-            <AccordionTrigger className="py-3">
+            <AccordionTrigger className="px-4">
                 <span className="flex items-center gap-2">
-                    <InfoIcon className="size-4 text-primary" />
+                    <InfoIcon className="size-4 shrink-0 text-brand" />
                     Справочная информация: источники данных и методика расчёта
                 </span>
             </AccordionTrigger>
-            <AccordionContent className={CONTENT}>
-                <Accordion type="multiple" defaultValue={["columns"]} className="border-t border-border">
+            <AccordionContent className={`${CONTENT} px-4`}>
+                <Accordion type="multiple" defaultValue={["columns"]} className="border-t">
                     <Section value="columns" title="Описание колонок таблицы (№, Студент / Организация, Договор, К оплате сейчас, Ближайший платёж, Квитанция) и раскрытой строки">
                         <p>
                             Обороты в 1С учитываются помесячно, в связи с чем выбранный период приводится к целым календарным
@@ -202,7 +202,7 @@ const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
                         </p>
                         <p>Пояснение к каждой колонке также доступно по значку рядом с её заголовком в таблице.</p>
                         <div className="overflow-x-auto">
-                            <Table>
+                            <Table aria-label="Описание колонок задолженности">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Колонка</TableHead>
@@ -252,7 +252,7 @@ const DebtorInfo: FC<DebtorInfoProps> = ({ source, kindByInn }) => (
 
                     <Section value="tables" title="Структура исходных данных 1С">
                         <div className="overflow-x-auto">
-                            <Table>
+                            <Table aria-label="Структура исходных данных 1С">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Таблица</TableHead>

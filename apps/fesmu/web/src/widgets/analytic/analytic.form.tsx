@@ -49,20 +49,20 @@ const AnalyticForm: FC<AnalyticFormProps> = ({ form, handleSubmit, mode, origina
                   "Число из ссылки печатного QR (/analytic?qr=…). По нему сотрудник открывает опросник этого объекта. У каждого объекта номер свой.",
               }}
             />
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <div aria-live="polite" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               {takenBy ? (
                 <span className="text-destructive">Номер занят: «{takenBy}»</span>
               ) : (
-                Number(qr) > 0 && <span className="text-emerald-600">Номер свободен</span>
+                Number(qr) > 0 && <span className="text-success">Номер свободен</span>
               )}
               {nextQr && (
-                <button type="button" onClick={useNextQr} className="text-primary underline">
+                <Button type="button" variant="link" onClick={useNextQr} className="px-0 underline">
                   Взять свободный: {nextQr.toString()}
-                </button>
+                </Button>
               )}
             </div>
             {qrChanged && !takenBy && (
-              <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <p role="status" className="rounded-md bg-muted p-3 text-sm text-warning">
                 Уже распечатанные коды с номером {originalQr?.toString()} перестанут открывать этот опрос — их нужно будет
                 перепечатать.
               </p>

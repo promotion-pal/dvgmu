@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import {
   type CatalogCategory,
   useSessionFilters,
@@ -131,7 +132,7 @@ function ManagerSessions({
 
   return (
     <div className="space-y-5" aria-label="Выданные сессии">
-      <label className="flex items-center gap-2 text-sm">
+      <label className="portal-filters grid w-full min-w-0 max-w-sm gap-1 text-sm font-medium text-muted-foreground">
         Категория
         <select
           className={inputClass}
@@ -231,8 +232,8 @@ function ManagerSessions({
                 aria-label="Фильтры сессий"
                 className={
                   focusedExamSection
-                    ? "border-t border-border pt-3"
-                    : "flex flex-col gap-2 rounded-xl border border-border bg-card px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    ? "portal-filters border-t pt-3"
+                    : "portal-filters flex flex-wrap items-end gap-3 rounded-2xl bg-muted p-4"
                 }
               >
                 {!focusedExamSection && (
@@ -240,12 +241,12 @@ function ManagerSessions({
                     Период сессий
                   </h2>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="w-40 space-y-1.5 text-xs font-medium text-muted-foreground">
+                <div className="flex min-w-0 max-w-full flex-wrap items-end gap-3">
+                  <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                     Даты
                     <select
                       aria-label="Период сессий"
-                      className={`${inputClass} h-9 !w-full px-2.5 text-xs`}
+                      className={inputClass}
                       value={datePreset}
                       onChange={(event) => updateFilters({ datePreset: event.target.value as DatePreset })}
                     >
@@ -258,22 +259,22 @@ function ManagerSessions({
                   </label>
                   {datePreset === "custom" && (
                     <>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         С{" "}
-                        <input
+                        <DateTimeInput
                           aria-label="Дата начала периода"
-                          className="h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                          className={inputClass}
                           max={dateTo || undefined}
                           type="date"
                           value={dateFrom}
                           onChange={(event) => updateFilters({ dateFrom: event.target.value })}
                         />
                       </label>
-                      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                         По{" "}
-                        <input
+                        <DateTimeInput
                           aria-label="Дата окончания периода"
-                          className="h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+                          className={inputClass}
                           min={dateFrom || undefined}
                           type="date"
                           value={dateTo}
@@ -288,7 +289,7 @@ function ManagerSessions({
                     onFacultyChange={(value) => updateFilters({ facultyFilter: value, courseFilter: "all" })}
                     onCourseChange={(value) => updateFilters({ courseFilter: value })}
                   />
-                  <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+                  <label className="grid min-w-0 max-w-full gap-1 text-xs font-medium text-muted-foreground">
                     Порядок
                     <select
                       aria-label="Порядок сессий по дате"
@@ -359,7 +360,7 @@ function ManagerSessions({
                       return (
                         <Card
                           key={session.id.toString()}
-                          className="gap-2 p-3 shadow-none sm:p-3.5"
+                          className="portal-action-card gap-2 p-3 shadow-none sm:p-3.5"
                         >
                           <header className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
@@ -494,7 +495,7 @@ function ManagerSessions({
                           )}
 
                           <div
-                            className={`mt-2.5 grid gap-2.5 border-t border-border pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}
+                            className={`mt-2.5 grid gap-2.5 border-t pt-2.5 ${session.mode === SessionMode.SUPERVISED ? "sm:grid-cols-[minmax(14rem,0.75fr)_minmax(0,1.25fr)]" : ""}`}
                           >
                             {session.mode === SessionMode.SUPERVISED && (
                               <section className="min-w-0">
@@ -612,7 +613,7 @@ export function SessionAudience({ session }: { session: TestSession }) {
       </div>
       {targetDetails.length > 1 && (
         <details className="text-xs text-muted-foreground">
-          <summary className="w-fit cursor-pointer select-none font-medium text-blue-700 dark:text-blue-300">
+          <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3 font-medium text-brand select-none">
             Подробнее о группах
           </summary>
           <ul className="mb-0 mt-1 list-disc space-y-1 pl-5">

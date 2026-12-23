@@ -76,7 +76,7 @@ const SectionTable: FC<{ section: DiagnoseSection }> = ({ section }) => (
         ) : (
             section.rows.length > 0 && (
                 <div className="overflow-x-auto rounded-lg border border-border">
-                    <Table>
+                    <Table aria-label={section.title}>
                         <TableHeader>
                             <TableRow>
                                 {section.columns.map((column) => (
@@ -139,7 +139,7 @@ const DebtorDiagnose: FC = () => {
 
     return (
         <>
-            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <Button variant="outline" onClick={() => setOpen(true)}>
                 <StethoscopeIcon />
                 Диагностика 1С
             </Button>
@@ -155,8 +155,8 @@ const DebtorDiagnose: FC = () => {
                     </DialogHeader>
 
                     {loading ? (
-                        <div className="flex flex-col gap-1 text-muted-foreground">
-                            <div className="flex items-center gap-2">
+                        <div role="status" className="flex flex-col gap-1 text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <LoaderCircleIcon className="size-4 animate-spin" />
                                 Формирование отчёта… <span className="tabular-nums">{formatElapsed(elapsed)}</span>
                             </div>
@@ -166,7 +166,7 @@ const DebtorDiagnose: FC = () => {
                             </p>
                         </div>
                     ) : error ? (
-                        <p className="text-destructive">{error}</p>
+                        <p role="alert" className="text-destructive">{error}</p>
                     ) : sections.length > 0 ? (
                         <div className="flex flex-col gap-6">
                             <p className="text-xs text-muted-foreground">Отчёт сформирован: {finishedAt}</p>
@@ -189,7 +189,7 @@ const DebtorDiagnose: FC = () => {
                                 </Button>
                             </>
                         )}
-                        <label className="mr-auto flex items-center gap-2 text-sm cursor-pointer select-none">
+                        <label className="portal-action-row mr-auto flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm cursor-pointer select-none">
                             <Checkbox checked={withMetadata} onCheckedChange={(v) => setWithMetadata(v === true)} disabled={loading} />
                             Читать метаданные 1С (до 8 минут)
                         </label>

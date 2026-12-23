@@ -1,5 +1,5 @@
 :is([data-schedula], .staged-planner) {
-    :is([data-schedula-field], label:has(> :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), textarea, select)),
+    :is([data-schedula-field], label:has(> :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), .portal-date-input, textarea, select)),
         .flex-col:has(> [data-slot=popover-trigger], > [data-slot=select-trigger])) {
         min-width: 0;
         max-width: 100%;
@@ -14,20 +14,25 @@
         }
     }
 
-    :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), select, textarea,
+    .portal-filters :is(label:has(> input, > .portal-date-input), .flex-col > span:first-child, [data-schedula-field] > label) {
+        color: var(--muted-foreground);
+    }
+
+    :where(input:not(.sr-only, [type=search], [type=hidden], [type=radio], [type=checkbox]), select, textarea,
         [data-schedula-field] > [data-slot=popover-trigger], .flex-col > [data-slot=popover-trigger], [data-slot=select-trigger]) {
         width: 100%;
         min-width: 0;
         max-width: 100%;
-        height: 2.25rem;
+        height: auto;
+        min-height: 2.75rem;
         padding: .25rem .625rem;
         border-radius: var(--radius-md);
-        border-color: var(--input);
-        font-size: .875rem;
+        border-color: var(--border);
+        font-size: 1rem;
         font-weight: 400;
-        line-height: 1.25rem;
+        line-height: 1.5;
         &:disabled {
-            background: var(--muted);
+            background-color: var(--muted);
             color: var(--muted-foreground);
             opacity: 1;
         }
@@ -40,9 +45,21 @@
         padding-block: .5rem;
     }
 
-    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled) {
+    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled:not(.sr-only)):not(.stage-option) {
         cursor: pointer;
-        &:hover > :is([data-slot=checkbox], [data-slot=radio-group-item]) { border-color: var(--primary); }
+        border-radius: var(--radius-md);
+        &:is(:hover, :has(:focus-visible)) {
+            background-color: var(--action-hover);
+        }
+    }
+
+    summary {
+        cursor: pointer;
+        border-radius: var(--radius-md);
+        &:is(:hover, :focus-visible) {
+            background-color: var(--action-hover);
+            color: var(--brand);
+        }
     }
 }
 
@@ -60,15 +77,5 @@
     &:has(> [data-slot=dialog-close]) > [data-slot=dialog-header] [data-slot=dialog-title] { padding-inline-end: 2rem; }
     [data-slot=dialog-description], label, [role=radiogroup] { font-size: .875rem; line-height: 1.5; }
     legend, h3 { font-size: .9375rem; font-weight: 600; line-height: 1.4; }
-    :is(small, p.text-xs, .stage-placement-muted) { font-size: .8125rem; line-height: 1.5; }
-    :is([data-slot=button], .stage-placement-button) {
-        font-size: .875rem;
-        font-weight: 500;
-        line-height: 1.35;
-    }
-    [data-slot=dialog-footer] > button {
-        min-height: 2.25rem;
-        height: auto;
-        white-space: normal;
-    }
+    :is(small, p.text-xs, .stage-placement-muted) { font-size: .875rem; line-height: 1.5; }
 }
