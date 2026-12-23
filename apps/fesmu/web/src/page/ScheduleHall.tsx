@@ -113,16 +113,24 @@ export default function ScheduleHallPage() {
                                 <h2 className="text-lg font-semibold">Конфликты с расписанием ({conflicts.length})</h2>
                                 <p className="text-sm text-muted-foreground">Занятие не опубликовано. Если отмените бронь, составителю расписания нужно будет повторить публикацию.</p>
                                 {conflicts.map(({ booking, conflict }) => (
-                                    <Card key={conflict.id}>
-                                        <CardContent className="space-y-2">
-                                            <h3 className="font-medium">{hallLabel(booking.hallId)} · {booking.date}</h3>
-                                            <p>Бронь · {booking.timeStart}–{booking.timeEnd} · {booking.title}</p>
-                                            <p className="text-sm">{[booking.organizer, booking.contact].filter(Boolean).join(" · ")}</p>
-                                            <p>Занятие · {conflict.start}–{conflict.end}</p>
+                                    <Card key={conflict.id} className="border-divider p-1 wrap-anywhere">
+                                        <CardContent className="space-y-3 py-3">
+                                            <h3 className="text-base font-semibold">{hallLabel(booking.hallId)} · <time className="tabular-nums">{booking.date}</time></h3>
+                                            <dl className="grid gap-2 rounded-xl bg-muted p-3">
+                                                <div className="flex flex-wrap gap-x-3">
+                                                    <dt className="min-w-20 text-muted-foreground">Бронь</dt>
+                                                    <dd><span className="font-mono font-medium">{booking.timeStart}–{booking.timeEnd}</span> · {booking.title}</dd>
+                                                </div>
+                                                <div className="flex flex-wrap gap-x-3">
+                                                    <dt className="min-w-20 text-muted-foreground">Занятие</dt>
+                                                    <dd className="font-mono font-medium text-warning">{conflict.start}–{conflict.end}</dd>
+                                                </div>
+                                            </dl>
+                                            <p className="text-muted-foreground empty:hidden">{[booking.organizer, booking.contact].filter(Boolean).join(" · ")}</p>
                                             <div className="flex flex-wrap gap-2">
-                                                <Button size="sm" disabled={resolving} onClick={() => resolve(booking, conflict.id, false)}>Сохранить бронь</Button>
+                                                <Button disabled={resolving} onClick={() => resolve(booking, conflict.id, false)}>Сохранить бронь</Button>
                                                 {booking.canCancel
-                                                    ? <Button size="sm" variant="destructive" disabled={resolving} onClick={() => resolve(booking, conflict.id, true)}>Отменить бронь с причиной</Button>
+                                                    ? <Button variant="destructive" disabled={resolving} onClick={() => resolve(booking, conflict.id, true)}>Отменить бронь с причиной</Button>
                                                     : <span className="text-sm">Отмена недоступна по правилам помещения</span>}
                                             </div>
                                         </CardContent>
@@ -191,10 +199,11 @@ export default function ScheduleHallPage() {
 const statusLabel = (status: HallEvent["status"]) => ({ pending: "На проверке", approved: "Одобрена", rejected: "Отклонена", cancelled: "Отменена" })[status];
 
 function RequestCard({ request, hallName, onDecision, canReview }: { request: HallEvent; hallName: string; onDecision: (request: HallEvent, status: "approved" | "rejected") => void; canReview: boolean }) {
-    return <Card><CardContent className="flex flex-col gap-3 wrap-anywhere @min-[45rem]/page:flex-row @min-[45rem]/page:items-center @min-[45rem]/page:justify-between">
+    return <Card className="border-divider"><CardContent className="flex flex-col gap-3 wrap-anywhere @min-[45rem]/page:flex-row @min-[45rem]/page:items-center @min-[45rem]/page:justify-between">
         <div className="min-w-0 space-y-1 text-sm">
-            <p className="font-medium">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span> · {hallName}</p>
-            <p>{request.title}</p>
+            <h3 className="text-base font-semibold">{request.title}</h3>
+            <p className="font-medium tabular-nums">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span></p>
+            <p>{hallName}</p>
             {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
             <p className="text-muted-foreground">Заявитель: {request.organizer || "не указан"}{request.contact ? ` · ${request.contact}` : ""}</p>
             <Badge variant="secondary">На проверке</Badge>

@@ -25,7 +25,7 @@ export default function InventoryPage() {
             description="Список объектов инвентаря"
             action={
                 <Can section={PermissionSection.INVENTORY}>
-                    <Button disabled={!options.length} onClick={() => modal.openModal("create")}>
+                    <Button className="dark:border-input" disabled={!options.length} onClick={() => modal.openModal("create")}>
                         <PlusIcon />Добавить объект
                     </Button>
                 </Can>
@@ -48,6 +48,8 @@ export default function InventoryPage() {
                     children: (
                         <CommonFilterSelect
                             searchable
+                            wrap
+                            className="w-[min(100%,18rem)]"
                             label="Помещение"
                             allLabel="Все помещения"
                             options={[{ value: "", label: unmappedLabel }, ...options]}
@@ -59,7 +61,7 @@ export default function InventoryPage() {
             }}
         >
             {rooms.error && <CommonServiceError service="помещений" onRetry={rooms.refresh} />}
-            {rooms.data?.length === 0 && <p className="mb-4 text-muted-foreground">Нет доступных помещений для назначения.</p>}
+            {rooms.data?.length === 0 && <p role="status" className="mb-4 rounded-xl bg-muted p-3 text-warning">Нет доступных помещений для назначения.</p>}
             <InventoryList
                 list={filteredList}
                 state={state}

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { Input } from "@/shared/ui/input";
 import { roomClient } from "./facilities.api";
 import { siteLabels } from "./site-labels";
-import { Field, selectClass } from "./fields.ui";
+import { Field, SiteField } from "./fields.ui";
 
 export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site[]; onClose: () => void; onSaved: () => void; onConflict: () => void }) {
     const [selected, setSelected] = useState("");
@@ -50,27 +50,25 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
     }
 
     return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}>
+        <DialogContent className="grid-cols-1 sm:max-w-xl" aria-describedby={undefined}>
             <DialogHeader><DialogTitle>Корпуса и клинические базы</DialogTitle></DialogHeader>
-            <form className="grid gap-4" onSubmit={submit}>
-                <Field title="Корпус или база"><select className={`${selectClass} w-full min-w-0`} value={selected} disabled={busy} onChange={event => {
-                    setSelected(event.target.value);
-                    setClinicalOverride(undefined);
-                    setError("");
-                }}>
-                    <option value="">Добавить корпус или базу</option>
-                    {sites.map(item => <option key={item.id} value={item.id}>{labels.get(item.id)}</option>)}
-                </select></Field>
-                <fieldset key={site ? `${site.id}:${site.revision}` : ""} disabled={busy} className="grid min-w-0 gap-4">
-                    {!site && <Field title="Код корпуса"><Input name="id" required maxLength={128} /></Field>}
-                    <Field title="Название"><Input name="name" defaultValue={site?.name} required /></Field>
-                    <Field title="Адрес"><Input name="address" defaultValue={site?.address} required /></Field>
+            <form aria-busy={busy} className="grid grid-cols-1 gap-4" onSubmit={submit}>
+                <SiteField label="Корпус или база" allLabel="Добавить корпус или базу" labels={labels} value={selected} disabled={busy}
+                    onChange={value => {
+                        setSelected(value);
+                        setClinicalOverride(undefined);
+                        setError("");
+                    }} />
+                <fieldset key={site ? `${site.id}:${site.revision}` : ""} disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 border-t pt-4">
+                    {!site && <Field title="Код корпуса *"><Input name="id" required maxLength={128} /></Field>}
+                    <Field title="Название *"><Input name="name" defaultValue={site?.name} required /></Field>
+                    <Field title="Адрес *"><Input name="address" defaultValue={site?.address} required /></Field>
                     <Field title="Точка сбора"><Input name="meetingPoint" defaultValue={site?.meetingPoint} /></Field>
                     <label aria-disabled={busy} className="portal-action-row flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium">
                         <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={clinical} onChange={event => setClinicalOverride(event.target.checked)} />Клиническая база
                     </label>
                     {!clinical && <Field title="Этажи корпуса"><Input name="floors" defaultValue={site?.floors?.numbers.join(", ")} placeholder="-1, 0, 1, 2" /></Field>}
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-2 border-t pt-4">
                         <Button type="submit">Сохранить</Button>
                         {site && <Button type="button" variant="outline" onClick={() => void update(() => roomClient.siteArchive({
                             id: site.id, expectedRevision: site.revision, archived: !site.archived,

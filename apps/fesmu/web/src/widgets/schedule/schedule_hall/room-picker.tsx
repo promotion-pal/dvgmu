@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { ConnectError } from "@connectrpc/connect";
 import { fetchRooms, fetchSites } from "@/widgets/facilities/facilities.api";
+import { SearchableFilterSelect } from "@/shared/components/filter";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { HallBookingSchema } from "./schedule_hall.schema";
@@ -9,9 +10,10 @@ import { buildRoomOptions, buildHallOptions } from "./schedule_hall.utils";
 import { hallApi } from "./schedule_hall.api";
 
 const select = "mt-1 block min-h-11 w-full min-w-0 rounded-md border border-input bg-background p-2 text-base aria-invalid:border-destructive dark:bg-muted";
-export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOptions> }) {
+export function RoomPicker({ options, modal }: { options: ReturnType<typeof buildHallOptions>; modal?: boolean }) {
     const { control, setValue, formState } = useFormContext<HallBookingSchema>();
     const errorId = useId();
+    const pickerId = useId();
     const id = useWatch({ control, name: "hallId" });
     const [building, site] = useState("");
     const [capacity, seats] = useState("");
@@ -38,11 +40,26 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
                 </select></label>
             </div>
         </details>
-        <label className="font-medium">Помещение<select className={select} aria-invalid={!!formState.errors.hallId} aria-describedby={formState.errors.hallId ? errorId : undefined} value={id} onChange={e => choose(e.target.value)}>
-            <option value="">{filtered.length ? "Выберите помещение" : "Нет подходящих помещений"}</option>
-            {filtered.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select></label>
+        <div className="grid min-w-0 grid-cols-1 gap-1">
+            <label htmlFor={pickerId} className="font-medium">Помещение</label>
+            <SearchableFilterSelect id={pickerId} label="Помещение" wrap modal={modal} options={filtered}
+                allLabel={filtered.length ? "Выберите помещение" : "Нет подходящих помещений"}
+                values={id ? [id] : []} onChange={([next = ""]) => { if (next !== id) choose(next); }}
+                fieldErrorId={formState.errors.hallId ? errorId : undefined} />
+        </div>
         {formState.errors.hallId && <p id={errorId} role="alert" className="text-destructive">{formState.errors.hallId.message}</p>}
+    </div>;
+}
+
+function LinkField({ name, label, placeholder, options, disabled }: {
+    name: string; label: string; placeholder: string; options: { value: string; label: string }[]; disabled: boolean;
+}) {
+    const id = useId();
+    const [values, setValues] = useState<string[]>([]);
+    return <div className="grid min-w-0 grid-cols-1 content-start gap-1">
+        <label htmlFor={id} className="font-medium">{label}</label>
+        <SearchableFilterSelect id={id} name={name} label={label} emptyLabel={placeholder} wrap required disabled={disabled}
+            options={options} values={values} onChange={setValues} />
     </div>;
 }
 
@@ -51,6 +68,7 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
     const [rooms, setRooms] = useState<{id: string; label: string}[]>();
     const [busy, setBusy] = useState(false);
     const [message, show] = useState("");
+    const linked = halls.filter(option => option.hall.roomId);
     async function load() {
         setBusy(true);
         show("");
@@ -65,14 +83,18 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
         } catch { show("Не удалось загрузить доступные помещения."); }
         finally { setBusy(false); }
     }
-    return <details className="mb-4 rounded-xl border px-4 text-sm wrap-anywhere open:pb-4">
+    return <details className="mb-4 rounded-2xl border border-divider px-4 text-sm wrap-anywhere open:pb-4">
         <summary className="portal-action-row -mx-4 cursor-pointer rounded-xl px-4 py-3 text-base font-semibold text-brand">Связать календарь с реестром помещений</summary>
-        <p className="my-2">Выберите существующий зал для сохранения его броней. Новый календарь создавайте только для помещения без календаря. После привязки помещение будет доступно в том числе гостям. Проверяйте соответствие перед сохранением.</p>
-        <Button type="button" disabled={busy} onClick={load} variant="outline">Загрузить помещения</Button>
-        {!!halls.length && <ul className="my-2">{halls.filter(o => o.hall.roomId).map(({ hall: h, title }) =>
-            <li key={h.id}>{title} {h.classRoom && "· Класс " + h.classRoom} {h.unavailable && "· Недоступно для бронирования"}</li>)}</ul>}
+        <p className="mb-3 max-w-prose text-muted-foreground">Выберите существующий зал для сохранения его броней. Новый календарь создавайте только для помещения без календаря. После привязки помещение будет доступно в том числе гостям. Проверяйте соответствие перед сохранением.</p>
+        <Button type="button" disabled={busy} onClick={load} variant="outline">{busy && !rooms ? "Загрузка…" : "Загрузить помещения"}</Button>
+        {!!linked.length && <section className="mt-4 rounded-xl bg-muted p-3">
+            <h3 className="font-medium">Связанные помещения · {linked.length}</h3>
+            <ul className="mt-1 grid gap-1 text-muted-foreground">{linked.map(({ hall, title }) =>
+                <li key={hall.id}>{title} {hall.classRoom && "· Класс " + hall.classRoom}
+                    {hall.unavailable && <span className="text-warning"> · Недоступно для бронирования</span>}</li>)}</ul>
+        </section>}
         {rooms?.length === 0 && <p>Нет свободных привязок. Проверьте разрешение на бронирование в реестре.</p>}
-        {!!rooms?.length && <form className="mt-3 grid grid-cols-1 gap-3" onSubmit={async e => {
+        {!!rooms?.length && <form className="mt-4 grid grid-cols-1 gap-4" onSubmit={async e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const hall = halls.find(item => item.value === data.get("hall"));
@@ -89,17 +111,16 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
             } catch (error) { show(ConnectError.from(error).rawMessage); }
             finally { setBusy(false); }
         }}>
-            <label>Календарь<select className={select} name="hall" required>
-                <option value="">Выберите календарь</option>
-                {halls.filter(o => !o.hall.roomId).map(({ value, title }) => <option key={value} value={value}>{title}</option>)}
-                <option value="0">Создать новый календарь</option>
-            </select></label>
-            <label>Помещение реестра<select name="room" required className={select}>
-                <option value="">Выберите помещение</option>{rooms.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
-            </select></label>
-            <label>Для компьютерного класса укажите точное название из расписания занятий<Input name="class" /></label>
-            <Button disabled={busy}>Связать помещение</Button>
+            <div className="portal-pair">
+                <LinkField name="hall" label="Календарь" placeholder="Выберите календарь" disabled={busy}
+                    options={[...halls.filter(o => !o.hall.roomId).map(({ value, title }) => ({ value, label: title })),
+                        { value: "0", label: "Создать новый календарь" }]} />
+                <LinkField name="room" label="Помещение реестра" placeholder="Выберите помещение" disabled={busy}
+                    options={rooms.map(({ id, label }) => ({ value: id, label }))} />
+            </div>
+            <label className="grid min-w-0 grid-cols-1 gap-1 font-medium">Для компьютерного класса укажите точное название из расписания занятий<Input name="class" /></label>
+            <Button className="justify-self-start" disabled={busy}>Связать помещение</Button>
         </form>}
-        <p role="status">{message}</p>
+        <p role="status" className="mt-3 empty:hidden">{message}</p>
     </details>;
 }

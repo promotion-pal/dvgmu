@@ -30,7 +30,7 @@ const Section: FC<{ title: string; description?: string; children: ReactNode; cl
     children,
     className,
 }) => (
-    <Card className={cn("p-3 wrap-anywhere @min-[45rem]/page:p-5", className)}>
+    <Card className={cn("border-divider p-3 wrap-anywhere @min-[45rem]/page:p-5", className)}>
         <CardHeader className="px-0 pt-0">
             <CardTitle>{title}</CardTitle>
             {description && <CardDescription>{description}</CardDescription>}
@@ -167,7 +167,7 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
         >
             {!page.hall.calendarHidden && <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />}
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 border-t pt-4">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4 border-t border-divider pt-4">
                 <HallBookingFields hallOptions={page.hallOptions} withDate={false} withHall={false} />
 
                 {page.conflict && <HallAlternatives alternatives={page.alternatives} onSelect={value => form.setValue("hallId", value, { shouldValidate: true })} />}
@@ -198,7 +198,7 @@ export function HallAlternatives({ alternatives, onSelect }: { alternatives: Hal
                         <p>На это время по календарю подходят другие помещения. Проверьте вместимость и условия перед отправкой.</p>
                         <div className="flex flex-wrap gap-2">
                             {alternatives.map(({ label, value }) => (
-                                <Button key={value} type="button" variant="outline" className="h-auto max-w-full whitespace-normal" onClick={() => onSelect(value)}>
+                                <Button key={value} type="button" variant="outline" className="h-auto max-w-full justify-start text-start whitespace-normal" onClick={() => onSelect(value)}>
                                     {label}
                                 </Button>
                             ))}

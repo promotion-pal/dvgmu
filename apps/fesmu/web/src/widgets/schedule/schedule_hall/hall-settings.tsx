@@ -5,6 +5,7 @@ import { HallRulesSchema, HallService, HallSettingsSchema, type HallSettings, ty
 import { useEffect, useState } from "react";
 import { useAccessDirectory } from "@/page/tasks/use-access-directory";
 import { connectTransport } from "@/shared/config/api";
+import { CommonFilterSelect } from "@/shared/components/filter";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { buildHallOptions } from "./schedule_hall.utils";
@@ -35,7 +36,7 @@ function List({ title, options, values, update }: {
 
 export function HallSettingsPanel({ halls, reload }: { halls: Hall[]; reload: () => Promise<void> }) {
     const [open, toggle] = useState(false);
-    return <details className="mb-4 rounded-xl border px-4 text-sm wrap-anywhere open:pb-4" onToggle={e => { if (e.currentTarget.open) toggle(true); }}>
+    return <details className="mb-4 rounded-2xl border border-divider px-4 text-sm wrap-anywhere open:pb-4" onToggle={e => { if (e.currentTarget.open) toggle(true); }}>
         <summary className="portal-action-row -mx-4 cursor-pointer rounded-xl px-4 py-3 text-base font-semibold text-brand">Правила бронирования</summary>
         {open && <Editor halls={halls} reload={reload} />}
     </details>;
@@ -91,10 +92,11 @@ function Editor({ halls, reload }: { halls: Hall[]; reload: () => Promise<void> 
     const limited = !!rules && (rules.applicantRoles.length + rules.applicantGroups.length > 0);
     return <div className="mt-4 space-y-3">
         <fieldset className="grid min-w-0 grid-cols-1 gap-3" disabled={busy}>
-            <label>Область действия<select className={select} value={scope} onChange={e => setScope(e.target.value)}>
-                <option value="">Общие правила</option>
-                {buildHallOptions(halls).map(({ value, title }) => <option key={value} value={value}>{title} {config?.overrides[value] ? "· свои правила" : ""}</option>)}
-            </select></label>
+            <CommonFilterSelect searchable wrap label="Область действия" allLabel="Общие правила" disabled={busy}
+                value={scope || undefined} onChange={next => setScope(next ?? "")}
+                options={buildHallOptions(halls).map(({ value, title }) => ({
+                    value, label: config?.overrides[value] ? title + " · свои правила" : title,
+                }))} />
             {!!scope && rules && (inherited
                 ? <Button type="button" variant="outline" onClick={() => edit(n => n.overrides[scope] = clone(HallRulesSchema, rules))}>Создать отдельные правила на основе общих</Button>
                 : <Button type="button" variant="outline" onClick={() => edit(n => { delete n.overrides[scope]; })}>Вернуть общие правила</Button>)}

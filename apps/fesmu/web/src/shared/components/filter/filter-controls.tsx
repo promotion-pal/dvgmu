@@ -70,8 +70,8 @@ export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ clas
 );
 
 export function SearchableFilterSelect({
-    label, values, onChange, options, allLabel, emptyLabel, wrap, compact, disabled, multiple, id, name, required, triggerClassName, modal,
-}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string; modal?: boolean }) {
+    label, values, onChange, options, allLabel, emptyLabel, wrap, compact, disabled, multiple, id, name, required, triggerClassName, modal, fieldErrorId,
+}: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string; modal?: boolean; fieldErrorId?: string }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [invalid, setInvalid] = useState(false);
@@ -116,7 +116,8 @@ export function SearchableFilterSelect({
                 <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
                     className={cn("justify-between gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]",
                         wrap && "h-auto w-full min-w-0 max-w-none whitespace-normal", triggerClassName)}
-                    aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined} aria-describedby={invalid && !values[0] && open ? errorId : undefined}>
+                    aria-label={`${label}: ${inputLabel}`} aria-invalid={!!fieldErrorId || (invalid && !values[0]) || undefined}
+                    aria-describedby={invalid && !values[0] && open ? errorId : fieldErrorId}>
                     <span className="min-w-0 text-start wrap-anywhere">{inputLabel}</span>
                     <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 </Button>

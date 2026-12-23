@@ -160,7 +160,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
                     const xs = room.polygon.map(([x]) => x), ys = room.polygon.map(([, y]) => y);
                     const tag = document.createElement("span");
                     tag.textContent = room.number;
-                    tag.className = "rounded bg-background px-1 text-sm font-medium text-foreground data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[hovered]:bg-primary data-[hovered]:text-primary-foreground";
+                    tag.className = "rounded-md bg-background px-1 text-sm font-medium text-foreground tabular-nums ring-1 ring-input data-[selected]:bg-primary data-[selected]:text-primary-foreground data-[hovered]:bg-primary data-[hovered]:text-primary-foreground";
                     contour.tag = tag;
                     const object = new CSS2DObject(tag);
                     object.position.set((Math.min(...xs) + Math.max(...xs)) / 2 - cx, height + 1, (Math.min(...ys) + Math.max(...ys)) / 2 - cy);
@@ -355,14 +355,14 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
     }
 
     return (
-        <div className="min-w-0 self-start rounded-2xl border bg-card">
-            <div ref={containerRef} className="relative isolate h-[70vh] min-h-105 w-full overflow-hidden rounded-t-2xl bg-muted/20">
+        <div className="min-w-0 self-start rounded-2xl border border-divider bg-card">
+            <div ref={containerRef} className="relative isolate h-[60dvh] min-h-80 w-full overflow-hidden rounded-t-2xl bg-muted/50">
                 <div
                     ref={tooltipRef}
-                    className="pointer-events-none absolute z-10 hidden w-max max-w-[calc(100%-1rem)] rounded-md bg-popover px-2 py-1 text-sm wrap-anywhere text-popover-foreground ring-1 ring-border"
+                    className="pointer-events-none absolute z-10 hidden w-max max-w-[calc(100%-1rem)] rounded-xl border bg-popover px-3 py-2 text-sm wrap-anywhere text-popover-foreground shadow-floating"
                 />
             </div>
-            <div className="flex flex-wrap items-center gap-3 border-t p-3 text-sm text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3 border-t border-divider p-3 text-sm text-muted-foreground">
                 <LegendDot color={COLOR.match} label="Подходит под фильтр" />
                 <LegendDot color={COLOR.selected} label="Выбрано" />
                 <span>ЛКМ — вращать · колесо — масштаб · ПКМ — сдвиг</span>

@@ -5,7 +5,8 @@ import { useCan } from "@/features/access";
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
-import { CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
+import { Building2Icon, FileSpreadsheetIcon, MapIcon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
+import { CommonFilter, CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -44,7 +45,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const [equipmentError, setEquipmentError] = useState("");
     const [equipmentVersion, setEquipmentVersion] = useState(0);
     const [siteIds, setSiteIds] = useState<string[]>([]);
-    const { search, setSearch, floors, setFloors, typeCodes, typeFilter } = useRoomFilter(roomTypes);
+    const { search, setSearch, floors, setFloors, typeCodes, typeFilter, reset } = useRoomFilter(roomTypes);
     const [ownerships, setOwnerships] = useState<string[]>([]);
     const [archived, setArchived] = useState<boolean | undefined>(false);
     const [records, setRecords] = useState<RoomRecord[]>();
@@ -146,52 +147,79 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const rows = records?.filter(record => record.room && matchesSearch(record.room, search));
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
-    return <section className="portal-page grid w-full grid-cols-1 gap-5 px-(--gutter) py-4">
-        <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="h1">Реестр помещений</h1>
+    const siteOptions = [{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: labels.get(site.id)! }))];
+    const summary = [
+        ...purposeOptions.filter(o => purposes.includes(o.value)).map(o => o.label),
+        ...typeFilter.options.filter(o => typeFilter.values.includes(o.value)).map(o => o.label),
+        ...ownershipOptions.filter(o => ownerships.includes(o.value)).map(o => o.label),
+        ...siteOptions.filter(o => siteIds.includes(o.value)).map(o => o.label),
+        floors.length > 0 && "Этажи " + floors.join(", "),
+        archived === undefined ? "Все помещения" : archived && "Архив",
+    ].filter(Boolean).join(" · ");
+    const filtered = !!(search || purposes.length || typeCodes.length || ownerships.length || siteIds.length || floors.length || archived !== false);
+    return <section className="portal-page grid w-full min-w-0 grid-cols-1 gap-4 px-(--gutter) py-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="h1">Реестр помещений</h1>
             {viewToggle}
-            {canAssignDepartment && <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={catalogUnavailable} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
-                {canEditRoom && <>
-                    <Button variant="outline" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
-                    <Button variant="outline" onClick={() => setEditingEquipment(true)}>Справочник оборудования</Button>
-                    <Button disabled={catalogUnavailable} onClick={() => setEditing("new")}>Добавить помещение</Button>
-                </>}
-            </div>}
         </header>
-        <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-end gap-3 rounded-2xl bg-muted p-4 [&_button]:w-full [&_button]:max-w-full">
-            <CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" className="w-full" />
-            <CommonFilterMultiSelect label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
-            <CommonFilterMultiSelect label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
-            <CommonFilterMultiSelect label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
-            <CommonFilterMultiSelect wrap label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable}
-                options={[{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: labels.get(site.id)! }))]} />
-            <CommonFilterMultiSelect label="Этажи" values={floors.map(String)} onChange={values => setFloors(values.map(Number))} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />
-            <Field title="Состояние"><select className={selectClass} value={archived === undefined ? "all" : archived ? "archive" : "active"}
-                onChange={e => setArchived(e.target.value === "all" ? undefined : e.target.value === "archive")}>
-                <option value="active">Действующие</option><option value="archive">Архив</option><option value="all">Все помещения</option>
-            </select></Field>
-        </div>
-        {((canViewMap && !viewToggle) || roomId) && <div className="flex flex-wrap gap-3 text-sm">
-            {canViewMap && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model${roomId ? `&facility=${encodeURIComponent(roomId)}` : ""}`}>Карта помещений · корпус № 1</Link>}
-            {roomId && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={ROUTE.FACILITIES}>Все помещения</Link>}
+        {canAssignDepartment && <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setImporting(true)}><FileSpreadsheetIcon />Загрузить из Excel</Button>
+            {canEditRoom && <>
+                <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
+                <Button variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
+                <Button className="@min-[45rem]/page:ms-auto" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
+            </>}
         </div>}
-        {rows && <p role="status" className="text-sm text-muted-foreground tabular-nums">Помещений {rows.length}
-            {teachingRooms.length > 0 && ` · Известных мест ${known.reduce((sum, record) => sum + (record.room?.capacity ?? 0), 0)}`}
-            {known.length < teachingRooms.length && ` · Вместимость не указана у ${teachingRooms.length - known.length} учебных помещений`}</p>}
+        <CommonFilter
+            search={<CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" />}
+            collapsedSummary={summary}
+            onReset={filtered ? () => {
+                reset();
+                setPurposes([]);
+                setOwnerships([]);
+                setSiteIds([]);
+                setArchived(false);
+            } : undefined}
+            className="[&>div[id]]:w-full"
+        >
+            <div className="grid w-full grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
+                <CommonFilterMultiSelect wrap label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
+                <CommonFilterMultiSelect wrap label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
+                <CommonFilterMultiSelect wrap label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
+                <CommonFilterMultiSelect wrap label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable} options={siteOptions} />
+                <CommonFilterMultiSelect wrap label="Этажи" values={floors.map(String)} onChange={values => setFloors(values.map(Number))} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />
+                <Field title="Состояние"><select className={selectClass} value={archived === undefined ? "all" : archived ? "archive" : "active"}
+                    onChange={e => setArchived(e.target.value === "all" ? undefined : e.target.value === "archive")}>
+                    <option value="active">Действующие</option><option value="archive">Архив</option><option value="all">Все помещения</option>
+                </select></Field>
+            </div>
+        </CommonFilter>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            {rows && <p role="status" className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground tabular-nums">
+                <span>Помещений <strong className="text-foreground">{rows.length}</strong></span>
+                {teachingRooms.length > 0 && <span>Известных мест <strong className="text-foreground">{known.reduce((sum, record) => sum + (record.room?.capacity ?? 0), 0)}</strong></span>}
+                {known.length < teachingRooms.length && <span>Вместимость не указана у {teachingRooms.length - known.length} учебных помещений</span>}
+            </p>}
+            {((canViewMap && !viewToggle) || roomId) && <div className="flex flex-wrap gap-2">
+                {canViewMap && <Button asChild variant="link"><Link to={`${ROUTE.USER.INFRASTRUCTURE}?view=model${roomId ? `&facility=${encodeURIComponent(roomId)}` : ""}`}><MapIcon />Карта помещений · корпус № 1</Link></Button>}
+                {roomId && <Button asChild variant="link"><Link to={ROUTE.FACILITIES}>Все помещения</Link></Button>}
+            </div>}
+        </div>
         {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
         {catalogError && <CommonServiceError hint={catalogError} onRetry={refreshCatalog} />}
-        <CommonControlState isLoading={!rows} isError={!!error} isEmpty={rows?.length === 0}
-            error={<CommonServiceError hint={error} onRetry={refresh} />} empty={<p>{roomId ? "Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив." : "По выбранным фильтрам помещений нет."}</p>}>
+        <CommonControlState isLoading={!rows && !error} isError={!!error} isEmpty={rows?.length === 0}
+            error={<CommonServiceError hint={error} onRetry={refresh} />} filtered={filtered}
+            empty={roomId ? <p>Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив.</p> : undefined}>
             <div className="grid gap-3">{rows?.map(record => {
                 const room = record.room!;
                 const titleId = `room-${encodeURIComponent(room.id)}`;
                 const showInventory = (roomId || inventoryRoomId) === room.id;
-                return <Card key={room.id} className={cn("gap-3 p-4 transition-colors", hasActions && !busy && "portal-action-card")}>
+                return <Card key={room.id} className={cn("gap-3 border-divider p-4 transition-colors", hasActions && !busy && "portal-action-card")}>
                     <div className="flex min-w-0 flex-col gap-3 @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between">
                         <RoomDetails room={room} titleId={titleId} site={siteById.get(room.siteId)} siteLabel={labels.get(room.siteId)} types={roomTypes} />
-                        {hasActions && <div className="flex shrink-0 flex-wrap gap-2">
-                            {canToggleInventory && <Button size="sm" variant="outline" aria-expanded={showInventory} aria-describedby={titleId}
-                                onClick={() => setInventoryRoomId(showInventory ? undefined : room.id)}>Инвентарь</Button>}
+                        {hasActions && <div className="flex max-w-full flex-wrap gap-2 @min-[45rem]/page:max-w-[50%] @min-[45rem]/page:shrink-0 @min-[45rem]/page:justify-end">
+                            {canToggleInventory && <Button size="sm" variant={showInventory ? "default" : "outline"} aria-expanded={showInventory} aria-describedby={titleId}
+                                onClick={() => setInventoryRoomId(showInventory ? undefined : room.id)}><PackageIcon />Инвентарь</Button>}
                             {canAssignDepartment && <Button size="sm" variant="outline" aria-describedby={titleId} disabled={busy || catalogUnavailable} onClick={() => setEditing(record)}>Изменить</Button>}
                             {canEditRoom && <Button size="sm" variant="ghost" aria-describedby={titleId} disabled={busy} onClick={() => archive(record)}>{record.archived ? "Восстановить" : "В архив"}</Button>}
                         </div>}

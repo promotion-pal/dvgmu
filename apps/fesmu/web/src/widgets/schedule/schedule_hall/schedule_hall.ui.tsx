@@ -52,12 +52,12 @@ const HallScheduleToolbar: FC<HallScheduleToolbarProps> = ({
         <h3 aria-live="polite" className="text-lg font-semibold capitalize">{monthTitle}</h3>
 
         <CommonFilterSelect
-            label="Аудитория"
+            searchable wrap label="Аудитория"
             value={hallId}
             onChange={onChangeHall}
             options={hallOptions}
             allLabel="Все аудитории"
-            className="max-w-full @min-[45rem]/page:ml-auto"
+            className="min-w-[min(100%,14rem)] max-w-full flex-1 @min-[45rem]/page:ms-auto @min-[45rem]/page:max-w-[30rem]"
         />
         {hallOptions.filter(option => option.value === hallId).map(({ hall }) => (
             <p key={hall.id} className="w-full text-sm text-muted-foreground">
@@ -91,8 +91,8 @@ const HallScheduleCalendar: FC<HallScheduleCalendarProps> = ({ weeks, onRemove }
     return (
         <div className="flex flex-col gap-3">
             {days.map((day) => (
-                <section key={day.iso} className="@container overflow-hidden rounded-xl border wrap-anywhere">
-                    <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted px-4 py-3">
+                <section key={day.iso} className="@container overflow-hidden rounded-2xl border border-divider wrap-anywhere">
+                    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-divider bg-muted px-4 py-3">
                         <h3 className="font-semibold capitalize">{formatHallDay(day.iso)}</h3>
                         <span className="text-xs text-muted-foreground">Событий за день — {day.events.length}</span>
                     </header>
@@ -143,12 +143,13 @@ interface HallBookingFieldsProps {
     withDate?: boolean;
     /** Hides the hall select when the page already has its own. */
     withHall?: boolean;
+    modal?: boolean;
     readOnlyApplicant?: boolean;
 }
 
 /** The fields of a booking — one set for the admin modal and the public page.
  * Must be rendered inside the form's FormProvider. */
-const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate = true, withHall = true, readOnlyApplicant = false }) => {
+const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate = true, withHall = true, modal, readOnlyApplicant = false }) => {
     const { control, register } = useFormContext<HallBookingSchema>();
     const selected = useWatch({ control, name: "hallId" });
     const room = hallOptions.find(item => item.value === selected)?.hall;
@@ -157,7 +158,7 @@ const HallBookingFields: FC<HallBookingFieldsProps> = ({ hallOptions, withDate =
 
     return (
         <>
-            {withHall && <RoomPicker options={hallOptions} />}
+            {withHall && <RoomPicker options={hallOptions} modal={modal} />}
             {!!room?.equipment?.length && <fieldset className="flex min-w-0 flex-wrap gap-3" key={selected}>
                 <legend className="mb-1 font-medium">Необходимое оснащение</legend>
                 {room.equipment.map(name => <label key={name} className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 py-1"><input type="checkbox" value={name} {...register("equipment")} /> {name}</label>)}
@@ -207,7 +208,7 @@ const HallBookingModal: FC<HallBookingModalProps> = ({ modal, bookingForm, hallO
         >
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                    <HallBookingFields hallOptions={hallOptions} readOnlyApplicant={readOnlyApplicant} />
+                    <HallBookingFields modal hallOptions={hallOptions} readOnlyApplicant={readOnlyApplicant} />
 
                     {showSlots && <div className="flex flex-wrap gap-2 text-sm">
                         {free.map(slot => <Button key={slot.start} type="button" variant="outline" className="font-mono" onClick={() => pickInterval(slot)}>{formatInterval(slot)}</Button>)}

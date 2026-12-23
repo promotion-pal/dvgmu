@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ComponentProps } from "react";
-import { BoxIcon, MapPinIcon } from "lucide-react";
+import { BoxIcon, MapPinIcon, MapPinOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
@@ -44,19 +44,19 @@ export function InventoryList({ list, state, roomId, ...status }: InventoryListP
     return (
         <>
             <CommonControlState {...status}>
-                <section className="portal-kpis">
+                <section className="portal-pair" aria-label="Объекты инвентаря">
                     {list.map(item => (
-                        <Card key={item.id} className="min-w-0 gap-3 p-4 wrap-anywhere">
+                        <Card key={item.id} className="portal-action-card border-divider p-4 wrap-anywhere">
                             <InventoryListItem item={item} locationLabel={locationLabel(item, labels)} />
-                            <div className="mt-auto flex flex-wrap gap-2">
-                                <Button size="sm" variant="outline" onClick={() => modal.openModal("view", item.id)}>
+                            <div className="mt-auto flex flex-wrap gap-2 border-t border-divider pt-3">
+                                <Button aria-describedby={`inventory-${item.id}`} variant="outline" onClick={() => modal.openModal("view", item.id)}>
                                     Подробнее
                                 </Button>
                                 {canEdit && <>
-                                    <Button size="sm" variant="secondary" onClick={() => modal.openModal("update", item.id)}>
+                                    <Button aria-describedby={`inventory-${item.id}`} variant="secondary" onClick={() => modal.openModal("update", item.id)}>
                                         Изменить
                                     </Button>
-                                    <Button size="sm" variant="destructive" onClick={() => modal.openModal("delete", item.id)}>
+                                    <Button aria-describedby={`inventory-${item.id}`} variant="destructive" onClick={() => modal.openModal("delete", item.id)}>
                                         Удалить
                                     </Button>
                                 </>}
@@ -68,6 +68,7 @@ export function InventoryList({ list, state, roomId, ...status }: InventoryListP
 
             {modal.open && (modal.type === "view" || canEdit) && (
                 <CommonModal open onOpenChange={modal.onOpenChange} title={titles[modal.type]}
+                    className={modal.type === "create" || modal.type === "update" ? "@container sm:max-w-[50rem]" : "sm:max-w-lg"}
                     description={modal.type === "delete" ? "Это действие нельзя отменить." : ""}>
                     {modal.type === "create"
                         ? <InventoryForm options={options} roomId={roomId} onSaved={modal.onSaved} />
@@ -108,7 +109,7 @@ function InventoryDetails({ state, id }: { state: InventoryState; id: bigint }) 
                 : <>
                     <InventoryListItem item={item} locationLabel={locationLabel(item, labels)} expanded />
                     {modal.type === "delete" && (
-                        <div className="mt-4 flex justify-end gap-2">
+                        <div aria-busy={deleting} className="mt-4 flex flex-wrap justify-end gap-2 border-t border-divider pt-4">
                             <Button variant="outline" onClick={modal.closeModal} disabled={deleting}>Отмена</Button>
                             <Button variant="destructive" onClick={remove} disabled={deleting}>Удалить</Button>
                         </div>
@@ -126,14 +127,21 @@ interface InventoryListItemProps {
 }
 
 function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemProps) {
+    const Heading = expanded ? "h3" : "h2";
+    const LocationIcon = item.roomId ? MapPinIcon : MapPinOffIcon;
     return (
-        <div className="flex flex-1 flex-col gap-3 wrap-anywhere">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 wrap-anywhere">
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="icon-inline min-w-0 gap-2 text-base font-semibold tracking-tight">
-                    <BoxIcon className="size-4 shrink-0 text-brand" />
-                    {item.title || "Без названия"}
-                </p>
-                <Badge variant={INVENTORY_STATUS_BADGE_VARIANT[item.status]}>
+                <div className="flex min-w-0 items-start gap-3">
+                    <BoxIcon aria-hidden="true" className="size-11 shrink-0 rounded-full bg-muted p-3 text-brand" />
+                    <div className="min-w-0">
+                        <Heading id={expanded ? undefined : `inventory-${item.id}`} className="text-lg leading-snug font-semibold tracking-tight">
+                            {item.title || "Без названия"}
+                        </Heading>
+                        <p className="text-sm text-muted-foreground">{INVENTORY_TYPE_LABEL[item.type]}</p>
+                    </div>
+                </div>
+                <Badge className="rounded-full px-3 py-1" variant={INVENTORY_STATUS_BADGE_VARIANT[item.status]}>
                     {INVENTORY_STATUS_LABEL[item.status]}
                 </Badge>
             </div>
@@ -142,28 +150,44 @@ function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemP
                 <p className="whitespace-pre-wrap text-sm text-muted-foreground">{item.description}</p>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                {item.inventoryNumber && <span>Инв. №{item.inventoryNumber}</span>}
-                {item.serialNumber && <span>С/н {item.serialNumber}</span>}
-                <span>{INVENTORY_TYPE_LABEL[item.type]}</span>
-            </div>
-
-            <p className="icon-inline gap-1.5 text-sm text-muted-foreground">
-                <MapPinIcon className="size-4 shrink-0" />
-                {locationLabel}
-            </p>
-            {!item.roomId && <p className="text-sm text-muted-foreground">{roomMappingIssue(item)}</p>}
-
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
-                <span>{item.purchasePrice === undefined ? "—" : formatMoney(item.purchasePrice)}</span>
-                <span>{formatDate("date", item.purchaseDate)}</span>
-            </div>
-            {expanded && (
-                <div className="text-sm">
-                    <p>Ответственный (ID) · {item.responsibleUserId ? String(item.responsibleUserId) : "—"}</p>
-                    <p>Создано · {formatDate("datetime", item.createdAt)}</p>
-                    <p>Обновлено · {formatDate("datetime", item.updatedAt)}</p>
+            {(item.inventoryNumber || item.serialNumber) && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums">
+                    {item.inventoryNumber && <span>Инв. №{item.inventoryNumber}</span>}
+                    {item.serialNumber && <span>С/н {item.serialNumber}</span>}
                 </div>
+            )}
+
+            <div className="flex items-start gap-2 rounded-xl bg-muted p-3 text-sm">
+                <LocationIcon aria-hidden="true" className={item.roomId ? "size-5 shrink-0 text-brand" : "size-5 shrink-0 text-warning"} />
+                <div className="min-w-0">
+                    <p className="font-medium">{locationLabel}</p>
+                    {!item.roomId && <p className="mt-1 text-warning">{roomMappingIssue(item)}</p>}
+                </div>
+            </div>
+
+            <dl className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm tabular-nums">
+                <div>
+                    <dt className="text-muted-foreground">Цена покупки</dt>
+                    <dd className="text-base font-medium">{item.purchasePrice === undefined ? "—" : formatMoney(item.purchasePrice)}</dd>
+                </div>
+                <div>
+                    <dt className="text-muted-foreground">Дата покупки</dt>
+                    <dd className="text-base">{formatDate("date", item.purchaseDate)}</dd>
+                </div>
+            </dl>
+            {expanded && (
+                <dl className="grid gap-2 border-t border-divider pt-3 text-sm tabular-nums">
+                    {[
+                        ["Ответственный (ID)", item.responsibleUserId ? String(item.responsibleUserId) : "—"],
+                        ["Создано", formatDate("datetime", item.createdAt)],
+                        ["Обновлено", formatDate("datetime", item.updatedAt)],
+                    ].map(([label, value]) => (
+                        <div key={label} className="flex flex-wrap justify-between gap-x-4">
+                            <dt className="text-muted-foreground">{label}</dt>
+                            <dd>{value}</dd>
+                        </div>
+                    ))}
+                </dl>
             )}
         </div>
     );

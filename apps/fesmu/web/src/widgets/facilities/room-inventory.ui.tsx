@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "lucide-react";
+import { ArrowUpRightIcon, RefreshCwIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Can } from "@/features/access";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
@@ -18,10 +18,11 @@ export function RoomInventory({ roomId }: { roomId: string }) {
 function InventoryPanel({ roomId }: { roomId: string }) {
     const { list, loading, error, refresh } = useInventoryList({ roomId });
 
-    return <div className="w-full min-w-0 space-y-2 border-t pt-2 text-sm">
-        <div className="flex items-center justify-between gap-2">
-            <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 font-medium text-brand tabular-nums underline underline-offset-4" to={`${ROUTE.USER.INVENTORY}?room=${encodeURIComponent(roomId)}`}>
+    return <div className="w-full min-w-0 space-y-2 border-t border-divider pt-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link className="portal-action-row inline-flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 text-base font-medium text-brand tabular-nums wrap-anywhere hover:underline underline-offset-4" to={`${ROUTE.USER.INVENTORY}?room=${encodeURIComponent(roomId)}`}>
                 Инвентарь{!loading && !error && ` · ${list.length}`}
+                <ArrowUpRightIcon className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             {!error && <Button size="icon" variant="ghost" aria-label="Обновить инвентарь" disabled={loading} onClick={refresh}>
                 <RefreshCwIcon />
@@ -31,10 +32,10 @@ function InventoryPanel({ roomId }: { roomId: string }) {
             loading={<p className="text-muted-foreground">Загрузка инвентаря…</p>}
             error={<CommonServiceError service="инвентаря" onRetry={refresh} />}
             empty={<p className="text-muted-foreground">Инвентаря нет</p>}>
-            <ul className="space-y-1.5">
-                {list.map(item => <li key={item.id.toString()} className="flex flex-wrap items-baseline justify-between gap-x-2 wrap-anywhere">
+            <ul className="divide-y divide-divider rounded-xl bg-muted px-3">
+                {list.map(item => <li key={item.id.toString()} className="flex flex-wrap items-baseline justify-between gap-x-2 py-2 wrap-anywhere">
                     <span>{item.title}</span>
-                    <span className="text-xs text-muted-foreground">{item.inventoryNumber}</span>
+                    {item.inventoryNumber && <span className="text-muted-foreground tabular-nums">Инв. №{item.inventoryNumber}</span>}
                 </li>)}
             </ul>
         </CommonControlState>

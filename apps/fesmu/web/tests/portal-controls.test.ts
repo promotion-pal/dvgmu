@@ -74,6 +74,22 @@ test("portal date and time pickers preserve native form values, bounds and disab
     assert.doesNotMatch(renderToStaticMarkup(createElement(Input, { type: "text" })), /<button/);
 });
 
+test("searchable room selections expose the complete label and the field error on the trigger", async (t) => {
+    const vite = await loadPortal(t);
+    const { SearchableFilterSelect } = await vite.ssrLoadModule("/src/shared/components/filter/filter-controls.tsx");
+    const label = "Корпус № 1 · 2 эт. · 205 · Кабинет симуляционного обучения · 24 места";
+    const render = (values: string[], fieldErrorId?: string) => renderToStaticMarkup(createElement(SearchableFilterSelect, {
+        label: "Помещение", options: [{ value: "205", label }], values, fieldErrorId, wrap: true, onChange() {},
+    }));
+    const selected = render(["205"]);
+    assert.ok(selected.includes('aria-label="Помещение: ' + label + '"'));
+    assert.ok(selected.includes('>' + label + '</span>'));
+    assert.doesNotMatch(selected, /aria-invalid="true"/);
+    const invalid = render([], "hall-error");
+    assert.match(invalid, /<button[^>]*aria-invalid="true"/);
+    assert.match(invalid, /<button[^>]*aria-describedby="hall-error"/);
+});
+
 test("shared search fields have a visible caption alongside the specific search hint", async (t) => {
     const vite = await loadPortal(t);
     const { CommonSearchInput } = await vite.ssrLoadModule("/src/shared/components/filter/filter.tsx");
