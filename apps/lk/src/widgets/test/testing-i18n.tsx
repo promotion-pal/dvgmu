@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { translateTestingText } from "./testing-translations";
+import i18next from "i18next";
+import { initReactI18next, useTranslation } from "react-i18next";
+import { appUiTranslations, testingTranslations, translateTestingText } from "./testing-translations";
 import { Globe } from "lucide-react";
 import { ChoiceDropdown } from "@/shared/ui/choice-dropdown";
 
@@ -62,6 +64,33 @@ function readLanguage(): TestingLanguage {
   return browserLanguage.startsWith("zh") ? "zh" : browserLanguage.startsWith("en") ? "en" : "ru";
 }
 
+function buildPhraseMessages(language: TestingLanguage) {
+  const index = language === "en" ? 0 : 1;
+  const phrases: Record<string, string> = {};
+  for (const [key, value] of Object.entries(testingTranslations)) phrases[key] = language === "ru" ? key : value[index];
+  for (const [key, value] of Object.entries(appUiTranslations)) phrases[key] = language === "ru" ? key : value[index];
+  return phrases;
+}
+
+void i18next.use(initReactI18next).init({
+  resources: {
+    ru: { testing: messages.ru, phrases: buildPhraseMessages("ru") },
+    en: { testing: messages.en, phrases: buildPhraseMessages("en") },
+    zh: { testing: messages.zh, phrases: buildPhraseMessages("zh") },
+  },
+  lng: readLanguage(),
+  fallbackLng: "ru",
+  defaultNS: "testing",
+  interpolation: { escapeValue: false },
+  react: { useSuspense: false },
+});
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === LEGACY_STORAGE_KEY) void i18next.changeLanguage(readLanguage());
+  });
+}
+
 function subscribeLanguage(listener: () => void) {
   window.addEventListener(CHANGE_EVENT, listener);
   window.addEventListener("storage", listener);
@@ -77,6 +106,24 @@ export function testingLocale() {
 }
 
 export function useTestingLanguage() {
+  const { t: translate } = useTranslation(["testing", "phrases"]);
+  const detectedLanguage = i18next.resolvedLanguage ?? i18next.language;
+  const language: TestingLanguage = detectedLanguage.startsWith("zh") ? "zh" : detectedLanguage.startsWith("en") ? "en" : "ru";
+  const setLanguage = useCallback((next: TestingLanguage) => {
+    window.localStorage.setItem(STORAGE_KEY, next);
+    void i18next.changeLanguage(next);
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  }, []);
+  const t = useCallback((key: MessageKey) => translate(key, { ns: "testing" }), [translate]);
+  const tr = useCallback((input: string | TemplateStringsArray, ...values: unknown[]): string => {
+    const key = typeof input === "string" ? input : input[0] + input.slice(1).map((part, index) => "{" + index + "}" + part).join("");
+    const fallback = translateTestingText(key, language);
+    return translate(key, { ns: "phrases", defaultValue: fallback }).replace(/\{([0-9]+)\}/g, (match, index: string) => index in values ? String(values[Number(index)]) : match);
+  }, [language, translate]);
+  return { language, setLanguage, t, tr };
+}
+
+export function useAppLanguage() {
   const language = useSyncExternalStore(subscribeLanguage, readLanguage, () => "ru" as const);
   const setLanguage = useCallback((next: TestingLanguage) => {
     window.localStorage.setItem(STORAGE_KEY, next);
@@ -86,12 +133,10 @@ export function useTestingLanguage() {
   const tr = useCallback((input: string | TemplateStringsArray, ...values: unknown[]): string => {
     if (typeof input === "string") return translateTestingText(input, language);
     const key = input[0] + input.slice(1).map((part, index) => "{" + index + "}" + part).join("");
-    return translateTestingText(key, language).replace(/[{]([0-9]+)[}]/g, (match, index: string) => index in values ? String(values[Number(index)]) : match);
+    return translateTestingText(key, language).replace(/\{([0-9]+)\}/g, (match, index: string) => index in values ? String(values[Number(index)]) : match);
   }, [language]);
   return { language, setLanguage, t, tr };
 }
-
-export const useAppLanguage = useTestingLanguage;
 
 export function appText(text: string) {
   return translateTestingText(text, readLanguage());
@@ -104,8 +149,8 @@ const languageOptions = [
 ] as const;
 
 export function TestingLanguageControl() {
-  const { language, setLanguage } = useTestingLanguage();
-  return <ChoiceDropdown<TestingLanguage> label={messages[language].language} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
+  const { language, setLanguage, t } = useTestingLanguage();
+  return <ChoiceDropdown<TestingLanguage> label={t("language")} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
 }
 
 export const LanguageControl = TestingLanguageControl;

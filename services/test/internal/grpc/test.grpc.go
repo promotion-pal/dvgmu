@@ -442,8 +442,10 @@ func (c *TestController) SessionStatistics(ctx context.Context, req *connect.Req
 			AttemptId: attempt.ID, UserId: attempt.UserID, GroupCode: attempt.GroupCode,
 			Status: attemptStatus(attempt.Status), CorrectCount: attempt.CorrectCount,
 			TotalCount: attempt.TotalCount, ScorePercent: attempt.ScorePercent, DurationSeconds: duration,
+			QuestionAnswers: toProtoSessionQuestionAnswers(statistics.Session.Test.Questions, *attempt),
 		})
 	}
+	response.QuestionAnalysis = toProtoSessionQuestionAnalysis(statistics.Session.Test.Questions, statistics.Attempts)
 	if statistics.Session.Test.Type == "gia" {
 		history, specialty, date, err := c.service.GiaStatementInfo(ctx, statistics)
 		if err != nil {
@@ -479,6 +481,129 @@ func (c *TestController) SessionStatistics(ctx context.Context, req *connect.Req
 		}
 	}
 	return connect.NewResponse(&servicepb.SessionStatisticsResponse{Statistics: response}), nil
+}
+
+func toProtoSessionQuestionAnswers(questions []models.Question, attempt models.Attempt) []*entity.SessionQuestionAnswer {
+	questionsByID := make(map[int64]models.Question, len(questions))
+	selectedByQuestion := make(map[int64]map[int64]struct{})
+	for _, question := range questions {
+		questionsByID[question.ID] = question
+	}
+	for _, answer := range attempt.Answers {
+		if selectedByQuestion[answer.QuestionID] == nil {
+			selectedByQuestion[answer.QuestionID] = make(map[int64]struct{})
+		}
+		selectedByQuestion[answer.QuestionID][answer.OptionID] = struct{}{}
+	}
+	result := make([]*entity.SessionQuestionAnswer, 0, len(attempt.QuestionIDs))
+	for position, questionID := range attempt.QuestionIDs {
+		question, exists := questionsByID[questionID]
+		if !exists {
+			continue
+		}
+		selected := selectedByQuestion[questionID]
+		correctCount := 0
+		correct := true
+		options := make([]*entity.SessionAnswerOption, 0, len(question.Options))
+		for _, option := range question.Options {
+			if option.IsCorrect {
+				correctCount++
+				if _, ok := selected[option.ID]; !ok {
+					correct = false
+				}
+			}
+			_, isSelected := selected[option.ID]
+			if isSelected && !option.IsCorrect {
+				correct = false
+			}
+			options = append(options, &entity.SessionAnswerOption{
+				OptionId: option.ID, Text: option.Text, Selected: isSelected, Correct: option.IsCorrect,
+			})
+		}
+		correct = correct && correctCount > 0 && len(selected) == correctCount
+		result = append(result, &entity.SessionQuestionAnswer{
+			QuestionId: question.ID, Prompt: question.Prompt, Section: question.Section,
+			Position: int32(position + 1), Options: options, Correct: correct,
+		})
+	}
+	return result
+}
+
+func toProtoSessionQuestionAnalysis(questions []models.Question, attempts []models.Attempt) []*entity.SessionQuestionAnalysis {
+	attemptCounts := make(map[int64]int32, len(questions))
+	correctCounts := make(map[int64]int32, len(questions))
+	selectedCounts := make(map[int64]map[int64]int32, len(questions))
+	questionsByID := make(map[int64]models.Question, len(questions))
+	for _, question := range questions {
+		questionsByID[question.ID] = question
+		selectedCounts[question.ID] = make(map[int64]int32, len(question.Options))
+	}
+	for _, attempt := range attempts {
+		if attempt.Status != "completed" {
+			continue
+		}
+		selectedByQuestion := make(map[int64]map[int64]struct{})
+		for _, answer := range attempt.Answers {
+			if selectedByQuestion[answer.QuestionID] == nil {
+				selectedByQuestion[answer.QuestionID] = make(map[int64]struct{})
+			}
+			selectedByQuestion[answer.QuestionID][answer.OptionID] = struct{}{}
+		}
+		for _, questionID := range attempt.QuestionIDs {
+			question, exists := questionsByID[questionID]
+			if !exists {
+				continue
+			}
+			attemptCounts[questionID]++
+			selected := selectedByQuestion[questionID]
+			correctCount := 0
+			correct := true
+			for _, option := range question.Options {
+				if option.IsCorrect {
+					correctCount++
+					if _, ok := selected[option.ID]; !ok {
+						correct = false
+					}
+				}
+				if _, ok := selected[option.ID]; ok {
+					selectedCounts[questionID][option.ID]++
+					if !option.IsCorrect {
+						correct = false
+					}
+				}
+			}
+			if correct && correctCount > 0 && len(selected) == correctCount {
+				correctCounts[questionID]++
+			}
+		}
+	}
+	result := make([]*entity.SessionQuestionAnalysis, 0, len(questions))
+	for _, question := range questions {
+		attemptCount := attemptCounts[question.ID]
+		correctCount := correctCounts[question.ID]
+		correctPercent := 0.0
+		if attemptCount > 0 {
+			correctPercent = float64(correctCount) * 100 / float64(attemptCount)
+		}
+		options := make([]*entity.SessionQuestionOptionAnalysis, 0, len(question.Options))
+		for _, option := range question.Options {
+			selectedCount := selectedCounts[question.ID][option.ID]
+			selectedPercent := 0.0
+			if attemptCount > 0 {
+				selectedPercent = float64(selectedCount) * 100 / float64(attemptCount)
+			}
+			options = append(options, &entity.SessionQuestionOptionAnalysis{
+				OptionId: option.ID, Text: option.Text, Correct: option.IsCorrect,
+				SelectedCount: selectedCount, SelectedPercent: selectedPercent,
+			})
+		}
+		result = append(result, &entity.SessionQuestionAnalysis{
+			QuestionId: question.ID, Prompt: question.Prompt, Section: question.Section,
+			Position: question.Position, AttemptCount: attemptCount, CorrectCount: correctCount,
+			CorrectPercent: correctPercent, Options: options,
+		})
+	}
+	return result
 }
 
 func (c *TestController) AttemptReset(ctx context.Context, req *connect.Request[servicepb.AttemptResetRequest]) (*connect.Response[servicepb.AttemptResetResponse], error) {

@@ -413,8 +413,8 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
   };
   const canRemoveActiveSection = activeSection !== null;
 
-  return <Card className="w-full p-3.5 sm:p-4">
-    <form className="space-y-4" onSubmit={submit}>
+  return <Card className="w-full border-0 p-0 shadow-none ring-0">
+    <form className="space-y-6 p-4 sm:p-6" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
         <div><h2 className="m-0 text-lg font-semibold text-slate-900">{cloning ? tr("Копирование банка") : initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
         <Button aria-label={tr("Закрыть редактор")} className="shrink-0 gap-2" type="button" variant="outline" onClick={cancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
@@ -428,15 +428,15 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         <Button className="shrink-0 gap-2" type="button" variant="outline" size="sm" onClick={resetDraft}><RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить черновик")}</Button>
       </div>}
       {step === 0 && <>
-      <div className={`grid gap-3 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
-        <Field label={tr("Название")}><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? tr("Например, ГИА: Педиатрия") : tr("Например, Анатомия: контрольная работа")} /></Field>
+      <div className={`grid gap-4 ${isGia ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <Field label={tr("Название теста")}><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? tr("Например, ГИА: Педиатрия") : tr("Например, Анатомия: контрольная работа")} /></Field>
         {isGia ? <Field label={tr("Специальность")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите специальность")}</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{tr(item.label)}</option>)}</select></Field> : <Field label={tr("Факультет")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите факультет")}</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}</select></Field>}
         <Field label={tr("Курс")}><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">{tr("Выберите курс")}</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{tr(educationCourseTitle(value))}</option>)}</select></Field>
         {!isGia && <Field label={tr("Дисциплина")}><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? tr("Сначала выберите факультет") : course === "" ? tr("Сначала выберите курс") : tr("Выберите дисциплину")}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{tr(value)}</option>)}</select></Field>}
       </div>
-      <section className="space-y-2 border-t border-slate-100 pt-3">
+      <section className="space-y-4 border-t border-slate-100 pt-5">
         <header><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Пороги оценок")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Минимальный процент правильных ответов для каждой оценки.")}</p></header>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label={tr("Отлично, от %")}><input className={inputClass} type="number" min={1} max={100} required value={excellentFromPercent} onChange={(event) => setExcellentFromPercent(Number(event.target.value))} /></Field>
           <Field label={tr("Хорошо, от %")}><input className={inputClass} type="number" min={1} max={100} required value={goodFromPercent} onChange={(event) => setGoodFromPercent(Number(event.target.value))} /></Field>
           <Field label={tr("Удовлетворительно, от %")}><input className={inputClass} type="number" min={1} max={100} required value={satisfactoryFromPercent} onChange={(event) => setSatisfactoryFromPercent(Number(event.target.value))} /></Field>

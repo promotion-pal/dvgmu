@@ -1,4 +1,4 @@
-import { Archive, BookOpen, CalendarDays, ClipboardPlus } from "lucide-react";
+import { ArchiveRestore, BookOpen, CalendarDays, ClipboardPlus } from "lucide-react";
 import { useTestingLanguage } from "./testing-i18n";
 
 type WorkspaceAction = "bank" | "create" | "sessions" | "archive";
@@ -13,7 +13,7 @@ export function TestingWorkspaceActions({ active, canManageBank, onAction }: {
       { id: "create" as const, label: "Создать тест", icon: ClipboardPlus },
     ] : []),
     { id: "sessions" as const, label: "Сессии", icon: CalendarDays },
-    ...(canManageBank ? [{ id: "archive" as const, label: "Архив", icon: Archive }] : []),
+    ...(canManageBank ? [{ id: "archive" as const, label: "Архив", icon: ArchiveRestore }] : []),
   ];
   return <nav aria-label={tr("Действия с тестированием")} className="testing-actions">
     {actions.map(({ id, label, icon: Icon }) => <button key={id} type="button" className="testing-action"

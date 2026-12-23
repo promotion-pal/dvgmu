@@ -209,6 +209,108 @@
   margin: 0;
 }
 
+.testing-guide-import-prompt {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.testing-guide-import-prompt > .testing-guide-prompt-actions {
+  margin-block-start: 0.5rem;
+}
+
+.testing-guide-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.testing-guide-prompt-actions > button,
+.testing-guide-prompt-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-block-size: 3rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--guide-line);
+  border-radius: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.testing-guide-prompt-actions > button {
+  border-color: #4c1d95;
+  background: #5b21b6;
+  color: #fff;
+  cursor: pointer;
+}
+
+.testing-guide-prompt-actions > button:hover {
+  border-color: #3b0764;
+  background: #4c1d95;
+}
+
+.testing-guide-prompt-actions > a {
+  background: var(--guide-surface);
+  color: var(--guide-brand);
+}
+
+.testing-guide-prompt-actions > a:hover {
+  border-color: var(--guide-brand);
+  background: var(--guide-selected);
+}
+
+.testing-guide-prompt-actions > :focus-visible {
+  outline: 2px solid var(--guide-brand);
+  outline-offset: 3px;
+}
+
+.testing-guide-import-example {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--guide-line);
+  border-radius: 0.75rem;
+  background: var(--guide-muted);
+  color: var(--guide-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.testing-guide-icon-legend {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.testing-guide-icon-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.5rem;
+}
+
+.testing-guide-status-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+}
+
+.testing-guide-status-icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
 .testing-guide-status-list > div {
   display: grid;
   align-items: start;

@@ -1,5 +1,7 @@
 // Interface labels and catalog terms. User-authored test content is kept as entered.
 export const testingTranslations: Record<string, readonly [string, string]> = {
+  "Дополнительные студенты": ["Additional students", "额外学生"],
+  "Выбрать всю группу": ["Select entire group", "选择整个班级"],
   "1. Откройте Яндекс 360": ["1. Open Yandex 360", "1. 打开 Yandex 360"],
   "Нажмите «Войти». Если открылась личная почта, выберите добавление аккаунта или откройте ссылку в приватной вкладке.": ["Select Sign in. If your personal inbox opens, add an account or open the link in a private tab.", "点按“登录”。如果打开了个人邮箱，请添加账号或在隐私标签页中打开链接。"],
   "Открыть Яндекс 360": ["Open Yandex 360", "打开 Yandex 360"],
@@ -68,6 +70,7 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "После завершения работы нажмите «Выйти» в нижней части бокового меню. Особенно важно выходить из профиля на компьютерах общего пользования.": ["When you finish, click Sign out at the bottom of the sidebar. This is especially important on shared computers.", "使用完毕后，点击侧边栏底部的退出。在公共电脑上尤其需要退出账户。"],
   "Авторизация на портале": ["Portal sign-in", "门户登录"],
   "Инструкции по разделам": ["Section guides", "栏目指南"],
+  "Инструкция по тестированию": ["Testing guide", "测试指南"],
   "Главная личного кабинета": ["Account home", "个人中心主页"],
   "Где найти сервисы и как открыть нужный раздел.": ["Where to find services and open the section you need.", "在哪里查找服务并打开所需栏目。"],
   "Профиль студента": ["Student profile", "学生档案"],
@@ -402,6 +405,13 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Закрыть": ["Close","关闭"],
   "Архив тестов и сессий": ["Test and session archive","测试与场次归档"],
   "Архивированные материалы можно восстановить.": ["Archived items can be restored.","可以恢复已归档的内容。"],
+  "Фильтры архива": ["Archive filters","归档筛选"],
+  "Поиск по названию, студенту или группе": ["Search by title, student, or group","按标题、学生或班级搜索"],
+  "Введите название теста, студента или группы": ["Enter a test title, student, or group","输入测试标题、学生或班级"],
+  "Тип теста": ["Test type","测试类型"],
+  "Все типы": ["All types","所有类型"],
+  "Все статусы": ["All statuses","所有状态"],
+  "Любой формат": ["Any format","任何形式"],
   "Содержимое архива": ["Archive contents","归档内容"],
   "Тесты ·": ["Tests ·","测试 ·"],
   "Сессии ·": ["Sessions ·","场次 ·"],
@@ -474,6 +484,7 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Новый тест текущего контроля": ["New current assessment","新建日常测验"],
   "Назад к выбору теста": ["Back to test selection","返回测试选择"],
   "Название": ["Name","名称"],
+  "Название теста": ["Test name","测试名称"],
   "Например, ГИА: Педиатрия": ["For example, Final examination: Pediatrics","例如，国家最终认证：儿科学"],
   "Например, Анатомия: контрольная работа": ["For example, Anatomy: assessment","例如，解剖学：测验"],
   "Выберите специальность": ["Select a specialty","选择专业"],
@@ -595,6 +606,7 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Сначала новые": ["Newest first","最新优先"],
   "Сначала старые": ["Oldest first","最早优先"],
   "Сессий пока нет": ["No sessions yet","暂无场次"],
+  "Выдайте тестирование через кнопку в банке вопросов.": ["Issue a test using the button in the question bank.","请通过题库中的按钮发布测试。"],
   "Создайте тест и выдайте его курсу или выбранным группам.": ["Create a test and assign it to a year or selected groups.","请创建测试并分配给年级或所选班级。"],
   "В этой категории сессий пока нет": ["No sessions in this category","此类别暂无场次"],
   "Выберите другую категорию или посмотрите все сессии.": ["Select another category or view all sessions.","请选择其他类别或查看全部场次。"],
@@ -836,7 +848,7 @@ export const testingTranslations: Record<string, readonly [string, string]> = {
   "Сессия назначена группам": ["Session assigned to groups","场次已分配给班级"],
 };
 
-const appUiTranslations: Record<string, readonly [string, string]> = {
+export const appUiTranslations: Record<string, readonly [string, string]> = {
   "Материалы": ["Materials", "资料"],
   "К материалам": ["Back to materials", "返回资料"],
   "Название или содержание": ["Title or content", "标题或内容"],

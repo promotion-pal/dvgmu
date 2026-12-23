@@ -210,6 +210,31 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         <KPI label={tr("Завершили")} value={String(statistics.completedCount)} />
         <KPI label={tr("Средний результат")} value={`${Math.round(statistics.averageScorePercent)}%`} />
       </div>
+      <Card className="space-y-3 p-4">
+        <header>
+          <h3 className="m-0 text-base font-semibold text-slate-900">{tr("Аналитика вопросов")}</h3>
+          <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Доля правильных ответов показывает сложность вопроса. Часто выбранный неверный вариант может быть сильным отвлекающим; варианты, которые почти не выбирают, стоит пересмотреть.")}</p>
+        </header>
+        {statistics.questionAnalysis.length > 0 ? <div className="space-y-2">
+          {statistics.questionAnalysis.map((question) => {
+            const distractors = question.options.filter((option) => !option.correct);
+            const mostSelectedDistractor = distractors.reduce((max, option) => option.selectedCount > max.selectedCount ? option : max, distractors[0]);
+            const difficultyClass = question.correctPercent >= 80 ? "bg-emerald-50 text-emerald-800" : question.correctPercent < 50 ? "bg-rose-50 text-rose-800" : "bg-amber-50 text-amber-800";
+            return <article key={question.questionId.toString()} className="rounded-xl border border-slate-200 p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1"><h4 className="m-0 text-sm font-semibold text-slate-900">{question.position}. {question.prompt}</h4>{question.section && <p className="mb-0 mt-1 text-xs text-slate-500">{tr("Раздел:")} {question.section}</p>}</div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${difficultyClass}`}>{question.attemptCount ? tr`Верно: ${Math.round(question.correctPercent)}% · ${question.correctCount}/${question.attemptCount}` : tr("Нет завершённых ответов")}</span>
+              </div>
+              {question.attemptCount > 0 && <ul className="mb-0 mt-2 space-y-1.5 pl-0 text-sm" aria-label={tr("Анализ вариантов ответа")}>
+                {question.options.map((option) => <li key={option.optionId.toString()} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                  <span className="min-w-0 flex-1">{option.text}{option.correct && <span className="ml-2 text-xs font-medium text-emerald-700">{tr("Правильный")}</span>}</span>
+                  <span className="text-xs text-slate-600">{tr`${option.selectedCount}/${question.attemptCount} · ${Math.round(option.selectedPercent)}%`}{!option.correct && <strong className={`ml-2 ${option.selectedCount > 0 && option.optionId === mostSelectedDistractor?.optionId ? "text-amber-800" : "text-slate-500"}`}>{tr(option.selectedCount > 0 && option.optionId === mostSelectedDistractor?.optionId ? "Эффективный отвлекающий" : option.selectedCount === 0 ? "Не выбран" : "Менее частый")}</strong>}</span>
+                </li>)}
+              </ul>}
+            </article>;
+          })}
+        </div> : <p className="m-0 text-sm text-slate-500">{tr("Аналитика появится после завершения первой попытки.")}</p>}
+      </Card>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты завершённых попыток.")}</p></div>
@@ -233,6 +258,21 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
                   : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? tr`В процессе · ${tr(durationTitle(Number(learner.attempt.durationSeconds)))}`
                     : learner.attempt?.status === AttemptStatus.EXPIRED ? tr("Время попытки истекло") : "—"}</dd></div>
               </dl>
+              {learner.attempt && learner.attempt.questionAnswers.length > 0 && <details className="rounded-lg border border-slate-200 px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium text-violet-800">{tr("Ответы по вопросам")}</summary>
+                <ol className="mb-0 mt-3 space-y-3 pl-5">
+                  {learner.attempt.questionAnswers.map((question) => <li key={question.questionId.toString()}>
+                    <p className="mb-1 text-sm font-medium">{question.prompt} <span className={question.correct ? "text-emerald-700" : "text-rose-700"}>{tr(question.correct ? "Верно" : "Неверно")}</span></p>
+                    <ul className="space-y-1 pl-0 text-sm">
+                      {question.options.map((option) => <li key={option.optionId.toString()} className={`rounded-md px-2 py-1 ${option.selected && option.correct ? "bg-emerald-50 text-emerald-900" : option.selected ? "bg-rose-50 text-rose-900" : option.correct ? "bg-emerald-50/60 text-emerald-800" : "text-slate-600"}`}>
+                        <span>{option.selected ? "✓ " : ""}{option.text}</span>
+                        {option.selected && <span className="ml-2 text-xs">{tr(option.correct ? "выбран — верно" : "выбран — неверно")}</span>}
+                        {!option.selected && option.correct && <span className="ml-2 text-xs">{tr("правильный ответ")}</span>}
+                      </li>)}
+                    </ul>
+                  </li>)}
+                </ol>
+              </details>}
               {canManageSession && completed && learner.attempt && <Button type="button" variant="outline" disabled={resettingUserId !== null} onClick={() => void resetAttempt(learner)}>
                 <RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить попытку")}
               </Button>}
@@ -246,7 +286,21 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
             return <tr className="border-b border-slate-50 last:border-0" key={learner.userId.toString()}>
-              <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">{tr("Студент")}</span></td>
+              <td className="px-4 py-3 sm:px-5"><span className="block font-medium text-slate-900">{learner.fullName}</span><span className="block text-xs text-slate-500">{tr("Студент")}</span>
+                {learner.attempt && learner.attempt.questionAnswers.length > 0 && <details className="mt-2 max-w-sm rounded-lg border border-slate-200 px-2.5 py-2">
+                  <summary className="cursor-pointer text-xs font-medium text-violet-800">{tr("Ответы по вопросам")}</summary>
+                  <ol className="mb-0 mt-2 space-y-2 pl-4 text-xs">
+                    {learner.attempt.questionAnswers.map((question) => <li key={question.questionId.toString()}>
+                      <p className="mb-1 font-medium">{question.prompt} <span className={question.correct ? "text-emerald-700" : "text-rose-700"}>{tr(question.correct ? "Верно" : "Неверно")}</span></p>
+                      <ul className="space-y-1 pl-0">
+                        {question.options.map((option) => <li key={option.optionId.toString()} className={option.selected && !option.correct ? "text-rose-700" : option.correct ? "text-emerald-700" : "text-slate-500"}>
+                          {option.selected ? "✓ " : ""}{option.text}{option.selected && !option.correct ? ` · ${tr("выбран неверно")}` : !option.selected && option.correct ? ` · ${tr("правильный ответ")}` : ""}
+                        </li>)}
+                      </ul>
+                    </li>)}
+                  </ol>
+                </details>}
+              </td>
               <td className="px-4 py-3 text-slate-600">{learner.recordBook || "—"}</td><td className="px-4 py-3 text-slate-600">{learner.groupCode || "—"}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>{tr(status.title)}</span></td>
               <td className="px-4 py-3 text-slate-600">{completed && learner.attempt ? <><strong className="text-slate-800">{learner.attempt.correctCount}/{learner.attempt.totalCount} · {Math.round(learner.attempt.scorePercent)}%</strong><span className="ml-1 text-xs">{tr(gradeTitle(learner.attempt.scorePercent, statistics.session))}</span></> : learner.attempt?.status === AttemptStatus.IN_PROGRESS ? tr`В процессе · ${tr(durationTitle(Number(learner.attempt.durationSeconds)))}` : learner.attempt?.status === AttemptStatus.EXPIRED ? tr("Время попытки истекло") : "—"}</td>

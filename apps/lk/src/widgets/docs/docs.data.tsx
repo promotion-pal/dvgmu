@@ -70,6 +70,16 @@ export const DOCS: DocCategory[] = [
         ],
       },
       {
+        title: "Тестирование",
+        items: [
+          {
+            id: "testing-guide",
+            title: "Инструкция по тестированию",
+            content: <TestingGuide />,
+          },
+        ],
+      },
+      {
         title: "Инструкции по разделам",
         items: [
           {
@@ -95,12 +105,6 @@ export const DOCS: DocCategory[] = [
             title: "Заказ справки об обучении",
             summary: "Как подать заявку и проверить её статус.",
             content: <PortalSectionGuide section="certificates" />,
-          },
-          {
-            id: "testing-guide",
-            title: "Тестирование",
-            summary: "Текущий контроль, экзамены и ГИА. Как пройти тест или назначить его студентам.",
-            content: <TestingGuide />,
           },
           {
             id: "portal-dormitory-guide",

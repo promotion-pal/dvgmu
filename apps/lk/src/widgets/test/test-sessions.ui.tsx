@@ -1,5 +1,5 @@
 import { isExamTestType } from "./testing.utils";
-import { memo, useEffect, useState, type FormEvent } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { create } from "@bufbuild/protobuf";
 import { Archive as ArchiveIcon, ArrowLeft, BarChart3, BookOpen, CalendarDays, ChevronDown, Download, Eye, Pencil, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { SessionMode, SessionScope, SessionStatus, TestType } from "./test.api";
@@ -19,16 +19,16 @@ import { sectionQuestionPools, initialSectionQuotaValues, dateInputValue, dateMa
 import { EducationFilterSelects } from "./test-catalog.ui";
 import { useCommonAccess } from "@/shared/components/wrapper";
 
-export function SessionIssueForm({ test, selectedTests, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; selectedTests?: TestSummary[]; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], randomPerStudent?: boolean) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
+export function SessionIssueForm({ test, initialSession, busy, onCancel, onIssue, onUpdate }: { test: TestSummary | Test; initialSession?: TestSession; busy: boolean; onCancel: () => void; onIssue: (test: Test | TestSummary, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[], randomPerStudent?: boolean) => Promise<void>; onUpdate?: (sessionId: bigint, mode: SessionMode, targetScope: SessionScope, targets: SessionTargetDraft[], durationMinutes: number, questionCount: number, opensAt: Date | null, closesAt: Date | null, status: SessionStatus, showResult: boolean, studentRecordBooks: string[], sectionQuotas: { section: string; questionCount: number }[]) => Promise<void> }) {
   const { tr, language } = useTestingLanguage();
   const [step, setStep] = useState(0);
   const [groupQuery, setGroupQuery] = useState("");
   const [groupPage, setGroupPage] = useState(1);
   const [groupPageSize, setGroupPageSize] = useState(25);
   const listStudentGroups = useUserProvider((state) => state.listStudentGroups);
+  const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
   const searchStudentProfiles = useUserProvider((state) => state.searchStudentProfiles);
   const isExam = isExamTestType(test.type);
-  const hasStructuredSelection = selectedTests?.some((item) => item.sectionQuotas.length > 0) ?? false;
   const isGiaVariant = test.type === TestType.GIA && test.variantSourceTestId > 0n;
   const isStructured = test.variantSourceTestId === 0n && (initialSession ? initialSession.sectionQuotas.length > 0 && test.sectionQuotas.length > 0 : test.sectionQuotas.length > 0);
   const [mixVariants, setMixVariants] = useState(initialSession?.randomPerStudent ?? false);
@@ -60,7 +60,9 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
   const [studentSearchGroup, setStudentSearchGroup] = useState("");
   const [studentResults, setStudentResults] = useState<SessionStudentTarget[]>([]);
   const [studentSearchBusy, setStudentSearchBusy] = useState(false);
+  const [addingGroup, setAddingGroup] = useState(false);
   const [studentSearchError, setStudentSearchError] = useState("");
+  const studentGroupRequestId = useRef(0);
   const [groupsLoading, setGroupsLoading] = useState(false);
   const [groupsError, setGroupsError] = useState("");
   const hasAudience = targetScope === SessionScope.COURSE || (targetScope === SessionScope.GROUPS && selectedGroups.length > 0) || (targetScope === SessionScope.STUDENT && selectedStudents.length > 0);
@@ -82,10 +84,12 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
   const formattedDate = (date: Date | null) => date ? date.toLocaleString(language === "zh" ? "zh-CN" : language === "en" ? "en-US" : "ru-RU") : "—";
 
   const searchStudents = async () => {
+    const requestId = ++studentGroupRequestId.current;
     setStudentSearchError("");
     setStudentSearchBusy(true);
     try {
       const response = await searchStudentProfiles(studentSearchQuery.trim(), Number(test.faculty), studentSearchGroup);
+      if (requestId !== studentGroupRequestId.current) return;
       const candidates = response.students.flatMap((profile) => {
         const student = profile.student;
         const user = profile.user;
@@ -98,10 +102,57 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       });
       setStudentResults(candidates);
     } catch (cause) {
+      if (requestId !== studentGroupRequestId.current) return;
       setStudentResults([]);
       setStudentSearchError(errorMessage(cause));
     } finally {
-      setStudentSearchBusy(false);
+      if (requestId === studentGroupRequestId.current) setStudentSearchBusy(false);
+    }
+  };
+
+  const loadStudentGroup = useCallback(async (groupCode: string) => {
+    const requestId = ++studentGroupRequestId.current;
+    setStudentSearchBusy(true);
+    setStudentSearchError("");
+    try {
+      const members = await listStudentGroupMembers(test.faculty, test.course, groupCode ? [groupCode] : []);
+      if (requestId !== studentGroupRequestId.current) return;
+      setStudentResults(members.map((member) => create(SessionStudentTargetSchema, {
+        userId: member.userId, fullName: member.fullName, recordBook: member.recordBook,
+        groupCode: member.groupCode, faculty: educationFacultyOptionLabels[test.faculty] ?? "",
+        facultyCode: test.faculty, course: test.course, educationForm: "",
+      })));
+    } catch (cause) {
+      if (requestId !== studentGroupRequestId.current) return;
+      setStudentResults([]);
+      setStudentSearchError(errorMessage(cause));
+    } finally {
+      if (requestId === studentGroupRequestId.current) setStudentSearchBusy(false);
+    }
+  }, [listStudentGroupMembers, test.course, test.faculty]);
+
+  const addWholeStudentGroup = async () => {
+    if (!studentSearchGroup) return;
+    const requestId = studentGroupRequestId.current;
+    setAddingGroup(true);
+    setStudentSearchError("");
+    try {
+      const members = await listStudentGroupMembers(test.faculty, test.course, [studentSearchGroup]);
+      if (requestId !== studentGroupRequestId.current) return;
+      const targets = members.map((member) => create(SessionStudentTargetSchema, {
+        userId: member.userId, fullName: member.fullName, recordBook: member.recordBook,
+        groupCode: member.groupCode, faculty: educationFacultyOptionLabels[test.faculty] ?? "",
+        facultyCode: test.faculty, course: test.course, educationForm: "",
+      }));
+      setSelectedStudents((current) => {
+        const byId = new Map(current.map((student) => [student.userId, student]));
+        for (const student of targets) byId.set(student.userId, student);
+        return [...byId.values()];
+      });
+    } catch (cause) {
+      if (requestId === studentGroupRequestId.current) setStudentSearchError(errorMessage(cause));
+    } finally {
+      setAddingGroup(false);
     }
   };
 
@@ -117,6 +168,10 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       .finally(() => { if (!cancelled) setGroupsLoading(false); });
     return () => { cancelled = true; };
   }, [targetScope, test.faculty, test.course, listStudentGroups, initialSession]);
+
+  useEffect(() => {
+    if ((targetScope === SessionScope.STUDENT || (targetScope === SessionScope.GROUPS && studentSearchGroup)) && !groupsLoading && availableGroups.length > 0) void loadStudentGroup(studentSearchGroup);
+  }, [targetScope, groupsLoading, availableGroups.length, studentSearchGroup, loadStudentGroup]);
 
   const changeMode = (nextMode: SessionMode) => {
     setMode(nextMode);
@@ -138,11 +193,11 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
         discipline: previous?.discipline || disciplineTitle(test.discipline, test.subject), semester: previous?.semester ?? "",
       };
     }) : [];
-    const studentRecordBooks = targetScope === SessionScope.STUDENT ? selectedStudents.map((student) => student.recordBook) : [];
+    const studentRecordBooks = targetScope === SessionScope.STUDENT || targetScope === SessionScope.GROUPS ? selectedStudents.map((student) => student.recordBook) : [];
     if (initialSession && onUpdate) {
       void onUpdate(initialSession.id, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, status, showResult, studentRecordBooks, sectionQuotaInputs);
     } else if ("questions" in test) {
-      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs, (isStructured || hasStructuredSelection) && mixVariants);
+      void onIssue(test, mode, targetScope, targets, durationMinutes, effectiveQuestionCount, opensAt, closesAt, showResult, studentRecordBooks, sectionQuotaInputs, isStructured && mixVariants);
     }
   };
 
@@ -151,25 +206,19 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       <header className="flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{initialSession ? tr("Редактировать сессию") : tr("Выдать тестирование")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{test.title} · {tr(disciplineTitle(test.discipline, test.subject))} · {tr(educationFacultyOptionLabels[test.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(test.course))}</p></div><Button aria-label={tr("Назад к списку сессий")} className="shrink-0 gap-2" type="button" variant="outline" onClick={onCancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button></header>
       <TestingSteps steps={["Аудитория", "Параметры", "Проверка"]} current={step} />
 
-      {selectedTests && selectedTests.length > 1 && <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-        <h3 className="m-0 text-sm font-semibold text-violet-900">{tr("Выбранные тесты")}</h3>
-        <div className="flex flex-wrap gap-2">{selectedTests.map((item) => <span key={item.id.toString()} className="rounded-full bg-white px-2.5 py-1 text-xs text-violet-900 ring-1 ring-violet-200">{item.title}</span>)}</div>
-        <p className="m-0 text-xs text-slate-600">{tr("Для каждого выбранного теста будет создана отдельная сессия.")}</p>
-      </div>}
       {step === 0 && <>
-      <div className="pt-1"><Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); setGroupQuery(""); setGroupPage(1); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field></div>
+      <div className="pt-1"><Field label={tr("Кому назначить")}><select className={inputClass} required value={targetScope} onChange={(event) => { studentGroupRequestId.current += 1; setStudentSearchBusy(false); setTargetScope(Number(event.target.value) as SessionScope); setSelectedGroups([]); setSelectedStudents([]); setStudentResults([]); setStudentSearchQuery(""); setStudentSearchGroup(""); setStudentSearchError(""); setSessionDate(""); setOpeningTime(""); setClosingTime(""); setGroupQuery(""); setGroupPage(1); }}><option value={SessionScope.UNSPECIFIED}>{tr("Выберите аудиторию")}</option><option value={SessionScope.COURSE}>{tr("Всему курсу")}</option><option value={SessionScope.GROUPS}>{tr("Отдельным группам")}</option><option value={SessionScope.STUDENT}>{tr("Отдельным студентам")}</option></select></Field></div>
 
-      {targetScope === SessionScope.STUDENT && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
+      {(targetScope === SessionScope.STUDENT || targetScope === SessionScope.GROUPS) && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
+        {targetScope === SessionScope.GROUPS && <h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Дополнительные студенты")}</h3>}
         <div className="grid items-end gap-2 sm:grid-cols-[minmax(12rem,1fr)_minmax(12rem,1.3fr)_auto]">
-          <Field label={tr("Группа")}><select className={inputClass} value={studentSearchGroup} onChange={(event) => setStudentSearchGroup(event.target.value)}><option value="">{tr("Все группы курса")}</option>{availableGroups.map((group) => <option key={group} value={group}>{group}</option>)}</select></Field>
+          <Field label={tr("Группа")}><select className={inputClass} value={studentSearchGroup} onChange={(event) => { studentGroupRequestId.current += 1; setStudentSearchBusy(false); setStudentSearchGroup(event.target.value); setStudentSearchQuery(""); setStudentResults([]); }}><option value="">{tr("Все группы курса")}</option>{availableGroups.map((group) => <option key={group} value={group}>{group}</option>)}</select></Field>
           <Field label={tr("Поиск по ФИО или зачётной книжке")}><input autoComplete="off" className={inputClass} onChange={(event) => setStudentSearchQuery(event.target.value)} placeholder={tr("Фамилия, имя или номер")} value={studentSearchQuery} /></Field>
           <Button className="shrink-0" disabled={studentSearchBusy || (!studentSearchQuery.trim() && !studentSearchGroup)} onClick={() => void searchStudents()} type="button" variant="outline">{studentSearchBusy ? tr("Ищу…") : tr("Найти")}</Button>
         </div>
         {groupsError && <p className="m-0 text-sm text-red-700" role="alert">{tr(groupsError)}</p>}
         {studentSearchError && <p className="m-0 text-sm text-red-700" role="alert">{tr(studentSearchError)}</p>}
-        {selectedStudents.length > 0 && <div className="flex flex-wrap gap-1.5" aria-label={tr("Выбранные студенты")}>
-          {selectedStudents.map((student) => <button className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200" key={student.userId.toString()} onClick={() => setSelectedStudents((current) => current.filter((item) => item.userId !== student.userId))} type="button" title={tr("Убрать студента из списка")}>{student.fullName} · {student.recordBook} ×</button>)}
-        </div>}
+        {studentSearchGroup && <Button type="button" variant="outline" disabled={addingGroup || groupsLoading} onClick={() => void addWholeStudentGroup()}>{addingGroup ? tr("Ищу…") : tr("Выбрать всю группу")}</Button>}
         {studentResults.length > 0 ? <div className="grid max-h-56 gap-1.5 overflow-y-auto sm:grid-cols-2">
           {studentResults.map((student) => {
             const selected = selectedStudents.some((item) => item.userId === student.userId);
@@ -180,6 +229,10 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
           })}
         </div> : !studentSearchBusy && (studentSearchQuery.trim() || studentSearchGroup) && !studentSearchError && <p className="m-0 text-sm text-slate-500">{tr("По заданным условиям студенты не найдены.")}</p>}
         {groupsLoading && <p className="m-0 text-xs text-slate-500">{tr("Загружаю список групп…")}</p>}
+        {selectedStudents.length > 0 && <div className="space-y-2 border-t border-slate-200 pt-3" aria-label={tr("Выбранные студенты")}>
+          <h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Выбранные студенты")} · {selectedStudents.length}</h3>
+          <div className="flex flex-wrap gap-1.5">{selectedStudents.map((student) => <button className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-200" key={student.userId.toString()} onClick={() => setSelectedStudents((current) => current.filter((item) => item.userId !== student.userId))} type="button" title={tr("Убрать студента из списка")}>{student.fullName} · {student.recordBook} ×</button>)}</div>
+        </div>}
       </section>}
 
       {targetScope === SessionScope.GROUPS && <section className="space-y-3 rounded-lg border border-slate-200 p-3">
@@ -226,7 +279,7 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
 
       {canShowAttemptSettings && needsAvailabilityWindow && !validWindow && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{tr("Время закрытия должно быть позже времени открытия и не должно быть в прошлом.")}</p>}
 
-      {(isStructured || isGiaVariant || hasStructuredSelection) && <section className="space-y-2" aria-label={tr("Распределение вопросов")}>
+      {(isStructured || isGiaVariant) && <section className="space-y-2" aria-label={tr("Распределение вопросов")}>
         {initialSession || isGiaVariant ? <>
           <h3 className="m-0 text-sm font-semibold text-slate-900">{tr("Распределение вопросов")}</h3>
           <p className="m-0 text-sm text-slate-600">{mixVariants ? tr("Случайные вопросы для каждого студента") : tr("Один набор вопросов для всей сессии")}</p>
@@ -272,12 +325,12 @@ export function SessionIssueForm({ test, selectedTests, initialSession, busy, on
       {step === 2 && <div className="pt-2"><section className="testing-panel space-y-3">
         <h3 className="m-0 text-base font-semibold">{tr("Проверьте параметры сессии")}</h3>
         <dl className="m-0 grid gap-2 sm:grid-cols-2">
-          <div><dt className="testing-help">{tr("Аудитория")}</dt><dd className="m-0 font-semibold">{targetScope === SessionScope.COURSE ? tr("Весь курс") : targetScope === SessionScope.GROUPS ? selectedGroups.join(", ") : selectedStudents.map((student) => student.fullName).join(", ")}</dd></div>
+          <div><dt className="testing-help">{tr("Аудитория")}</dt><dd className="m-0 font-semibold">{targetScope === SessionScope.COURSE ? tr("Весь курс") : [...(targetScope === SessionScope.GROUPS ? selectedGroups : []), ...selectedStudents.map((student) => student.fullName)].join(", ")}</dd></div>
           <div><dt className="testing-help">{tr("Формат")}</dt><dd className="m-0 font-semibold">{mode === SessionMode.SUPERVISED ? tr("Под контролем преподавателя") : tr("Самостоятельно")}</dd></div>
           <div><dt className="testing-help">{tr("Время на попытку, минут")}</dt><dd className="m-0 font-semibold">{durationMinutes}</dd></div>
           <div><dt className="testing-help">{tr("Вопросов")}</dt><dd className="m-0 font-semibold">{effectiveQuestionCount}</dd></div>
           {needsAvailabilityWindow && <div className="sm:col-span-2"><dt className="testing-help">{tr("Окно прохождения")}</dt><dd className="m-0 font-semibold">{formattedDate(opensAt)} — {formattedDate(closesAt)}</dd></div>}
-          {(isStructured || hasStructuredSelection) && <div className="sm:col-span-2"><dt className="testing-help">{tr("Распределение вопросов")}</dt><dd className="m-0 font-semibold">{mixVariants ? tr("Вариант для каждого студента") : tr("Вариант для сессии")}</dd></div>}
+          {isStructured && <div className="sm:col-span-2"><dt className="testing-help">{tr("Распределение вопросов")}</dt><dd className="m-0 font-semibold">{mixVariants ? tr("Вариант для каждого студента") : tr("Вариант для сессии")}</dd></div>}
         </dl>
       </section></div>}
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
@@ -340,8 +393,8 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
           <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr("ГИА")}</h2>
           <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Сессии государственной итоговой аттестации.")}</p>
         </header>}
-      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "space-y-3 border-t border-slate-100 pt-3" : "space-y-3 rounded-xl border border-slate-200 bg-white p-3"}>
-        <div className="flex flex-wrap items-end gap-2">
+      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "space-y-4 border-t border-slate-100 pt-4" : "space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"}>
+        <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-0 flex-1 basis-52 space-y-1.5 text-sm font-medium text-slate-600">{tr("Поиск по названию")}
             <input className={inputClass} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("Введите название теста")} />
           </label>
@@ -354,24 +407,28 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
           </button>
           {hasAnyFilters && <Button type="button" variant="outline" onClick={resetFilters}><RotateCcw aria-hidden="true" className="size-4" />{tr("Сбросить фильтры")}</Button>}
         </div>
-        {filtersOpen && <div id="testing-sessions-advanced-filters" className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-3">
-          <label className="w-40 space-y-1.5 text-xs font-medium text-slate-600">{tr("Даты")}
-            <select aria-label={tr("Период сессий")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
+        {filtersOpen && <div id="testing-sessions-advanced-filters" className="flex flex-wrap items-end gap-4 border-t border-slate-200 pt-4">
+          <label className="w-44 space-y-1.5 text-sm font-medium text-slate-600">{tr("Даты")}
+            <select aria-label={tr("Период сессий")} className={`${inputClass} h-11 !w-full px-3`} value={datePreset} onChange={(event) => setDatePreset(event.target.value as DatePreset)}>
               <option value="all">{tr("Весь период")}</option><option value="today">{tr("Сегодня")}</option><option value="tomorrow">{tr("Завтра")}</option><option value="week">{tr("7 дней")}</option><option value="custom">{tr("Свои даты")}</option>
             </select>
           </label>
           {datePreset === "custom" && <>
-            <label className="flex items-center gap-1 text-xs text-slate-500">{tr("С")} <input aria-label={tr("Дата начала периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label>
-            <label className="flex items-center gap-1 text-xs text-slate-500">{tr("По")} <input aria-label={tr("Дата окончания периода")} className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700" min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label>
+            <label className="w-44 space-y-1.5 text-sm font-medium text-slate-600">{tr("С")}
+              <input aria-label={tr("Дата начала периода")} className={`${inputClass} h-11 !w-full px-3`} max={dateTo || undefined} type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} />
+            </label>
+            <label className="w-44 space-y-1.5 text-sm font-medium text-slate-600">{tr("По")}
+              <input aria-label={tr("Дата окончания периода")} className={`${inputClass} h-11 !w-full px-3`} min={dateFrom || undefined} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
+            </label>
           </>}
           <EducationFilterSelects faculty={facultyFilter} course={courseFilter} onFacultyChange={(value) => { setFacultyFilter(value); setCourseFilter("all"); }} onCourseChange={setCourseFilter} />
-          <label className="w-36 space-y-1.5 text-xs font-medium text-slate-600">{tr("Порядок")}
-            <select aria-label={tr("Порядок сессий по дате")} className={`${inputClass} h-9 !w-full px-2.5 text-xs`} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
+          <label className="w-44 space-y-1.5 text-sm font-medium text-slate-600">{tr("Порядок")}
+            <select aria-label={tr("Порядок сессий по дате")} className={`${inputClass} h-11 !w-full px-3`} value={createdSort} onChange={(event) => setCreatedSort(event.target.value as "newest" | "oldest")}><option value="newest">{tr("Сначала новые")}</option><option value="oldest">{tr("Сначала старые")}</option></select>
           </label>
         </div>}
       </section>
         </div>
-      {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("Сессий пока нет")} description={tr("Создайте тест и выдайте его курсу или выбранным группам.")} />
+      {!sessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("Сессий пока нет")} description={tr("Выдайте тестирование через кнопку в банке вопросов.")} />
         : !categorySessions.length && category !== "exam" && category !== "gia" ? <EmptyPanel title={tr("В этой категории сессий пока нет")} description={tr("Выберите другую категорию или посмотрите все сессии.")} />
           : !sessionsToRender.length ? <EmptyPanel title={category === "gia" ? tr("Сессий ГИА за этот период нет") : tr("За этот период сессий нет")} description={tr("Измените фильтры или выберите другой период.")} />
           : dateGroups.map((group) => <section key={group.key} className="space-y-2">
@@ -497,6 +554,9 @@ export function SessionAudience({ session }: { session: TestSession }) {
     <div className="flex flex-wrap gap-1.5">
       {targets.map((target) => <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900" key={target.id.toString()}>{tr("Группа")} {target.groupCode}</span>)}
     </div>
+    {session.students.length > 0 && <div className="flex flex-wrap gap-1.5">
+      {session.students.map((student) => <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900" key={student.userId.toString()}>{student.fullName} · {student.recordBook}</span>)}
+    </div>}
     {targetDetails.length > 1 && <details className="text-xs text-slate-500">
       <summary className="w-fit cursor-pointer select-none font-medium text-blue-700">{tr("Подробнее о группах")}</summary>
       <ul className="mb-0 mt-1 list-disc space-y-1 pl-5">{targets.map((target) => {

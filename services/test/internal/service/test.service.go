@@ -735,12 +735,13 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 	}
 	if input.Scope != "course" && input.Scope != "groups" && input.Scope != "student" ||
 		input.Scope != "groups" && len(input.Targets) > 0 ||
+		input.Scope == "course" && len(input.StudentRecordBooks) > 0 ||
 		input.Scope == "groups" && len(input.Targets) == 0 ||
 		input.Scope == "student" && len(input.StudentRecordBooks) == 0 && strings.TrimSpace(input.RecordBook) == "" {
 		return nil, utils.ErrInvalidTest
 	}
 	var students []models.StudentProfile
-	if input.Scope == "student" {
+	if input.Scope == "student" || input.Scope == "groups" && len(input.StudentRecordBooks) > 0 {
 		students, err = s.studentTargetsForTest(ctx, test, input.StudentRecordBooks, input.RecordBook)
 		if err != nil {
 			return nil, err
@@ -765,7 +766,9 @@ func (s *TestService) IssueSession(ctx context.Context, userID int64, input Sess
 		Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas, Test: *test,
 	}
 	if len(students) > 0 {
-		applyStudentTarget(session, students[0])
+		if input.Scope == "student" {
+			applyStudentTarget(session, students[0])
+		}
 		for _, profile := range students {
 			session.Students = append(session.Students, sessionStudentFromProfile(profile))
 		}
@@ -825,6 +828,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		!validSessionWindow(input.Mode, input.OpensAt, input.ClosesAt, status, now) ||
 		(input.Scope != "course" && input.Scope != "groups" && input.Scope != "student") || status != "open" && status != "closed" ||
 		(input.Scope != "groups" && len(input.Targets) > 0) || (input.Scope == "groups" && len(input.Targets) == 0) ||
+		(input.Scope == "course" && len(input.StudentRecordBooks) > 0) ||
 		(input.Scope == "student" && len(input.StudentRecordBooks) == 0 && strings.TrimSpace(input.RecordBook) == "") {
 		return nil, utils.ErrInvalidTest
 	}
@@ -845,7 +849,7 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		return nil, fmt.Errorf("%w: экзаменационные тесты проводятся под контролем", utils.ErrInvalidTest)
 	}
 	var students []models.StudentProfile
-	if input.Scope == "student" {
+	if input.Scope == "student" || input.Scope == "groups" && len(input.StudentRecordBooks) > 0 {
 		students, err = s.studentTargetsForTest(ctx, test, input.StudentRecordBooks, input.RecordBook)
 		if err != nil {
 			return nil, err
@@ -862,7 +866,9 @@ func (s *TestService) UpdateSession(ctx context.Context, userID, sessionID int64
 		Test: *test, Targets: make([]models.SessionGroup, 0, len(input.Targets)), Students: make([]models.SessionStudent, 0, len(students)), SectionQuotas: sectionQuotas,
 	}
 	if len(students) > 0 {
-		applyStudentTarget(updated, students[0])
+		if input.Scope == "student" {
+			applyStudentTarget(updated, students[0])
+		}
 		for _, profile := range students {
 			updated.Students = append(updated.Students, sessionStudentFromProfile(profile))
 		}

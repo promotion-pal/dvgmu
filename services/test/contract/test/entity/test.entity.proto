@@ -242,6 +242,41 @@ message AttemptResult {
   google.protobuf.Timestamp completed_at = 5;
 }
 
+message SessionAnswerOption {
+  int64 option_id = 1;
+  string text = 2;
+  bool selected = 3;
+  bool correct = 4;
+}
+
+message SessionQuestionAnswer {
+  int64 question_id = 1;
+  string prompt = 2;
+  string section = 3;
+  int32 position = 4;
+  repeated SessionAnswerOption options = 5;
+  bool correct = 6;
+}
+
+message SessionQuestionOptionAnalysis {
+  int64 option_id = 1;
+  string text = 2;
+  bool correct = 3;
+  int32 selected_count = 4;
+  double selected_percent = 5;
+}
+
+message SessionQuestionAnalysis {
+  int64 question_id = 1;
+  string prompt = 2;
+  string section = 3;
+  int32 position = 4;
+  int32 attempt_count = 5;
+  int32 correct_count = 6;
+  double correct_percent = 7;
+  repeated SessionQuestionOptionAnalysis options = 8;
+}
+
 message SessionAttemptResult {
   int64 attempt_id = 1;
   int64 user_id = 2;
@@ -251,6 +286,7 @@ message SessionAttemptResult {
   int32 total_count = 6;
   double score_percent = 7;
   int64 duration_seconds = 8;
+  repeated SessionQuestionAnswer question_answers = 9;
 }
 
 message GiaResultHistory {
@@ -268,4 +304,5 @@ message SessionStatistics {
   repeated GiaResultHistory gia_history = 6;
   string gia_specialty = 7;
   string gia_date = 8;
+  repeated SessionQuestionAnalysis question_analysis = 9;
 }

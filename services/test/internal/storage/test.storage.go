@@ -486,7 +486,7 @@ func (s *TestStorage) studentSessionsList(ctx context.Context, userID int64, gro
 				session.Test.Course != 0 && session.Test.Course != course) {
 			continue
 		}
-		groupAllowed := false
+		groupAllowed := session.TargetScope == "groups" && sessionStudentAssigned(session, userID)
 		if session.TargetScope == "groups" {
 			for _, target := range session.Targets {
 				if strings.EqualFold(strings.TrimSpace(target.GroupCode), strings.TrimSpace(groupCode)) {
@@ -592,6 +592,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 			assigned = sessionStudentAssigned(&session, userID)
 		}
 		if session.TargetScope == "groups" {
+			assigned = sessionStudentAssigned(&session, userID)
 			for _, target := range session.Targets {
 				if strings.EqualFold(strings.TrimSpace(target.GroupCode), strings.TrimSpace(groupCode)) {
 					assigned = true
@@ -1078,8 +1079,11 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 	} else if err != nil {
 		return nil, fmt.Errorf("fetch session statistics: %w", err)
 	}
+	if err := applyTestSnapshot(&session); err != nil {
+		return nil, err
+	}
 	var attempts []models.Attempt
-	if err := s.db.WithContext(ctx).Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
+	if err := s.db.WithContext(ctx).Preload("Answers").Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
 		return nil, fmt.Errorf("list session attempts: %w", err)
 	}
 	now := time.Now().UTC()
@@ -1096,7 +1100,7 @@ func (s *TestStorage) SessionStatistics(ctx context.Context, sessionID int64) (*
 			return nil, fmt.Errorf("complete overdue attempt %d for session statistics: %w", attempt.ID, err)
 		}
 	}
-	if err := s.db.WithContext(ctx).Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
+	if err := s.db.WithContext(ctx).Preload("Answers").Where("session_id = ?", sessionID).Order("started_at, id").Find(&attempts).Error; err != nil {
 		return nil, fmt.Errorf("refresh session attempts after deadline processing: %w", err)
 	}
 	return &models.SessionStatistics{Session: session, Attempts: attempts}, nil

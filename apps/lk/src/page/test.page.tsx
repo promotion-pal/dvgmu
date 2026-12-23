@@ -1,6 +1,6 @@
 import { CommonAccessPanel, CommonWrapperPage, useCommonAccess } from "@/shared/components/wrapper";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { BookOpen, CalendarPlus, ChevronRight, RefreshCw } from "lucide-react";
+import { BookOpen, RefreshCw } from "lucide-react";
 import { SessionMode, SessionScope, SessionStatus, TestType, archiveTest, archiveTestSession, closeTestSession, createTest, fetchTest, saveTestStructure, issueTestSession, generateExamStatementDocument, generateSessionResultsDocument, saveStoredFile, listPublicExamSessions, listStudentSessions, listTestSessions, listTests, saveAttemptAnswer, savePublicExamAttemptAnswer, startAttempt, startPublicExamAttempt, submitAttempt, submitPublicExamAttempt, updateTest, updateTestSession } from "@/widgets/test";
 import type { Attempt, AttemptResult, PublicStudentProfile, StudentSession, Test, TestSession, TestSummary } from "@/widgets/test";
 import { useUserProvider } from "@/widgets/session";
@@ -10,7 +10,6 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
-import { TestSelectionPanel } from "@/widgets/test/test-selection.ui";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import { TestingWorkspaceActions } from "@/widgets/test/testing-workspace.ui";
 import "@/widgets/test/testing-workspace.css";
@@ -86,9 +85,6 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [cloneSource, setCloneSource] = useState<Test | null>(null);
-  const [showIssuePicker, setShowIssuePicker] = useState(false);
-  const [issueType, setIssueType] = useState<TestType>(TestType.CURRENT);
-  const [issueSelection, setIssueSelection] = useState<TestSummary[]>([]);
   const [viewingTest, setViewingTest] = useState<Test | null>(null);
   const [issuingTest, setIssuingTest] = useState<Test | null>(null);
   const [editingSession, setEditingSession] = useState<TestSession | null>(null);
@@ -237,7 +233,6 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   }, []);
 
   const handlePrepareIssue = useCallback(async (summary: TestSummary) => {
-    setIssueSelection([]); setShowIssuePicker(false);
     setBusy(true);
     setActionError("");
     try {
@@ -319,28 +314,10 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     setBusy(true);
     setActionError("");
     try {
-      const pending = issueSelection.length ? [...issueSelection] : [test];
-      let issued = 0;
-      try {
-        for (const item of pending) {
-          const count = issueSelection.length ? (item.sectionQuotas.length ? item.sectionQuotas.reduce((sum, quota) => sum + quota.questionCount, 0) : ("questions" in item ? item.questions.length : item.questionCount)) : questionCount;
-          await issueTestSession({ testId: item.id, mode, targetScope, targets, durationMinutes, questionCount: count, opensAt, closesAt, showResult, recordBook: studentRecordBooks[0] ?? "", studentRecordBooks, sectionQuotas: issueSelection.length ? [] : sectionQuotas, randomPerStudent });
-          issued += 1;
-        }
-      } catch (cause) {
-        if (issued > 0) {
-          const remaining = issueSelection.slice(issued);
-          setIssueSelection(remaining);
-          setIssuingTest(await fetchTest(remaining[0].id));
-          setNotice("Выдано сессий: " + issued + ". Остальные можно выдать повторно.");
-          await reload();
-        }
-        throw cause;
-      }
-      setIssueSelection([]);
+      await issueTestSession({ testId: test.id, mode, targetScope, targets, durationMinutes, questionCount, opensAt, closesAt, showResult, recordBook: studentRecordBooks[0] ?? "", studentRecordBooks, sectionQuotas, randomPerStudent });
       setIssuingTest(null);
       setManagerTab("sessions");
-      setNotice(issued > 1 ? "Выдано сессий: " + issued : targetScope === SessionScope.STUDENT ? `Сессия тестирования выдана ${studentRecordBooks.length} студент${studentRecordBooks.length === 1 ? "у" : "ам"}.` : targetScope === SessionScope.COURSE ? "Сессия тестирования выдана всему курсу." : `Сессия тестирования выдана ${targets.length} групп${targets.length === 1 ? "е" : "ам"}.`);
+      setNotice(targetScope === SessionScope.STUDENT ? `Сессия тестирования выдана ${studentRecordBooks.length} студент${studentRecordBooks.length === 1 ? "у" : "ам"}.` : targetScope === SessionScope.COURSE ? "Сессия тестирования выдана всему курсу." : `Сессия тестирования выдана ${targets.length} групп${targets.length === 1 ? "е" : "ам"}.`);
       await reload();
     } catch (cause) {
       setActionError(errorMessage(cause));
@@ -550,14 +527,12 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   };
 
   const activeAttemptSession = activeAttempt ? visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
-  const showingWorkspace = !analysisSessionId && managerTab !== "builder" && !issuingTest && !viewingTest && !editingSession && !showIssuePicker;
+  const showingWorkspace = !analysisSessionId && !issuingTest && !viewingTest && !editingSession;
   const openWorkspaceAction = (action: "bank" | "create" | "sessions" | "archive") => {
     if (action === "create") {
       beginCreate(defaultBuilderCategory);
       return;
     }
-    setShowIssuePicker(false);
-    setIssueSelection([]);
     setCloneSource(null);
     setEditingTest(null);
     setBuildingCategory(null);
@@ -578,7 +553,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
             <Button aria-label={tr("Обновить")} disabled={refreshing} variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>
       </>}
     >
-      <div className="testing-workspace space-y-4" aria-busy={refreshing}>
+      <div className="testing-workspace space-y-6" aria-busy={refreshing}>
         {generationSource && <TestStructureDialog source={generationSource} busy={busy} error={actionError} onClose={() => { setGenerationSource(null); setActionError(""); }} onSave={handleSaveTestStructure} onAssignSections={handleAssignQuestionSections} />}
         {notice && <Notice tone="success" onClose={() => setNotice("")}>{notice}</Notice>}
         {actionError && <Notice tone="error" onClose={() => setActionError("")}>{actionError}</Notice>}
@@ -593,7 +568,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
         ) : (
           <>
             {canManage && showingWorkspace && <TestingWorkspaceActions
-              active={managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : "bank"}
+              active={managerTab === "builder" ? "create" : managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : "bank"}
               canManageBank={canManageBank} onAction={openWorkspaceAction} />}
 
 
@@ -612,29 +587,10 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <MemoTestDetails test={viewingTest} onBack={handleTestDetailsBack} onEdit={handleTestDetailsEdit} />
                   : <MemoTestCatalog tests={activeTests} assignedTestIds={assignedTestIds} onConfigureStructure={(test) => { setActionError(""); setGenerationSource(test); }} category={catalogCategory} onClone={(test) => void handleClone(test)} onIssue={handleCatalogIssue} onView={handleCatalogView} onEdit={handleCatalogEdit} onArchive={handleCatalogArchive} />
+              ) : editingSession && editingSessionTest ? (
+                <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
               ) : (
-                showIssuePicker ? <div className="space-y-3">
-                    <label className="flex items-center gap-2 text-sm font-medium">{tr("Вид тестирования")}
-                      <select className={inputClass} value={issueType} onChange={(event) => setIssueType(Number(event.target.value) as TestType)}>
-                        {canManageCurrent && (catalogCategory === "all" || catalogCategory === "current") && <option value={TestType.CURRENT}>{tr("Текущий контроль")}</option>}
-                        {canManageExam && (catalogCategory === "all" || catalogCategory === "exam") && <><option value={TestType.PRE_EXAM}>{tr("Предэкзаменационное тестирование")}</option><option value={TestType.EXAM}>{tr("Экзаменационные тесты")}</option></>}
-                        {canManageExam && (catalogCategory === "all" || catalogCategory === "gia") && <option value={TestType.GIA}>{tr("ГИА")}</option>}
-                      </select>
-                    </label>
-                    <TestSelectionPanel key={issueType} type={issueType} tests={activeTests} onCancel={() => setShowIssuePicker(false)} onIssue={(chosen) => {
-                      if (!chosen.length) return;
-                      setBusy(true); setActionError("");
-                      void fetchTest(chosen[0].id).then((test) => { setIssueSelection(chosen); setIssuingTest(test); setShowIssuePicker(false); setManagerTab("bank"); })
-                        .catch((cause) => setActionError(errorMessage(cause))).finally(() => setBusy(false));
-                    }} />
-                  </div> : issuingTest && issueSelection.length > 0 ?
-                    <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} selectedTests={issueSelection} busy={busy} onCancel={() => { setIssuingTest(null); setIssueSelection([]); setManagerTab("sessions"); setShowIssuePicker(true); }} onIssue={handleIssue} />
-                  : editingSession && editingSessionTest
-                  ? <SessionIssueForm key={`edit-session-${editingSession.id}`} test={editingSessionTest} initialSession={editingSession} busy={busy} onCancel={() => { setEditingSession(null); setEditingSessionTest(null); }} onIssue={handleIssue} onUpdate={handleUpdateSession} />
-                  : <><div className="mb-3 flex justify-end">{canManageBank && <Button type="button" className="testing-primary group gap-2 px-4 py-2.5 shadow-md shadow-indigo-950/15 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg" onClick={() => {
-                    setIssueType(catalogCategory === "gia" ? TestType.GIA : catalogCategory === "exam" ? TestType.PRE_EXAM : canManageCurrent ? TestType.CURRENT : TestType.PRE_EXAM);
-                    setShowIssuePicker(true);
-                  }}><CalendarPlus aria-hidden="true" className="size-4" />{tr("Выдать сессию")}<span className="ml-1 inline-flex size-6 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5"><ChevronRight aria-hidden="true" className="size-4" /></span></Button>}</div><MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onDownloadProtocol={(session) => void handleDownloadProtocol(session)} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} /></>
+                <MemoManagerSessions category={catalogCategory} sessions={activeSessions} busy={busy} onClose={handleCloseSession} onStatistics={handleStatistics} onDownloadProtocol={(session) => void handleDownloadProtocol(session)} onEditSession={handleEditSession} onViewTest={handleSessionViewTest} onEditTest={handleSessionEditTest} onArchive={handleSessionArchive} />
               )
             ) : (
               <StudentSessions category={catalogCategory} sessions={visibleStudentSessions} historySessions={studentSessions} busy={busy} result={lastResult} gradeLabel={lastResultGrade} onStart={handleStartAttempt} />

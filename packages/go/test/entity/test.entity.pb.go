@@ -1959,23 +1959,352 @@ func (x *AttemptResult) GetCompletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-type SessionAttemptResult struct {
+type SessionAnswerOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OptionId      int64                  `protobuf:"varint,1,opt,name=option_id,json=optionId,proto3" json:"option_id,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Selected      bool                   `protobuf:"varint,3,opt,name=selected,proto3" json:"selected,omitempty"`
+	Correct       bool                   `protobuf:"varint,4,opt,name=correct,proto3" json:"correct,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionAnswerOption) Reset() {
+	*x = SessionAnswerOption{}
+	mi := &file_test_entity_test_entity_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionAnswerOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionAnswerOption) ProtoMessage() {}
+
+func (x *SessionAnswerOption) ProtoReflect() protoreflect.Message {
+	mi := &file_test_entity_test_entity_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionAnswerOption.ProtoReflect.Descriptor instead.
+func (*SessionAnswerOption) Descriptor() ([]byte, []int) {
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *SessionAnswerOption) GetOptionId() int64 {
+	if x != nil {
+		return x.OptionId
+	}
+	return 0
+}
+
+func (x *SessionAnswerOption) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SessionAnswerOption) GetSelected() bool {
+	if x != nil {
+		return x.Selected
+	}
+	return false
+}
+
+func (x *SessionAnswerOption) GetCorrect() bool {
+	if x != nil {
+		return x.Correct
+	}
+	return false
+}
+
+type SessionQuestionAnswer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QuestionId    int64                  `protobuf:"varint,1,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	Prompt        string                 `protobuf:"bytes,2,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Section       string                 `protobuf:"bytes,3,opt,name=section,proto3" json:"section,omitempty"`
+	Position      int32                  `protobuf:"varint,4,opt,name=position,proto3" json:"position,omitempty"`
+	Options       []*SessionAnswerOption `protobuf:"bytes,5,rep,name=options,proto3" json:"options,omitempty"`
+	Correct       bool                   `protobuf:"varint,6,opt,name=correct,proto3" json:"correct,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionQuestionAnswer) Reset() {
+	*x = SessionQuestionAnswer{}
+	mi := &file_test_entity_test_entity_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionQuestionAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionQuestionAnswer) ProtoMessage() {}
+
+func (x *SessionQuestionAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_test_entity_test_entity_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionQuestionAnswer.ProtoReflect.Descriptor instead.
+func (*SessionQuestionAnswer) Descriptor() ([]byte, []int) {
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SessionQuestionAnswer) GetQuestionId() int64 {
+	if x != nil {
+		return x.QuestionId
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnswer) GetPrompt() string {
+	if x != nil {
+		return x.Prompt
+	}
+	return ""
+}
+
+func (x *SessionQuestionAnswer) GetSection() string {
+	if x != nil {
+		return x.Section
+	}
+	return ""
+}
+
+func (x *SessionQuestionAnswer) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnswer) GetOptions() []*SessionAnswerOption {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *SessionQuestionAnswer) GetCorrect() bool {
+	if x != nil {
+		return x.Correct
+	}
+	return false
+}
+
+type SessionQuestionOptionAnalysis struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
-	AttemptId       int64                  `protobuf:"varint,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
-	UserId          int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	GroupCode       string                 `protobuf:"bytes,3,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
-	Status          AttemptStatus          `protobuf:"varint,4,opt,name=status,proto3,enum=contract.test.entity.AttemptStatus" json:"status,omitempty"`
-	CorrectCount    int32                  `protobuf:"varint,5,opt,name=correct_count,json=correctCount,proto3" json:"correct_count,omitempty"`
-	TotalCount      int32                  `protobuf:"varint,6,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
-	ScorePercent    float64                `protobuf:"fixed64,7,opt,name=score_percent,json=scorePercent,proto3" json:"score_percent,omitempty"`
-	DurationSeconds int64                  `protobuf:"varint,8,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	OptionId        int64                  `protobuf:"varint,1,opt,name=option_id,json=optionId,proto3" json:"option_id,omitempty"`
+	Text            string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Correct         bool                   `protobuf:"varint,3,opt,name=correct,proto3" json:"correct,omitempty"`
+	SelectedCount   int32                  `protobuf:"varint,4,opt,name=selected_count,json=selectedCount,proto3" json:"selected_count,omitempty"`
+	SelectedPercent float64                `protobuf:"fixed64,5,opt,name=selected_percent,json=selectedPercent,proto3" json:"selected_percent,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SessionQuestionOptionAnalysis) Reset() {
+	*x = SessionQuestionOptionAnalysis{}
+	mi := &file_test_entity_test_entity_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionQuestionOptionAnalysis) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionQuestionOptionAnalysis) ProtoMessage() {}
+
+func (x *SessionQuestionOptionAnalysis) ProtoReflect() protoreflect.Message {
+	mi := &file_test_entity_test_entity_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionQuestionOptionAnalysis.ProtoReflect.Descriptor instead.
+func (*SessionQuestionOptionAnalysis) Descriptor() ([]byte, []int) {
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SessionQuestionOptionAnalysis) GetOptionId() int64 {
+	if x != nil {
+		return x.OptionId
+	}
+	return 0
+}
+
+func (x *SessionQuestionOptionAnalysis) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *SessionQuestionOptionAnalysis) GetCorrect() bool {
+	if x != nil {
+		return x.Correct
+	}
+	return false
+}
+
+func (x *SessionQuestionOptionAnalysis) GetSelectedCount() int32 {
+	if x != nil {
+		return x.SelectedCount
+	}
+	return 0
+}
+
+func (x *SessionQuestionOptionAnalysis) GetSelectedPercent() float64 {
+	if x != nil {
+		return x.SelectedPercent
+	}
+	return 0
+}
+
+type SessionQuestionAnalysis struct {
+	state          protoimpl.MessageState           `protogen:"open.v1"`
+	QuestionId     int64                            `protobuf:"varint,1,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	Prompt         string                           `protobuf:"bytes,2,opt,name=prompt,proto3" json:"prompt,omitempty"`
+	Section        string                           `protobuf:"bytes,3,opt,name=section,proto3" json:"section,omitempty"`
+	Position       int32                            `protobuf:"varint,4,opt,name=position,proto3" json:"position,omitempty"`
+	AttemptCount   int32                            `protobuf:"varint,5,opt,name=attempt_count,json=attemptCount,proto3" json:"attempt_count,omitempty"`
+	CorrectCount   int32                            `protobuf:"varint,6,opt,name=correct_count,json=correctCount,proto3" json:"correct_count,omitempty"`
+	CorrectPercent float64                          `protobuf:"fixed64,7,opt,name=correct_percent,json=correctPercent,proto3" json:"correct_percent,omitempty"`
+	Options        []*SessionQuestionOptionAnalysis `protobuf:"bytes,8,rep,name=options,proto3" json:"options,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SessionQuestionAnalysis) Reset() {
+	*x = SessionQuestionAnalysis{}
+	mi := &file_test_entity_test_entity_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionQuestionAnalysis) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionQuestionAnalysis) ProtoMessage() {}
+
+func (x *SessionQuestionAnalysis) ProtoReflect() protoreflect.Message {
+	mi := &file_test_entity_test_entity_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionQuestionAnalysis.ProtoReflect.Descriptor instead.
+func (*SessionQuestionAnalysis) Descriptor() ([]byte, []int) {
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SessionQuestionAnalysis) GetQuestionId() int64 {
+	if x != nil {
+		return x.QuestionId
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnalysis) GetPrompt() string {
+	if x != nil {
+		return x.Prompt
+	}
+	return ""
+}
+
+func (x *SessionQuestionAnalysis) GetSection() string {
+	if x != nil {
+		return x.Section
+	}
+	return ""
+}
+
+func (x *SessionQuestionAnalysis) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnalysis) GetAttemptCount() int32 {
+	if x != nil {
+		return x.AttemptCount
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnalysis) GetCorrectCount() int32 {
+	if x != nil {
+		return x.CorrectCount
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnalysis) GetCorrectPercent() float64 {
+	if x != nil {
+		return x.CorrectPercent
+	}
+	return 0
+}
+
+func (x *SessionQuestionAnalysis) GetOptions() []*SessionQuestionOptionAnalysis {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+type SessionAttemptResult struct {
+	state           protoimpl.MessageState   `protogen:"open.v1"`
+	AttemptId       int64                    `protobuf:"varint,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	UserId          int64                    `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	GroupCode       string                   `protobuf:"bytes,3,opt,name=group_code,json=groupCode,proto3" json:"group_code,omitempty"`
+	Status          AttemptStatus            `protobuf:"varint,4,opt,name=status,proto3,enum=contract.test.entity.AttemptStatus" json:"status,omitempty"`
+	CorrectCount    int32                    `protobuf:"varint,5,opt,name=correct_count,json=correctCount,proto3" json:"correct_count,omitempty"`
+	TotalCount      int32                    `protobuf:"varint,6,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	ScorePercent    float64                  `protobuf:"fixed64,7,opt,name=score_percent,json=scorePercent,proto3" json:"score_percent,omitempty"`
+	DurationSeconds int64                    `protobuf:"varint,8,opt,name=duration_seconds,json=durationSeconds,proto3" json:"duration_seconds,omitempty"`
+	QuestionAnswers []*SessionQuestionAnswer `protobuf:"bytes,9,rep,name=question_answers,json=questionAnswers,proto3" json:"question_answers,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *SessionAttemptResult) Reset() {
 	*x = SessionAttemptResult{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[16]
+	mi := &file_test_entity_test_entity_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1987,7 +2316,7 @@ func (x *SessionAttemptResult) String() string {
 func (*SessionAttemptResult) ProtoMessage() {}
 
 func (x *SessionAttemptResult) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[16]
+	mi := &file_test_entity_test_entity_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2000,7 +2329,7 @@ func (x *SessionAttemptResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAttemptResult.ProtoReflect.Descriptor instead.
 func (*SessionAttemptResult) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{16}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SessionAttemptResult) GetAttemptId() int64 {
@@ -2059,6 +2388,13 @@ func (x *SessionAttemptResult) GetDurationSeconds() int64 {
 	return 0
 }
 
+func (x *SessionAttemptResult) GetQuestionAnswers() []*SessionQuestionAnswer {
+	if x != nil {
+		return x.QuestionAnswers
+	}
+	return nil
+}
+
 type GiaResultHistory struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -2070,7 +2406,7 @@ type GiaResultHistory struct {
 
 func (x *GiaResultHistory) Reset() {
 	*x = GiaResultHistory{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[17]
+	mi := &file_test_entity_test_entity_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2082,7 +2418,7 @@ func (x *GiaResultHistory) String() string {
 func (*GiaResultHistory) ProtoMessage() {}
 
 func (x *GiaResultHistory) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[17]
+	mi := &file_test_entity_test_entity_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2095,7 +2431,7 @@ func (x *GiaResultHistory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GiaResultHistory.ProtoReflect.Descriptor instead.
 func (*GiaResultHistory) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{17}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GiaResultHistory) GetUserId() int64 {
@@ -2120,22 +2456,23 @@ func (x *GiaResultHistory) GetScorePercent() float64 {
 }
 
 type SessionStatistics struct {
-	state               protoimpl.MessageState  `protogen:"open.v1"`
-	Session             *TestSession            `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
-	StartedCount        int32                   `protobuf:"varint,2,opt,name=started_count,json=startedCount,proto3" json:"started_count,omitempty"`
-	CompletedCount      int32                   `protobuf:"varint,3,opt,name=completed_count,json=completedCount,proto3" json:"completed_count,omitempty"`
-	AverageScorePercent float64                 `protobuf:"fixed64,4,opt,name=average_score_percent,json=averageScorePercent,proto3" json:"average_score_percent,omitempty"`
-	Attempts            []*SessionAttemptResult `protobuf:"bytes,5,rep,name=attempts,proto3" json:"attempts,omitempty"`
-	GiaHistory          []*GiaResultHistory     `protobuf:"bytes,6,rep,name=gia_history,json=giaHistory,proto3" json:"gia_history,omitempty"`
-	GiaSpecialty        string                  `protobuf:"bytes,7,opt,name=gia_specialty,json=giaSpecialty,proto3" json:"gia_specialty,omitempty"`
-	GiaDate             string                  `protobuf:"bytes,8,opt,name=gia_date,json=giaDate,proto3" json:"gia_date,omitempty"`
+	state               protoimpl.MessageState     `protogen:"open.v1"`
+	Session             *TestSession               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	StartedCount        int32                      `protobuf:"varint,2,opt,name=started_count,json=startedCount,proto3" json:"started_count,omitempty"`
+	CompletedCount      int32                      `protobuf:"varint,3,opt,name=completed_count,json=completedCount,proto3" json:"completed_count,omitempty"`
+	AverageScorePercent float64                    `protobuf:"fixed64,4,opt,name=average_score_percent,json=averageScorePercent,proto3" json:"average_score_percent,omitempty"`
+	Attempts            []*SessionAttemptResult    `protobuf:"bytes,5,rep,name=attempts,proto3" json:"attempts,omitempty"`
+	GiaHistory          []*GiaResultHistory        `protobuf:"bytes,6,rep,name=gia_history,json=giaHistory,proto3" json:"gia_history,omitempty"`
+	GiaSpecialty        string                     `protobuf:"bytes,7,opt,name=gia_specialty,json=giaSpecialty,proto3" json:"gia_specialty,omitempty"`
+	GiaDate             string                     `protobuf:"bytes,8,opt,name=gia_date,json=giaDate,proto3" json:"gia_date,omitempty"`
+	QuestionAnalysis    []*SessionQuestionAnalysis `protobuf:"bytes,9,rep,name=question_analysis,json=questionAnalysis,proto3" json:"question_analysis,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
 
 func (x *SessionStatistics) Reset() {
 	*x = SessionStatistics{}
-	mi := &file_test_entity_test_entity_proto_msgTypes[18]
+	mi := &file_test_entity_test_entity_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2147,7 +2484,7 @@ func (x *SessionStatistics) String() string {
 func (*SessionStatistics) ProtoMessage() {}
 
 func (x *SessionStatistics) ProtoReflect() protoreflect.Message {
-	mi := &file_test_entity_test_entity_proto_msgTypes[18]
+	mi := &file_test_entity_test_entity_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2160,7 +2497,7 @@ func (x *SessionStatistics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionStatistics.ProtoReflect.Descriptor instead.
 func (*SessionStatistics) Descriptor() ([]byte, []int) {
-	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{18}
+	return file_test_entity_test_entity_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SessionStatistics) GetSession() *TestSession {
@@ -2217,6 +2554,13 @@ func (x *SessionStatistics) GetGiaDate() string {
 		return x.GiaDate
 	}
 	return ""
+}
+
+func (x *SessionStatistics) GetQuestionAnalysis() []*SessionQuestionAnalysis {
+	if x != nil {
+		return x.QuestionAnalysis
+	}
+	return nil
 }
 
 var File_test_entity_test_entity_proto protoreflect.FileDescriptor
@@ -2404,7 +2748,36 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x05R\n" +
 	"totalCount\x12#\n" +
 	"\rscore_percent\x18\x04 \x01(\x01R\fscorePercent\x12=\n" +
-	"\fcompleted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xc0\x02\n" +
+	"\fcompleted_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"|\n" +
+	"\x13SessionAnswerOption\x12\x1b\n" +
+	"\toption_id\x18\x01 \x01(\x03R\boptionId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1a\n" +
+	"\bselected\x18\x03 \x01(\bR\bselected\x12\x18\n" +
+	"\acorrect\x18\x04 \x01(\bR\acorrect\"\xe5\x01\n" +
+	"\x15SessionQuestionAnswer\x12\x1f\n" +
+	"\vquestion_id\x18\x01 \x01(\x03R\n" +
+	"questionId\x12\x16\n" +
+	"\x06prompt\x18\x02 \x01(\tR\x06prompt\x12\x18\n" +
+	"\asection\x18\x03 \x01(\tR\asection\x12\x1a\n" +
+	"\bposition\x18\x04 \x01(\x05R\bposition\x12C\n" +
+	"\aoptions\x18\x05 \x03(\v2).contract.test.entity.SessionAnswerOptionR\aoptions\x12\x18\n" +
+	"\acorrect\x18\x06 \x01(\bR\acorrect\"\xbc\x01\n" +
+	"\x1dSessionQuestionOptionAnalysis\x12\x1b\n" +
+	"\toption_id\x18\x01 \x01(\x03R\boptionId\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
+	"\acorrect\x18\x03 \x01(\bR\acorrect\x12%\n" +
+	"\x0eselected_count\x18\x04 \x01(\x05R\rselectedCount\x12)\n" +
+	"\x10selected_percent\x18\x05 \x01(\x01R\x0fselectedPercent\"\xca\x02\n" +
+	"\x17SessionQuestionAnalysis\x12\x1f\n" +
+	"\vquestion_id\x18\x01 \x01(\x03R\n" +
+	"questionId\x12\x16\n" +
+	"\x06prompt\x18\x02 \x01(\tR\x06prompt\x12\x18\n" +
+	"\asection\x18\x03 \x01(\tR\asection\x12\x1a\n" +
+	"\bposition\x18\x04 \x01(\x05R\bposition\x12#\n" +
+	"\rattempt_count\x18\x05 \x01(\x05R\fattemptCount\x12#\n" +
+	"\rcorrect_count\x18\x06 \x01(\x05R\fcorrectCount\x12'\n" +
+	"\x0fcorrect_percent\x18\a \x01(\x01R\x0ecorrectPercent\x12M\n" +
+	"\aoptions\x18\b \x03(\v23.contract.test.entity.SessionQuestionOptionAnalysisR\aoptions\"\x98\x03\n" +
 	"\x14SessionAttemptResult\x12\x1d\n" +
 	"\n" +
 	"attempt_id\x18\x01 \x01(\x03R\tattemptId\x12\x17\n" +
@@ -2416,11 +2789,12 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\vtotal_count\x18\x06 \x01(\x05R\n" +
 	"totalCount\x12#\n" +
 	"\rscore_percent\x18\a \x01(\x01R\fscorePercent\x12)\n" +
-	"\x10duration_seconds\x18\b \x01(\x03R\x0fdurationSeconds\"\x89\x01\n" +
+	"\x10duration_seconds\x18\b \x01(\x03R\x0fdurationSeconds\x12V\n" +
+	"\x10question_answers\x18\t \x03(\v2+.contract.test.entity.SessionQuestionAnswerR\x0fquestionAnswers\"\x89\x01\n" +
 	"\x10GiaResultHistory\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x127\n" +
 	"\tresult_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bresultAt\x12#\n" +
-	"\rscore_percent\x18\x03 \x01(\x01R\fscorePercent\"\xa3\x03\n" +
+	"\rscore_percent\x18\x03 \x01(\x01R\fscorePercent\"\xff\x03\n" +
 	"\x11SessionStatistics\x12;\n" +
 	"\asession\x18\x01 \x01(\v2!.contract.test.entity.TestSessionR\asession\x12#\n" +
 	"\rstarted_count\x18\x02 \x01(\x05R\fstartedCount\x12'\n" +
@@ -2430,7 +2804,8 @@ const file_test_entity_test_entity_proto_rawDesc = "" +
 	"\vgia_history\x18\x06 \x03(\v2&.contract.test.entity.GiaResultHistoryR\n" +
 	"giaHistory\x12#\n" +
 	"\rgia_specialty\x18\a \x01(\tR\fgiaSpecialty\x12\x19\n" +
-	"\bgia_date\x18\b \x01(\tR\agiaDate*{\n" +
+	"\bgia_date\x18\b \x01(\tR\agiaDate\x12Z\n" +
+	"\x11question_analysis\x18\t \x03(\v2-.contract.test.entity.SessionQuestionAnalysisR\x10questionAnalysis*{\n" +
 	"\bTestType\x12\x19\n" +
 	"\x15TEST_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11TEST_TYPE_CURRENT\x10\x01\x12\x12\n" +
@@ -2476,96 +2851,104 @@ func file_test_entity_test_entity_proto_rawDescGZIP() []byte {
 }
 
 var file_test_entity_test_entity_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_test_entity_test_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_test_entity_test_entity_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_test_entity_test_entity_proto_goTypes = []any{
-	(TestType)(0),                 // 0: contract.test.entity.TestType
-	(TestDiscipline)(0),           // 1: contract.test.entity.TestDiscipline
-	(SessionScope)(0),             // 2: contract.test.entity.SessionScope
-	(SessionMode)(0),              // 3: contract.test.entity.SessionMode
-	(SessionStatus)(0),            // 4: contract.test.entity.SessionStatus
-	(AttemptStatus)(0),            // 5: contract.test.entity.AttemptStatus
-	(*Test)(nil),                  // 6: contract.test.entity.Test
-	(*TestSummary)(nil),           // 7: contract.test.entity.TestSummary
-	(*TestQuestion)(nil),          // 8: contract.test.entity.TestQuestion
-	(*TestOption)(nil),            // 9: contract.test.entity.TestOption
-	(*TestSession)(nil),           // 10: contract.test.entity.TestSession
-	(*SectionQuestionQuota)(nil),  // 11: contract.test.entity.SectionQuestionQuota
-	(*SessionStudentTarget)(nil),  // 12: contract.test.entity.SessionStudentTarget
-	(*PublicStudentProfile)(nil),  // 13: contract.test.entity.PublicStudentProfile
-	(*SessionTarget)(nil),         // 14: contract.test.entity.SessionTarget
-	(*StudentSession)(nil),        // 15: contract.test.entity.StudentSession
-	(*Attempt)(nil),               // 16: contract.test.entity.Attempt
-	(*AttemptAnswer)(nil),         // 17: contract.test.entity.AttemptAnswer
-	(*AttemptQuestion)(nil),       // 18: contract.test.entity.AttemptQuestion
-	(*TestImage)(nil),             // 19: contract.test.entity.TestImage
-	(*AttemptOption)(nil),         // 20: contract.test.entity.AttemptOption
-	(*AttemptResult)(nil),         // 21: contract.test.entity.AttemptResult
-	(*SessionAttemptResult)(nil),  // 22: contract.test.entity.SessionAttemptResult
-	(*GiaResultHistory)(nil),      // 23: contract.test.entity.GiaResultHistory
-	(*SessionStatistics)(nil),     // 24: contract.test.entity.SessionStatistics
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
-	(enum.UserStudentFaculty)(0),  // 26: contract.enum.UserStudentFaculty
-	(enum.UserStudentCourse)(0),   // 27: contract.enum.UserStudentCourse
+	(TestType)(0),                         // 0: contract.test.entity.TestType
+	(TestDiscipline)(0),                   // 1: contract.test.entity.TestDiscipline
+	(SessionScope)(0),                     // 2: contract.test.entity.SessionScope
+	(SessionMode)(0),                      // 3: contract.test.entity.SessionMode
+	(SessionStatus)(0),                    // 4: contract.test.entity.SessionStatus
+	(AttemptStatus)(0),                    // 5: contract.test.entity.AttemptStatus
+	(*Test)(nil),                          // 6: contract.test.entity.Test
+	(*TestSummary)(nil),                   // 7: contract.test.entity.TestSummary
+	(*TestQuestion)(nil),                  // 8: contract.test.entity.TestQuestion
+	(*TestOption)(nil),                    // 9: contract.test.entity.TestOption
+	(*TestSession)(nil),                   // 10: contract.test.entity.TestSession
+	(*SectionQuestionQuota)(nil),          // 11: contract.test.entity.SectionQuestionQuota
+	(*SessionStudentTarget)(nil),          // 12: contract.test.entity.SessionStudentTarget
+	(*PublicStudentProfile)(nil),          // 13: contract.test.entity.PublicStudentProfile
+	(*SessionTarget)(nil),                 // 14: contract.test.entity.SessionTarget
+	(*StudentSession)(nil),                // 15: contract.test.entity.StudentSession
+	(*Attempt)(nil),                       // 16: contract.test.entity.Attempt
+	(*AttemptAnswer)(nil),                 // 17: contract.test.entity.AttemptAnswer
+	(*AttemptQuestion)(nil),               // 18: contract.test.entity.AttemptQuestion
+	(*TestImage)(nil),                     // 19: contract.test.entity.TestImage
+	(*AttemptOption)(nil),                 // 20: contract.test.entity.AttemptOption
+	(*AttemptResult)(nil),                 // 21: contract.test.entity.AttemptResult
+	(*SessionAnswerOption)(nil),           // 22: contract.test.entity.SessionAnswerOption
+	(*SessionQuestionAnswer)(nil),         // 23: contract.test.entity.SessionQuestionAnswer
+	(*SessionQuestionOptionAnalysis)(nil), // 24: contract.test.entity.SessionQuestionOptionAnalysis
+	(*SessionQuestionAnalysis)(nil),       // 25: contract.test.entity.SessionQuestionAnalysis
+	(*SessionAttemptResult)(nil),          // 26: contract.test.entity.SessionAttemptResult
+	(*GiaResultHistory)(nil),              // 27: contract.test.entity.GiaResultHistory
+	(*SessionStatistics)(nil),             // 28: contract.test.entity.SessionStatistics
+	(*timestamppb.Timestamp)(nil),         // 29: google.protobuf.Timestamp
+	(enum.UserStudentFaculty)(0),          // 30: contract.enum.UserStudentFaculty
+	(enum.UserStudentCourse)(0),           // 31: contract.enum.UserStudentCourse
 }
 var file_test_entity_test_entity_proto_depIdxs = []int32{
 	0,  // 0: contract.test.entity.Test.type:type_name -> contract.test.entity.TestType
 	8,  // 1: contract.test.entity.Test.questions:type_name -> contract.test.entity.TestQuestion
-	25, // 2: contract.test.entity.Test.created_at:type_name -> google.protobuf.Timestamp
-	25, // 3: contract.test.entity.Test.updated_at:type_name -> google.protobuf.Timestamp
+	29, // 2: contract.test.entity.Test.created_at:type_name -> google.protobuf.Timestamp
+	29, // 3: contract.test.entity.Test.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 4: contract.test.entity.Test.discipline:type_name -> contract.test.entity.TestDiscipline
-	26, // 5: contract.test.entity.Test.faculty:type_name -> contract.enum.UserStudentFaculty
-	27, // 6: contract.test.entity.Test.course:type_name -> contract.enum.UserStudentCourse
+	30, // 5: contract.test.entity.Test.faculty:type_name -> contract.enum.UserStudentFaculty
+	31, // 6: contract.test.entity.Test.course:type_name -> contract.enum.UserStudentCourse
 	11, // 7: contract.test.entity.Test.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
 	0,  // 8: contract.test.entity.TestSummary.type:type_name -> contract.test.entity.TestType
-	25, // 9: contract.test.entity.TestSummary.created_at:type_name -> google.protobuf.Timestamp
-	25, // 10: contract.test.entity.TestSummary.updated_at:type_name -> google.protobuf.Timestamp
+	29, // 9: contract.test.entity.TestSummary.created_at:type_name -> google.protobuf.Timestamp
+	29, // 10: contract.test.entity.TestSummary.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 11: contract.test.entity.TestSummary.discipline:type_name -> contract.test.entity.TestDiscipline
-	26, // 12: contract.test.entity.TestSummary.faculty:type_name -> contract.enum.UserStudentFaculty
-	27, // 13: contract.test.entity.TestSummary.course:type_name -> contract.enum.UserStudentCourse
+	30, // 12: contract.test.entity.TestSummary.faculty:type_name -> contract.enum.UserStudentFaculty
+	31, // 13: contract.test.entity.TestSummary.course:type_name -> contract.enum.UserStudentCourse
 	11, // 14: contract.test.entity.TestSummary.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
 	9,  // 15: contract.test.entity.TestQuestion.options:type_name -> contract.test.entity.TestOption
 	0,  // 16: contract.test.entity.TestSession.type:type_name -> contract.test.entity.TestType
 	3,  // 17: contract.test.entity.TestSession.mode:type_name -> contract.test.entity.SessionMode
 	4,  // 18: contract.test.entity.TestSession.status:type_name -> contract.test.entity.SessionStatus
 	14, // 19: contract.test.entity.TestSession.targets:type_name -> contract.test.entity.SessionTarget
-	25, // 20: contract.test.entity.TestSession.created_at:type_name -> google.protobuf.Timestamp
+	29, // 20: contract.test.entity.TestSession.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 21: contract.test.entity.TestSession.discipline:type_name -> contract.test.entity.TestDiscipline
-	26, // 22: contract.test.entity.TestSession.faculty:type_name -> contract.enum.UserStudentFaculty
-	27, // 23: contract.test.entity.TestSession.course:type_name -> contract.enum.UserStudentCourse
+	30, // 22: contract.test.entity.TestSession.faculty:type_name -> contract.enum.UserStudentFaculty
+	31, // 23: contract.test.entity.TestSession.course:type_name -> contract.enum.UserStudentCourse
 	2,  // 24: contract.test.entity.TestSession.target_scope:type_name -> contract.test.entity.SessionScope
-	25, // 25: contract.test.entity.TestSession.opens_at:type_name -> google.protobuf.Timestamp
-	25, // 26: contract.test.entity.TestSession.closes_at:type_name -> google.protobuf.Timestamp
+	29, // 25: contract.test.entity.TestSession.opens_at:type_name -> google.protobuf.Timestamp
+	29, // 26: contract.test.entity.TestSession.closes_at:type_name -> google.protobuf.Timestamp
 	12, // 27: contract.test.entity.TestSession.student:type_name -> contract.test.entity.SessionStudentTarget
 	12, // 28: contract.test.entity.TestSession.students:type_name -> contract.test.entity.SessionStudentTarget
 	11, // 29: contract.test.entity.TestSession.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
-	26, // 30: contract.test.entity.SessionStudentTarget.faculty_code:type_name -> contract.enum.UserStudentFaculty
-	27, // 31: contract.test.entity.SessionStudentTarget.course:type_name -> contract.enum.UserStudentCourse
-	26, // 32: contract.test.entity.PublicStudentProfile.faculty_code:type_name -> contract.enum.UserStudentFaculty
-	27, // 33: contract.test.entity.PublicStudentProfile.course:type_name -> contract.enum.UserStudentCourse
+	30, // 30: contract.test.entity.SessionStudentTarget.faculty_code:type_name -> contract.enum.UserStudentFaculty
+	31, // 31: contract.test.entity.SessionStudentTarget.course:type_name -> contract.enum.UserStudentCourse
+	30, // 32: contract.test.entity.PublicStudentProfile.faculty_code:type_name -> contract.enum.UserStudentFaculty
+	31, // 33: contract.test.entity.PublicStudentProfile.course:type_name -> contract.enum.UserStudentCourse
 	10, // 34: contract.test.entity.StudentSession.session:type_name -> contract.test.entity.TestSession
 	5,  // 35: contract.test.entity.StudentSession.attempt_status:type_name -> contract.test.entity.AttemptStatus
-	25, // 36: contract.test.entity.StudentSession.started_at:type_name -> google.protobuf.Timestamp
-	25, // 37: contract.test.entity.StudentSession.completed_at:type_name -> google.protobuf.Timestamp
+	29, // 36: contract.test.entity.StudentSession.started_at:type_name -> google.protobuf.Timestamp
+	29, // 37: contract.test.entity.StudentSession.completed_at:type_name -> google.protobuf.Timestamp
 	21, // 38: contract.test.entity.StudentSession.result:type_name -> contract.test.entity.AttemptResult
 	5,  // 39: contract.test.entity.Attempt.status:type_name -> contract.test.entity.AttemptStatus
-	25, // 40: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
+	29, // 40: contract.test.entity.Attempt.started_at:type_name -> google.protobuf.Timestamp
 	18, // 41: contract.test.entity.Attempt.questions:type_name -> contract.test.entity.AttemptQuestion
 	17, // 42: contract.test.entity.Attempt.answers:type_name -> contract.test.entity.AttemptAnswer
-	25, // 43: contract.test.entity.Attempt.deadline_at:type_name -> google.protobuf.Timestamp
-	25, // 44: contract.test.entity.Attempt.server_time:type_name -> google.protobuf.Timestamp
+	29, // 43: contract.test.entity.Attempt.deadline_at:type_name -> google.protobuf.Timestamp
+	29, // 44: contract.test.entity.Attempt.server_time:type_name -> google.protobuf.Timestamp
 	20, // 45: contract.test.entity.AttemptQuestion.options:type_name -> contract.test.entity.AttemptOption
 	19, // 46: contract.test.entity.AttemptQuestion.images:type_name -> contract.test.entity.TestImage
-	25, // 47: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
-	5,  // 48: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
-	25, // 49: contract.test.entity.GiaResultHistory.result_at:type_name -> google.protobuf.Timestamp
-	10, // 50: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
-	22, // 51: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
-	23, // 52: contract.test.entity.SessionStatistics.gia_history:type_name -> contract.test.entity.GiaResultHistory
-	53, // [53:53] is the sub-list for method output_type
-	53, // [53:53] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	29, // 47: contract.test.entity.AttemptResult.completed_at:type_name -> google.protobuf.Timestamp
+	22, // 48: contract.test.entity.SessionQuestionAnswer.options:type_name -> contract.test.entity.SessionAnswerOption
+	24, // 49: contract.test.entity.SessionQuestionAnalysis.options:type_name -> contract.test.entity.SessionQuestionOptionAnalysis
+	5,  // 50: contract.test.entity.SessionAttemptResult.status:type_name -> contract.test.entity.AttemptStatus
+	23, // 51: contract.test.entity.SessionAttemptResult.question_answers:type_name -> contract.test.entity.SessionQuestionAnswer
+	29, // 52: contract.test.entity.GiaResultHistory.result_at:type_name -> google.protobuf.Timestamp
+	10, // 53: contract.test.entity.SessionStatistics.session:type_name -> contract.test.entity.TestSession
+	26, // 54: contract.test.entity.SessionStatistics.attempts:type_name -> contract.test.entity.SessionAttemptResult
+	27, // 55: contract.test.entity.SessionStatistics.gia_history:type_name -> contract.test.entity.GiaResultHistory
+	25, // 56: contract.test.entity.SessionStatistics.question_analysis:type_name -> contract.test.entity.SessionQuestionAnalysis
+	57, // [57:57] is the sub-list for method output_type
+	57, // [57:57] is the sub-list for method input_type
+	57, // [57:57] is the sub-list for extension type_name
+	57, // [57:57] is the sub-list for extension extendee
+	0,  // [0:57] is the sub-list for field type_name
 }
 
 func init() { file_test_entity_test_entity_proto_init() }
@@ -2579,7 +2962,7 @@ func file_test_entity_test_entity_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_test_entity_test_entity_proto_rawDesc), len(file_test_entity_test_entity_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   19,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

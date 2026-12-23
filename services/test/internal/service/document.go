@@ -364,6 +364,12 @@ func (s *TestService) sessionDocumentLearners(ctx context.Context, userID int64,
 		learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, recordBook: student.RecordBook, groupCode: student.GroupCode, attempt: byID[student.UserID]})
 		seen[student.UserID] = true
 	}
+	for _, student := range session.Students {
+		if !seen[student.UserID] {
+			learners = append(learners, documentLearner{userID: student.UserID, fullName: student.FullName, recordBook: student.RecordBook, groupCode: student.GroupCode, attempt: byID[student.UserID]})
+			seen[student.UserID] = true
+		}
+	}
 	for i := range attempts {
 		a := &attempts[i]
 		if !seen[a.UserID] {
