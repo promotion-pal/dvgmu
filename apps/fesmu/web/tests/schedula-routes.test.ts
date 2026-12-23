@@ -39,3 +39,15 @@ test("the day schedule links staff to group selection and preserves personal and
     assert.match(render(UserRole.ADMIN), /view=all/);
     assert.match(render(UserRole.STAFF, ["schedule_drafts.post"]), /view=all/);
 });
+
+test("the home page excludes cancelled lessons from personal days and keeps them in the general calendar", async () => {
+    const vite = await createSchedulaServer();
+    const { dayLessons } = await vite.ssrLoadModule("/src/widgets/overview/day-lessons.ts");
+    const { EventStatus } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const date = "2026-12-24";
+    const cancelled = { status: EventStatus.CANCELLED, details: { date, startMinute: 540 } };
+    const published = { status: EventStatus.PUBLISHED, details: { date, startMinute: 660 } };
+    const events = [published, cancelled, { ...published, details: { date: "2026-12-25" } }];
+    assert.deepEqual(dayLessons(events, date, true), [published]);
+    assert.deepEqual(dayLessons(events, date, false), [cancelled, published]);
+});

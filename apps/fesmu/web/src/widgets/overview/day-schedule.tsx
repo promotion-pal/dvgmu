@@ -7,6 +7,7 @@ import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
+import { dayLessons } from "./day-lessons";
 import { useNavigation } from "@/widgets/layout/navigation";
 import { RoomChange } from "@/widgets/schedula/room-change.ui";
 import { TimelineTime } from "@/widgets/schedula/timeline-time.ui";
@@ -86,12 +87,10 @@ type DayResult = { events: Event[]; canReadHistory: boolean; total: number };
 function Lessons({
   day,
   personal,
-  student,
   calendar,
 }: {
   day: string;
   personal: boolean;
-  student: boolean;
   calendar: string;
 }) {
   const [result, setResult] = useState<DayResult>();
@@ -111,14 +110,7 @@ function Lessons({
         { signal },
       );
       if (signal.aborted) return;
-      const all = data.events
-        .filter(
-          (item) =>
-            item.details?.date === day && !(student && item.status === EventStatus.CANCELLED),
-        )
-        .sort(
-          (a, b) => (a.details?.startMinute ?? Infinity) - (b.details?.startMinute ?? Infinity),
-        );
+      const all = dayLessons(data.events, day, personal);
       setResult({
         events: all.slice(0, limit),
         canReadHistory: data.canOpenChangeQueue,
@@ -129,7 +121,7 @@ function Lessons({
       if (!signal.aborted) setError(ConnectError.from(cause));
     });
     return () => controller.abort();
-  }, [day, personal, student, retry]);
+  }, [day, personal, retry]);
 
   return (
     <CommonControlState
@@ -240,7 +232,6 @@ export function DaySchedule() {
           key={day + role}
           day={day}
           personal={personal}
-          student={student}
           calendar={calendar}
         />
       )}
