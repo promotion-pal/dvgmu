@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDownIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, Grid2X2Icon, Grid3X3Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { ConnectError } from "@connectrpc/connect";
@@ -21,14 +21,35 @@ import { SchedulaDateField } from "./schedula-date-field.ui";
 import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
-import { audienceName, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, windowLength, workloadAudienceFilter } from "./schedula-planner.utils";
-import { dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadFacultyFilter, workloadSearch } from "./schedula.utils";
+import { audienceName, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, weekMatches, windowLength } from "./schedula-planner.utils";
+import { addDays, dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
-import { audiencesOverlap, selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
-import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement, teachingDayEnd } from "./schedula-placement.utils";
+import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
+import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
 import { SchedulaRemote } from "./schedula-remote.ui";
-import { groupBlocks, matchedWorkload, seriesDates, workloadCandidates, type EducationBlock } from "./schedula-education-blocks.utils";
+import { seriesDates, type EducationBlock } from "./schedula-education-blocks.utils";
 import { isCycleType } from "./schedula-cycles.utils";
+import { EducationGrid, type FlowBoard } from "./schedula-education-grid.ui";
+import { educationFlows, inFlow, subjectColor, visibleFlows, type EducationFlow } from "./schedula-education-grid.utils";
+
+async function educationSchedule({ termId, dateFrom, dateTo, groups }: {
+    termId: string; dateFrom: string; dateTo: string; groups: string[];
+}, options: { signal: AbortSignal }) {
+    const events: Event[] = [];
+    const audiences = groups.map(group => ({ group }));
+    for (let from = dateFrom; from <= dateTo; from = addDays(from, 28)) {
+        const end = addDays(from, 27);
+        const result = await schedulaClient.scheduleFetch({
+            includeDrafts: true, transfersInRange: true, filter: { dateFrom: from, dateTo: end < dateTo ? end : dateTo, audiences },
+        }, options);
+        for (const e of result.events) {
+            const d = e.details;
+            if (d?.termId === termId && d.startMinute !== undefined && !isCycleType(d.type) &&
+                (e.status === EventStatus.DRAFT || e.status === EventStatus.PUBLISHED)) events.push(e);
+        }
+    }
+    return events;
+}
 
 interface Props {
     allowed: number[];
@@ -50,8 +71,9 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const [collapsed, setCollapsed] = useState("");
     const groupsId = useId();
     const gridHeading = useRef<HTMLHeadingElement>(null);
-    const [faculty, setFaculty] = useState("");
-    const [course, setCourse] = useState("");
+    const overview = params.get("board") === "all";
+    const [fit, setFit] = useState(false);
+    const [scale, setScale] = useState(100);
     const [groupFilter, setGroupFilter] = useState("");
     const [drop, setDrop] = useState<Drop>();
     const subjects = new Map(catalog?.data?.catalog?.subjects.map(s => [s.id, s]));
@@ -59,9 +81,19 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const departmentFor = (item: WorkloadItem) => item.departmentId || subjects.get(item.subjectId)?.departmentId || 0;
     const workloadKey = (item: WorkloadItem) => item.type === EventType.LECTURE ? JSON.stringify([item.subjectId, departmentFor(item), item.semester]) : item.id;
     const items = workload(state?.items ?? []).filter(i => !isCycleType(i.type));
-    const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
-    const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, groupFilter);
-    const rows = groupRows.filter(i => !subject || i.subjectId === subject);
+    const flows = educationFlows(items);
+    const faculties = [...new Set(flows.map(f => f.faculty))].map(value => ({ value, label: value }));
+    const faculty = faculties.find(f => f.value === params.get("gridFaculty"))?.value;
+    const byFaculty = faculty ? flows.filter(f => f.faculty === faculty) : flows;
+    const courses = [...new Set(byFaculty.map(f => String(f.course)))].map(value => ({ value, label: value + " курс" }));
+    const course = courses.find(c => c.value === params.get("gridCourse"))?.value;
+    const available = course ? byFaculty.filter(f => String(f.course) === course) : byFaculty;
+    const flow = overview ? undefined : available.find(f => f.id === params.get("gridFlow"));
+    const scope = flow ? [flow] : available;
+    const groups = [...new Set(scope.flatMap(f => f.groups))].map(value => ({ value, label: value }));
+    const groupRows = scope === flows && !groupFilter ? items : items.filter(item =>
+        item.audiences.some(a => (overview || !groupFilter || a.group === groupFilter) && scope.some(f => inFlow(f, a))));
+    const rows = overview || !subject ? groupRows : groupRows.filter(i => i.subjectId === subject);
     const palette = new Map<string, WorkloadItem>();
     for (const row of rows) {
         const key = workloadKey(row);
@@ -80,6 +112,18 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const selectedRows = !selected ? [] : lecture ? stream : [selected];
     const gridItem = selectedRows[0] ?? selected;
     const members = selectedRows.length ? selectedRows : gridItem ? [gridItem] : [];
+    const shown = overview ? scope : visibleFlows(scope, members, !!faculty && !!course && !flow);
+    const schedule = usePlannerQuery(educationSchedule, term && !loading && flows.length ? {
+        termId: term.id, dateFrom: items.reduce((min, row) => row.dateFrom < min ? row.dateFrom : min, items[0].dateFrom),
+        dateTo: items.reduce((max, row) => row.dateTo > max ? row.dateTo : max, items[0].dateTo),
+        groups: flows.flatMap(f => f.groups),
+    } : undefined, workloadVersion);
+    const boardEvents = schedule?.version === workloadVersion ? schedule.data ?? [] : [];
+    const filter = (gridFaculty = "", gridCourse = "", gridFlow = "", board = overview ? "all" : "") => {
+        setSubject(""); setGroupFilter(""); setDrop(undefined);
+        update({ gridFaculty, gridCourse, gridFlow, board });
+    };
+    const openFlow = (f: EducationFlow) => filter(f.faculty, String(f.course), f.id, "");
     const lower = members.map(i => i.dateFrom).sort().at(-1) ?? "";
     const upper = members.map(i => i.dateTo).sort()[0] ?? "";
     const date = scheduleDate(params.get("seriesFrom") ?? undefined) ?? "";
@@ -90,19 +134,19 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     };
     const selectTerm = (id?: string, value?: string) => {
         if (!id) return;
-        setFaculty(""); setCourse(""); setSubject(""); setGroupFilter(""); setDrop(undefined);
-        update(changePlannerPeriod(id, value));
+        setSubject(""); setGroupFilter(""); setDrop(undefined);
+        update({ ...changePlannerPeriod(id, value), gridFaculty: "", gridCourse: "", gridFlow: "" });
     };
-    const onDrop = (id: string, weekday: number, start: number) => {
+    const onDrop = (id: string, targets: string[], weekday: number, start: number) => {
         const row = rows.find(i => i.id === id);
-        if (row && row.type !== EventType.LECTURE) {
+        if (row && row.type !== EventType.LECTURE && row.audiences.some(a => targets.includes(a.group))) {
             setDrop({ id, weekday, start, token: crypto.randomUUID() });
             select(row);
         }
     };
     return <>
         <div className="stage-heading"><div><small>{term?.name}</small><h1>Сетка занятий групп</h1>
-            <p>Выберите нагрузку и поставьте занятие на свободное время группы.</p></div>
+            <p>{overview ? "Нажмите на заголовок потока, чтобы открыть его шахматку." : "Выберите нагрузку и поставьте занятие на свободное время группы."}</p></div>
             <div className="stage-tools">
                 {canEditCatalog && <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch("", term?.id) }}>Учебные годы и праздники</Link>}
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
@@ -110,18 +154,34 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
             onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :
             !catalog?.data ? <p role="status">Загружаем справочники…</p> : !term ? <p>Нет настроенных учебных годов.</p> :
-            <div className="stage-layout"><aside className="stage-panel">
-                <h2>Нагрузка семестра</h2>
+            <>
+            <div className="stage-flow-tools">
+                <CommonFilterSelect compact searchable label="Учебный год" value={term.id} options={terms.map(t => ({ value: t.id, label: t.name }))} onChange={selectTerm} />
+                {semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
+                    onChange={value => selectTerm(term.id, value)} />}
+                <CommonFilterSelect compact searchable label="Факультет" value={faculty} allLabel="Все факультеты"
+                    options={faculties} onChange={value => filter(value)} />
+                <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
+                    options={courses} onChange={value => filter(faculty, value)} />
+                {!overview && <CommonFilterSelect compact searchable label="Поток" value={flow?.id}
+                    allLabel={faculty && course && available.length === 2 ? "Оба потока" : "Все потоки"}
+                    options={available.map(f => ({ value: f.id, label: [!faculty && f.faculty, !course && f.course + " курс", f.number + " поток"].filter(Boolean).join(" · ") }))}
+                    onChange={value => filter(faculty, course, value)} />}
+                <nav aria-label="Вид шахматки">
+                    <button aria-current={!overview} onClick={() => update({ board: "" })}><Grid2X2Icon />Поток</button>
+                    <button aria-current={overview} onClick={() => { setDrop(undefined); update({ board: "all" }); }}><Grid3X3Icon />Общая сетка</button>
+                </nav>
+                <div className="flex items-center">
+                    {overview && <Button size="sm" variant={fit ? "secondary" : "outline"} aria-pressed={fit} onClick={() => setFit(!fit)}>Вместить</Button>}
+                    <Button size="icon-sm" variant="ghost" aria-label="Уменьшить" disabled={scale <= 60 || overview && fit} onClick={() => setScale(scale - 10)}><MinusIcon /></Button>
+                    <button className="w-12 text-xs" onClick={() => { setFit(false); setScale(100); }} title="Исходный масштаб">{overview && fit ? "Авто" : scale + "%"}</button>
+                    <Button size="icon-sm" variant="ghost" aria-label="Увеличить" disabled={scale >= 140 || overview && fit} onClick={() => setScale(scale + 10)}><PlusIcon /></Button>
+                </div>
+            </div>
+            {schedule?.error && <CommonError title="Не удалось загрузить занятия потока" description={schedule.error} onRetry={reload} />}
+            <div className={overview ? "min-w-0" : "stage-layout"}>{!overview && <aside className="stage-panel">
+                <h2>Нагрузка семестра <span className="text-muted-foreground">{palette.size}</span></h2>
                 <div className="mt-2 grid gap-2">
-                    <CommonFilterSelect compact searchable label="Учебный год" value={term.id} options={terms.map(t => ({ value: t.id, label: t.name }))} onChange={selectTerm} />
-                    {semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
-                        onChange={value => selectTerm(term.id, value)} />}
-                    {faculties.length > 0 && <CommonFilterSelect compact searchable label="Факультет" value={faculty || undefined} allLabel="Все факультеты"
-                        options={faculties}
-                        onChange={value => { setFaculty(value ?? ""); setCourse(""); setGroupFilter(""); setSubject(""); }} />}
-                    <CommonFilterSelect compact searchable label="Курс" value={course || undefined} allLabel="Все курсы"
-                        options={courses}
-                        onChange={value => { setCourse(value ?? ""); setGroupFilter(""); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Группа" value={groupFilter || undefined} allLabel="Все группы"
                         options={groups}
                         onChange={value => { setGroupFilter(value ?? ""); setSubject(""); }} />
@@ -134,7 +194,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                     const isLecture = i.type === EventType.LECTURE;
                     const expanded = isLecture && active && collapsed !== key;
                     const dragItem = active && gridItem ? gridItem : i;
-                    return <div key={key}><button type="button" className="stage-choice w-full" aria-pressed={active}
+                    return <div key={key}><button type="button" className="stage-choice stage-flow-choice w-full" style={subjectColor(i.subjectId)} aria-pressed={active}
                         aria-expanded={isLecture ? expanded : undefined} aria-controls={expanded ? groupsId : undefined}
                         draggable={(!isLecture || active && selectedRows.length > 0) && workloadRemaining(dragItem) >= dragItem.hoursPerClass}
                         onDragStart={e => e.dataTransfer.setData(workloadDragType, dragItem.id)}
@@ -148,58 +208,29 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                             update({ workloadItem: next[0]?.id ?? selected.id, stream: next.map(row => row.id).join(",") });
                         }} /></div>}</div>;
                 })}</div>
-            </aside>{gridItem && selected ? <GroupGrid key={[semester, gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
+            </aside>}{gridItem && selected ? <GroupGrid key={[overview, semester, gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
+                board={{ flows: shown, overview, scale: overview && fit ? 0 : scale, openFlow, events: boardEvents }} loadingBoard={schedule?.version !== workloadVersion}
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} lower={lower} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}
-                drop={drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
+                drop={!overview && drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
                 loadingWorkload={loading} workloadVersion={workloadVersion} reloadWorkload={reload} canPublish={canPublish}
                 onSaved={() => {
-                    if (selected !== requested) update({ workload: selected.termId, workloadItem: selected.id, stream: "" });
+                    if (!overview && selected !== requested) update({ workload: selected.termId, workloadItem: selected.id, stream: "" });
                     setDrop(undefined); reload();
                 }} openDepartment={openDepartment && (event => openDepartment(event, semester))} allowed={allowed} /> :
-                <p role="status">{state ? "Нет позиций нагрузки по выбранным условиям." : "Загружаем нагрузку…"}</p>}</div>}
+                <p role="status">{state ? "Нет позиций нагрузки по выбранным условиям." : "Загружаем нагрузку…"}</p>}</div></>}
     </>;
 }
 
-async function additionalWorkloads(ids: string[], options: { signal: AbortSignal }) {
-    return Promise.allSettled(ids.map(eventId => schedulaClient.eventWorkloadFetch({ eventId }, options)));
-}
-
-function BookedCell({ block, rowSpan, groups, selected, version, onOpen }: {
-    block: EducationBlock; rowSpan: number; groups: string[]; selected: WorkloadItem[]; version: number;
-    onOpen: (trigger: HTMLButtonElement) => void;
-}) {
-    const event = block.first, info = event.details!;
-    const [first, ...others] = workloadCandidates(block, selected);
-    const query = usePlannerQuery(schedulaClient.eventWorkloadFetch, first ? { eventId: first } : undefined, version);
-    const extra = usePlannerQuery(additionalWorkloads, others.length ? others : undefined, version);
-    const matched = matchedWorkload(selected, [query?.data?.workload, ...(extra?.data ?? []).flatMap(result =>
-        result.status === "fulfilled" ? [result.value.workload] : [])]);
-    const failed = query?.error || extra?.error || extra?.data?.some(result => result.status === "rejected");
-    const warnings = [...new Set(block.series.flatMap(series => series.flatMap(v => v.assignmentWarnings)))];
-    const rhythms = [...new Set(block.series.map(([e]) => weekName(e.recurrence) ?? "Разовые"))];
-    const summary = block.series.length === 1 ? weekName(event.recurrence) ?? dateLabel(info.date)
-        : rhythms.join(" / ") + " · дат " + block.dates.size;
-    const tone = matched.length ? " signal purple" : warnings.length ? " signal red" : "";
-    return <td className={"stage-booked" + tone} rowSpan={rowSpan}><button onClick={e => onOpen(e.currentTarget)}>
-        <strong>{event.subject?.name}</strong>
-        {!!matched.length && <small className="font-semibold">{matched.length === selected.length ? "Занятие уже в расписании" :
-            "Уже в расписании для " + matched.flatMap(row => row.audiences.map(audienceName)).join(", ")}</small>}
-        {failed && <small>Не удалось проверить нагрузку</small>}
-        {warnings.map(w => <small key={w}>⚠ {w}</small>)}
-        <small>{eventTypes[info.type]} · {eventTime(event)}</small>
-        <small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {summary}</small>
-    </button></td>;
-}
-
-function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDate, termStart, title, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
+function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, upper, date, selectedDate, termStart, title, department, drop, onDrop, onSaved, openDepartment, allowed, params, update, loadingWorkload, workloadVersion, reloadWorkload, canPublish, gridHeading }: {
+    board: FlowBoard; loadingBoard: boolean;
     params: URLSearchParams; update: Props["update"];
     allowed: number[];
     gridHeading: React.RefObject<HTMLHeadingElement | null>;
     item: WorkloadItem; members: WorkloadItem[]; hasSelection: boolean; lower: string; upper: string; date: string; selectedDate: string; termStart: string;
     title: string; department: number;
     loadingWorkload: boolean; workloadVersion: number; reloadWorkload: () => void; canPublish: boolean;
-    drop?: Drop; onDrop: (id: string, weekday: number, start: number) => void; onSaved: () => void; openDepartment?: (event: Event) => void;
+    drop?: Drop; onDrop: (id: string, targets: string[], weekday: number, start: number) => void; onSaved: () => void; openDepartment?: (event: Event) => void;
 }) {
     const audiences = members.flatMap(i => i.audiences);
     const groups = [...new Set(audiences.map(a => a.group))];
@@ -207,7 +238,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     const [attendance, setAttendance] = useState("");
     const expectedAttendance = Number(attendance);
     const validAttendance = attendance === "" || (/^\d+$/.test(attendance) && expectedAttendance >= 1 && expectedAttendance <= 2147483647);
-    const gridAvailable = !!department && date <= upper && validAttendance;
+    const gridAvailable = !board.overview && !!department && date <= upper && validAttendance;
     const canPlace = gridAvailable && hasSelection;
     const rhythm = readRhythm(params.get("weeks"));
     const [custom, setCustom] = useState("");
@@ -247,7 +278,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     const blocker = slot?.blocker;
     const gridRemaining = grid?.data?.remainingHours ?? Math.min(...members.map(workloadRemaining));
     const remaining = previewResult?.remainingHours ?? gridRemaining;
-    const days = grid?.data?.days ?? [];
+    const days = !loadingWorkload ? grid?.data?.days ?? [] : [];
     const previewDates = previewDay?.dates ?? days.find(d => d.weekday === preview?.weekday)?.dates ?? [];
     const partial = previewResult?.remainingHours !== undefined;
     const limit = Math.max(0, Math.floor(remaining / item.hoursPerClass));
@@ -270,16 +301,6 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         setError("");
         setPreview({ ...preview, id: crypto.randomUUID(), roomId: id });
     };
-    const minimum = Math.min(...days.flatMap(d => d.slots.filter(s => !s.blocker).map(s => s.idle)));
-    const starts = days[0]?.slots.map(s => s.start) ?? [];
-    const layout = days.map(day => {
-        const lanes = groupBlocks(day.events, groups);
-        const slots = new Map(day.slots.map(slot => [slot.start, slot]));
-        const parallel = day.slots.some(s => !s.blocker && day.events.some(e =>
-            e.details!.startMinute! <= s.start && s.start < e.details!.startMinute! + e.details!.durationMinutes)) ||
-            day.events.some(e => !e.details!.audiences.some(a => audiences.some(b => audiencesOverlap(a, b))));
-        return { day, slots, lanes, parallel, columns: Math.max(1, lanes.length + Number(parallel)) };
-    });
     const show = (weekday: number, start: number, trigger: HTMLButtonElement | null) => {
         dialogTrigger.current = trigger;
         setError(""); setPreview({ weekday, start, id: crypto.randomUUID() });
@@ -319,24 +340,9 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         }
         finally { setBusy(false); }
     };
-    const slotCell = ({ day: d, slots }: typeof layout[number], start?: number, span = 1, suggested = false) => {
-        const s = start === undefined ? undefined : slots.get(start);
-        const unplacedHours = gridRemaining - (s?.availableCount ?? 0) * item.hoursPerClass;
-        const tone = !s || s.blocker ? "red" : s.idle === minimum ? "green" : "yellow";
-        return <td colSpan={span} className={'signal ' + tone} key={'slot-' + d.weekday} onDragOver={e => e.preventDefault()}
-            onDrop={e => { e.preventDefault(); if (start !== undefined) {
-                    const id = e.dataTransfer.getData(workloadDragType);
-                    if (id === item.id && canPlace) show(d.weekday, start, e.currentTarget.querySelector("button")); else onDrop(id, d.weekday, start);
-                } }}>
-            {s ? <button disabled={!canPlace} onClick={event => show(d.weekday, s.start, event.currentTarget)} title={s.blocker || 'Окна ' + windowLength(s.idle)}>
-                <span className="sr-only">{weekdays[d.weekday]}{suggested ? ", автовыбор" : `, начало в ${timeLabel(s.start)}`}. </span>
-                <strong>{s.blocker ? 'Недоступно' : suggested ? timeLabel(s.start) : 'до ' + timeLabel(s.start + item.durationMinutes)}</strong>
-                <small>{s.blocker ? s.blocker.split(' · ').slice(-2).join(' · ') : 'Окна ' + windowLength(s.idle)}</small>
-                {!s.blocker && grid?.data?.remainingHours !== undefined && <small>Свободных дат: {s.availableCount} из {d.dates.length}
-                    {unplacedHours > 0 && ` · останется ${unplacedHours} ак. ч.`}</small>}
-            </button> : "Нет слота"}</td>;
-    };
-    return <section className="stage-panel stage-grid"><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
+    const visibleEvents = board.overview || !selectedDate && rhythm === weeks[0].value ? board.events :
+        board.events.filter(e => (!selectedDate || e.details!.date >= selectedDate) && weekMatches(e.details!.date, termStart, rhythm));
+    return <section className="stage-panel stage-grid">{!board.overview && <><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
         {!hasSelection && <p role="status">Для размещения выберите группы лекции в нагрузке семестра.</p>}
         <div className="stage-tools stage-placement-tools">
             <fieldset className="stage-weeks">
@@ -357,28 +363,17 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         {!department ? <p role="status">Закрепите дисциплину за кафедрой в справочнике, чтобы поставить занятие.</p> :
             date > upper ? <p role="status">С выбранной даты занятий по этой нагрузке нет.</p> :
             !validAttendance ? <p role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p> :
-            grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data ? <p role="status">Рассчитываем сетку…</p> :
-            <div className="stage-scroll" tabIndex={0} aria-label={group ? "Сетка группы на неделю" : "Общая сетка выбранных групп на неделю"}><table className="stage-week" style={{ minWidth: 90 + layout.reduce((sum, d) => sum + Math.max(145, d.columns * 96), 0) }}>
-                <colgroup><col style={{ width: 90 }} />{layout.map((d, i) => <col key={i} span={d.columns} />)}</colgroup><thead><tr><th>Время</th>{layout.map(({ day, columns }) => <th key={day.weekday} colSpan={columns}>{weekdays[day.weekday]}</th>)}</tr></thead>
-                <tbody><tr><th>Автовыбор</th>{layout.map(column => slotCell(column, column.day.bestStart, column.columns, true))}</tr>
-                    {starts.map((start, row) => <tr key={start} className={start === customStart ? "stage-custom-start" : undefined}>
-                        <th scope="row">{timeLabel(start)}{start === customStart && <small className="block">Своё время</small>}</th>{layout.flatMap(column => {
-                        const { day: d, lanes, columns, parallel } = column;
-                        const active = lanes.map(lane => lane.find(({ first }) => first.details!.startMinute! <= start && start < first.details!.startMinute! + first.details!.durationMinutes));
-                        if (!active.some(Boolean)) return [slotCell(column, start, columns)];
-                        const occupied = active.map((block, j) => {
-                            if (!block) return <td key={d.weekday + "-" + j} />;
-                            const e = block.first, info = e.details!;
-                            if (row && info.startMinute !== start) return null;
-                            const end = info.startMinute! + info.durationMinutes;
-                            return <BookedCell key={e.id} block={block} rowSpan={starts.slice(row).filter(t => t < end).length}
-                                groups={groups} selected={hasSelection ? members : []} version={workloadVersion} onOpen={trigger => {
-                                    dialogTrigger.current = trigger;
-                                    setError(""); setOpened({ block, index: 0 });
-                                }} />;
-                        });
-                        return parallel ? [...occupied, slotCell(column, start)] : occupied;
-                    })}</tr>)}</tbody><tfoot><tr><th>{timeLabel(teachingDayEnd)}</th><td colSpan={layout.reduce((sum, l) => sum + l.columns, 0)}>Конец учебного дня</td></tr></tfoot></table></div>}
+            grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data && <p role="status">Рассчитываем сетку…</p>}</>}
+        {loadingBoard && <p role="status">Загружаем занятия потока…</p>}
+        <EducationGrid {...board} events={visibleEvents} days={days} selected={canPlace ? members : []} remaining={gridRemaining}
+            version={workloadVersion} customStart={customStart} onPlace={show}
+            onOpen={(block, trigger) => {
+                dialogTrigger.current = trigger;
+                setError(""); setOpened({ block, index: 0 });
+            }} onDrop={(id, targets, weekday, start) => {
+                if (id === item.id && canPlace && targets.some(g => groups.includes(g))) show(weekday, start, null);
+                else onDrop(id, targets, weekday, start);
+            }} />
         {preview && canPlace && <PlacementPreview title={blocker ? "Время недоступно" : "Поставить занятие в сетку"}
             busy={busy} onClose={close} onCloseAutoFocus={restoreFocus} canApply={selectedDates.length > 0 && canAssignHall} onApply={slot && !blocker ? apply : undefined}>
             <div><h3>{title}</h3><p className="stage-placement-muted">{audiences.map(audienceName).join(", ")}</p></div>

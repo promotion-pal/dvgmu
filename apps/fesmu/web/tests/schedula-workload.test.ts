@@ -76,7 +76,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
                                 details: { subjectId: "biochem", type: request.day.workloadId === "practice" ? 2 : 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
                                     audiences: [{ group: "401" }, { group: "402" }, { group: "403" }] } }],
                             slots: [{ start: 510, blocker: "Занята" }, { start: 555, blocker: "Короткий перерыв" },
-                                { start: 565, idle: 10 }, { start: 730, idle: 175 }],
+                                { start: 565, idle: 10 }, { start: 640, idle: 175 }, { start: 730, idle: 175 }],
                         }] } };
                     }
                 }
@@ -112,7 +112,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
         assert.match(stream, /22:00<\/th>.*Конец учебного дня/);
         assert.match(stream, /<small>401, 402 ·/);
         assert.doesNotMatch(stream, /403/);
-        for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<td[^>]*class="signal ${tone}"`));
+        for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<button[^>]*class="stage-flow-slot signal ${tone}"`));
 
         assert.match(render("second", "second"), /Простой группы 402/);
         assert.equal(gridRequests.at(-1).group, "402");

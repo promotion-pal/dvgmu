@@ -323,7 +323,10 @@ func (s *Service) GroupWeek(ctx context.Context, in *rpc.GroupWeekFetchRequest) 
 		}
 	}
 	out := &rpc.GroupWeekFetchResponse{RemainingHours: &p.remaining}
-	starts := map[int32]bool{standardStart: true, 620: true, 730: true, 840: true, 950: true, 1060: true, 1170: true}
+	starts := map[int32]bool{
+		standardStart: true, 620: true, 730: true, 840: true, 950: true, 1060: true, 1170: true,
+		10*60 + 40: true, 12*60 + 50: true, 14*60 + 45: true, 16*60 + 35: true,
+	}
 	if in.CustomStart != nil && *in.CustomStart >= dayStart && *in.CustomStart < dayEnd {
 		starts[*in.CustomStart] = true
 	}
