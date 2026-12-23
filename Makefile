@@ -58,7 +58,7 @@ dev-down:
 #   make up SERVICES=auth   — только эти сервисы (fesmu тоже по имени: SERVICES=fesmu)
 #   make up PANEL=1         — дополнительно запустить Plane
 #   make down / ps / logs S=auth
-SERVICES ?= mdm auth analytics tickets file notification sync dormitory mentor fesmu
+SERVICES ?= mdm auth analytics tickets file notification sync dormitory mentor facilities schedula fesmu
 PANEL ?= 0
 
 .PHONY: panel-up panel-down panel-logs
