@@ -7,7 +7,7 @@ import { ConnectError } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
-import { CatalogProjection, type GroupDay, type LectureHallsFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
+import { CatalogProjection, type LectureHallsFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
 import { teachingDepartmentLabel } from "@/shared/config/departments";
 import { ROUTE } from "@/shared/config/path";
@@ -27,6 +27,7 @@ import { SchedulaLecture } from "./schedula-lecture.ui";
 import { audiencesOverlap, selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement, teachingDayEnd } from "./schedula-placement.utils";
 import { SchedulaRemote } from "./schedula-remote.ui";
+import { groupBlocks, matchedWorkload, seriesDates, workloadCandidates, type EducationBlock } from "./schedula-education-blocks.utils";
 import { isCycleType } from "./schedula-cycles.utils";
 
 interface Props {
@@ -160,46 +161,34 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     </>;
 }
 
-function groupBlocks(day: GroupDay) {
-    const blocks = new Map<string, Event[]>();
-    for (const e of day.events) {
-        const key = [e.seriesId || e.id, e.details!.startMinute, e.details!.durationMinutes, e.status].join("/");
-        const block = blocks.get(key) ?? [];
-        block.push(e);
-        blocks.set(key, block);
-    }
-    const sorted = [...blocks.values()].sort(([a], [b]) => a.details!.startMinute! - b.details!.startMinute! || b.details!.durationMinutes - a.details!.durationMinutes);
-    const lanes: Event[][][] = [];
-    for (const block of sorted) {
-        const lane = lanes.find(l => {
-            const last = l.at(-1)![0].details!;
-            return last.startMinute! + last.durationMinutes <= block[0].details!.startMinute!;
-        });
-        if (lane) lane.push(block); else lanes.push([block]);
-    }
-    return lanes;
+async function additionalWorkloads(ids: string[], options: { signal: AbortSignal }) {
+    return Promise.allSettled(ids.map(eventId => schedulaClient.eventWorkloadFetch({ eventId }, options)));
 }
 
 function BookedCell({ block, rowSpan, groups, selected, version, onOpen }: {
-    block: Event[]; rowSpan: number; groups: string[]; selected: WorkloadItem[]; version: number;
+    block: EducationBlock; rowSpan: number; groups: string[]; selected: WorkloadItem[]; version: number;
     onOpen: (trigger: HTMLButtonElement) => void;
 }) {
-    const event = block[0], info = event.details!;
-    const candidate = selected.some(row => row.subjectId === info.subjectId && row.type === info.type &&
-        (row.draftHours > 0 || row.publishedHours > 0) && row.audiences.some(a => info.audiences.some(b => audiencesOverlap(a, b))));
-    const query = usePlannerQuery(schedulaClient.eventWorkloadFetch, candidate ? { eventId: event.id } : undefined, version);
-    const workload = query?.data?.workload;
-    const matched = selected.filter(row => workload?.item?.id === row.id || workload?.items.some(item => item.id === row.id));
-    const warnings = [...new Set(block.flatMap(v => v.assignmentWarnings))];
+    const event = block.first, info = event.details!;
+    const [first, ...others] = workloadCandidates(block, selected);
+    const query = usePlannerQuery(schedulaClient.eventWorkloadFetch, first ? { eventId: first } : undefined, version);
+    const extra = usePlannerQuery(additionalWorkloads, others.length ? others : undefined, version);
+    const matched = matchedWorkload(selected, [query?.data?.workload, ...(extra?.data ?? []).flatMap(result =>
+        result.status === "fulfilled" ? [result.value.workload] : [])]);
+    const failed = query?.error || extra?.error || extra?.data?.some(result => result.status === "rejected");
+    const warnings = [...new Set(block.series.flatMap(series => series.flatMap(v => v.assignmentWarnings)))];
+    const rhythms = [...new Set(block.series.map(([e]) => weekName(e.recurrence) ?? "Разовые"))];
+    const summary = block.series.length === 1 ? weekName(event.recurrence) ?? dateLabel(info.date)
+        : rhythms.join(" / ") + " · дат " + block.dates.size;
     const tone = matched.length ? " signal purple" : warnings.length ? " signal red" : "";
     return <td className={"stage-booked" + tone} rowSpan={rowSpan}><button onClick={e => onOpen(e.currentTarget)}>
         <strong>{event.subject?.name}</strong>
         {!!matched.length && <small className="font-semibold">{matched.length === selected.length ? "Занятие уже в расписании" :
             "Уже в расписании для " + matched.flatMap(row => row.audiences.map(audienceName)).join(", ")}</small>}
-        {query?.error && <small>Не удалось проверить нагрузку</small>}
+        {failed && <small>Не удалось проверить нагрузку</small>}
         {warnings.map(w => <small key={w}>⚠ {w}</small>)}
         <small>{eventTypes[info.type]} · {eventTime(event)}</small>
-        <small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {weekName(event.recurrence) ?? dateLabel(info.date)}</small>
+        <small>{info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ")} · {summary}</small>
     </button></td>;
 }
 
@@ -226,7 +215,8 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     const invalidStart = !!custom && customStart === undefined;
     const startErrorId = useId();
     const [preview, setPreview] = useState<{ weekday: number; start: number; id: string; dates?: string[]; roomId?: string } | undefined>(canPlace && drop ? { weekday: drop.weekday, start: drop.start, id: drop.token } : undefined);
-    const [detail, setDetail] = useState<Event[]>();
+    const [opened, setOpened] = useState<{ block: EducationBlock; index: number }>();
+    const detail = opened?.block.series[opened.index];
     const [removal, setRemoval] = useState<{ event: Event; requiresReason: boolean }>();
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
@@ -283,7 +273,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
     const minimum = Math.min(...days.flatMap(d => d.slots.filter(s => !s.blocker).map(s => s.idle)));
     const starts = days[0]?.slots.map(s => s.start) ?? [];
     const layout = days.map(day => {
-        const lanes = groupBlocks(day);
+        const lanes = groupBlocks(day.events, groups);
         const slots = new Map(day.slots.map(slot => [slot.start, slot]));
         const parallel = day.slots.some(s => !s.blocker && day.events.some(e =>
             e.details!.startMinute! <= s.start && s.start < e.details!.startMinute! + e.details!.durationMinutes)) ||
@@ -295,7 +285,7 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
         setError(""); setPreview({ weekday, start, id: crypto.randomUUID() });
     };
     const clearRemoval = () => { setRemoval(undefined); setReason(""); setError(""); };
-    const clearDialog = () => { setPreview(undefined); setDetail(undefined); clearRemoval(); };
+    const clearDialog = () => { setPreview(undefined); setOpened(undefined); clearRemoval(); };
     const close = () => { if (!busy) clearDialog(); };
     const apply = async () => {
         if (busy || (cancelling && !reason.trim()) || (preview && !canAssignHall)) return;
@@ -374,17 +364,17 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
                     {starts.map((start, row) => <tr key={start} className={start === customStart ? "stage-custom-start" : undefined}>
                         <th scope="row">{timeLabel(start)}{start === customStart && <small className="block">Своё время</small>}</th>{layout.flatMap(column => {
                         const { day: d, lanes, columns, parallel } = column;
-                        const active = lanes.map(lane => lane.find(([e]) => e.details!.startMinute! <= start && start < e.details!.startMinute! + e.details!.durationMinutes));
+                        const active = lanes.map(lane => lane.find(({ first }) => first.details!.startMinute! <= start && start < first.details!.startMinute! + first.details!.durationMinutes));
                         if (!active.some(Boolean)) return [slotCell(column, start, columns)];
                         const occupied = active.map((block, j) => {
                             if (!block) return <td key={d.weekday + "-" + j} />;
-                            const e = block[0], info = e.details!;
+                            const e = block.first, info = e.details!;
                             if (row && info.startMinute !== start) return null;
                             const end = info.startMinute! + info.durationMinutes;
                             return <BookedCell key={e.id} block={block} rowSpan={starts.slice(row).filter(t => t < end).length}
                                 groups={groups} selected={hasSelection ? members : []} version={workloadVersion} onOpen={trigger => {
                                     dialogTrigger.current = trigger;
-                                    setError(""); setDetail(block);
+                                    setError(""); setOpened({ block, index: 0 });
                                 }} />;
                         });
                         return parallel ? [...occupied, slotCell(column, start)] : occupied;
@@ -433,11 +423,12 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
             </>}
             {error && <p role="alert">{error}</p>}
         </PlacementPreview>}
-        {detail && <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}
+        {opened && detail && <Dialog open onOpenChange={open => { if (!open) close(); }}><DialogContent data-schedula className="max-h-[90dvh] overflow-y-auto" aria-describedby={undefined}
             onCloseAutoFocus={restoreFocus}>
             <DialogHeader><DialogTitle>{removal ? removal.event.seriesId ? "Снять серию с сетки?" : "Снять занятие с сетки?" : detail[0].subject?.name}</DialogTitle></DialogHeader>
             {removal ? <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void apply(); }}>
-                <p>{removal.event.subject?.name} · {eventTime(removal.event)}{!removal.event.seriesId && ` · ${dateLabel(removal.event.details!.date)}`}</p>
+                <p>{removal.event.subject?.name} · {eventTime(removal.event)} · {seriesDates(detail)}</p>
+                <p>{removal.event.details!.audiences.map(audienceName).join(", ")}</p>
                 {removal.event.seriesId && <p>Будут сняты все занятия серии вместе с назначениями, включая даты за пределами выбранного периода.</p>}
                 {removalWarning && <p role="alert" className="text-sm text-destructive">{removalWarning}</p>}
                 {cancelling && <label className="grid gap-1 text-sm">{removal.event.seriesId ? "Причина отмены опубликованных занятий серии" : "Причина отмены опубликованного занятия"}
@@ -451,10 +442,19 @@ function GroupGrid({ item, members, hasSelection, lower, upper, date, selectedDa
                     </Button>
                 </div>
             </form> : <>
-                <p>{eventTime(detail[0])} · {detail[0].details!.audiences.map(audienceName).join(", ")} · {weekName(detail[0].recurrence)}</p>
+                {opened.block.series.length > 1 && <label className="grid gap-1 text-sm">Серия или отдельное занятие
+                    <select className="h-9 min-w-0 rounded-md border bg-background px-2" value={opened.index}
+                        onChange={e => setOpened({ block: opened.block, index: Number(e.target.value) })}>
+                        {opened.block.series.map((series, index) => <option key={series[0].id} value={index}>
+                            {seriesDates(series)} · {weekName(series[0].recurrence) ?? "Разовое"}
+                        </option>)}
+                    </select>
+                </label>}
+                <p>{eventTime(detail[0])} · {detail[0].details!.audiences.map(audienceName).join(", ")} · {weekName(detail[0].recurrence) ?? "Разовое занятие"}</p>
                 <ul className="grid gap-2">
                     {detail.map(event => <li key={event.id}>{dateLabel(event.details!.date)}
-                        {event.lectureHallAssigned && ` · ${roomLabel(event.room) || "Лекционный зал"} · зал закреплён отделом расписания`}
+                        {event.lectureHallAssigned ? ` · ${roomLabel(event.room) || "Лекционный зал"} · зал закреплён отделом расписания`
+                            : event.room && ` · ${roomLabel(event.room)}`}
                     </li>)}
                 </ul>
                 {!detail[0].cycleId && <div className="flex flex-wrap gap-2">

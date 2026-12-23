@@ -8614,6 +8614,7 @@ type DepartmentBoardFetchRequest struct {
 	LessonId      string                 `protobuf:"bytes,6,opt,name=lesson_id,json=lessonId,proto3" json:"lesson_id,omitempty"`
 	MakeupsOnly   bool                   `protobuf:"varint,7,opt,name=makeups_only,json=makeupsOnly,proto3" json:"makeups_only,omitempty"`
 	Semester      int32                  `protobuf:"varint,8,opt,name=semester,proto3" json:"semester,omitempty"`
+	SelectedDates []string               `protobuf:"bytes,9,rep,name=selected_dates,json=selectedDates,proto3" json:"selected_dates,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8702,6 +8703,13 @@ func (x *DepartmentBoardFetchRequest) GetSemester() int32 {
 		return x.Semester
 	}
 	return 0
+}
+
+func (x *DepartmentBoardFetchRequest) GetSelectedDates() []string {
+	if x != nil {
+		return x.SelectedDates
+	}
+	return nil
 }
 
 type ResourceOption struct {
@@ -10754,7 +10762,7 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\aroom_id\x18\x01 \x01(\tR\x06roomId\x12#\n" +
 	"\rdepartment_id\x18\x02 \x01(\x05R\fdepartmentId\x126\n" +
 	"\x17expected_department_ids\x18\x03 \x03(\x05R\x15expectedDepartmentIds\"\x1f\n" +
-	"\x1dDepartmentRoomReplaceResponse\"\x98\x02\n" +
+	"\x1dDepartmentRoomReplaceResponse\"\xbf\x02\n" +
 	"\x1bDepartmentBoardFetchRequest\x12#\n" +
 	"\rdepartment_id\x18\x01 \x01(\x05R\fdepartmentId\x12\x17\n" +
 	"\aterm_id\x18\x02 \x01(\tR\x06termId\x12\x1b\n" +
@@ -10764,7 +10772,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\romit_occupied\x18\x05 \x01(\bR\fomitOccupied\x12\x1b\n" +
 	"\tlesson_id\x18\x06 \x01(\tR\blessonId\x12!\n" +
 	"\fmakeups_only\x18\a \x01(\bR\vmakeupsOnly\x12\x1a\n" +
-	"\bsemester\x18\b \x01(\x05R\bsemester\"\x8b\x01\n" +
+	"\bsemester\x18\b \x01(\x05R\bsemester\x12%\n" +
+	"\x0eselected_dates\x18\t \x03(\tR\rselectedDates\"\x8b\x01\n" +
 	"\x0eResourceOption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\ablocker\x18\x02 \x01(\tR\ablocker\x125\n" +

@@ -923,6 +923,7 @@ message DepartmentBoardFetchRequest {
   string lesson_id = 6;
   bool makeups_only = 7;
   int32 semester = 8;
+  repeated string selected_dates = 9;
 }
 
 message ResourceOption {
