@@ -92,12 +92,11 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
     const { state, loading, reload } = useSchedulaWorkload(term.id);
     const plansButton = useRef<HTMLButtonElement>(null);
     const plannerParams = new URLSearchParams(search);
-    plannerParams.delete("stream");
-    plannerParams.delete("tab");
     const includePlans = !selectedRowId && plannerParams.get("includePlans") === "1";
     const remainingOnly = !selectedRowId && plannerParams.get("remainingOnly") === "1";
-    plannerParams.delete("includePlans");
-    plannerParams.delete("remainingOnly");
+    for (const key of ["includePlans", "remainingOnly", "stream", "tab", "stage", "board", "gridFaculty", "gridCourse", "gridFlow", "gridType"]) {
+        plannerParams.delete(key);
+    }
     const setFilter = (key: "includePlans" | "remainingOnly", checked: boolean) => {
         const params = new URLSearchParams(search);
         if (checked) params.set(key, "1");

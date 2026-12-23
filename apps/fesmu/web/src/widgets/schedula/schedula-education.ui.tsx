@@ -125,11 +125,11 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         groups: flows.flatMap(f => f.groups),
     } : undefined, workloadVersion);
     const boardEvents = schedule?.version === workloadVersion ? schedule.data ?? [] : [];
-    const filter = (gridFaculty = "", gridCourse = "", gridFlow = "", board = overview ? "all" : "") => {
+    const filter = (values: Record<string, string>) => {
         setType(undefined); setSubject(""); setGroupFilter(""); setDrop(undefined);
-        update({ gridFaculty, gridCourse, gridFlow, board, gridType: "" });
+        update({ gridType: "", gridFlow: "", ...values });
     };
-    const openFlow = (f: EducationFlow) => filter(f.faculty, String(f.course), f.id, "");
+    const openFlow = (f: EducationFlow) => filter({ gridFaculty: f.faculty, gridCourse: String(f.course), gridFlow: f.id, board: "" });
     const lower = members.map(i => i.dateFrom).sort().at(-1) ?? "";
     const upper = members.map(i => i.dateTo).sort()[0] ?? "";
     const date = scheduleDate(params.get("seriesFrom") ?? undefined) ?? "";
@@ -168,15 +168,15 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 {semester > 0 && <CommonFilterSelect compact searchable label="Семестр" value={String(semester)} options={plannerSemesters}
                     onChange={value => selectTerm(term.id, value)} />}
                 <CommonFilterSelect compact searchable label="Факультет" value={faculty} allLabel="Все факультеты"
-                    options={faculties} onChange={value => filter(value)} />
+                    options={faculties} onChange={value => filter({ gridFaculty: value ?? "", gridCourse: "" })} />
                 <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
-                    options={courses} onChange={value => filter(faculty, value)} />
+                    options={courses} onChange={value => filter({ gridCourse: value ?? "" })} />
                 {overview ? <CommonFilterSelect compact searchable label="Вид занятия" value={overviewType} allLabel="Все виды занятий"
                     options={types} onChange={value => update({ gridType: value ?? "" })} /> :
                     <CommonFilterSelect compact searchable label="Поток" value={flow?.id}
                     allLabel={faculty && course && available.length === 2 ? "Оба потока" : "Все потоки"}
                     options={available.map(f => ({ value: f.id, label: [!faculty && f.faculty, !course && f.course + " курс", f.number + " поток"].filter(Boolean).join(" · ") }))}
-                    onChange={value => filter(faculty, course, value)} />}
+                    onChange={value => filter({ gridFlow: value ?? "" })} />}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <nav className="flex max-w-full flex-wrap gap-1 rounded-control bg-muted p-1" aria-label="Вид шахматки">
@@ -289,9 +289,10 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
         date, repeat: { dateTo: upper, recurrence: rhythm, weekday: 0 },
         additionalWorkloads: members.slice(1).map(i => ({ id: i.id, revision: i.revision })),
     };
-    const grid = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && gridAvailable ? {
+    const gridQuery = usePlannerQuery(schedulaClient.groupWeekFetch, !loadingWorkload && gridAvailable ? {
         day, group, allowPartial: true, customStart,
     } : undefined, workloadVersion);
+    const grid = gridQuery?.version === workloadVersion ? gridQuery : undefined;
     const previewInput = !loadingWorkload && preview && canPlace ? { ...day, repeat: { ...day.repeat, weekday: preview.weekday } } : undefined;
     const previewData = usePlannerQuery(schedulaClient.groupWeekFetch, previewInput && preview ? {
         day: previewInput, group, allowPartial: true, previewStart: preview.start,

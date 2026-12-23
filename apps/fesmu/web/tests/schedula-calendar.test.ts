@@ -92,6 +92,39 @@ test("public event details include the site address exactly once alongside the r
     assert.equal(utils.eventFields({ ...event, roomLabel: "Дистанционно", remote: true }).location, "Дистанционно");
 });
 
+test("students and teachers see a cancelled class only in personal transfers at its original time", async () => {
+    const server = await createSchedulaServer([{ name: "personal-cancellation", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/user.provider.ts")) return `
+            export const user = { roles: [] };
+            export const useUserProvider = select => select({ user, hasPermission: () => false });
+        `;
+        if (id.endsWith("/schedula.fn.ts")) return `
+            import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+            export const usePlanningDesktop = () => false, useSchedulaMobile = () => false, useSchedulaDesktop = () => true;
+            export const useCanViewGeneralCalendar = () => false, useCalendarEvent = () => ({});
+            const event = { $typeName: "contract.schedula.entity.Event", id: "cancelled", status: EventStatus.CANCELLED,
+                roomAllocations: [], details: { date: "2026-12-24", audiences: [{ group: "301" }], startMinute: 540, durationMinutes: 100 } };
+            export const view = {};
+            export const useSchedula = () => ({ ...view, filter: { layout: "list" }, range: {}, selectedAudiences: [],
+                state: { kind: "private", result: { events: view.upcoming ? [] : [event], upcomingMoves: view.upcoming ? [event] : [], dateFrom: "2026-12-24", dateTo: "2026-12-24" } } });
+        `;
+    } }]);
+    const { Schedula } = await server.ssrLoadModule("/src/widgets/schedula/schedula.ui.tsx");
+    const { user } = await server.ssrLoadModule("/src/features/provider/user.provider.ts");
+    const { view } = await server.ssrLoadModule("/src/widgets/schedula/schedula.fn.ts");
+    const { UserRole } = await server.ssrLoadModule("@fesmu/contract/fesmu/enum/v1/user.enum_pb");
+    const render = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Schedula)));
+    for (const role of [UserRole.STUDENT, UserRole.TEACHER]) {
+        user.roles = [role];
+        view.upcoming = undefined;
+        const day = render();
+        assert.doesNotMatch(day, /event=cancelled|Отменено/);
+        assert.match(day, /занятий нет/);
+        view.upcoming = "transfers";
+        assert.match(render(), /event=cancelled.*09:00.*10:40.*text-destructive[^>]*>Отменено/);
+    }
+});
+
 test("a personal deep link assigns distinct React keys to event details and feedback", async () => {
     const server = await createSchedulaServer([{ name: "student-event", enforce: "pre", transform(_, id) {
         if (id.endsWith("/user.provider.ts")) return `

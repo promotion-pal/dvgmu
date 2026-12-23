@@ -275,7 +275,7 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 		return nil, denied()
 	}
 	from, _ := date(time.Now().In(s.location).Format(time.DateOnly))
-	events, err := s.store.UpcomingMoves(ctx, from, actor.Student && !actor.Teacher, personalCalendar(actor))
+	events, err := s.store.UpcomingMoves(ctx, from, personalCalendar(actor))
 	if err != nil {
 		return nil, err
 	}

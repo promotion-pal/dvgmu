@@ -107,9 +107,20 @@ test("a workload changes the board independently of explicit filters, overview i
     const mock = await createSchedulaServer([{
         name: "education-grid-fixtures", enforce: "pre",
         transform(_, id) {
+            if (id.endsWith("/shared/components/filter/index.ts")) return `
+                import { createElement } from "react";
+                import { CommonFilterSelect as Select } from "./filter-controls";
+                export const filters = new Map();
+                export function CommonFilterSelect(props) {
+                    filters.set(props.label, props.onChange);
+                    return createElement(Select, props);
+                }
+            `;
             if (id.endsWith("/schedula.fn.ts")) return `
                 const items = ${JSON.stringify(items)};
-                export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
+                let version = 0;
+                export function reload() { version++; }
+                export const useSchedulaWorkload = () => ({ state: { items }, version, loading: false, reload });
             `;
             if (id.endsWith("/schedula-planner.fn.ts")) return `
                 import { schedulaClient } from "./schedula.api";
@@ -118,8 +129,8 @@ test("a workload changes the board independently of explicit filters, overview i
                     if (method === schedulaClient.catalogFetch) return { data: { catalog: {
                         terms: [{ id: "autumn", name: "Осень", dateFrom: "2026-09-01", dateTo: "2027-01-31" }], subjects: []
                     } } };
-                    if (method === schedulaClient.groupWeekFetch && request) return { data: { days: [
-                        { weekday: 1, dates: ["2026-10-05"], events: [], slots: [{ start: 620, idle: 0 }, { start: 640, idle: 10 }] },
+                    if (method === schedulaClient.groupWeekFetch && request) return { version: 0, data: { days: [
+                        { weekday: 1, dates: ["2026-10-05"], events: [${JSON.stringify(lesson("Гистология", 995, 100, ["10111"]))}], slots: [{ start: 620, idle: 0 }, { start: 640, idle: 10 }] },
                     ] } };
                     if (request?.groups) {
                         loadBoard = signal => method(request, { signal });
@@ -130,8 +141,8 @@ test("a workload changes the board independently of explicit filters, overview i
         },
     }]);
     const { SchedulaEducation } = await mock.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
-    const render = (values: Record<string, string>) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
-        params: new URLSearchParams(values), allowed: [], canPublish: false, canEditCatalog: false, update() {},
+    const render = (values: Record<string, string>, update: (values: Record<string, string>) => void = () => {}) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
+        params: new URLSearchParams(values), allowed: [], canPublish: false, canEditCatalog: false, update,
     })));
     const second = render({ workloadItem: "Химия" });
     assert.equal(second.match(/stage-flow-choice/g)?.length, 4);
@@ -163,6 +174,13 @@ test("a workload changes the board independently of explicit filters, overview i
     assert.match(all, /Иностранный язык/);
     assert.match(all, /Биология/);
     assert.doesNotMatch(all, /stage-flow-choice/);
+    const { filters } = await mock.ssrLoadModule("/src/shared/components/filter/index.ts");
+    const applied = { board: "all", gridFlow: "old" };
+    render(applied, values => Object.assign(applied, values));
+    filters.get("Факультет")("Лечебное дело");
+    filters.get("Курс")("1");
+    filters.get("Вид занятия")("2");
+    assert.deepEqual(applied, { board: "all", gridFaculty: "Лечебное дело", gridCourse: "1", gridFlow: "", gridType: "2" });
     const { loadBoard } = await mock.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
     const { schedulaClient } = await mock.ssrLoadModule("/src/widgets/schedula/schedula.api.ts");
     const windows: string[][] = [];
@@ -183,4 +201,10 @@ test("a workload changes the board independently of explicit filters, overview i
     } finally {
         schedulaClient.scheduleFetch = original;
     }
+    assert.match(second, /Гистология/);
+    const { reload } = await mock.ssrLoadModule("/src/widgets/schedula/schedula.fn.ts");
+    reload();
+    const refreshing = render({ workloadItem: "Химия" });
+    assert.doesNotMatch(refreshing, /Гистология|data-start=/);
+    assert.match(refreshing, /Рассчитываем сетку/);
 });

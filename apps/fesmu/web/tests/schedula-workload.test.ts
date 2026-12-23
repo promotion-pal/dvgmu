@@ -71,7 +71,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
                     if (method === schedulaClient.eventWorkloadFetch && request) return { data: { workload: { items: charges } } };
                     if (method === schedulaClient.groupWeekFetch && request) {
                         gridRequests.push(request);
-                        return { data: { days: [{
+                        return { version: 0, data: { days: [{
                             weekday: 1, dates: ["2026-09-07"], bestStart: 565,
                             events: [{ id: "booked", subject: { name: "Биохимия" }, assignmentWarnings: ["Проверить аудиторию"],
                                 details: { subjectId: "biochem", type: request.day.workloadId === "practice" ? 2 : 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
@@ -173,7 +173,10 @@ test("the workload registry only adds course plans on explicit selection", async
     }]);
     const { WorkloadRegistry } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
     const render = (activeTerm = term, selectedRowId: string | null = null, includePlans = false, remainingOnly = false) => {
-        const query = new URLSearchParams({ workload: activeTerm.id, workloadFaculty: planned.facultyName });
+        const query = new URLSearchParams({
+            workload: activeTerm.id, workloadFaculty: planned.facultyName, gridFaculty: "Лечебное дело",
+            gridCourse: "1", gridFlow: "old", gridType: "1", board: "all", stage: "department", weeks: "2",
+        });
         if (selectedRowId) query.set("workloadItem", selectedRowId);
         if (includePlans) query.set("includePlans", "1");
         if (remainingOnly) query.set("remainingOnly", "1");
@@ -186,6 +189,10 @@ test("the workload registry only adds course plans on explicit selection", async
     assert.match(registry, /Изменить/);
     assert.match(registry, /Удалить нагрузку/);
     assert.match(registry, /Открыть шахматку/);
+    const plannerLink = registry.match(/href="([^"]*workloadItem=manual-row[^"]*)"/)?.[1];
+    assert.ok(plannerLink);
+    assert.match(plannerLink, /weeks=2/);
+    assert.doesNotMatch(plannerLink, /gridFaculty=|gridCourse=|gridFlow=|gridType=|board=|stage=/);
     assert.match(registry, /Учебные планы/);
     assert.match(registry, /Вся нагрузка из реестра распределена/);
     assert.doesNotMatch(registry, /Плановая позиция|План курса|Все факультеты/);

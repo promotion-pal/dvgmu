@@ -206,6 +206,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		}
 	}
 
+	teacherMoves := []string{"today", "teacher-only", "cancelled", "holiday-cancelled", "other-group-cancelled", "expired-subgroup-cancelled"}
 	input := &rpc.ScheduleFetchRequest{UpcomingMoves: true, IncludeDrafts: true, ByGroup: true,
 		Filter: &pb.ScheduleFilter{Group: "402", DateFrom: day(-1).Format(time.DateOnly)}}
 	for _, row := range []struct {
@@ -213,7 +214,9 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		want  []string
 	}{
 		{service.Actor{ID: "student", Student: true, Groups: []string{"301"}}, []string{"today", "cancelled", "holiday-cancelled", "future"}},
-		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, []string{"today", "teacher-only"}},
+		{service.Actor{ID: "teacher", Teacher: true}, slices.Clone(teacherMoves)},
+		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, teacherMoves},
+		{service.Actor{ID: "unassigned", Teacher: true}, nil},
 	} {
 		result, err := schedule.Schedule(ctx, input, row.actor)
 		if err != nil {
@@ -222,8 +225,9 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		var ids []string
 		for _, event := range result.UpcomingMoves {
 			ids = append(ids, event.Id)
-			if (event.Id == "cancelled" || event.Id == "holiday-cancelled") && event.Status != cancelled {
-				t.Fatalf("%s status: %v; want %v", event.Id, event.Status, cancelled)
+			if strings.HasSuffix(event.Id, "cancelled") && (event.Status != cancelled || event.Details.Date != dates[event.Id].Format(time.DateOnly) ||
+				event.Details.GetStartMinute() != 540 || event.Details.DurationMinutes != 45) {
+				t.Fatalf("%s lost the cancellation or its original time: %v", row.actor.ID, event)
 			}
 		}
 		want := slices.DeleteFunc(row.want, func(id string) bool { return dates[id].Weekday() == time.Sunday })

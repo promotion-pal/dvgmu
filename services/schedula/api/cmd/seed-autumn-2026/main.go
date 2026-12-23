@@ -31,7 +31,7 @@ func main() {
 
 func run(apply bool) error {
 	dsn, url := os.Getenv("SCHEDULA_SEED_DSN"), os.Getenv("PACKAGE_MDM")
-	if dsn == "" || url == "" || flag.NArg() != 0 {
+	if strings.TrimSpace(dsn) == "" || strings.TrimSpace(url) == "" || flag.NArg() != 0 {
 		return errors.New("задайте SCHEDULA_SEED_DSN и PACKAGE_MDM в окружении, допустимый флаг — -apply")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)

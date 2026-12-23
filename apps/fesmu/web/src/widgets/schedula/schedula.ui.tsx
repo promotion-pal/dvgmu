@@ -91,11 +91,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const workspaceView = requestsView || slotsView;
     const reader = !publicView && !admin && (student || teacher) && !managesSchedule;
     const personal = !groupView && (reader || requestedPersonal);
-    const studentPersonal = personal && student && !teacher;
     const calendarEvents = internal?.events ?? external?.events ?? [];
     const makeupsView = upcoming === "makeups";
     const events = makeupsView ? internal?.upcomingMakeups ?? [] : upcoming === "transfers" ? internal?.upcomingMoves ?? [] :
-        studentPersonal ? calendarEvents.filter(({ status }) => status !== EventStatus.CANCELLED) : calendarEvents;
+        personal && personalTabs ? calendarEvents.filter(({ status }) => status !== EventStatus.CANCELLED) : calendarEvents;
     const list = filter.layout === "list";
     const mobileDayView = mobile && !upcoming && !list;
     const transfers = (upcoming ? undefined : internal?.transfers) ?? [];
@@ -321,7 +320,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         internal?.canEdit && internal.workloadDraftIds.includes(item.id) ? item : undefined;
     const selectedShare = selected && selected.status !== EventStatus.DRAFT && selected.status !== EventStatus.TRANSFER && publicLink(selected);
     const emptySchedule = <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-        {makeupsView ? "Предстоящих отработок нет." : upcoming ? (studentPersonal ? "Перенесённых и отменённых занятий нет." : "Перенесённых занятий нет.") : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
+        {makeupsView ? "Предстоящих отработок нет." : upcoming ? "Перенесённых и отменённых занятий нет." : mobileDayView && activeDay ? `${dateLabel(activeDay)} · Занятий нет.` : "По выбранным условиям занятий нет."}
     </p>;
     const viewButton = (view: CalendarView, label: string) =>
         <SectionButton active={!workspaceView && currentView === view} onClick={() => changeView(view)}>{label}</SectionButton>;
