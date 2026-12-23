@@ -263,6 +263,13 @@ func TestInventoryPostgres(t *testing.T) {
 	if item.GetRoomId() != *b || item.Title != "changed" || item.Description != "test" || item.SerialNumber != "SN" || item.PurchaseDate == nil || item.GetPurchasePrice() != 10 || item.ResponsibleUserId != 3 || item.Status != 1 || item.Type != 1 {
 		t.Fatal("partial update lost attributes", item)
 	}
+	update.PurchasePrice = new(0.0)
+	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
+	must(err)
+	if price := byID(id).Entity.PurchasePrice; price == nil || *price != 0 {
+		t.Fatal("unmasked update ignored explicit zero purchase price")
+	}
+	update.PurchasePrice = nil
 	update.RoomId = a
 	update.UpdateMask = &fieldmaskpb.FieldMask{Paths: []string{"description", "serial_number", "purchase_price", "purchase_date", "responsible_user_id", "status", "type"}}
 	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
