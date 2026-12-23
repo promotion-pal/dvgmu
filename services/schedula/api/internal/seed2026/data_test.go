@@ -32,7 +32,7 @@ func TestSeedCoverage(t *testing.T) {
 			groups[a.Group] = true
 		}
 	}
-	if len(entries) != 2581 || len(groups) != 231 || cycles != 964 || days != 8187 || placed != 21772 || len(sources) != 1450 || sources["осень 2026!AH14"] {
+	if len(entries) != 2581 || len(groups) != 231 || cycles != 964 || days != 8187 || placed != 21771 || len(sources) != 1450 || sources["осень 2026!AH14"] {
 		t.Fatalf("entries %d, groups %d, cycles %d, days %d, placed %d, cells %d", len(entries), len(groups), cycles, days, placed, len(sources))
 	}
 	if _, err := checkGroups(entries, []service.Group{{Code: "10401", Faculty: 10, Course: 5, Count: 12}}); err == nil || !strings.Contains(err.Error(), "10401") {
@@ -119,7 +119,7 @@ func TestAutumnGroupIntervals(t *testing.T) {
 			}
 		}
 	}
-	if planned != 104529 || unplaced != 135 || pending != 37 || missing != 50 || short != 43 {
+	if planned != 104520 || unplaced != 127 || pending != 35 || missing != 48 || short != 43 {
 		t.Fatalf("planned %d, unplaced %d, pending %d, missing %d, short breaks %d", planned, unplaced, pending, missing, short)
 	}
 	for _, tc := range []struct {
@@ -136,6 +136,70 @@ func TestAutumnGroupIntervals(t *testing.T) {
 		slices.Sort(starts)
 		if !slices.Equal(starts, tc.starts) {
 			t.Errorf("%s: %v", tc.key, starts)
+		}
+	}
+}
+
+func TestPediatricBiochemistry(t *testing.T) {
+	entries, err := readEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for group, extra := range map[string]string{
+		"20203": "2027-01-16", "20210": "2027-01-09", "20211": "2027-01-09", "20212": "2027-01-16",
+	} {
+		var dates []string
+		var planned int32
+		for _, e := range entries {
+			if e.subject != "Биохимия" || e.kind != enums.EventType_EVENT_TYPE_LAB || e.audiences[0].Group != group {
+				continue
+			}
+			if len(e.audiences) != 1 || e.hours != 3 {
+				t.Fatalf("%s: unexpected lab %s", group, e.source)
+			}
+			planned += e.planned
+			for i, day := range e.dates {
+				dates = append(dates, day)
+				if day == extra && e.starts[i] != 640 {
+					t.Errorf("%s: %s starts at %d", group, day, e.starts[i])
+				}
+			}
+		}
+		if planned != 57 || len(dates) != 19 || !slices.Contains(dates, extra) ||
+			slices.Contains(dates, "2027-01-09") == slices.Contains(dates, "2027-01-16") {
+			t.Errorf("%s: planned %d, dates %v", group, planned, dates)
+		}
+	}
+}
+
+func TestAlternatingCareAndStatehood(t *testing.T) {
+	entries, err := readEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		cells, care, statehood string
+	}{
+		{"X7 Y7 AK7 AL7", "09-14 09-28 10-12 10-26 11-09 11-23", "09-07 09-21 10-05 10-19 11-02 11-16 11-30 12-07 12-14 12-21"},
+		{"AF13 AG13 AO13 AP13", "09-01 09-15 09-29 10-13 10-27 11-10", "09-08 09-22 10-06 10-20 11-03 11-17 11-24 12-01 12-08 12-15"},
+		{"AM19 AN19", "09-02 09-16 09-30 10-14 10-28 11-11", "09-09 09-23 10-07 10-21 11-18 12-02 12-09 12-16 12-23"},
+		{"AD25 AE25", "09-03 09-17 10-01 10-15 10-29 11-12", "09-10 09-24 10-08 10-22 11-05 11-19 11-26 12-03 12-10 12-17"},
+	} {
+		for _, cell := range strings.Fields(tc.cells) {
+			want := map[string]string{"Основы общего ухода за больными": tc.care, "Основы российской государственности": tc.statehood}
+			for _, e := range entries {
+				if e.source != "осень 2026!"+cell {
+					continue
+				}
+				dates := strings.ReplaceAll(strings.Join(e.dates, " "), "2026-", "")
+				if expected, ok := want[e.subject]; !ok || dates != expected {
+					t.Errorf("%s: %s %s", cell, e.subject, dates)
+				}
+				delete(want, e.subject)
+			}
+			if len(want) != 0 {
+				t.Errorf("%s: missing %v", cell, want)
+			}
 		}
 	}
 }

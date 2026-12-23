@@ -63,7 +63,7 @@ func TestSemesterCalendarAndRooms(t *testing.T) {
 			slots[k] = append(slots[k], v)
 		}
 	}
-	if planned != 104529 || placed != 104394 || planned-placed != 135 || dates != 29959 || assigned != 4787 || cycles != 964 {
+	if planned != 104520 || placed != 104393 || planned-placed != 127 || dates != 29958 || assigned != 4144 || cycles != 964 {
 		t.Fatalf("plan %d, placed %d, events %d, rooms %d, cycles %d", planned, placed, dates, assigned, cycles)
 	}
 	for k, n := range map[string]int{
@@ -108,6 +108,16 @@ func TestScreenRoomIdentity(t *testing.T) {
 	if _, why := c.resolve(a, e); why == "" {
 		t.Fatal("hall on a class")
 	}
+	a.shared = true
+	if got, why := c.resolve(a, e); why != "" || !got.hall || got.id != room.ID {
+		t.Fatal(got, why)
+	}
+	c.departments[room.ID] = []int32{32}
+	if _, why := c.resolve(a, e); why == "" {
+		t.Fatal("hall with a department")
+	}
+	c.departments[room.ID] = nil
+	a.shared = false
 	e.kind = enums.EventType_EVENT_TYPE_LECTURE
 	if got, why := c.resolve(a, e); why != "" || !got.hall {
 		t.Fatal(got, why)
@@ -115,5 +125,47 @@ func TestScreenRoomIdentity(t *testing.T) {
 	c.rooms[k] = append(c.rooms[k], models.Room{ID: "other"})
 	if _, why := c.resolve(a, e); why == "" {
 		t.Fatal("duplicate room number")
+	}
+}
+
+func TestRevisedScreenRooms(t *testing.T) {
+	entries, err := readEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = readScreen(entries); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ cell, date, want string }{
+		{"X51", "2026-10-12", ""}, {"X51", "2026-12-07", "3"},
+		{"AA51", "2026-10-05", ""}, {"AQ63", "2026-10-07", "4"}, {"AR63", "2026-12-02", "4"},
+		{"AF13", "2026-10-13", ""}, {"AO13", "2026-10-13", ""}, {"AL7", "2026-10-12", ""},
+		{"BD63", "2026-11-18", "2"}, {"BE63", "2026-11-18", "3"},
+		{"BD63", "2026-11-25", ""}, {"BE63", "2026-11-25", ""},
+		{"BR5", "2026-10-12", ""}, {"BD6", "2026-10-05", ""}, {"BU11", "2026-10-06", ""},
+		{"AV61", "2027-01-16", ""}, {"BE80", "2027-01-16", ""},
+	} {
+		found := false
+		for _, e := range entries {
+			if e.source != "осень 2026!"+tc.cell {
+				continue
+			}
+			for j, d := range e.dates {
+				if d != tc.date {
+					continue
+				}
+				found = true
+				var room assignment
+				if e.rooms != nil {
+					room = e.rooms[j]
+				}
+				if room.number != tc.want || (tc.want != "" && room.site != "Общежитие №4") {
+					t.Errorf("%+v: %+v", tc, room)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("missing lesson %+v", tc)
+		}
 	}
 }

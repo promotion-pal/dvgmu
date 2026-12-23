@@ -170,24 +170,62 @@ func TestAutumn2026Seed(t *testing.T) {
 		}
 	}
 	saved, err := seed2026.Run(ctx, db, groups, true, facilities)
-	if err != nil || !reflect.DeepEqual(saved, report) || saved.Groups != 231 || saved.Subjects != 178 || saved.Items != 2581 || saved.Cycles != 964 ||
-		saved.Events != 29244 || saved.SeptemberHours != 16520 || saved.PlannedHours != 104529 ||
-		saved.SeptemberEvents != 5941 || saved.UnplacedHours != 135 || saved.NoTeacher != saved.Events || saved.Candidates != 4787 || saved.SharedCandidates != 1097 || saved.SharedEvents != 697 || saved.SharedPositions != 1412 ||
-		saved.NoRoom != saved.Events-4062 || len(saved.RoomConflicts) != 725 || !strings.Contains(strings.Join(saved.RoomConflicts, " "), "X31") {
+	if err != nil || !reflect.DeepEqual(saved, report) || saved.Groups != 231 || saved.Subjects != 178 || saved.Items != 3533 || saved.Cycles != 964 ||
+		saved.Events != 29299 || saved.SeptemberHours != 20474 || saved.PlannedHours != 119292 ||
+		saved.SeptemberEvents != 5941 || saved.UnplacedHours != 129 || saved.NoTeacher != saved.Events || saved.Candidates != 4144 || saved.SharedCandidates != 790 || saved.SharedEvents != 653 || saved.SharedPositions != 1312 ||
+		saved.NoRoom != saved.Events-3905 || len(saved.RoomConflicts) != 239 || !strings.Contains(strings.Join(saved.RoomConflicts, " "), "X31") {
 		t.Fatalf("apply: %d events, %d rooms, %d shared for %d positions, %d conflicts: %v", saved.Events, saved.Events-saved.NoRoom, saved.SharedEvents, saved.SharedPositions, len(saved.RoomConflicts), err)
 	}
 	if _, err := seed2026.Run(ctx, db, groups, true, facilities); err == nil || !strings.Contains(err.Error(), "повторная") {
 		t.Fatalf("repeat: %v", err)
 	}
 	var n int64
-	if err := db.Raw("SELECT count(*) FROM (SELECT series_id FROM events WHERE series_id IS NOT NULL GROUP BY series_id HAVING count(DISTINCT coalesce(room_id,''))>1) mixed").Scan(&n).Error; err != nil || n != 0 {
-		t.Fatalf("mixed rooms in series: %d %v", n, err)
+	if err := db.Raw(`SELECT count(*) FROM events e
+		JOIN rooms r ON r.id=e.room_id
+		LEFT JOIN department_rooms dr ON dr.room_id=r.id
+		WHERE e.expected_attendance > r.capacity
+		   OR (e.lecture_hall_assigned AND (dr.department_id IS NOT NULL OR r.id NOT IN ?))
+		   OR (NOT e.lecture_hall_assigned AND (dr.department_id IS DISTINCT FROM e.department_id OR r.id IN ?))`,
+		facilities.LectureHallIDs, facilities.LectureHallIDs).Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("unsuitable rooms: %d %v", n, err)
+	}
+	if err := db.Raw(`SELECT count(*) FROM (
+		SELECT 1 FROM events WHERE cycle_id IS NULL
+		GROUP BY department_id,subject_id,type,audiences,extract(isodow FROM date),start_minute,duration_minutes
+		HAVING count(DISTINCT coalesce(series_id,id)) <> 1
+	) split`).Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("weekly series split by room: %d %v", n, err)
 	}
 	if err := db.Table("events").Where("date < '2026-10-01' AND room_id IS NULL AND instructor_id='' AND status=1 AND department_id>0").Count(&n).Error; err != nil || n != 5941 {
 		t.Fatalf("September drafts: %d %v", n, err)
 	}
-	if err := db.Raw("SELECT count(*) FROM (SELECT series_id FROM events WHERE series_id IS NOT NULL AND cycle_id IS NULL GROUP BY series_id HAVING min(date)<'2026-10-01' AND max(date)>='2026-10-01') mixed").Scan(&n).Error; err != nil || n != 0 {
-		t.Fatalf("September mixed with October: %d %v", n, err)
+	if err := db.Raw(`SELECT count(*) FROM (
+		SELECT series_id FROM events WHERE cycle_id IS NULL AND series_id IS NOT NULL GROUP BY series_id
+		HAVING count(*) < 2 OR count(DISTINCT date) <> count(*)
+		   OR count(DISTINCT (extract(isodow FROM date),start_minute,duration_minutes,subject_id,type,department_id,audiences,recurrence)) <> 1
+		   OR min(recurrence) <> CASE
+		       WHEN bool_and(((date - date '2026-08-31') / 7) % 2 = 0) THEN 2
+		       WHEN bool_and(((date - date '2026-08-31') / 7) % 2 = 1) THEN 3
+		       ELSE 1 END
+	) broken`).Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("invalid imported series: %d %v", n, err)
+	}
+	if err := db.Raw(`SELECT count(*) FROM (
+		SELECT series_id FROM events WHERE department_id=30 AND start_minute=480 AND audiences->0->>'Group'='20203'
+		GROUP BY series_id HAVING count(*)=18 AND min(date)='2026-09-02' AND max(date)='2027-01-13'
+		AND series_id IS NOT NULL AND min(recurrence)=1
+	) biochemistry`).Scan(&n).Error; err != nil || n != 1 {
+		t.Fatalf("split September series: %d %v", n, err)
+	}
+	if err := db.Table("events").Where(`series_id IS NULL AND recurrence=0 AND room_id IS NULL AND
+		date='2027-01-16' AND start_minute=640 AND department_id=30 AND audiences->0->>'Group'='20203'`).Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("single extra lesson: %d %v", n, err)
+	}
+	if err := db.Raw(`SELECT count(*) FROM (
+		SELECT date, start_minute, a->>'Group' FROM events CROSS JOIN LATERAL jsonb_array_elements(audiences) a
+		GROUP BY 1,2,3 HAVING count(*)>1
+	) duplicates`).Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("duplicate group dates: %d %v", n, err)
 	}
 	if err := db.Raw("SELECT count(*) FROM events e JOIN workload_charges ch ON ch.event_id=e.id WHERE room_id='Корпус №1-519' AND date='2026-10-14' AND start_minute=885 AND expected_attendance=24 AND jsonb_array_length(e.audiences)=2").Scan(&n).Error; err != nil || n != 2 {
 		t.Fatalf("joint event charges: %d %v", n, err)
@@ -202,10 +240,13 @@ func TestAutumn2026Seed(t *testing.T) {
 	var members []*rpc.WorkloadRef
 	if err := db.Raw(`SELECT id, revision FROM events WHERE series_id=(
   SELECT series_id FROM events WHERE date='2026-09-04' AND start_minute=770 AND department_id=32 AND audiences->0->>'Group'='10101'
- ) ORDER BY date`).Scan(&members).Error; err != nil || len(members) != 4 {
+ ) AND date < '2026-10-01' ORDER BY date`).Scan(&members).Error; err != nil || len(members) != 4 {
 		t.Fatalf("September class series: %v %v", members, err)
 	}
-	assign := &rpc.DepartmentAssignRequest{Board: &rpc.DepartmentBoardFetchRequest{TermId: "schedula-2026-2027", DepartmentId: 32, MinBreak: 5}, Members: members, Resource: &rpc.DepartmentAssignRequest_RoomId{RoomId: "Корпус №3-402"}}
+	assign := &rpc.DepartmentAssignRequest{Board: &rpc.DepartmentBoardFetchRequest{
+		TermId: "schedula-2026-2027", DepartmentId: 32, MinBreak: 5,
+		SelectedDates: []string{"2026-09-04", "2026-09-11", "2026-09-18", "2026-09-25"},
+	}, Members: members, Resource: &rpc.DepartmentAssignRequest_RoomId{RoomId: "Корпус №3-402"}}
 	if _, err := svc.AssignDepartment(ctx, assign, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -218,6 +259,11 @@ func TestAutumn2026Seed(t *testing.T) {
 	}
 	if err := db.Table("events").Where("instructor_id='teacher' AND room_id='Корпус №3-402' AND date < '2026-10-01' AND status=1").Count(&n).Error; err != nil || n != 4 {
 		t.Fatalf("September assignment: %d %v", n, err)
+	}
+	if err := db.Raw(`SELECT count(*) FROM events WHERE series_id=(SELECT series_id FROM events WHERE id=?)
+		AND revision=1 AND instructor_id='' AND ((date='2026-10-02' AND room_id IS NULL)
+		OR (date='2026-10-09' AND room_id='Корпус №3-402'))`, members[0].Id).Scan(&n).Error; err != nil || n != 2 {
+		t.Fatalf("October assignments in September series: %d %v", n, err)
 	}
 	var workloads []*rpc.WorkloadRef
 	if err := db.Raw(`SELECT w.id, w.revision FROM events e JOIN workload_charges ch ON ch.event_id=e.id JOIN workload_items w ON w.id=ch.workload_id WHERE e.room_id='Корпус №1-519' AND e.date='2026-10-14' AND e.start_minute=885`).Scan(&workloads).Error; err != nil || len(workloads) != 2 {
@@ -243,6 +289,129 @@ func TestAutumn2026Seed(t *testing.T) {
 	if err != nil || len(public.Events) != 0 {
 		t.Fatalf("draft visible: %v, %v", public, err)
 	}
+	t.Run("fully placed lectures by group", func(t *testing.T) {
+		if err := db.Raw(`SELECT count(*) FROM (
+			SELECT subject_id, audiences FROM workload_items WHERE type=1 GROUP BY subject_id, audiences
+			HAVING count(*)=1 AND jsonb_array_length(audiences)=1
+		) unique_groups`).Scan(&n).Error; err != nil || n != 1132 {
+			t.Fatalf("unique lecture groups: %d %v", n, err)
+		}
+		if err := db.Raw(`SELECT count(*) FROM (
+			SELECT e.id FROM events e JOIN workload_charges ch ON ch.event_id=e.id
+			WHERE e.type=1 GROUP BY e.id HAVING count(*)=jsonb_array_length(e.audiences)
+		) charged`).Scan(&n).Error; err != nil || n != 1427 {
+			t.Fatalf("lecture dates charged per group: %d %v", n, err)
+		}
+		anchor := view.Events[0]
+		store := storage.New(db)
+		rows, err := store.WorkloadsForEvent(ctx, anchor.Id)
+		if err != nil || len(rows) != 10 {
+			t.Fatalf("chemistry loads: %d %v", len(rows), err)
+		}
+		var refs []*rpc.WorkloadRef
+		for _, row := range rows {
+			if len(row.Audiences) != 1 || row.PlannedHours != 12 || row.DraftHours != 12 {
+				t.Fatalf("fully placed chemistry: %+v", row)
+			}
+			refs = append(refs, &rpc.WorkloadRef{Id: row.ID, Revision: row.Revision})
+		}
+		actor := service.Actor{ID: "regular", CanEdit: true}
+		if _, err := svc.UnplaceGroupWeek(ctx, &rpc.GroupWeekUnplaceRequest{EventId: anchor.Id, Revision: anchor.Revision}, actor); err != nil {
+			t.Fatal(err)
+		}
+		check := func(placed int) {
+			t.Helper()
+			for i, ref := range refs {
+				row, err := store.WorkloadByID(ctx, ref.Id)
+				var want int32
+				if i < placed {
+					want = 2
+				}
+				if err != nil || row.PlannedHours != 12 || row.DraftHours != want {
+					t.Fatalf("group %d: %+v %v", i, row, err)
+				}
+			}
+		}
+		check(0)
+		for i, selected := range [][]*rpc.WorkloadRef{refs[:1], refs} {
+			ids, err := svc.PlaceWorkload(ctx, &rpc.WorkloadPlaceRequest{
+				RequestId: fmt.Sprintf("aaaabbbb-cccc-4ddd-8eee-00000000003%d", i),
+				Day: &rpc.WorkloadDay{WorkloadId: selected[0].Id, Revision: selected[0].Revision, AdditionalWorkloads: selected[1:], DepartmentId: 42, Date: "2026-10-13",
+					Repeat: &rpc.WorkloadRepeat{Recurrence: enums.Recurrence_RECURRENCE_WEEKLY, Weekday: 2, DateTo: "2026-10-13"}},
+				StartMinute: 510, SelectedDates: []string{"2026-10-13"},
+			}, actor)
+			if err != nil || len(ids) != 1 {
+				t.Fatalf("chemistry placement: %v %v", ids, err)
+			}
+			check(len(selected))
+			if err := svc.UnplaceWorkload(ctx, &rpc.WorkloadUnplaceRequest{EventId: ids[0], Revision: 1}); err != nil {
+				t.Fatal(err)
+			}
+			check(0)
+		}
+	})
+	t.Run("one date from a lecture with multiple source rows", func(t *testing.T) {
+		var event rpc.WorkloadRef
+		if err := db.Raw(`SELECT e.id,e.revision FROM events e JOIN subjects s ON s.id=e.subject_id
+			WHERE e.type=1 AND s.name='Командная работа и лидерство' AND e.date='2026-09-03'
+			AND e.audiences->0->>'Group'='30201'`).Scan(&event).Error; err != nil || event.Id == "" {
+			t.Fatalf("September lecture: %s %v", event.Id, err)
+		}
+		store := storage.New(db)
+		rows, err := store.WorkloadsForEvent(ctx, event.Id)
+		if err != nil || len(rows) != 8 {
+			t.Fatalf("lecture loads: %d %v", len(rows), err)
+		}
+		if err := svc.UnplaceWorkload(ctx, &rpc.WorkloadUnplaceRequest{EventId: event.Id, Revision: event.Revision}); err != nil {
+			t.Fatal(err)
+		}
+		for _, before := range rows {
+			after, err := store.WorkloadByID(ctx, before.ID)
+			if err != nil || before.PlannedHours != 6 || before.DraftHours != 6 || after.PlannedHours != 6 || after.DraftHours != 4 {
+				t.Fatalf("November hours after removing September: %+v %v", after, err)
+			}
+		}
+	})
+	t.Run("remaining lecture by group", func(t *testing.T) {
+		var refs []*rpc.WorkloadRef
+		if err := db.Raw(`SELECT w.id, w.revision FROM workload_items w JOIN subjects s ON s.id=w.subject_id
+			WHERE s.name='Механика, электричество' AND w.type=1 ORDER BY w.audiences->0->>'Group'`).Scan(&refs).Error; err != nil || len(refs) != 2 {
+			t.Fatalf("lecture loads: %v %v", refs, err)
+		}
+		if err := db.Raw(`SELECT count(*) FROM (
+			SELECT event_id FROM workload_charges WHERE workload_id IN (?,?) GROUP BY event_id HAVING count(*)=2
+		) together`, refs[0].Id, refs[1].Id).Scan(&n).Error; err != nil || n != 9 {
+			t.Fatalf("joint lecture dates: %d %v", n, err)
+		}
+		check := func(first, second int32) {
+			t.Helper()
+			for i, want := range []int32{first, second} {
+				row, err := storage.New(db).WorkloadByID(ctx, refs[i].Id)
+				if err != nil || len(row.Audiences) != 1 || row.Audiences[0].Group != fmt.Sprint(11101+i) || row.PlannedHours != 20 || row.DraftHours != want {
+					t.Fatalf("group %d: %+v %v", 11101+i, row, err)
+				}
+			}
+		}
+		check(18, 18)
+		for i, selected := range [][]*rpc.WorkloadRef{refs[:1], refs[1:], refs} {
+			ids, err := svc.PlaceWorkload(ctx, &rpc.WorkloadPlaceRequest{
+				RequestId: fmt.Sprintf("aaaabbbb-cccc-4ddd-8eee-00000000001%d", i),
+				Day: &rpc.WorkloadDay{
+					WorkloadId: selected[0].Id, Revision: selected[0].Revision, AdditionalWorkloads: selected[1:],
+					DepartmentId: 39, Date: "2026-12-10",
+					Repeat: &rpc.WorkloadRepeat{Recurrence: enums.Recurrence_RECURRENCE_WEEKLY, Weekday: 4, DateTo: "2026-12-10"},
+				}, StartMinute: 995, SelectedDates: []string{"2026-12-10"},
+			}, service.Actor{ID: "regular", CanEdit: true})
+			if err != nil || len(ids) != 1 {
+				t.Fatalf("selection %d: %v %v", i, ids, err)
+			}
+			check([]int32{20, 18, 20}[i], []int32{18, 20, 20}[i])
+			if err := svc.UnplaceWorkload(ctx, &rpc.WorkloadUnplaceRequest{EventId: ids[0], Revision: 1, Series: true}); err != nil {
+				t.Fatal(err)
+			}
+			check(18, 18)
+		}
+	})
 }
 
 func TestFixedCycleReplan(t *testing.T) {

@@ -590,7 +590,7 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			}
 			return invalid("выберите аудиторию и время занятия")
 		}
-		var seriesID, unassignedSeries *string
+		var seriesID *string
 		if in.Day.Repeat != nil {
 			id := newID()
 			seriesID = &id
@@ -616,17 +616,12 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 					if view == importedStream {
 						continue
 					}
-					if unassignedSeries == nil {
-						unassignedSeries = new(newID())
-					}
-					e.SeriesID, e.LectureHallAssigned = unassignedSeries, false
+					e.LectureHallAssigned = false
 					setRoom(&e, nil)
 				}
 			}
 			e.ID, e.Status, e.Revision, e.AuthorID, e.CreatedAt, e.UpdatedAt = newID(), draft, 1, actor.ID, now, now
-			if e.SeriesID == nil {
-				e.SeriesID = seriesID
-			}
+			e.SeriesID = seriesID
 			events = append(events, e)
 			ids = append(ids, e.ID)
 			placements = append(placements, models.WorkloadPlacement{
