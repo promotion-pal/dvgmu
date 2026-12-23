@@ -130,7 +130,7 @@ func (s *InventoryService) InventoryUpdate(ctx context.Context, id int64, params
 		return err
 	}
 	inventory.ID = id
-	if inventory.RoomID != nil && (current.RoomID == nil || *inventory.RoomID != *current.RoomID) {
+	if inventory.RoomID != nil {
 		if err := s.rooms.ValidateRoom(ctx, *inventory.RoomID); err != nil {
 			return err
 		}

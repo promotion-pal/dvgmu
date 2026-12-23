@@ -3,11 +3,13 @@ package grpc
 import (
 	"context"
 	"errors"
+	"math"
 	"slices"
 	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgconn"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/service"
@@ -68,6 +70,16 @@ func inventoryWriteError(err error) error {
 	return connect.NewError(connect.CodeInternal, errors.New("не удалось сохранить объект инвентаря"))
 }
 
+func validatePurchase(price float64, date *timestamppb.Timestamp, paths []string) error {
+	if (len(paths) == 0 || slices.Contains(paths, "purchase_price")) && (math.IsNaN(price) || math.IsInf(price, 0) || price < 0) {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("некорректная цена покупки"))
+	}
+	if (len(paths) == 0 || slices.Contains(paths, "purchase_date")) && date != nil && !date.IsValid() {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("некорректная дата покупки"))
+	}
+	return nil
+}
+
 func (h *InventoryHandler) InventoryCreate(
 	ctx context.Context,
 	req *connect.Request[pb.InventoryCreateRequest],
@@ -77,6 +89,10 @@ func (h *InventoryHandler) InventoryCreate(
 	}
 	if strings.TrimSpace(req.Msg.Title) == "" || strings.TrimSpace(req.Msg.InventoryNumber) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title and inventory_number are required"))
+	}
+
+	if err := validatePurchase(req.Msg.PurchasePrice, req.Msg.PurchaseDate, nil); err != nil {
+		return nil, err
 	}
 
 	params := models.InventoryCreateParams{
@@ -158,6 +174,10 @@ func (h *InventoryHandler) InventoryUpdate(
 	selected := func(field string) bool { return mask == nil || slices.Contains(paths, field) }
 	if selected("title") && strings.TrimSpace(req.Msg.Title) == "" || selected("inventory_number") && strings.TrimSpace(req.Msg.InventoryNumber) == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("title and inventory_number are required"))
+	}
+
+	if err := validatePurchase(req.Msg.PurchasePrice, req.Msg.PurchaseDate, paths); err != nil {
+		return nil, err
 	}
 
 	params := models.InventoryCreateParams{

@@ -48,6 +48,10 @@ func (s *InventoryRooms) InventoryRoomFetch(ctx context.Context) ([]*service.Inv
 	if err != nil {
 		return nil, err
 	}
+	counts := make(map[string]int)
+	for _, site := range sites {
+		counts[site.Name]++
+	}
 	var result []*service.InventoryRoom
 	for after := ""; ; {
 		page, err := s.roomPage(ctx, after)
@@ -59,15 +63,19 @@ func (s *InventoryRooms) InventoryRoomFetch(ctx context.Context) ([]*service.Inv
 			if record.Archived || room.GetId() == "" {
 				continue
 			}
-			site := room.Location
+			label := room.Location
 			if room.SiteId != "" {
-				if sites[room.SiteId] == nil {
+				site := sites[room.SiteId]
+				if site == nil {
 					continue
 				}
-				site = sites[room.SiteId].Name
+				label = site.Name
+				if counts[site.Name] > 1 && site.Address != "" {
+					label += " · " + site.Address
+				}
 			}
 			result = append(result, &service.InventoryRoom{
-				Id: room.Id, Name: room.Name, SiteId: room.SiteId, SiteName: site,
+				Id: room.Id, Name: room.Name, SiteId: room.SiteId, SiteName: label,
 				Floor: room.Floor, RoomNumber: room.RoomNumber,
 			})
 		}

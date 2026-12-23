@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"os"
 	"strings"
 	"testing"
@@ -37,6 +38,28 @@ func (r *inventoryTestRooms) ValidateRoom(_ context.Context, id string) error {
 		return connect.NewError(connect.CodeInvalidArgument, nil)
 	}
 	return nil
+}
+
+func TestInventoryPurchaseValidation(t *testing.T) {
+	h := InventoryNewController(nil)
+	for _, tc := range []struct {
+		price float64
+		date  *timestamppb.Timestamp
+	}{
+		{price: -1}, {price: math.NaN()}, {price: math.Inf(1)}, {date: &timestamppb.Timestamp{Nanos: -1}},
+	} {
+		create := &pb.InventoryCreateRequest{Title: "item", InventoryNumber: "1", RoomId: new("a-205"), PurchasePrice: tc.price, PurchaseDate: tc.date}
+		if _, err := h.InventoryCreate(t.Context(), connect.NewRequest(create)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatal("invalid purchase on create", err)
+		}
+		update := &pb.InventoryUpdateRequest{Id: 1, PurchasePrice: tc.price, PurchaseDate: tc.date, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"purchase_date", "purchase_price"}}}
+		if _, err := h.InventoryUpdate(t.Context(), connect.NewRequest(update)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatal("invalid purchase on update", err)
+		}
+		if err := validatePurchase(tc.price, tc.date, []string{"room_id"}); err != nil {
+			t.Fatal("validated unselected purchase fields", err)
+		}
+	}
 }
 
 func TestInventoryRejectsLegacyRequests(t *testing.T) {
@@ -213,12 +236,22 @@ func TestInventoryPostgres(t *testing.T) {
 	fetch(a, false, "001 ")
 	fetch(b, false, "003")
 	fetch(new("unknown"), false)
+	must(tx.SavePoint("duplicate_number").Error)
+	_, err = h.InventoryCreate(ctx, connect.NewRequest(create))
+	must(tx.RollbackTo("duplicate_number").Error)
+	if connect.CodeOf(err) != connect.CodeAlreadyExists {
+		t.Fatal("duplicate inventory number", err)
+	}
 	rooms.offline = true
 	update = &pb.InventoryUpdateRequest{Id: id, Title: "changed", InventoryNumber: "003", RoomId: a}
 	if _, err := h.InventoryUpdate(ctx, connect.NewRequest(update)); connect.CodeOf(err) != connect.CodeUnavailable {
 		t.Fatal("accepted unchecked move", err)
 	}
 	fetch(b, false, "003")
+	update.RoomId = b
+	if _, err := h.InventoryUpdate(ctx, connect.NewRequest(update)); connect.CodeOf(err) != connect.CodeUnavailable || byID(id).Entity.Title != create.Title {
+		t.Fatal("accepted explicit room assignment without validation", err)
+	}
 	update.RoomId = nil
 	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
 	must(err)
@@ -226,6 +259,7 @@ func TestInventoryPostgres(t *testing.T) {
 	if item.GetRoomId() != *b || item.Title != "changed" || item.Description != "test" || item.SerialNumber != "SN" || item.PurchaseDate == nil || item.PurchasePrice != 10 || item.ResponsibleUserId != 3 || item.Status != 1 || item.Type != 1 {
 		t.Fatal("partial update lost attributes", item)
 	}
+	update.RoomId = a
 	update.UpdateMask = &fieldmaskpb.FieldMask{Paths: []string{"description", "serial_number", "purchase_price", "purchase_date", "responsible_user_id", "status", "type"}}
 	_, err = h.InventoryUpdate(ctx, connect.NewRequest(update))
 	must(err)

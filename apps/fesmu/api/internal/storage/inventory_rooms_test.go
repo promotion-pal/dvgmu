@@ -31,13 +31,16 @@ func (s inventoryRoomServer) SiteFetch(_ context.Context, req *connect.Request[p
 	}
 	if in.AfterId == "" {
 		return connect.NewResponse(&pb.SiteFetchResponse{
-			Sites: []*pb.Site{{Id: "a", Name: "Первый"}}, NextAfterId: "a",
+			Sites: []*pb.Site{{Id: "a", Name: "Корпус", Address: "ул. Первая, 1"}}, NextAfterId: "a",
 		}), nil
 	}
 	if in.AfterId != "a" {
 		s.t.Errorf("unexpected site cursor %q", in.AfterId)
 	}
-	return connect.NewResponse(&pb.SiteFetchResponse{Sites: []*pb.Site{{Id: "b", Name: "Второй"}}}), nil
+	return connect.NewResponse(&pb.SiteFetchResponse{Sites: []*pb.Site{
+		{Id: "b", Name: "Корпус", Address: "ул. Вторая, 2"},
+		{Id: "c", Name: "База", Address: "ул. Третья, 3"},
+	}}), nil
 }
 
 func (s inventoryRoomServer) RoomFetch(_ context.Context, req *connect.Request[pb.RoomFetchRequest]) (*connect.Response[pb.RoomFetchResponse], error) {
@@ -76,7 +79,7 @@ func (s inventoryRoomServer) RoomFetch(_ context.Context, req *connect.Request[p
 		s.t.Errorf("unexpected room cursor %q", in.AfterId)
 	}
 	return connect.NewResponse(&pb.RoomFetchResponse{Rooms: []*pb.RoomRecord{
-		b, archived, {Room: &pb.Room{Id: "external", Location: "Отдельный адрес"}},
+		b, archived, {Room: &pb.Room{Id: "external", Location: "Отдельный адрес"}}, {Room: &pb.Room{Id: "c-205", SiteId: "c"}},
 	}}), nil
 }
 
@@ -87,9 +90,9 @@ func TestInventoryRooms(t *testing.T) {
 	client := NewInventoryRooms(server.URL, "test")
 	ctx := t.Context()
 	list, err := client.InventoryRoomFetch(ctx)
-	if err != nil || len(list) != 3 || list[0].Id != "a-205" || list[0].SiteName != "Первый" ||
-		list[1].Id != "b-205" || list[1].SiteName != "Второй" || list[1].GetFloor() != 2 ||
-		list[1].RoomNumber != "205" || list[2].SiteName != "Отдельный адрес" {
+	if err != nil || len(list) != 4 || list[0].Id != "a-205" || list[0].SiteName != "Корпус · ул. Первая, 1" ||
+		list[1].Id != "b-205" || list[1].SiteName != "Корпус · ул. Вторая, 2" || list[1].GetFloor() != 2 ||
+		list[1].RoomNumber != "205" || list[2].SiteName != "Отдельный адрес" || list[3].SiteName != "База" {
 		t.Fatalf("unexpected directory %v, %v", list, err)
 	}
 	for _, id := range []string{"a-205", "b-205"} {
