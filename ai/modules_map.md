@@ -1,3 +1,10 @@
+### Тестирование (`services/test`)
+- **Назначение:** Создаёт тесты, выдаёт сессии студентам и проверяет попытки.
+- **Таблицы БД / Сущности:** `tests(id,owner_user_id,type,thresholds,archived)`, `test_questions(id,test_id,position,section)`, `test_options(question_id,is_correct)`, `test_sessions(id,test_id,status,opens_at,closes_at,target_scope)`, `test_session_groups(session_id,group_code)`, `test_session_students(session_id,user_id,record_book)`, `test_attempts(session_id,user_id,status,score_percent)`, `test_answers(attempt_id,question_id,option_id)`, `test_session_section_quotas(session_id,section,question_count)`.
+- **API / Контракты:** gRPC `TestCreate/Update/Delete/Fetch`, `TestSessionIssue/Update`, `StudentSessionsList`, `AttemptStart/AnswerSave/Submit`, `PublicStudentSessionsList/PublicAttemptStart/PublicAttemptSubmit`, `SessionStatistics`; protobuf `contract/test`.
+- **Ключевая логика и правила:** Итог = правильные ответы / всего вопросов × 100; набор выбранных вариантов должен полностью совпасть с правильным; статусы попытки `in_progress/completed/expired`; аудитория и профиль проверяются через MDM, изображения — через Files.
+- **Текущий статус / Долги:** CRUD, импорт TXT/DOCX, выдача, прохождение и анализ результатов реализованы; разделение БД по типам требует ручного однократного запуска `test-store-migrate` при обновлении.
+
 ### Инструкции личного кабинета (apps/lk/docs)
 - **Назначение:** Показывает студентам и сотрудникам инструкции по входу и разделам портала.
 - **Таблицы БД / Сущности:** Нет; модуль интерфейсный, данные статей заданы в `DOCS`.
