@@ -15,7 +15,7 @@ import { usePlannerQuery } from "./schedula-planner.fn";
 import "./schedula-planner.css";
 import { SchedulaSelect } from "./schedula-select.ui";
 
-function plannerParams(current: URLSearchParams, values: Record<string, string | string[]>) {
+function plannerParams(current: URLSearchParams | string, values: Record<string, string | string[]>) {
     const next = new URLSearchParams(current);
     for (const [key, value] of Object.entries(values)) {
         if (Array.isArray(value)) next.set(key, value.join(","));
@@ -32,7 +32,7 @@ export function SchedulaPlanner() {
     const access = usePlannerQuery(schedulaClient.scheduleFetch, { personal: true, capabilitiesOnly: true }, version);
     const permissions = access?.data;
     const update = (values: Record<string, string | string[]>) =>
-        setParams(current => plannerParams(current, values), { replace: !("stage" in values || "tab" in values) });
+        setParams(plannerParams(window.location.search, values), { replace: !("stage" in values || "tab" in values) });
     const to = (values: Record<string, string>) => ({ search: plannerParams(params, values).toString() });
     const heading = <h1 className="h1 mb-4">Шахматка</h1>;
     if (access?.error) return <>{heading}<CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} /></>;

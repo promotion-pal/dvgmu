@@ -23,6 +23,7 @@ import (
 )
 
 type placementPeriod struct {
+	importAuthor     string
 	items            []models.WorkloadItem
 	remaining        int32
 	item             models.WorkloadItem
@@ -351,11 +352,7 @@ func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, de
 		if event.ExpectedAttendance == 0 && issue.Message == missingAttendanceMessage && len(attendance.missing) > 0 {
 			message += ": " + strings.Join(attendance.missing, ", ")
 		}
-		if issue.Type == scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-			cell.Warnings = append(cell.Warnings, message)
-		} else {
-			cell.Blockers = append(cell.Blockers, message)
-		}
+		cell.Blockers = append(cell.Blockers, message)
 	}
 	return event, cell
 }
@@ -391,7 +388,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		for _, date := range p.dates {
 			_, cell := p.cell(date, room, in.StartMinute, true)
 			result.Dates = append(result.Dates, &rpc.WorkloadDate{
-				Date: date.Format(time.DateOnly), Blockers: cell.Blockers, Warnings: cell.Warnings,
+				Date: date.Format(time.DateOnly), Blockers: cell.Blockers,
 			})
 		}
 		return result, nil
@@ -425,7 +422,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 			}
 			if in.Day.Repeat != nil {
 				// Series conflicts belong to individual dates in the cell preview.
-				cell.Blockers, cell.Warnings = nil, nil
+				cell.Blockers = nil
 			}
 			result.Cells = append(result.Cells, cell)
 		}
@@ -468,6 +465,21 @@ func (p *placementPeriod) selectedDates(day *rpc.WorkloadDay, dates []string) ([
 }
 
 func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) ([]string, error) {
+	return s.placeWorkload(ctx, in, actor, false)
+}
+
+func (s *Service) PlaceImportedWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) error {
+	if !actor.CanEdit || actor.ID == "" || in.GetDay().GetDepartmentId() == 0 {
+		return denied()
+	}
+	if in.RoomId != "" {
+		return invalid("импорт черновиков не назначает аудитории")
+	}
+	_, err := s.placeWorkload(ctx, in, actor, true)
+	return err
+}
+
+func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor, imported bool) ([]string, error) {
 	forDepartment := in.Day.GetDepartmentId() != 0
 	assignHall := forDepartment && in.RoomId != ""
 	if !workloadUUID.MatchString(in.RequestId) || !forDepartment && in.RoomId == "" || in.StartMinute < 0 || in.StartMinute >= 1440 {
@@ -532,6 +544,9 @@ func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		if p.base.DepartmentID != 0 {
 			if err := bindSubject(ctx, tx, p.base.SubjectID, p.base.DepartmentID); err != nil {
 				return err
+			}
+			if imported {
+				p.importAuthor = actor.ID
 			}
 			if slot := p.groupSlot(dates, in.StartMinute, "", false, false); slot.Blocker != "" {
 				return planConflict(slot.Blocker)

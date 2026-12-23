@@ -55,7 +55,7 @@ func (s *Service) createSlotChange(ctx context.Context, in *rpc.ChangeCreateRequ
 	err = s.store.WriteWithRooms(ctx, func(tx *storage.Storage) error {
 		event, issues, err := checkProposedSlot(ctx, tx, in.SlotDetails, groups, actor)
 		result.Issues = issues
-		if err != nil || hasBlockingIssue(issues) {
+		if err != nil || len(issues) > 0 {
 			return err
 		}
 		slices.SortFunc(event.Audiences, func(a, b models.Audience) int {
@@ -122,7 +122,7 @@ func approveSlotChange(ctx context.Context, tx *storage.Storage, change *models.
 	details := eventSnapshot(change.After, change.After.Status).Details
 	details.ExpectedAttendance = *change.After.AttendanceOverride
 	event, issues, err := checkProposedSlot(ctx, tx, details, groups, actor)
-	if err != nil || hasBlockingIssue(issues) || forward {
+	if err != nil || len(issues) > 0 || forward {
 		return issues, err
 	}
 	event.ID, event.Revision, event.Status = newID(), change.EventRevision, published

@@ -13,13 +13,37 @@ export const cycleShortDate = (date: string) => shortDateFormat.format(new Date(
 export const isCycleType = (type: EventType) => type === EventType.CYCLE || type === EventType.CLINICAL_CYCLE;
 
 type Timing = Pick<CycleTiming, "date" | "hours" | "startMinute">;
-export type CycleTimingPlan = Pick<CycleSchedule, "date" | "startMinute" | "hoursPerDay"> & { overrides: Timing[]; dates?: string[] };
+export type CycleTimingPlan = Pick<CycleSchedule, "date" | "startMinute" | "hoursPerDay"> & {
+    overrides: Timing[]; dates?: string[]; fixedDuration?: number;
+};
+
+export function savedCycleDays(cycle?: Cycle) {
+    const duration = cycle?.days[0]?.event?.details?.durationMinutes;
+    const fixedDuration = duration && duration % 45 !== 0 ? duration : undefined;
+    const overrides = new Map(cycle?.schedule?.overrides.map(o => [o.date, o.hours]));
+    const days = cycle?.days.flatMap(({ event }) => {
+        const details = event?.details;
+        if (!event || !details) return [];
+        const hours = fixedDuration ? overrides.get(details.date) ?? 0 : details.durationMinutes / 45;
+        return [{ event, details, hours }];
+    }) ?? [];
+    return { days, fixedDuration, placedHours: days.reduce((sum, day) => sum + day.hours, 0) };
+}
+
+export function cycleScheduleInput({ date, startMinute, hoursPerDay, overrides, dates }: CycleTimingPlan) {
+    return { date, startMinute, hoursPerDay, overrides, dates };
+}
+
+export function cycleHoursLimit(plan: CycleTimingPlan) {
+    return plan.fixedDuration ? Math.min(maxCycleHours, Math.floor(plan.fixedDuration / 45)) : maxCycleHours;
+}
 
 export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, remaining: number, plan: CycleTimingPlan, holidays: Set<string>) {
     const days: { date: string; hours: number; start: number }[] = [];
     if (!plan.date || plan.date < item.dateFrom || plan.date > item.dateTo || isSunday(plan.date) || holidays.has(plan.date)) return { days, fits: false };
     const overrides = new Map(plan.overrides.map((override) => [override.date, override]));
-    let valid = remaining > 0 && Number.isInteger(plan.hoursPerDay) && plan.hoursPerDay >= 1 && plan.hoursPerDay <= maxCycleHours &&
+    const limit = cycleHoursLimit(plan);
+    let valid = remaining > 0 && Number.isInteger(plan.hoursPerDay) && plan.hoursPerDay >= 1 && plan.hoursPerDay <= limit &&
         Number.isInteger(plan.startMinute) && plan.startMinute >= teachingDayStart && plan.startMinute < teachingDayEnd;
     for (let date = plan.date; remaining > 0 && date <= item.dateTo; date = addDays(date, 1)) {
         const saved = plan.dates?.[days.length];
@@ -33,8 +57,8 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
         const override = overrides.get(date);
         const hours = override?.hours ?? Math.min(remaining, plan.hoursPerDay);
         const start = override?.startMinute ?? plan.startMinute;
-        if (!Number.isInteger(hours) || hours < 1 || hours > maxCycleHours || hours > remaining ||
-            !Number.isInteger(start) || start < teachingDayStart || start + hours * 45 > teachingDayEnd) valid = false;
+        if (!Number.isInteger(hours) || hours < 1 || hours > limit || hours > remaining ||
+            !Number.isInteger(start) || start < teachingDayStart || start + (plan.fixedDuration ?? hours * 45) > teachingDayEnd) valid = false;
         days.push({ date, hours, start });
         remaining -= hours;
     }
@@ -42,7 +66,9 @@ export function cycleDates(item: Pick<WorkloadItem, "dateFrom" | "dateTo">, rema
 }
 
 export function cyclePlanAt(plan: CycleTimingPlan, date: string, saved?: CycleTimingPlan): CycleTimingPlan {
-    return date === plan.date ? plan : { ...plan, date, overrides: [], dates: saved?.date === date ? saved.dates : undefined };
+    if (date === plan.date) return plan;
+    const original = saved?.date === date ? saved : undefined;
+    return { ...plan, date, overrides: plan.fixedDuration && original ? original.overrides : [], dates: original?.dates };
 }
 
 export function canStartCycle(items: WorkloadItem[], plan: CycleTimingPlan, holidays: Set<string>,

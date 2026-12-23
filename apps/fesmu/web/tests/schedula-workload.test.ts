@@ -48,6 +48,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     };
     const single = { ...primary, id: "single", revision: 1, audiences: primary.audiences.slice(0, 1) };
     const second = { ...single, id: "second", audiences: primary.audiences.slice(1) };
+    const complete = { ...single, id: "complete", draftHours: 4, publishedHours: 4 };
     const practice = { ...single, id: "practice", type: 2, draftHours: 0, publishedHours: 2 };
     const cycle = { ...single, id: "cycle", type: 12, subjectId: "junior-cycle", audiences: [{ group: "101", course: 1 }] };
     const catalog = { terms: [{ id: "term", name: "Семестр", dateFrom, dateTo }],
@@ -57,7 +58,7 @@ test("the regular planner previews a senior-course lecture and excludes a junior
         enforce: "pre",
         transform(_, id) {
             if (id.endsWith("/schedula.fn.ts")) return `
-                const items = ${JSON.stringify([cycle, single, second, primary, practice])};
+                const items = ${JSON.stringify([cycle, single, second, primary, complete, practice])};
                 export const useSchedulaWorkload = () => ({ state: { items }, version: 0, loading: false, reload() {} });
             `;
             if (id.endsWith("/schedula-planner.fn.ts")) return `
@@ -70,13 +71,13 @@ test("the regular planner previews a senior-course lecture and excludes a junior
                     if (method === schedulaClient.eventWorkloadFetch && request) return { data: { workload: { items: charges } } };
                     if (method === schedulaClient.groupWeekFetch && request) {
                         gridRequests.push(request);
-                        return { data: { days: [{
+                        return { version: 0, data: { days: [{
                             weekday: 1, dates: ["2026-09-07"], bestStart: 565,
                             events: [{ id: "booked", subject: { name: "Биохимия" }, assignmentWarnings: ["Проверить аудиторию"],
                                 details: { subjectId: "biochem", type: request.day.workloadId === "practice" ? 2 : 1, date: "2026-09-07", startMinute: 510, durationMinutes: 45,
                                     audiences: [{ group: "401" }, { group: "402" }, { group: "403" }] } }],
                             slots: [{ start: 510, blocker: "Занята" }, { start: 555, blocker: "Короткий перерыв" },
-                                { start: 565, idle: 10 }, { start: 730, idle: 175 }],
+                                { start: 565, idle: 10 }, { start: 640, idle: 175 }, { start: 730, idle: 175 }],
                         }] } };
                     }
                 }
@@ -85,8 +86,8 @@ test("the regular planner previews a senior-course lecture and excludes a junior
     }]);
     const { SchedulaEducation } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
     const { gridRequests, charges } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
-    const render = (workloadItem: string, stream: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
-        allowed: [], params: new URLSearchParams({ workload: "term", workloadItem, stream, gridGroup: "401" }),
+    const render = (workloadItem: string, stream: string, remainingOnly = "") => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
+        allowed: [], params: new URLSearchParams({ workload: "term", workloadItem, stream, remainingOnly, gridGroup: "401" }),
         update() {}, canPublish: false, canEditCatalog: false,
     })));
     const html = render("shared", "shared");
@@ -112,10 +113,20 @@ test("the regular planner previews a senior-course lecture and excludes a junior
         assert.match(stream, /22:00<\/th>.*Конец учебного дня/);
         assert.match(stream, /<small>401, 402 ·/);
         assert.doesNotMatch(stream, /403/);
-        for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<td[^>]*class="signal ${tone}"`));
+        for (const tone of ["red", "yellow", "green"]) assert.match(stream, new RegExp(`<button[^>]*class="stage-flow-slot signal ${tone}"`));
 
         assert.match(render("second", "second"), /Простой группы 402/);
         assert.equal(gridRequests.at(-1).group, "402");
+    });
+
+    await t.test("the remaining filter selects the first lecture group with hours left", () => {
+        render("complete", "complete,second", "1");
+        const request = gridRequests.at(-1);
+        assert.equal(request.day.workloadId, "second");
+        assert.deepEqual(request.day.additionalWorkloads, []);
+        assert.equal(request.group, "402");
+        render("complete", "complete,second");
+        assert.equal(gridRequests.at(-1).day.workloadId, "complete");
     });
 
     await t.test("booked lectures match charged workload IDs, including a partial stream", () => {
@@ -161,10 +172,14 @@ test("the workload registry only adds course plans on explicit selection", async
         },
     }]);
     const { WorkloadRegistry } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
-    const render = (activeTerm = term, selectedRowId: string | null = null, includePlans = false) => {
-        const query = new URLSearchParams({ workload: activeTerm.id, workloadFaculty: planned.facultyName });
+    const render = (activeTerm = term, selectedRowId: string | null = null, includePlans = false, remainingOnly = false) => {
+        const query = new URLSearchParams({
+            workload: activeTerm.id, workloadFaculty: planned.facultyName, gridFaculty: "Лечебное дело",
+            gridCourse: "1", gridFlow: "old", gridType: "1", board: "all", stage: "department", weeks: "2",
+        });
         if (selectedRowId) query.set("workloadItem", selectedRowId);
         if (includePlans) query.set("includePlans", "1");
+        if (remainingOnly) query.set("remainingOnly", "1");
         return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [`/lk/schedula/workload?${query}`] },
             createElement(WorkloadRegistry, { catalog, term: activeTerm, terms: [term, nextTerm], selectedRowId, refreshCatalog() {} })));
     };
@@ -174,9 +189,19 @@ test("the workload registry only adds course plans on explicit selection", async
     assert.match(registry, /Изменить/);
     assert.match(registry, /Удалить нагрузку/);
     assert.match(registry, /Открыть шахматку/);
+    const plannerLink = registry.match(/href="([^"]*workloadItem=manual-row[^"]*)"/)?.[1];
+    assert.ok(plannerLink);
+    assert.match(plannerLink, /weeks=2/);
+    assert.doesNotMatch(plannerLink, /gridFaculty=|gridCourse=|gridFlow=|gridType=|board=|stage=/);
     assert.match(registry, /Учебные планы/);
     assert.match(registry, /Вся нагрузка из реестра распределена/);
     assert.doesNotMatch(registry, /Плановая позиция|План курса|Все факультеты/);
+    const remaining = render(term, null, true, true);
+    assert.match(remaining, /Только непроставленная/);
+    assert.match(remaining, /Плановая позиция/);
+    assert.doesNotMatch(remaining, /Ручная позиция|href="[^"]*remainingOnly=/);
+    assert.match(render(term, null, false, true), /Непроставленной нагрузки нет/);
+    assert.match(render(term, manual.id, false, true), /Ручная позиция/);
     const mixed = render(term, null, true);
     assert.match(mixed, /Плановая позиция.*План курса.*Открыть шахматку/s);
     assert.match(mixed, /Ручная позиция.*Изменить/s);

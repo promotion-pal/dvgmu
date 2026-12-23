@@ -338,6 +338,11 @@ func TestGroupWeekForAllSelectedGroups(t *testing.T) {
 	if len(mon.Events) != 2 || mon.Events[0].Id != other || mon.Events[1].Id != first || len(tue.Events) != 1 || tue.Events[0].Id != joint {
 		t.Fatalf("individual and shared events in the combined grid: %v, %v", mon.Events, tue.Events)
 	}
+	for _, start := range []int32{510, 640, 770, 885, 995} {
+		if !slices.ContainsFunc(mon.Slots, func(s *rpc.GroupSlot) bool { return s.Start == start }) {
+			t.Fatalf("missing timetable start: %d", start)
+		}
+	}
 	for _, start := range []int32{540, 585, 730, 775} {
 		if !slices.ContainsFunc(mon.Slots, func(s *rpc.GroupSlot) bool { return s.Start == start && s.Blocker != "" }) {
 			t.Fatalf("missing blocked start at an event boundary: %d", start)

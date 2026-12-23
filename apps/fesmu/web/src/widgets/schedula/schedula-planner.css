@@ -103,9 +103,9 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .stage-option[aria-pressed="true"], .stage-option:has([aria-checked="true"]) { border-color: currentColor; }
 .stage-option:focus-within, .stage-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .stage-option:enabled, .stage-option:has(button:enabled) { cursor: pointer; }
-.stage-chart { min-width: 40rem; }
+.stage-chart { min-width: 52rem; }
 .stage-chart h3 { background: var(--muted); margin: 0; padding: 5px 10px; }
-.stage-lane { display: grid; grid-template-columns: 175px 1fr; min-height: 38px; border-bottom: 1px solid var(--divider); font-size: .875rem; }
+.stage-lane { display: grid; grid-template-columns: 11rem 1fr; min-height: 38px; border-bottom: 1px solid var(--divider); font-size: .875rem; }
 .stage-lane > :first-child { position: sticky; left: 0; z-index: 1; padding: 6px 9px; background-color: var(--signal-bg,var(--card)); text-align: left; }
 .stage-lane-resource { display: flex; align-items: flex-start; gap: 7px; }
 .stage-lane-resource small { margin-top: 2px; white-space: pre-line; }
@@ -160,7 +160,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
     max-width: 100%;
     overflow-x: auto;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-xl);
 }
 
 .cycle-table {
@@ -321,7 +321,7 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 
 .cycle-day-fields {
     display: grid;
-    grid-template-columns: minmax(6.75rem, 1fr) minmax(4rem, .6fr);
+    grid-template-columns: minmax(8.5rem, 1fr) minmax(4rem, .6fr);
     align-items: end;
     gap: .5rem;
 }
@@ -329,8 +329,12 @@ label.stage-choice:has(button:enabled) { cursor: pointer; }
 .cycle-day-resources { height: 6.5rem; }
 .cycle-day-resources span { display: block; }
 
-.cycle-office .cycle-days .cycle-planned strong {
-    white-space: nowrap;
+.cycle-office .cycle-days .cycle-planned {
+    text-align: end;
+}
+
+.cycle-office input:is([type=time], [type=number]):not([aria-invalid=true]) {
+    border-color: var(--input);
 }
 
 .cycle-date {

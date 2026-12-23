@@ -175,3 +175,27 @@ func TestDepartmentMoveChecksSecondaryResources(t *testing.T) {
 		t.Fatalf("missing conflict: %v", issues)
 	}
 }
+
+func TestShortBreakOnlyWithinDraftImport(t *testing.T) {
+	day := time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)
+	audiences := []models.Audience{{Group: "10101", Course: 1}}
+	other := models.Event{AuthorID: "import", Status: draft, Audiences: audiences, StartMinute: new(int32(510)), DurationMinutes: 100}
+	p := placementPeriod{base: models.Event{Audiences: audiences, DurationMinutes: 100}, occupied: map[time.Time][]models.Event{day: {other}}}
+	for _, tc := range []struct {
+		author  string
+		start   int32
+		allowed bool
+	}{
+		{"", 615, false}, {"", 620, true}, {"another", 610, false}, {"import", 609, false}, {"import", 610, true}, {"import", 615, true},
+	} {
+		p.importAuthor = tc.author
+		got := p.groupDateSlot(day, tc.start, "", false)
+		if (got.Blocker == "") != tc.allowed {
+			t.Errorf("%+v: %s", tc, got.Blocker)
+		}
+	}
+	p.occupied[day][0].Status = published
+	if p.groupDateSlot(day, 610, "", false).Blocker == "" {
+		t.Fatal("short break with a published lesson")
+	}
+}

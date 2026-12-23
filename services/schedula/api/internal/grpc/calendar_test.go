@@ -206,6 +206,7 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		}
 	}
 
+	teacherMoves := []string{"today", "teacher-only", "cancelled", "holiday-cancelled", "other-group-cancelled", "expired-subgroup-cancelled"}
 	input := &rpc.ScheduleFetchRequest{UpcomingMoves: true, IncludeDrafts: true, ByGroup: true,
 		Filter: &pb.ScheduleFilter{Group: "402", DateFrom: day(-1).Format(time.DateOnly)}}
 	for _, row := range []struct {
@@ -213,7 +214,9 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		want  []string
 	}{
 		{service.Actor{ID: "student", Student: true, Groups: []string{"301"}}, []string{"today", "cancelled", "holiday-cancelled", "future"}},
-		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, []string{"today", "teacher-only"}},
+		{service.Actor{ID: "teacher", Teacher: true}, slices.Clone(teacherMoves)},
+		{service.Actor{ID: "teacher", Teacher: true, CanPublish: true}, teacherMoves},
+		{service.Actor{ID: "unassigned", Teacher: true}, nil},
 	} {
 		result, err := schedule.Schedule(ctx, input, row.actor)
 		if err != nil {
@@ -222,8 +225,9 @@ func TestPersonalUpcomingMoves(t *testing.T) {
 		var ids []string
 		for _, event := range result.UpcomingMoves {
 			ids = append(ids, event.Id)
-			if (event.Id == "cancelled" || event.Id == "holiday-cancelled") && event.Status != cancelled {
-				t.Fatalf("%s status: %v; want %v", event.Id, event.Status, cancelled)
+			if strings.HasSuffix(event.Id, "cancelled") && (event.Status != cancelled || event.Details.Date != dates[event.Id].Format(time.DateOnly) ||
+				event.Details.GetStartMinute() != 540 || event.Details.DurationMinutes != 45) {
+				t.Fatalf("%s lost the cancellation or its original time: %v", row.actor.ID, event)
 			}
 		}
 		want := slices.DeleteFunc(row.want, func(id string) bool { return dates[id].Weekday() == time.Sunday })
@@ -366,29 +370,28 @@ func TestPersistedCalendarChecksAndCompleteness(t *testing.T) {
 		t.Fatalf("publish first event: %v", result)
 	}
 	second := save("2026-11-24", "b", 580)
-	const missingNorm = scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING
 	slots, err := schedule.Slots(ctx, &rpc.SlotsFetchRequest{
 		Details: second.Details, DateFrom: "2026-11-24", DateTo: "2026-11-24",
 	}, false)
-	if err != nil || len(slots.Slots) != 0 || !slices.ContainsFunc(slots.Issues, func(issue *pb.Issue) bool { return issue.Type == missingNorm }) {
-		t.Fatalf("slot with unchecked travel must be excluded: %v %v", slots, err)
+	if err != nil || len(slots.Issues) != 0 || !slices.ContainsFunc(slots.Slots, func(slot *pb.Slot) bool {
+		return slot.Room.GetId() == "b" && slot.StartMinute == 585
+	}) {
+		t.Fatalf("expected a free slot after the first lesson without travel issues: %v %v", slots, err)
 	}
 	result := publish(second)
-	if len(result.Events) != 1 || len(result.Issues) != 1 ||
-		result.Issues[0].Type != missingNorm || result.Issues[0].ConflictingEvent.GetId() != first.Id {
-		t.Fatalf("missing norm must warn without blocking manual publication: %v", result)
+	if len(result.Events) != 1 || result.Events[0].Id != second.Id || len(result.Issues) != 0 {
+		t.Fatalf("expected publication without travel issues: %v", result)
 	}
 	change, err := schedule.CreateChange(ctx, &rpc.ChangeCreateRequest{
 		EventId: second.Id, Revision: result.Events[0].Revision, Type: scheduleenum.ChangeType_CHANGE_TYPE_MOVE,
 		Date: "2026-11-24", StartMinute: new(int32(585)), Reason: "Изменилось время",
 	}, actor, nil)
-	if err != nil || change.Change == nil || len(change.Issues) != 1 || change.Issues[0].Type != missingNorm {
-		t.Fatalf("missing norm must warn without blocking request creation: %v %v", change, err)
+	if err != nil || change.Change == nil || len(change.Issues) != 0 {
+		t.Fatalf("expected request creation without travel issues: %v %v", change, err)
 	}
 	decision, err := schedule.DecideChange(ctx, &rpc.ChangeDecideRequest{Id: change.Change.Id, Approve: true}, actor)
-	if err != nil || decision.Change.GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED ||
-		len(decision.Issues) != 1 || decision.Issues[0].Type != missingNorm {
-		t.Fatalf("missing norm must warn without blocking request approval: %v %v", decision, err)
+	if err != nil || decision.Change.GetStatus() != scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED || len(decision.Issues) != 0 {
+		t.Fatalf("expected request approval without travel issues: %v %v", decision, err)
 	}
 
 	period := &pb.AcademicPeriod{

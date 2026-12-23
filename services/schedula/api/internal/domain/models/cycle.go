@@ -18,11 +18,12 @@ type CycleWorkload struct {
 }
 
 type CycleSchedule struct {
-	Date        string
-	StartMinute int32
-	HoursPerDay int32
-	Overrides   map[string]CycleTiming
-	Dates       []string
+	FixedDurationMinutes int32 `json:",omitempty"`
+	Date                 string
+	StartMinute          int32
+	HoursPerDay          int32
+	Overrides            map[string]CycleTiming
+	Dates                []string
 }
 
 type CycleTiming struct {

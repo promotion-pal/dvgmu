@@ -87,7 +87,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		}
 		if after.Status != cancelled {
 			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, requestSlotScope(in.RequestingDepartmentId, false))
-			if err != nil || hasBlockingIssue(result.Issues) {
+			if err != nil || len(result.Issues) > 0 {
 				return err
 			}
 		}
@@ -307,12 +307,12 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 		status := rejected
 		if in.Approve && change.Type == slotChange {
 			result.Issues, err = approveSlotChange(ctx, tx, &change, groups, actor, forward, now)
-			if err != nil || hasBlockingIssue(result.Issues) {
+			if err != nil || len(result.Issues) > 0 {
 				return err
 			}
 		} else if in.Approve && len(change.CycleEvents) > 0 {
 			result.Issues, err = approveCycleChange(ctx, tx, &change, groups, forward, now)
-			if err != nil || hasBlockingIssue(result.Issues) {
+			if err != nil || len(result.Issues) > 0 {
 				return err
 			}
 		} else if in.Approve {
@@ -353,7 +353,7 @@ func (s *Service) DecideChange(ctx context.Context, in *rpc.ChangeDecideRequest,
 				scope.hideDraftConflicts = !actor.CanSeeDrafts()
 				result.Issues, err = checkChangedSlot(ctx, tx, e, &current, groups, change.Type, scope)
 				next.ExpectedAttendance = current.ExpectedAttendance
-				if err != nil || hasBlockingIssue(result.Issues) {
+				if err != nil || len(result.Issues) > 0 {
 					return err
 				}
 			}
@@ -517,7 +517,7 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 			}
 		}
 		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, withDraftSlots)
-		if err != nil || hasBlockingIssue(result.Issues) {
+		if err != nil || len(result.Issues) > 0 {
 			return err
 		}
 		after.ChangeType = scheduleenum.ChangeType_CHANGE_TYPE_MOVE

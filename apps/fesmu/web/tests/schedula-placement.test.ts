@@ -67,13 +67,28 @@ test("room conflicts share lesson details and keep bookings and unknown reasons 
     ]);
 });
 
-test("room requirements and travel warnings retain the values returned by the service", () => {
-    assert.deepEqual(placementReasons(["Участников 36, мест 30", "Нет оборудования «экран — большой»",
-        "Переход не проверен: между площадками не указан норматив, доступно 15 мин — Биология · 101 · 12:00–13:40"]), [
+test("room requirements and insufficient travel time retain the values returned by the service", () => {
+    const travel = "На переход 15 мин, требуется 20 мин — Биология · группа 101 · 12:00–13:40";
+    assert.deepEqual(placementReasons(["Участников 36, мест 30", "Нет оборудования «экран — большой»", travel]), [
         { titles: ["Не хватает мест"], detail: "Участников 36, мест 30" },
         { titles: ["Нет оборудования"], detail: "экран — большой" },
-        { titles: ["Не задан норматив перехода"], detail: "доступно 15 мин — Биология · 101 · 12:00–13:40" },
+        { titles: ["Мало времени на переход"], detail: travel },
     ]);
+});
+
+test("room warnings combine matching dates and hall blockers stay visible on their own dates", async () => {
+    const { SchedulaHallIssues, SchedulaPlacementIssues } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-issues.ui.tsx");
+    const repeated = renderToStaticMarkup(createElement(SchedulaPlacementIssues, { warnings: [
+        "12.10 · Аудитория 1 · 14 / 20 мест", "19.10 · Аудитория 1 · 14 / 20 мест", "26.10 · Аудитория 1 · 17 / 20 мест",
+    ] }));
+    assert.match(repeated, /12\.10, 19\.10 · Аудитория 1 · 14 \/ 20 мест/);
+    assert.match(repeated, /26\.10 · Аудитория 1 · 17 \/ 20 мест/);
+    const free = { date: "2026-10-12", blockers: [] };
+    const blocked = { date: "2026-10-19", blockers: ["Участников 36, мест 30", "На переход 15 мин, требуется 20 мин"] };
+    const hall = renderToStaticMarkup(createElement(SchedulaHallIssues, { dates: [free, blocked] }));
+    assert.doesNotMatch(hall, /12 окт|<details/);
+    assert.match(hall, /19 окт · Не хватает мест · Участников 36, мест 30/);
+    assert.match(hall, /Мало времени на переход · На переход 15 мин, требуется 20 мин/);
 });
 
 test("placement preview groups identical gaps by audience and teaching-week parity", async () => {
@@ -187,6 +202,33 @@ test("cycle start options fit all selected groups across the full workload perio
     }), ["2026-12-31", "2027-01-05"]);
 });
 
+test("a fixed cycle reserves the full interval and charges only the academic hours of each day", async () => {
+    const { savedCycleDays, cycleDates, cyclePlanAt, cycleScheduleInput, availableCycleStarts } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
+    const item = { dateFrom: "2026-12-07", dateTo: "2026-12-12", plannedHours: 10, draftHours: 10, publishedHours: 0 };
+    const dates = [item.dateFrom, "2026-12-10"];
+    const schedule = { date: item.dateFrom, dates, hoursPerDay: 6, startMinute: 540,
+        overrides: [{ date: dates[1], hours: 6 }, { date: dates[0], hours: 4 }] };
+    const days = dates.map(date => ({ event: { details: { date, startMinute: 540, durationMinutes: 300 } } }));
+    const { placedHours, fixedDuration, days: saved } = savedCycleDays({ schedule, days });
+    assert.equal(fixedDuration, 300);
+    assert.equal(placedHours, 10);
+    assert.deepEqual(saved.map((d: { hours: number }) => d.hours), [4, 6]);
+    const plan = { ...schedule, fixedDuration };
+    const preview = (settings: CycleTimingPlan) => cycleDates(item, placedHours, settings, new Set());
+    assert.deepEqual(preview(plan).days, [{ date: dates[0], hours: 4, start: 540 }, { date: dates[1], hours: 6, start: 540 }]);
+    assert.ok(preview({ ...plan, startMinute: 17 * 60 }).fits);
+    assert.ok(!preview({ ...plan, startMinute: 17 * 60 + 1 }).fits);
+    assert.ok(!preview({ ...plan, hoursPerDay: 7 }).fits);
+    assert.ok(!preview({ ...plan, overrides: [{ date: dates[0], hours: 7 }] }).fits);
+    assert.deepEqual(availableCycleStarts([item], { ...plan, startMinute: 17 * 60 + 1 }, new Set(), () => false, placedHours, schedule), []);
+    const moved = cyclePlanAt(plan, "2026-12-08", schedule);
+    assert.equal(moved.fixedDuration, 300);
+    assert.deepEqual(cycleScheduleInput(cyclePlanAt(moved, schedule.date, schedule)), schedule);
+    const ordinary = savedCycleDays({ days: [{ event: { details: { date: dates[0], durationMinutes: 180 } } }] });
+    assert.equal(ordinary.fixedDuration, undefined);
+    assert.equal(ordinary.placedHours, 4);
+});
+
 test("returning to the saved cycle start checks the actual rescheduled days", async () => {
     const { availableCycleStarts, cycleDates, cyclePlanAt } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.utils.ts");
     const item = { dateFrom: "2026-12-07", dateTo: "2026-12-17", plannedHours: 8, draftHours: 8, publishedHours: 0 };
@@ -296,13 +338,18 @@ test("placed cycles keep the same resource and group cells on days without assig
         cycles: [{ id: "cycle", workloads: workload, days }] };
     const vite = await createSchedulaServer([{ name: "cycle-board", enforce: "pre", transform(_, id) {
         if (id.endsWith("/schedula-planner.fn.ts")) return `
-            export const usePlannerQuery = (_, request) => ({ data: request.batches ? [] : ${JSON.stringify(data)} });
+            export const board = ${JSON.stringify(data)};
+            export const usePlannerQuery = (_, request) => ({ data: request.batches ? [] : board });
         `;
     } }]);
     const { SchedulaCycles } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-cycles.ui.tsx");
-    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
-        params: new URLSearchParams({ cycleWorkload: workload[0].id }), allowed: [], update() {},
+    const render = (remainingOnly = "") => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaCycles, {
+        params: new URLSearchParams({ cycleWorkload: workload[0].id, remainingOnly }), allowed: [], update() {},
     })));
+    const filtered = render("1");
+    assert.match(filtered, /Только непроставленная/);
+    assert.doesNotMatch(filtered, /Размещённые циклы|Смирнова И. А./);
+    const html = render();
     assert.doesNotMatch(html, /Реестр нагрузки/);
     const rows = [...html.matchAll(/<tr>(.*?)<\/tr>/gs)].map(match => match[1]);
     assert.equal(rows.length, 3);
@@ -310,6 +357,13 @@ test("placed cycles keep the same resource and group cells on days without assig
     assert.match(rows[1], /2027-01-12.*Преподаватель не назначен.*Аудитория не назначена/);
     assert.match(rows[2], /2027-01-13.*Смирнова И. А.*Клиническая лаборатория/);
     for (const row of rows.slice(1)) assert.equal(row.match(/<td\b/g)?.length, 3);
+    const { board } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
+    const cycle = board.cycles[0];
+    cycle.schedule = { date: days[0].event.id, startMinute: 540, hoursPerDay: 4,
+        overrides: days.map(({ event }) => ({ date: event.id, hours: 4 })) };
+    for (const { event } of cycle.days) Object.assign(event.details, { startMinute: 540, durationMinutes: 300 });
+    const fixed = render();
+    assert.equal(fixed.match(/09:00–14:00<\/strong><small>4 ак\. ч\./g)?.length, 4);
 });
 
 test("placed cycle date ranges use actual first and last days", async () => {

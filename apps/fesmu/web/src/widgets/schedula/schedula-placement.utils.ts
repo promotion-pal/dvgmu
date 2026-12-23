@@ -17,9 +17,19 @@ function placementReason(message: string) {
     const equipment = /^Нет оборудования «(.+)»$/s.exec(message);
     if (equipment) return { title: "Нет оборудования", detail: equipment[1] };
     if (reason.startsWith("На переход ")) return { title: "Мало времени на переход", detail: message };
-    const travelWarning = "Переход не проверен: между площадками не указан норматив, ";
-    if (message.startsWith(travelWarning)) return { title: "Не задан норматив перехода", detail: message.slice(travelWarning.length) };
     return { title: "", detail: message };
+}
+
+export function groupRoomDates(messages: string[]) {
+    const rows = new Map<string, { message: string; dates: Set<string> }>();
+    for (const message of messages) {
+        const match = /^(\d{2}\.\d{2}) · (.+)$/.exec(message);
+        const key = match ? "dated:" + match[2] : "plain:" + message;
+        const row = rows.get(key) ?? { message: match?.[2] ?? message, dates: new Set<string>() };
+        if (match) row.dates.add(match[1]);
+        rows.set(key, row);
+    }
+    return Array.from(rows.values(), ({ message, dates }) => dates.size ? [...dates].join(", ") + " · " + message : message);
 }
 
 export function placementReasons(messages: string[]) {

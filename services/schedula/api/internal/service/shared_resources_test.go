@@ -351,7 +351,7 @@ func TestMakeupReservesTeacherAndRoomWithoutBlockingGroups(t *testing.T) {
 	}
 	lesson.InstructorID, lesson.RoomID = "another", new("b")
 	lesson.Room = models.Room{ID: "b", Capacity: 20, ClosesAt: 1335}
-	if issues := state.catalog.check(lesson, state.occupied[day]); hasBlockingIssue(issues) {
+	if issues := state.catalog.check(lesson, state.occupied[day]); len(issues) != 0 {
 		t.Fatalf("optional makeup blocked lesson: %v", issues)
 	}
 }

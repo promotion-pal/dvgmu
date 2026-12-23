@@ -295,3 +295,135 @@ func TestLectureHallPlacement(t *testing.T) {
 		}
 	}
 }
+
+func TestLectureHallAssignPlacedLecture(t *testing.T) {
+	ctx := t.Context()
+	client := newWorkloadFixture(t, func(svc *service.Service) {
+		svc.SetLectureHalls([]string{"small", "fit", "a214"})
+	})
+	office, head := client.as("scheduler"), client.as("head")
+	const first, last = "2026-12-07", "2026-12-14"
+	save := func(catalog *pb.Catalog) {
+		t.Helper()
+		if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: catalog}, client.as("admin"))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(&pb.Catalog{Rooms: []*pb.Room{
+		{Id: "small", Name: "Малый зал", Site: &pb.Site{Id: "main"}, Capacity: 19, OpensAt: 480, ClosesAt: 1140},
+		{Id: "fit", Name: "Лекционный зал", Site: &pb.Site{Id: "main"}, Capacity: 20, OpensAt: 480, ClosesAt: 1140},
+	}})
+	place := func(kind enums.EventType, start int32) (*rpc.WorkloadDay, []string) {
+		t.Helper()
+		saved, err := client.saveWorkload(ctx, &rpc.WorkloadItem{
+			TermId: "term", SubjectId: "subject", DepartmentId: plannerDepartment, Type: kind,
+			Audiences: []*pb.Audience{{Group: "301", Course: 3}}, PlannedHours: 4, HoursPerClass: 2, DateFrom: first, DateTo: last,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		day := &rpc.WorkloadDay{
+			WorkloadId: saved.Msg.Item.Id, Revision: saved.Msg.Item.Revision, Date: first, DepartmentId: plannerDepartment,
+			Repeat: &rpc.WorkloadRepeat{DateTo: last, Weekday: 1, Recurrence: enums.Recurrence_RECURRENCE_WEEKLY},
+		}
+		result, err := client.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+			Day: day, SelectedDates: []string{first, last}, StartMinute: start, RequestId: fmt.Sprintf("12a45678-1000-4000-8000-%012d", start),
+		}, office))
+		if err != nil || len(result.Msg.EventIds) != 2 {
+			t.Fatalf("place without hall: %v, %v", result, err)
+		}
+		return day, result.Msg.EventIds
+	}
+	day, ids := place(enums.EventType_EVENT_TYPE_LECTURE, 510)
+	grid := func() []*pb.Event {
+		t.Helper()
+		result, err := client.GroupWeekFetch(ctx, signed(&rpc.GroupWeekFetchRequest{Day: day, Group: "301"}, office))
+		if err != nil || result.Msg.RemainingHours == nil || result.Msg.GetRemainingHours() != 0 || len(result.Msg.Days) == 0 || len(result.Msg.Days[0].Events) != 2 {
+			t.Fatalf("expected two dates and no remaining hours: %v, %v", result, err)
+		}
+		return result.Msg.Days[0].Events
+	}
+	events := grid()
+	var members []*rpc.WorkloadRef
+	for _, event := range events {
+		members = append(members, &rpc.WorkloadRef{Id: event.Id, Revision: event.Revision})
+	}
+	preview := &rpc.LectureHallsFetchRequest{Members: members}
+	assignment := &rpc.LectureHallAssignRequest{Members: members, RoomId: "fit"}
+	if _, err := client.LectureHallsFetch(ctx, signed(preview, head)); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("department accessed hall options: %v", err)
+	}
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, head)); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("department assigned a hall: %v", err)
+	}
+	for _, room := range []string{"", "main", "small"} {
+		want := connect.CodeInvalidArgument
+		if room == "small" {
+			want = connect.CodeFailedPrecondition
+		}
+		if _, err := client.LectureHallAssign(ctx, signed(&rpc.LectureHallAssignRequest{Members: members, RoomId: room}, office)); connect.CodeOf(err) != want {
+			t.Fatalf("unexpected result for hall %q: %v", room, err)
+		}
+	}
+	options, err := client.LectureHallsFetch(ctx, signed(preview, office))
+	if err != nil || options.Msg.RecommendedRoomId != "fit" || len(options.Msg.Options) != 3 ||
+		len(options.Msg.Options[0].Dates) != 2 || len(options.Msg.Options[0].Dates[0].Blockers) == 0 {
+		t.Fatalf("hall options for placed lecture: %v, %v", options, err)
+	}
+	save(&pb.Catalog{Bookings: []*pb.Booking{{Id: "booked", Title: "Бронь", RoomId: "fit", Date: last, StartMinute: 510, DurationMinutes: 45}}})
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("accepted a booking made after preview: %v", err)
+	}
+	assignment.Members = members[:1]
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); err != nil {
+		t.Fatal(err)
+	}
+	selected := grid()
+	if !selected[0].LectureHallAssigned || selected[0].Details.RoomId != "fit" || selected[0].Revision != 2 ||
+		selected[1].LectureHallAssigned || selected[1].Room != nil || selected[1].Revision != 1 {
+		t.Fatalf("assignment on one date: %v", selected)
+	}
+	members[0].Revision++
+	if _, err := client.DepartmentAssign(ctx, signed(&rpc.DepartmentAssignRequest{
+		Board:   &rpc.DepartmentBoardFetchRequest{DepartmentId: plannerDepartment, TermId: "term", LessonId: ids[0], MinBreak: 10},
+		Members: members, Resource: &rpc.DepartmentAssignRequest_InstructorId{InstructorId: "teacher"},
+	}, head)); err != nil {
+		t.Fatal(err)
+	}
+	assignment.Members, assignment.RoomId = members, "a214"
+	members[0].Revision++
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("accepted a stale second date: %v", err)
+	}
+	members[1].Revision++
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); err != nil {
+		t.Fatal(err)
+	}
+	for i, event := range grid() {
+		if event.Id != ids[i] || event.SeriesId != events[i].SeriesId || event.Revision != members[i].Revision+1 ||
+			event.Details.Date != events[i].Details.Date || event.Details.GetStartMinute() != 510 || event.Details.DurationMinutes != 100 ||
+			event.Details.InstructorId != "teacher" || !event.LectureHallAssigned || event.GetRoom().GetId() != "a214" {
+			t.Fatalf("assignment changed the placed lecture: %v", event)
+		}
+	}
+	published, err := client.EventPublish(ctx, signed(&rpc.EventPublishRequest{
+		Id: ids[0], Revision: members[0].Revision + 1, Series: true,
+	}, client.as("publisher")))
+	if err != nil || len(published.Msg.Events) != 2 {
+		t.Fatalf("publish assigned lecture: %v, %v", published, err)
+	}
+	i := slices.IndexFunc(published.Msg.Events, func(event *pb.Event) bool { return event.Id == ids[0] })
+	if i < 0 {
+		t.Fatal("first lecture missing after publication")
+	}
+	assignment.Members = []*rpc.WorkloadRef{{Id: ids[0], Revision: published.Msg.Events[i].Revision}}
+	assignment.RoomId = "fit"
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("changed published lecture: %v", err)
+	}
+	_, practice := place(enums.EventType_EVENT_TYPE_CLASS, 730)
+	assignment.Members = []*rpc.WorkloadRef{{Id: practice[0], Revision: 1}}
+	if _, err := client.LectureHallAssign(ctx, signed(assignment, office)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("assigned a lecture hall to a class: %v", err)
+	}
+}

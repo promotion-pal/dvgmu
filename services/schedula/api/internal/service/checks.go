@@ -163,22 +163,11 @@ func (c catalog) checkRoom(event models.Event, events []models.Event, scope slot
 		}
 		gap := *second.StartMinute - first.EndMinute()
 		minutes, known := c.travel[[2]string{first.Room.SiteID, second.Room.SiteID}]
-		if (known && gap >= minutes) || !needsTravel(first, second, events) {
-			continue
-		}
-		if known {
+		if known && gap < minutes && needsTravel(first, second, events) {
 			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, fmt.Sprintf("На переход %d мин, требуется %d мин", gap, minutes), otherReference())
-		} else {
-			add(scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, fmt.Sprintf("Переход не проверен: между площадками не указан норматив, доступно %d мин", gap), otherReference())
 		}
 	}
 	return issues
-}
-
-func hasBlockingIssue(issues []*pb.Issue) bool {
-	return slices.ContainsFunc(issues, func(issue *pb.Issue) bool {
-		return issue.Type != scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING
-	})
 }
 
 func missingInstructor(event models.Event) bool {

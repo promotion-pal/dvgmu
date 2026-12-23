@@ -77,7 +77,7 @@ func (s *Service) createCycleChange(ctx context.Context, in *rpc.ChangeCreateReq
 			return err
 		}
 		out.Issues, err = checkCycleMove(ctx, tx, item, after, groups)
-		if err != nil || hasBlockingIssue(out.Issues) {
+		if err != nil || len(out.Issues) > 0 {
 			return err
 		}
 		for _, id := range superseded {
@@ -257,7 +257,7 @@ func approveCycleChange(ctx context.Context, tx *storage.Storage, change *models
 		next = append(next, current)
 	}
 	issues, err := checkCycleMove(ctx, tx, item, next, groups)
-	if err != nil || hasBlockingIssue(issues) || forward {
+	if err != nil || len(issues) > 0 || forward {
 		return issues, err
 	}
 	for _, e := range next {
@@ -283,12 +283,12 @@ func scheduleAfterCycleMove(schedule models.CycleSchedule, days []models.Event, 
 	schedule.Overrides = make(map[string]models.CycleTiming)
 	var remaining int32
 	for _, day := range days {
-		remaining += day.DurationMinutes / 45
+		remaining += cycleHours(previous[oldDates[day.ID]], day.DurationMinutes)
 	}
 	for _, day := range days {
 		date := day.Date.Format(time.DateOnly)
-		hours := day.DurationMinutes / 45
 		prior := previous[oldDates[day.ID]]
+		hours := cycleHours(prior, day.DurationMinutes)
 		override := models.CycleTiming{}
 		if prior.Hours != nil || hours != min(schedule.HoursPerDay, remaining) {
 			override.Hours = &hours

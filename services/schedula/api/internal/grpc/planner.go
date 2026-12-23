@@ -31,6 +31,16 @@ func (h *Handler) LectureHallsFetch(ctx context.Context, req *connect.Request[rp
 	return connect.NewResponse(out), nil
 }
 
+func (h *Handler) LectureHallAssign(ctx context.Context, req *connect.Request[rpc.LectureHallAssignRequest]) (*connect.Response[rpc.LectureHallAssignResponse], error) {
+	if err := require(actorFromContext(ctx).CanEdit); err != nil {
+		return nil, err
+	}
+	if err := h.service.AssignLectureHall(ctx, req.Msg); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.LectureHallAssignResponse{}), nil
+}
+
 func (h *Handler) boardInstructors(ctx context.Context, dep int32) ([]*pb.Instructor, error) {
 	if err := require(slices.Contains(actorFromContext(ctx).AssignmentDepartments, dep)); err != nil {
 		return nil, err

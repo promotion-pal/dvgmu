@@ -11,13 +11,14 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { SchedulaDateField } from "./schedula-date-field.ui";
+import { WorkloadRemainingFilter } from "./schedula-workload-status.ui";
 import { schedulaClient } from "./schedula.api";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, changePlannerPeriod, departments, plannerPeriod, plannerSemesters, removalAssignmentWarning, workloadAudienceFilter } from "./schedula-planner.utils";
 import { addDays, eventRoomsLabel, eventTime, isSunday, readTime, timeLabel, workloadFacultyFilter } from "./schedula.utils";
 import { standardDayStart } from "./schedula-placement.utils";
 import { workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { availableCycleStarts, availableCycleWorkload, canStartCycle, cycleDateRange, cycleDates, cycleDayLabel, cycleGroupBlocker, cyclePlanAt, cycleWorkloadKey, maxCycleHours, type CycleTimingPlan } from "./schedula-cycles.utils";
+import { availableCycleStarts, availableCycleWorkload, canStartCycle, cycleDateRange, cycleDates, cycleDayLabel, cycleGroupBlocker, cycleHoursLimit, cyclePlanAt, cycleScheduleInput, cycleWorkloadKey, savedCycleDays, type CycleTimingPlan } from "./schedula-cycles.utils";
 import { SchedulaCycleDepartment } from "./schedula-cycle-department.ui";
 
 type Update = (values: Record<string, string | string[]>) => void;
@@ -120,7 +121,8 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
     });
     const { options: faculties, rows: facultyRows } = workloadFacultyFilter(items, faculty);
     const { courses, groups, rows: groupRows } = workloadAudienceFilter(facultyRows, course, group);
-    const rows = groupRows.filter(i => !subject || i.subjectId === subject);
+    const remainingOnly = params.get("remainingOnly") === "1";
+    const rows = groupRows.filter(i => (!subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
     const savedIds = saved?.data === data ? saved.ids : [];
     const placed = new Map<Cycle, WorkloadItem>();
     for (const item of rows) {
@@ -149,6 +151,7 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
                     options={groups} onChange={v => { setGroup(v); setSubject(undefined); }} />
                 <CommonFilterSelect compact searchable label="Дисциплина" value={subject} allLabel="Все дисциплины"
                     options={[...new Set(groupRows.map(i => i.subjectId))].map(value => ({ value, label: subjects.get(value) ?? value }))} onChange={setSubject} />
+                <WorkloadRemainingFilter checked={remainingOnly} onChange={checked => update({ remainingOnly: checked ? "1" : "" })} />
             </div>
             <div className="stage-palette">{Array.from(registry, ([key, items]) => {
                 const item = items[0];
@@ -160,9 +163,9 @@ function OfficeCycles({ data, term, version, params, update, reload, workload, i
                     <small>План {item.plannedHours} ак. ч. · остаток {workloadRemaining(item)} ак. ч. · {item.hoursPerClass} ак. ч. в день</small>
                 </button>;
             })}</div>
-            {registry.size === 0 && <p className="text-sm text-muted-foreground">Нет нагрузки для размещения.</p>}
+            {registry.size === 0 && <p role="status" className="text-sm text-muted-foreground">Нет нагрузки для размещения.</p>}
             {placed.size > 0 && <details className="mt-3" open={cycle ? true : undefined}>
-                <summary className="cursor-pointer text-sm font-medium">Размещённые циклы</summary>
+                <summary className="min-h-11 content-center px-2 py-2 text-sm font-medium text-brand">Размещённые циклы</summary>
                 <div className="stage-palette">{Array.from(placed, ([current, item]) =>
                     <button key={current.id} type="button" className="stage-choice w-full" aria-pressed={cycle?.id === current.id}
                         onClick={() => update({ cycleWorkload: item.id })}>
@@ -193,7 +196,8 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     reload: () => void; onSaved: (placedIds: string[]) => void;
 }) {
     const [selected, setSelected] = useState(() => cycle?.workloads.map(i => i.id) ?? (selectRow ? [row.id] : []));
-    const savedTiming = cycle?.schedule ?? { date: "", startMinute: standardDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
+    const { days: savedDays, fixedDuration, placedHours } = savedCycleDays(cycle);
+    const savedTiming = cycle?.schedule ? { ...cycle.schedule, fixedDuration } : { date: "", startMinute: standardDayStart, hoursPerDay: row.hoursPerClass, overrides: [] };
     const [timing, setTiming] = useState<CycleTimingPlan>(savedTiming);
     const [browsedMonth, setBrowsedMonth] = useState<string>();
     const [inspected, setInspected] = useState("");
@@ -218,11 +222,11 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
     }
     const groupBusy = (item: WorkloadItem, date: string) => busy.get(date + "/" + item.id) ?? [];
     const isBusy = (item: WorkloadItem, date: string) => busy.has(date + "/" + item.id);
-    const placedHours = cycle?.days.reduce((hours, d) => hours + (d.event?.details?.durationMinutes ?? 0) / 45, 0) ?? 0;
     const calendarReady = !!calendarQuery?.data;
     const starts = editable && calendarReady ? availableCycleStarts(active, timing, holidays, isBusy, placedHours, cycle?.schedule) : [];
     const availableStarts = new Set(starts);
     const draft = cyclePlanAt(timing, inspected || timing.date || starts[0] || "", cycle?.schedule);
+    const maxHours = cycleHoursLimit(draft);
     const month = browsedMonth ?? (draft.date || row.dateFrom).slice(0, 7);
     const planned = editable ? active.map(item => ({ item, ...cycleDates(item, placedHours + workloadRemaining(item), draft, holidays) })) : [];
     const blockedDate = planned.find(plan => plan.blockedDate)?.blockedDate;
@@ -265,7 +269,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
         setSaving(true); setError("");
         try {
             await schedulaClient.cyclePlan({ termId: term.id, cycle: cycle && ref(cycle),
-                workload: cycle ? [] : active.map(ref), schedule: remove ? undefined : draft, remove });
+                workload: cycle ? [] : active.map(ref), schedule: remove ? undefined : cycleScheduleInput(draft), remove });
             setConfirmRemoval(false);
             toast.success(remove ? "Цикл снят с расписания" : cycle ? "Дни цикла обновлены" : "Цикл передан на кафедру");
             if (!cycle) {
@@ -286,7 +290,6 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
         const blocker = checked ? "" : cycleGroupBlocker(item, active);
         return { item, checked, blocker, disabled: saving || !!cycle || !!blocker, inputId: "cycle-group-" + item.id };
     });
-    const savedDays = cycle?.days.flatMap(({ event }) => event?.details ? [{ event, details: event.details }] : []) ?? [];
     const removalWarning = removalAssignmentWarning(savedDays.map(({ event }) => event));
     const dayGroups = editable ? active.flatMap(item => item.audiences.map(a => ({ label: audienceName(a), workloadId: item.id }))) :
         savedDays[0]?.details.audiences.map(a => ({ label: audienceName(a), workloadId: undefined })) ?? [];
@@ -315,12 +318,13 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                     </Dialog>
                 </div>}
             </div>
-            {editable ? <div className="grid items-end gap-3 sm:grid-cols-2">
+            {editable ? <div className="grid items-end gap-3 @min-[45rem]/planner:grid-cols-2">
                 <label className="grid gap-1 text-sm">Начало по умолчанию<Input type="time" value={timeLabel(draft.startMinute)}
                     onChange={e => { if (e.target.value) setTiming({ ...timing, startMinute: readTime(e.target.value) }); }} /></label>
-                <label className="grid gap-1 text-sm">Длительность по умолчанию, ак. ч.<Input type="number" min={1} max={maxCycleHours} value={draft.hoursPerDay || ""}
+                <label className="grid gap-1 text-sm">{fixedDuration ? "Нагрузка" : "Длительность"} по умолчанию, ак. ч.<Input type="number" min={1} max={maxHours} value={draft.hoursPerDay || ""}
                     onChange={e => setTiming({ ...timing, hoursPerDay: Number(e.target.value) })} /></label>
             </div> : <p className="text-sm">{locked ? "Кафедра назначила ресурсы на все дни" : "Ожидает назначения ресурсов"}</p>}
+            {editable && fixedDuration && <p className="rounded-xl bg-muted px-3 py-2 text-sm tabular-nums">Каждый день занимает {fixedDuration} мин. Можно назначить до {maxHours} ак. ч. в день.</p>}
             {editable && cycle?.days.some(d => d.event?.details?.instructorId || d.event?.room) &&
                 <p className="text-sm text-muted-foreground">После изменения дней кафедра назначит ресурсы заново.</p>}
             {!confirmRemoval && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -341,7 +345,7 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                 </div>
             </div>
             {calendarQuery?.error && <CommonServiceError service="schedula" hint={calendarQuery.error} onRetry={reload} />}
-            <div className="cycle-scroll" role="region" aria-label="Занятость групп по датам" tabIndex={0}>
+            <div className="cycle-scroll" data-slot="table-container" role="region" aria-label="Занятость групп по датам" tabIndex={0}>
                 <table className="cycle-table cycle-group-calendar"><thead><tr><th scope="col">Дата старта</th>
                     {groupChoices.map(({ item, checked, blocker, disabled, inputId }) =>
                         <th scope="col" key={item.id}><label className="cycle-group-choice">
@@ -381,12 +385,12 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
             {editable && draft.date && calendarReady && !ready && <p className="text-sm text-destructive">{blockedDate
                 ? `Согласованный день ${cycleDayLabel(blockedDate)} недоступен. Выберите другую дату старта или перенесите этот день.`
                 : hasConflicts ? "Есть занятые дни выбранных групп." : "Проверьте длительность дней и период нагрузки."}</p>}
-            {(editable ? dates.length > 0 : savedDays.length > 0) && <div className="cycle-scroll" role="region" aria-label="Дни цикла" tabIndex={0}>
+            {(editable ? dates.length > 0 : savedDays.length > 0) && <div className="cycle-scroll" data-slot="table-container" role="region" aria-label="Дни цикла" tabIndex={0}>
                 <table className="cycle-table cycle-days" style={{ minWidth: `calc(var(--day-date) + var(--day-details) + ${dayGroups.length} * var(--day-group))` }}>
                     <colgroup><col className="cycle-date-column" /><col className="cycle-details-column" />
                         {dayGroups.map(({ label }) => <col key={label} />)}</colgroup>
                     <thead><tr><th scope="col">Дата</th>
-                    <th scope="col">{editable ? "Начало и длительность" : "Преподаватель и место"}</th>
+                    <th scope="col">{editable ? fixedDuration ? "Начало и нагрузка" : "Начало и длительность" : "Преподаватель и место"}</th>
                     {dayGroups.map(({ label }) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                     <tbody>{editable ? dates.map(date => {
                         const day = rows.get(date)!;
@@ -395,24 +399,24 @@ function CyclePlacement({ data, row, peers, cycle, term, title, version, reload,
                             <td className="cycle-day-timing"><div className="cycle-day-fields">
                                 <label className="grid gap-1">Начало<Input type="time" value={timeLabel(day.start)}
                                     onChange={e => updateDay(date, { startMinute: e.target.value ? readTime(e.target.value) : undefined })} /></label>
-                                <label className="grid gap-1">Ак. ч.<Input type="number" min={1} max={maxCycleHours} value={day.hours || ""}
+                                <label className="grid gap-1">Ак. ч.<Input type="number" min={1} max={maxHours} value={day.hours || ""}
                                     onChange={e => updateDay(date, { hours: Number(e.target.value) })} /></label>
                             </div>
                                 {override && <Button variant="ghost" size="xs" onClick={() => updateDay(date, { startMinute: undefined, hours: undefined })}>Сбросить день</Button>}
                             </td>
                             {dayGroups.map(({ label, workloadId }) => workloadId && plannedDates.get(workloadId)?.has(date) ?
-                                <CycleGroupDay key={label} start={day.start} hours={day.hours} /> : <td key={label}>—</td>)}</tr>;
-                    }) : savedDays.map(({ event, details }) => <tr key={event.id}><th scope="row"><time dateTime={details.date}>
+                                <CycleGroupDay key={label} start={day.start} hours={day.hours} duration={fixedDuration} /> : <td key={label}>—</td>)}</tr>;
+                    }) : savedDays.map(({ event, details, hours }) => <tr key={event.id}><th scope="row"><time dateTime={details.date}>
                         {cycleDayLabel(details.date)}</time></th>
                         <td className="cycle-day-resources"><strong>{event.instructorName || "Преподаватель не назначен"}</strong>
                             <span>{eventRoomsLabel(event) || "Аудитория не назначена"}</span></td>
-                        {dayGroups.map(({ label }) => <CycleGroupDay key={label} start={details.startMinute} hours={details.durationMinutes / 45} />)}</tr>)}</tbody>
+                        {dayGroups.map(({ label }) => <CycleGroupDay key={label} start={details.startMinute} hours={hours} duration={details.durationMinutes} />)}</tr>)}</tbody>
                 </table>
             </div>}
         </section>
     </div>;
 }
 
-function CycleGroupDay({ start, hours }: { start?: number; hours: number }) {
-    return <td className="cycle-planned"><strong>{eventTime(start, hours * 45)}</strong><small>{hours} ак. ч.</small></td>;
+function CycleGroupDay({ start, hours, duration }: { start?: number; hours: number; duration?: number }) {
+    return <td className="cycle-planned"><strong className="font-mono text-brand">{eventTime(start, duration ?? hours * 45)}</strong><small>{hours} ак. ч.</small></td>;
 }

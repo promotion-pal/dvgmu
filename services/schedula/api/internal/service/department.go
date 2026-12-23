@@ -313,12 +313,51 @@ func validBoard(in *rpc.DepartmentBoardFetchRequest) bool {
 	return in.GetSemester() >= 0 && in.GetSemester() <= 2 && IsDepartment(in.GetDepartmentId()) && slices.Contains([]int32{5, 10, 15, 20}, in.GetMinBreak())
 }
 
+func departmentEventsOnDates(events []models.Event, dates []string) ([]models.Event, error) {
+	if len(dates) == 0 {
+		return events, nil
+	}
+	if len(dates) > len(events) {
+		return nil, invalid("даты повторяются или не относятся к занятию")
+	}
+	wanted := make(map[string]bool, len(dates))
+	for _, day := range dates {
+		if _, err := date(day); err != nil {
+			return nil, err
+		}
+		if _, exists := wanted[day]; exists {
+			return nil, invalid("даты занятия повторяются")
+		}
+		wanted[day] = false
+	}
+	var selected []models.Event
+	for _, event := range events {
+		if event.Date == nil {
+			continue
+		}
+		day := event.Date.Format(time.DateOnly)
+		if _, ok := wanted[day]; ok {
+			selected = append(selected, event)
+			wanted[day] = true
+		}
+	}
+	for _, found := range wanted {
+		if !found {
+			return nil, invalid("выберите даты этого занятия")
+		}
+	}
+	return selected, nil
+}
+
 func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFetchRequest, teachers []*pb.Instructor) (*rpc.DepartmentBoardFetchResponse, error) {
 	if !validBoard(in) {
 		return nil, invalid("выберите кафедру и минимальный перерыв")
 	}
 	if in.GetLessonId() != "" && (in.TermId == "" || !validID(in.GetLessonId())) {
 		return nil, invalid("выберите семестр и занятие кафедры")
+	}
+	if len(in.SelectedDates) > 0 && (in.LessonId == "" || in.TermsOnly || in.MakeupsOnly) {
+		return nil, invalid("для выбора дат укажите занятие кафедры")
 	}
 	out := &rpc.DepartmentBoardFetchResponse{Instructors: teachers}
 	var err error
@@ -342,6 +381,10 @@ func (s *Service) DepartmentBoard(ctx context.Context, in *rpc.DepartmentBoardFe
 		return s.makeupBoard(ctx, in, out)
 	}
 	events, err := s.store.DepartmentEvents(ctx, in.DepartmentId, in.TermId, in.GetLessonId(), in.Semester)
+	if err != nil {
+		return nil, err
+	}
+	events, err = departmentEventsOnDates(events, in.SelectedDates)
 	if err != nil {
 		return nil, err
 	}
@@ -573,9 +616,23 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 				return err
 			}
 			if slices.ContainsFunc(members, func(e models.Event) bool {
-				return e.DepartmentID != first.DepartmentID || e.Subject.DepartmentID != first.DepartmentID
+				return e.DepartmentID != first.DepartmentID || e.Subject.DepartmentID != first.DepartmentID || e.TermID != first.TermID
 			}) {
 				return denied()
+			}
+		}
+		if len(in.Board.SelectedDates) > 0 {
+			if in.Board.TermsOnly || in.Board.MakeupsOnly {
+				return invalid("для выбора дат укажите занятие кафедры")
+			}
+			if lesson := in.Board.LessonId; lesson != "" && !slices.ContainsFunc(members, func(e models.Event) bool {
+				return e.ID == lesson || e.SeriesID != nil && *e.SeriesID == lesson
+			}) {
+				return invalid("выберите даты этого занятия")
+			}
+			members, err = departmentEventsOnDates(members, in.Board.SelectedDates)
+			if err != nil {
+				return err
 			}
 		}
 		if slices.ContainsFunc(members, func(e models.Event) bool { return !e.Timed() }) {
