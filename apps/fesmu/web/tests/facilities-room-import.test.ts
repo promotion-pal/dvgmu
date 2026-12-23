@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 import type { RoomDepartments, RoomRecord, RoomPurpose, Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import type * as RoomImportModel from "../src/widgets/facilities/room-import.model.ts";
+import type * as RoomDetailsUI from "../src/widgets/facilities/room-details.ui.tsx";
 import type { RoomSource } from "../src/widgets/facilities/room-import.model.ts";
 import { siteLabels } from "../src/widgets/facilities/site-labels.ts";
 
@@ -26,6 +27,20 @@ test("the directory matches imported room columns using the confirmed physical p
     t.after(() => vite.close());
     const { groupRooms, importSiteLabel, locationKey, matchRoom, numberKey, proposedSite, roomAction, roomTitle, unavailableRoom } =
         (await vite.ssrLoadModule("/src/widgets/facilities/room-import.model.ts")) as typeof RoomImportModel;
+
+    await t.test("an incomplete room does not imply non-teaching use or university ownership", async () => {
+        const { RoomDetails } = await vite.ssrLoadModule("/src/widgets/facilities/room-details.ui.tsx") as typeof RoomDetailsUI;
+        const entry = room("legacy", "first");
+        const details = entry.room!;
+        details.purpose = 0;
+        details.ownership = 0;
+        details.equipment = [];
+        details.closures = [];
+        assert.equal(unavailableRoom(entry), "Назначение помещения не уточнено");
+        const html = renderToStaticMarkup(createElement(RoomDetails, { room: details, site: site("first", "Корпус") }));
+        assert.match(html, /Назначение не уточнено · Принадлежность не уточнена/);
+        assert.doesNotMatch(html, /Неучебное|ДВГМУ/);
+    });
 
     await t.test("the same room number in different buildings stays separate while repeated columns combine", () => {
         const first = column({ capacity: 12 });

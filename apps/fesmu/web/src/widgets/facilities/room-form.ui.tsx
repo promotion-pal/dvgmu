@@ -76,7 +76,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     id, name: text("name"), ownership, purpose,
                     description: text("description") || (room?.description === undefined ? undefined : ""),
                     typeCode: text("typeCode") || (room?.typeCode === undefined ? undefined : ""),
-                    capacity: isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
+                    capacity: purpose === RoomPurpose.UNSPECIFIED ? room?.capacity : isTeaching && text("capacity") ? Number(text("capacity")) : undefined,
                     profile: {
                         areaM2: text("area") ? Number(text("area")) : undefined,
                         responsibleDepartmentId: text("responsibleDepartment") ? Number(text("responsibleDepartment")) : undefined,
@@ -145,6 +145,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     </select></Field>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Field title="Назначение"><select className={selectClass} value={purpose} onChange={event => setPurpose(Number(event.target.value))}>
+                            {room?.purpose === RoomPurpose.UNSPECIFIED && <option value={RoomPurpose.UNSPECIFIED}>Не уточнено</option>}
                             <option value={RoomPurpose.TEACHING}>Учебное</option><option value={RoomPurpose.NON_TEACHING}>Неучебное</option>
                         </select></Field>
                         <Field title="Принадлежность"><select className={selectClass} value={ownership} onChange={event => {

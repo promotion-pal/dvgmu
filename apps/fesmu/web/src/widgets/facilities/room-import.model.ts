@@ -106,6 +106,7 @@ export function matchRoom(rooms: RoomRecord[], site: RoomLocation | undefined, n
 
 export function unavailableRoom(record: RoomRecord) {
     if (record.archived) return "Помещение в архиве";
+    if (record.room?.purpose === RoomPurpose.UNSPECIFIED) return "Назначение помещения не уточнено";
     if (record.room?.purpose !== RoomPurpose.TEACHING) return "Помещение неучебное";
     return "";
 }

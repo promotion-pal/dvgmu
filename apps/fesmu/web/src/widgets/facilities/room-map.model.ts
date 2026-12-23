@@ -47,7 +47,7 @@ export function mapRooms(records: RoomRecord[], site: Site, floors: PlanFloor[])
         const number = numberKey(room.roomNumber);
         const levels = numbered.get(number);
         const floor = room.floor ?? (levels?.size === 1 ? [...levels][0] : undefined);
-        if (floor === undefined) continue;
+        if (floor === undefined || (site.floors && !site.floors.numbers.includes(floor))) continue;
         const key = mapRoomKey(floor, number || normalize(room.name));
         if (number ? !levels?.has(floor) : !named.has(key)) continue;
         if (rooms.has(key)) ambiguous.add(key);

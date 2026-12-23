@@ -1,7 +1,14 @@
 import type { Room } from "@fesmu/contract/facilities/service/room.service_pb";
+import type { Mesh, Raycaster } from "three";
 import { mapRoomKey, matchesSearch, planRoomLabel } from "../facilities/room-map.model";
 
 type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: string }[] };
+
+export function pickMapRoom<T extends { mesh: Mesh; facility?: Room }>(raycaster: Raycaster, rooms: T[]) {
+    const visible = rooms.filter(room => room.mesh.parent?.visible);
+    const hit = raycaster.intersectObjects(visible.map(room => room.mesh), false)[0];
+    return hit && visible.find(room => room.mesh === hit.object && room.facility);
+}
 
 export function filterInfrastructureMap(
     plan: PlanFloor[],

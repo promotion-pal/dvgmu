@@ -24,6 +24,7 @@ import { Field, selectClass } from "./fields.ui";
 const purposeOptions = [
     { value: String(RoomPurpose.TEACHING), label: "Учебные" },
     { value: String(RoomPurpose.NON_TEACHING), label: "Неучебные" },
+    { value: String(RoomPurpose.UNSPECIFIED), label: "Не уточнено" },
 ];
 const ownershipOptions = [
     { value: String(RoomOwnership.UNIVERSITY), label: "ДВГМУ" },

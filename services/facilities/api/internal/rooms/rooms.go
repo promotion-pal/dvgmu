@@ -55,11 +55,12 @@ func (v version) record() (*pb.RoomRecord, error) {
 
 func invalid(msg string) error { return connect.NewError(connect.CodeInvalidArgument, errors.New(msg)) }
 
-func validate(r *pb.Room) error {
+func validate(r, previous *pb.Room) error {
 	if strings.TrimSpace(r.GetId()) == "" || r.Id != strings.TrimSpace(r.Id) || len(r.Id) > 128 || r.Id == "schedula-remote" || r.SiteId == "schedula-remote" || strings.TrimSpace(r.Name) == "" {
 		return invalid("укажите код и название физического помещения")
 	}
-	if r.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING && r.Purpose != pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
+	keepUnspecified := previous != nil && previous.Purpose == pb.RoomPurpose_ROOM_PURPOSE_UNSPECIFIED && r.Purpose == previous.Purpose
+	if !keepUnspecified && r.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING && r.Purpose != pb.RoomPurpose_ROOM_PURPOSE_NON_TEACHING {
 		return invalid("выберите назначение помещения")
 	}
 	if _, known := pb.RoomOwnership_name[int32(r.Ownership)]; !known {
@@ -174,7 +175,7 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	if len(purposes) == 0 && in.Purpose != 0 {
 		purposes = []pb.RoomPurpose{in.Purpose}
 	}
-	q = whereIn(q, "details->>'purpose'", enumNames(purposes))
+	q = whereIn(q, "COALESCE(details->>'purpose', 'ROOM_PURPOSE_UNSPECIFIED')", enumNames(purposes))
 	ownerships := in.Ownerships
 	if len(ownerships) == 0 && in.Ownership != 0 {
 		ownerships = []pb.RoomOwnership{in.Ownership}
@@ -462,21 +463,21 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 	if profile := room.GetProfile(); profile != nil {
 		profile.ResponsibleContact = strings.TrimSpace(profile.ResponsibleContact)
 	}
-	if err := validate(room); err != nil {
-		return nil, err
-	}
-	if code := in.Room.GetTypeCode(); code != "" {
-		var count int64
-		if err := s.db.WithContext(ctx).Table("room_types").Where("code = ?", code).Count(&count).Error; err != nil {
-			return nil, err
-		}
-		if count == 0 {
-			return nil, invalid("выберите тип помещения из справочника")
-		}
-	}
-	return s.changeRoom(ctx, room.Id, func(tx *gorm.DB, record *pb.RoomRecord) error {
+	return s.changeRoom(ctx, room.GetId(), func(tx *gorm.DB, record *pb.RoomRecord) error {
 		if record.Revision != in.ExpectedRevision {
 			return changedRoom()
+		}
+		if err := validate(room, record.Room); err != nil {
+			return err
+		}
+		if code := room.GetTypeCode(); code != "" {
+			var count int64
+			if err := tx.Table("room_types").Where("code = ?", code).Count(&count).Error; err != nil {
+				return err
+			}
+			if count == 0 {
+				return invalid("выберите тип помещения из справочника")
+			}
 		}
 		if err := setRoomPlacement(tx, room, record.Room, in.Placement); err != nil {
 			return err

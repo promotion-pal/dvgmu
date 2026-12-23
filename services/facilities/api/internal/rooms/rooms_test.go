@@ -28,6 +28,8 @@ func TestRoomValidation(t *testing.T) {
 		name   string
 		change func(*pb.Room)
 	}{
+		{"missing purpose", func(r *pb.Room) { r.Purpose = pb.RoomPurpose_ROOM_PURPOSE_UNSPECIFIED }},
+		{"unknown purpose", func(r *pb.Room) { r.Purpose = 99 }},
 		{"zero area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(0.0)} }},
 		{"negative area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(-1.0)} }},
 		{"infinite area", func(r *pb.Room) { r.Profile = &pb.RoomProfile{AreaM2: new(math.Inf(1))} }},
@@ -42,13 +44,61 @@ func TestRoomValidation(t *testing.T) {
 		{"invalid calendar date", func(r *pb.Room) { r.Closures = []*pb.Closure{{DateFrom: "2026-02-29", DateTo: "2026-03-01"}} }},
 	} {
 		r := &pb.Room{Id: "ext", Name: "Клиника", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING, Ownership: pb.RoomOwnership_ROOM_OWNERSHIP_EXTERNAL}
-		if err := validate(r); err != nil {
+		if err := validate(r, nil); err != nil {
 			t.Fatal(err)
 		}
 		tc.change(r)
-		if connect.CodeOf(validate(r)) != connect.CodeInvalidArgument {
+		if connect.CodeOf(validate(r, nil)) != connect.CodeInvalidArgument {
 			t.Error(tc.name)
 		}
+	}
+}
+
+func TestEditImportedRoom(t *testing.T) {
+	db := roomDB(t)
+	s := New(db)
+	ctx := t.Context()
+	if err := db.Exec(`INSERT INTO sites (id,name,address,floors) VALUES ('campus','Корпус','','[1]')`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO room_versions (room_id,details,archived)
+		VALUES ('legacy','{"id":"legacy","name":"Кабинет","siteId":"campus","floor":1,"roomNumber":"101"}',false)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	filter := connect.NewRequest(&pb.RoomFetchRequest{Purposes: []pb.RoomPurpose{pb.RoomPurpose_ROOM_PURPOSE_UNSPECIFIED},
+		Ownerships: []pb.RoomOwnership{pb.RoomOwnership_ROOM_OWNERSHIP_UNSPECIFIED}})
+	list, err := s.RoomFetch(ctx, filter)
+	if err != nil || len(list.Msg.Rooms) != 1 {
+		t.Fatal(list, err)
+	}
+	entry := list.Msg.Rooms[0]
+	room := entry.Room
+	room.Profile = &pb.RoomProfile{AreaM2: new(17.5)}
+	save := &pb.RoomSaveRequest{Room: room, ExpectedRevision: entry.Revision,
+		Placement: &pb.RoomPlacement{SiteId: room.SiteId, Floor: room.Floor, RoomNumber: room.RoomNumber}}
+	updated, err := s.RoomProfileSave(ctx, connect.NewRequest(save))
+	if err != nil || !proto.Equal(updated.Msg.Room, room) {
+		t.Fatal(updated, err)
+	}
+	save.ExpectedRevision = updated.Msg.Revision
+	save.RequireActiveTeaching = true
+	if _, err := s.RoomSave(ctx, connect.NewRequest(save)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatal(err)
+	}
+	save.RequireActiveTeaching = false
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_TEACHING
+	confirmed, err := s.RoomSave(ctx, connect.NewRequest(save))
+	if err != nil || !proto.Equal(confirmed.Msg.Room, room) {
+		t.Fatal(confirmed, err)
+	}
+	save.ExpectedRevision = confirmed.Msg.Revision
+	room.Purpose = pb.RoomPurpose_ROOM_PURPOSE_UNSPECIFIED
+	if _, err := s.RoomSave(ctx, connect.NewRequest(save)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal(err)
+	}
+	list, err = s.RoomFetch(ctx, filter)
+	if err != nil || len(list.Msg.Rooms) != 0 {
+		t.Fatal(list, err)
 	}
 }
 

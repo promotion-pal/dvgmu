@@ -90,19 +90,20 @@ func save(path string, m *manifest) error {
 
 func main() {
 	apply := flag.Bool("apply", false, "commit changes (default dry run)")
-	create := flag.Bool("create-missing", false, "create confirmed plan rooms missing in Facilities as non-teaching")
+	create := flag.Bool("create-missing", false, "create confirmed plan rooms with unknown purpose and ownership")
+	seed := flag.Bool("seed", false, "bootstrap building 1 from the complete historical seed or retry that import")
 	planPath := flag.String("plan", "../web/src/widgets/infrastructure/model/building-1.json", "plan JSON")
 	report := flag.String("manifest", "", "new private JSON report and rollback file")
 	rollback := flag.String("rollback", "", "reverse portal assignments from an apply manifest")
 	archive := flag.Bool("archive-created", false, "also archive unchanged imported rooms after external dependency review")
 	flag.Parse()
-	if *rollback == "" && *report == "" || *rollback != "" && (*create || *report != "") || *archive && *rollback == "" || flag.NArg() != 0 {
+	if *seed && *create || *rollback == "" && *report == "" || *rollback != "" && (*create || *seed || *report != "") || *archive && *rollback == "" || flag.NArg() != 0 {
 		flag.Usage()
 		os.Exit(2)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	if err := run(ctx, *apply, *create, *archive, *planPath, *report, *rollback); err != nil {
+	if err := run(ctx, options{apply: *apply, create: *create, archive: *archive, seed: *seed}, *planPath, *report, *rollback); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -119,7 +120,9 @@ func open(ctx context.Context, name string) (*pgx.Conn, error) {
 	return conn, nil
 }
 
-func run(ctx context.Context, apply, create, archive bool, planPath, report, rollback string) error {
+type options struct{ apply, create, archive, seed bool }
+
+func run(ctx context.Context, opt options, planPath, report, rollback string) error {
 	portal, err := open(ctx, "ROOM_IMPORT_PORTAL_DSN")
 	if err != nil {
 		return err
@@ -140,11 +143,11 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 		return err
 	}
 	defer f.Rollback(ctx)
-	if apply {
+	if opt.apply {
 		if _, err = p.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s'; LOCK inventories, infrastructures, room_links, halls IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
-		if _, err = f.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s'; LOCK sites, room_versions, room_current IN SHARE ROW EXCLUSIVE MODE"); err != nil {
+		if _, err = f.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'; SET LOCAL lock_timeout='10s'; LOCK sites, room_versions, room_current, room_types IN SHARE ROW EXCLUSIVE MODE"); err != nil {
 			return err
 		}
 	} else {
@@ -159,10 +162,10 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 		if err = readJSON(rollback, &m); err != nil {
 			return err
 		}
-		if err = m.reverse(ctx, p, f, apply, archive); err != nil {
+		if err = m.reverse(ctx, p, f, opt.apply, opt.archive); err != nil {
 			return err
 		}
-		if apply {
+		if opt.apply {
 			if err = p.Commit(ctx); err != nil {
 				return err
 			}
@@ -170,10 +173,10 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 				return fmt.Errorf("portal restored, check Facilities and retry rollback: %w", err)
 			}
 		}
-		fmt.Println("rollback checked, applied:", apply)
+		fmt.Println("rollback checked, applied:", opt.apply)
 		return nil
 	}
-	m.Apply = apply
+	m.Apply = opt.apply
 	var geometry plan
 	if err = readJSON(planPath, &geometry); err != nil {
 		return err
@@ -181,11 +184,11 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 	if len(geometry.Floors) == 0 {
 		return errors.New("empty plan")
 	}
-	if err = m.load(ctx, p, f, geometry, create); err != nil {
+	if err = m.load(ctx, p, f, geometry, opt); err != nil {
 		return err
 	}
 	m.assign()
-	if apply {
+	if opt.apply {
 		if err = m.write(ctx, p, f); err != nil {
 			return err
 		}
@@ -193,7 +196,7 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 	if err = save(report, &m); err != nil {
 		return err
 	}
-	if apply {
+	if opt.apply {
 		if err = f.Commit(ctx); err != nil {
 			return fmt.Errorf("check Facilities before retry: %w", err)
 		}
@@ -221,7 +224,7 @@ func run(ctx context.Context, apply, create, archive bool, planPath, report, rol
 			issues++
 		}
 	}
-	fmt.Printf("apply=%t sources=%d linked=%d create=%d assets=%d assign=%d review=%d\n", apply, len(m.Links), mapped, created, len(m.Assets), assigned, issues)
+	fmt.Printf("apply=%t create_site=%t sources=%d linked=%d create=%d assets=%d assign=%d review=%d orphan_links=%d\n", opt.apply, m.CreateSite != nil, len(m.Links), mapped, created, len(m.Assets), assigned, issues, len(m.OrphanLinks))
 	return nil
 }
 
@@ -239,7 +242,7 @@ func rows(ctx context.Context, tx pgx.Tx, query string, scan func(pgx.Rows) erro
 	return result.Err()
 }
 
-func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, create bool) error {
+func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, opt options) error {
 	if err := rows(ctx, f, "SELECT to_jsonb(s) FROM sites s ORDER BY id", func(r pgx.Rows) error {
 		var s site
 		if err := r.Scan(&s); err != nil {
@@ -303,12 +306,15 @@ func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, create 
 	}
 	m.changedSource = map[int64]bool{}
 	links := map[int64]string{}
-	if err := rows(ctx, p, "SELECT legacy_id,room_id,source IS DISTINCT FROM to_jsonb(i) FROM room_links LEFT JOIN infrastructures i ON legacy_id=i.id", func(r pgx.Rows) error {
+	if err := rows(ctx, p, "SELECT legacy_id,room_id,source IS DISTINCT FROM to_jsonb(i), i.id IS NULL FROM room_links LEFT JOIN infrastructures i ON legacy_id=i.id ORDER BY legacy_id", func(r pgx.Rows) error {
 		var id int64
 		var rid string
-		var changed bool
-		if err := r.Scan(&id, &rid, &changed); err != nil {
+		var changed, orphan bool
+		if err := r.Scan(&id, &rid, &changed, &orphan); err != nil {
 			return err
+		}
+		if orphan {
+			m.OrphanLinks = append(m.OrphanLinks, link{LegacyID: id, RoomID: rid, Existing: true, Issue: "Прежнее помещение отсутствует"})
 		}
 		links[id] = rid
 		m.changedSource[id] = changed
@@ -316,11 +322,26 @@ func (m *manifest) load(ctx context.Context, p, f pgx.Tx, geometry plan, create 
 	}); err != nil {
 		return err
 	}
-	m.match(geometry, links, create)
-	return nil
+	if opt.seed {
+		if err := m.prepareSeed(links); err != nil {
+			return err
+		}
+	}
+	m.match(geometry, links, opt.create || m.CreateSite != nil)
+	if m.CreateSite != nil {
+		if err := m.checkSeed(); err != nil {
+			return err
+		}
+	}
+	return m.checkTypes(ctx, f)
 }
 
 func (m *manifest) write(ctx context.Context, p, f pgx.Tx) error {
+	if s := m.CreateSite; s != nil {
+		if _, err := f.Exec(ctx, "INSERT INTO sites(id,name,address,floors) VALUES($1,$2,'',$3)", s.ID, s.Name, s.Floors); err != nil {
+			return err
+		}
+	}
 	for i := range m.Links {
 		l := &m.Links[i]
 		if l.Existing || l.RoomID == "" {

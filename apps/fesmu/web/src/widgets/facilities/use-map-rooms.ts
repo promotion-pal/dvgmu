@@ -11,6 +11,7 @@ type Plan = typeof buildingPlan;
 async function loadMap(plan: Plan, signal: AbortSignal): Promise<MapData> {
     const site = firstBuilding(await fetchSites(signal));
     if (!site) throw new Error("Для карты нужен один действующий корпус № 1 в реестре помещений.");
+    if (!site.floors) throw new Error("Справочник этажей корпуса № 1 недоступен.");
     const [result, catalog] = await Promise.all([
         fetchRooms({ archived: false, siteIds: [site.id] }, signal),
         roomClient.roomTypeFetch({}, { signal }),

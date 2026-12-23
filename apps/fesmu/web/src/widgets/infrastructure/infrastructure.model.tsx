@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import building from "./model/building-1.json";
+import { pickMapRoom } from "./infrastructure-map.model";
 
 /* Floor plans of Учебный корпус № 1 from the building's digital model
  * (university_model.html): a rough vectorisation of the printed plans, in
@@ -219,9 +220,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             const rect = renderer.domElement.getBoundingClientRect();
             pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
             raycaster.setFromCamera(pointer, camera);
-            const visible = rooms.filter((room) => room.facility && room.mesh.parent?.visible);
-            const hit = raycaster.intersectObjects(visible.map((room) => room.mesh), false)[0];
-            return hit ? visible.find((room) => room.mesh === hit.object) : undefined;
+            return pickMapRoom(raycaster, rooms);
         };
 
         const state = { rooms, floorGroups, labels, controls, hovered: undefined as RoomMesh | undefined, render };

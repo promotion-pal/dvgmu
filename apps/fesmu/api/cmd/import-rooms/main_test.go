@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -162,7 +163,8 @@ func TestConfirmedNumberOutsidePlan(t *testing.T) {
 	}
 }
 
-func TestImportPostgres(t *testing.T) {
+func importDB(t *testing.T) *pgx.Conn {
+	t.Helper()
 	dsn := os.Getenv("ROOM_IMPORT_TEST_DSN")
 	if dsn == "" {
 		t.Skip("set ROOM_IMPORT_TEST_DSN for isolated PostgreSQL")
@@ -177,10 +179,10 @@ func TestImportPostgres(t *testing.T) {
 	schema := fmt.Sprintf("qa_facreplace_a4v_%d", os.Getpid())
 	db, err := pgx.Connect(ctx, dsn)
 	must(err)
-	defer db.Close(ctx)
+	t.Cleanup(func() { db.Close(context.Background()) })
 	exec := func(sql string) { t.Helper(); _, err := db.Exec(ctx, sql); must(err) }
 	exec("CREATE SCHEMA " + schema)
-	defer exec("DROP SCHEMA " + schema + " CASCADE")
+	t.Cleanup(func() { _, err := db.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE"); must(err) })
 	exec("SET search_path=" + schema)
 	for _, name := range []string{"ROOM_IMPORT_PORTAL_DSN", "ROOM_IMPORT_FACILITIES_DSN"} {
 		sep := "?"
@@ -189,6 +191,19 @@ func TestImportPostgres(t *testing.T) {
 		}
 		t.Setenv(name, dsn+sep+"search_path="+schema)
 	}
+	return db
+}
+
+func TestImportPostgres(t *testing.T) {
+	db := importDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec := func(sql string) { t.Helper(); _, err := db.Exec(ctx, sql); must(err) }
 	file := func(path string) string { b, err := os.ReadFile(path); must(err); return string(b) }
 	up := func(path string) { exec(strings.Split(file(path), "-- +goose Down")[0]) }
 	const migration = "../../migrations/infrastructure/"
@@ -206,11 +221,11 @@ func TestImportPostgres(t *testing.T) {
 		up(f)
 	}
 	exec(file("../../../../../dev/test-seed/facilities.sql"))
-	exec("UPDATE sites SET floors='[1,2,3,4,5]'")
+
 	dir := t.TempDir()
 	invoke := func(name string, apply, create bool) manifest {
 		path := filepath.Join(dir, name)
-		must(run(ctx, apply, create, false, planFile, path, ""))
+		must(run(ctx, options{apply: apply, create: create}, planFile, path, ""))
 		var m manifest
 		must(readJSON(path, &m))
 		return m
@@ -223,6 +238,21 @@ func TestImportPostgres(t *testing.T) {
 			t.Fatal(sql)
 		}
 	}
+	limited := invoke("limited", false, true)
+	for i, f := range limited.Floors {
+		if f.Linked != []int{39, 50, 0, 0, 0}[i] {
+			t.Fatal(f)
+		}
+	}
+	for i, l := range limited.Links {
+		if *limited.Sources[i].Floor > 2 && (l.RoomID != "" || l.Issue == "") {
+			t.Fatal(l)
+		}
+	}
+	if err := run(ctx, options{seed: true}, planFile, filepath.Join(dir, "seed-on-live"), ""); err == nil {
+		t.Fatal("bootstrapped an existing site")
+	}
+	exec("UPDATE sites SET floors='[1,2,3,4,5]'")
 	before := invoke("before", false, false)
 	if before.Floors[0].Linked != 4 || before.Floors[1].Linked != 3 {
 		t.Fatal(before.Floors)
@@ -251,7 +281,9 @@ func TestImportPostgres(t *testing.T) {
 		}
 	}
 	check("SELECT count(*)=267 FROM room_versions")
-	reverse := func(archive bool) error { return run(ctx, true, false, archive, "", "", filepath.Join(dir, "apply")) }
+	reverse := func(archive bool) error {
+		return run(ctx, options{apply: true, archive: archive}, "", "", filepath.Join(dir, "apply"))
+	}
 	exec("INSERT INTO halls(room_id) SELECT room_id FROM inventories WHERE id=1")
 	if reverse(true) == nil {
 		t.Fatal("archived a linked hall")
@@ -301,7 +333,7 @@ func TestImportPostgres(t *testing.T) {
 			t.Fatal(a)
 		}
 	}
-	must(run(ctx, true, false, false, "", "", filepath.Join(dir, "edge")))
+	must(run(ctx, options{apply: true}, "", "", filepath.Join(dir, "edge")))
 	check("SELECT count(*)=0 FROM room_links")
 	check("SELECT count(*)=4 FROM inventories WHERE infrastructure_id BETWEEN 901 AND 904 AND room_id IS NULL AND room_mapping_issue IS NULL")
 

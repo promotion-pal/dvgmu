@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	pb "fesmu/contract/facilities/service"
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 type plan struct {
@@ -56,9 +59,11 @@ type manifest struct {
 	changedSource map[int64]bool
 	Apply         bool
 	Sites         []site
+	CreateSite    *site `json:",omitempty"`
 	Sources       []source
 	Rooms         []room
 	Links         []link
+	OrphanLinks   []link `json:",omitempty"`
 	Assets        []asset
 	Floors        []count
 	Contours      []contour
@@ -84,13 +89,20 @@ func (s source) label() (string, bool) {
 	return parts[1] + parts[2], strconv.Itoa(s.Room) == parts[1]
 }
 
-func (m *manifest) match(p plan, existing map[int64]string, create bool) {
+func (m *manifest) firstBuildings() []site {
 	var sites []site
 	for _, s := range m.Sites {
 		if !s.Archived && !s.Clinical && campus.MatchString(norm(s.Name)) {
 			sites = append(sites, s)
 		}
 	}
+	return sites
+}
+
+var typeCodes = map[int]string{1: "office", 2: "classroom", 3: "laboratory", 4: "warehouse", 5: "common_area"}
+
+func (m *manifest) match(p plan, existing map[int64]string, create bool) {
+	sites := m.firstBuildings()
 	eligible := map[string]bool{}
 	levels := map[string]map[int]bool{}
 	for _, f := range p.Floors {
@@ -127,6 +139,10 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 	for _, rid := range existing {
 		used[rid] = true
 	}
+	present := map[string]bool{}
+	for _, r := range m.Rooms {
+		present[r.ID] = true
+	}
 	confirmed := map[string]int64{}
 	ambiguous := map[string]bool{}
 	for _, s := range m.Sources {
@@ -140,6 +156,7 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 			numbered = s.Room > 0
 		}
 		l := link{LegacyID: s.ID, Key: k, RoomID: existing[s.ID], Existing: existing[s.ID] != ""}
+		id := fmt.Sprintf("%s-%d", seedSiteID, s.ID)
 		var candidates []room
 		var incomplete bool
 		if len(sites) == 1 {
@@ -147,17 +164,18 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 				if r.SiteID != sites[0].ID {
 					continue
 				}
-				if numbered && r.RoomNumber == "" && number(roomPrefix.ReplaceAllString(norm(r.Name), "")) == label ||
-					!numbered && norm(r.Name) == label && r.RoomNumber != "" {
+				n := number(r.RoomNumber)
+				if numbered && n == "" && number(roomPrefix.ReplaceAllString(norm(r.Name), "")) == label ||
+					!numbered && norm(r.Name) == label && n != "" {
 					incomplete = true
 				}
-				if (numbered && number(r.RoomNumber) == label) || (!numbered && r.RoomNumber == "" && norm(r.Name) == label) {
+				if (numbered && n == label) || (!numbered && n == "" && norm(r.Name) == label) {
 					candidates = append(candidates, r)
 				}
 			}
 		}
 		switch {
-		case len(sites) != 1:
+		case len(sites) != 1 || sites[0].ID == "" || sites[0].ID != strings.TrimSpace(sites[0].ID) || sites[0].ID == "schedula-remote":
 			l.Issue = "Не определён единственный действующий корпус № 1"
 		case s.Floor == nil || norm(s.Description) != fmt.Sprintf("учебный корпус № 1, %d этаж", *s.Floor):
 			l.Issue = "Корпус и этаж источника не подтверждены"
@@ -175,9 +193,11 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 			l.Issue = "Сохранённая связь расходится с текущим расположением или архивирована"
 		case len(candidates) == 1:
 			r := candidates[0]
-			if r.Floor == nil || *r.Floor != *s.Floor {
+			if !l.Existing && r.ID != id && (present[id] || strings.HasPrefix(r.ID, seedSiteID+"-")) {
+				l.Issue = "Идентификатор импортированной карточки не совпадает с источником"
+			} else if r.Floor == nil || *r.Floor != *s.Floor {
 				l.Issue = "Этаж помещения не указан или не совпадает с источником"
-			} else if r.Archived || (used[r.ID] && !l.Existing) || r.ID == "" || strings.TrimSpace(r.ID) != r.ID || len(r.ID) > 128 {
+			} else if r.Archived || (used[r.ID] && !l.Existing) || r.ID == "" || r.ID == "schedula-remote" || strings.TrimSpace(r.ID) != r.ID || len(r.ID) > 128 {
 				l.Issue = "Архив, некорректный ID или занятая связь"
 			} else {
 				l.RoomID = r.ID
@@ -185,24 +205,25 @@ func (m *manifest) match(p plan, existing map[int64]string, create bool) {
 		case !create || !onPlan:
 			l.Issue = "Нет соответствия в Facilities"
 		default:
-			id := fmt.Sprintf("building-1-legacy-%d", s.ID)
-			if m.reserved[id] || used[id] || slices.ContainsFunc(m.Rooms, func(r room) bool { return r.ID == id }) {
+			if m.reserved[id] || used[id] || present[id] {
 				l.Issue = "Идентификатор импорта занят"
 				break
 			}
-			details := map[string]any{"id": id, "name": s.Title, "siteId": sites[0].ID, "floor": s.Floor, "description": s.Description,
-				"ownership": "ROOM_OWNERSHIP_UNIVERSITY", "purpose": "ROOM_PURPOSE_NON_TEACHING"}
-			var roomNumber string
+			details := &pb.Room{Id: id, Name: s.Title, SiteId: sites[0].ID, Floor: new(int32(*s.Floor)), Description: &s.Description}
 			if numbered {
-				roomNumber = strings.ToUpper(label)
-				details["roomNumber"] = roomNumber
+				details.RoomNumber = strings.ToUpper(label)
 			}
-			if code := map[int]string{1: "office", 2: "classroom", 3: "laboratory", 4: "warehouse", 5: "common_area"}[s.Location]; code != "" {
-				details["typeCode"] = code
+			if code := typeCodes[s.Location]; code != "" {
+				details.TypeCode = &code
 			}
-			l.Create, _ = json.Marshal(details)
+			data, err := protojson.Marshal(details)
+			if err != nil {
+				l.Issue = err.Error()
+				break
+			}
+			l.Create = data
 			l.RoomID = id
-			m.Rooms = append(m.Rooms, room{ID: id, SiteID: sites[0].ID, Floor: s.Floor, Name: s.Title, RoomNumber: roomNumber})
+			m.Rooms = append(m.Rooms, room{ID: id, SiteID: sites[0].ID, Floor: s.Floor, Name: s.Title, RoomNumber: details.RoomNumber})
 		}
 		if l.RoomID != "" && l.Issue == "" {
 			used[l.RoomID] = true
@@ -229,6 +250,9 @@ func (m *manifest) coverage(p plan, sites []site, levels map[string]map[int]bool
 				for f := range levels[n] {
 					floor = &f
 				}
+			}
+			if !slices.Contains(sites[0].Floors, *floor) {
+				continue
 			}
 			label := n
 			if n == "" {

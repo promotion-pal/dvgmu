@@ -1,0 +1,58 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const seedSiteID = "building-1-legacy"
+
+func (m *manifest) prepareSeed(links map[int64]string) error {
+	sites := m.firstBuildings()
+	if len(sites) == 1 && sites[0].ID == seedSiteID {
+		return nil
+	}
+	if len(m.Sites)+len(m.Rooms)+len(links) != 0 {
+		return errors.New("seed requires an empty directory or a previous seed; review live migration with -create-missing")
+	}
+	// The historical SQL and the plan confirm these floors, but supply no address.
+	m.CreateSite = &site{ID: seedSiteID, Name: "Учебный корпус № 1", Floors: []int{1, 2, 3, 4, 5}}
+	m.Sites = append(m.Sites, *m.CreateSite)
+	return nil
+}
+
+func (m *manifest) checkSeed() error {
+	want := []int{39, 49, 57, 33, 29}
+	if len(m.Links) != 207 || len(m.Floors) != len(want) || len(m.Contours) != 341 {
+		return errors.New("expected the complete building 1 seed and plan; check portal migrations and -plan")
+	}
+	for _, l := range m.Links {
+		if l.Create == nil || l.Issue != "" {
+			return fmt.Errorf("cannot bootstrap legacy ID %d: %s", l.LegacyID, l.Issue)
+		}
+	}
+	for i, f := range m.Floors {
+		if f.Floor != i+1 || f.LinkedKeys != want[i] || f.Linked != f.Eligible || f.Keys != f.LinkedKeys {
+			return fmt.Errorf("incomplete seed coverage: %+v", f)
+		}
+	}
+	return nil
+}
+
+func (m *manifest) checkTypes(ctx context.Context, f pgx.Tx) error {
+	var codes []string
+	if err := f.QueryRow(ctx, "SELECT array_agg(code) FROM room_types").Scan(&codes); err != nil {
+		return err
+	}
+	for i, l := range m.Links {
+		code := typeCodes[m.Sources[i].Location]
+		if l.Create != nil && code != "" && !slices.Contains(codes, code) {
+			return fmt.Errorf("missing Facilities room type: %s", code)
+		}
+	}
+	return nil
+}

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+import { Group, Mesh, Raycaster, Shape, ShapeGeometry, Vector2, Vector3 } from "three";
 import type * as Details from "../src/widgets/facilities/room-details.ui.tsx";
 import { createServer } from "vite";
 import type { Room, RoomRecord, Site } from "@fesmu/contract/facilities/service/room.service_pb";
@@ -122,6 +123,28 @@ test("Facilities cards on the first building plan", async t => {
         assert.equal(mapRooms([record("a", "1")], site, floors).size, 0);
     });
 
+    await t.test("only registered floors can show explicit, inferred and named placements", () => {
+        const rows = [
+            record("a", "205", 2), record("b", "210А"), record("c", "", 2, "Приёмная ректора"),
+        ];
+        for (const floors of [{ numbers: [] }, { numbers: [1, 3] }]) {
+            assert.equal(mapRooms(rows, { ...site, floors } as Site, plan.floors).size, 0);
+        }
+        assert.equal(mapRooms(rows, { ...site, floors: { numbers: [1, 2] } } as Site, plan.floors).size, 3);
+    });
+
+    await t.test("manual placement preserves the ID and keeps named and numbered keys distinct", () => {
+        const manual = (number: string, floor?: number, name = "Кабинет") =>
+            mapRooms([record("manual", number, floor, name)], site, plan.floors);
+        assert.equal(manual("", 2, "210А").size, 0);
+        assert.equal(manual("210A", 2).size, 0);
+        assert.equal(manual("  No.  210а ", 2).get("2:210а")?.id, "manual");
+        assert.equal(manual("Библиотека", 1).size, 0);
+        assert.equal(manual("", undefined, "Библиотека").size, 0);
+        assert.equal(manual("", 2, "  ПРИЕМНАЯ   ректора ").get("2:приемная ректора")?.id, "manual");
+        assert.equal(manual("", 5, "Неподписанный центральный зал").size, 0);
+    });
+
     await t.test("the map uses only floor selections present on the plan", async () => {
         const { filterInfrastructureMap } =
             await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
@@ -134,6 +157,24 @@ test("Facilities cards on the first building plan", async t => {
         assert.deepEqual(filter.floors, [0]);
         assert.deepEqual(filterInfrastructureMap(plan.floors, rooms, { ...filter, floors: [0, 3] }).floors, [3]);
         assert.equal(filterInfrastructureMap(plan.floors, rooms, { ...filter, floors: [0, 3] }).highlighted.size, 0);
+    });
+
+    await t.test("clicking the unnamed fifth-floor hall cannot select the assembly hall beneath it", async () => {
+        const { pickMapRoom } =
+            await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
+        const contours = ["Актовый зал", "Неподписанный центральный зал"].map((name, i) => {
+            const { polygon } = plan.floors[i + 3].rooms.find(room => room.name === name)!;
+            const mesh = new Mesh(new ShapeGeometry(new Shape(polygon.map(([x, y]) => new Vector2(x, y)))));
+            const group = new Group();
+            group.position.z = i * 46;
+            group.add(mesh);
+            group.updateMatrixWorld();
+            return { mesh, facility: i === 0 ? record("assembly", "", 4, name).room : undefined };
+        });
+        const ray = new Raycaster(new Vector3(500, 450, 100), new Vector3(0, 0, -1));
+        assert.equal(pickMapRoom(ray, contours), undefined);
+        contours[1].mesh.parent!.visible = false;
+        assert.equal(pickMapRoom(ray, contours)?.facility?.id, "assembly");
     });
 
     await t.test("saved type filters use Facilities codes on the list and the map", async () => {
