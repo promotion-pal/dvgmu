@@ -3,9 +3,7 @@ import {
   Activity,
   BookOpenCheck,
   CalendarDays,
-  ChevronDown,
   RefreshCw,
-  Search,
   UserRound,
 } from "lucide-react";
 import {
@@ -23,6 +21,8 @@ import {
 import { LessonForm } from "../../LessonForm";
 import { useRemoteList } from "@/features/campus/shared/lib/remote-list.fn";
 import { portal } from "@/features/campus/widgets/session";
+import { Button } from "@/shared/ui/button";
+import { CommonSearchInput } from "@/shared/components/filter";
 import { Card } from "@/shared/ui/card";
 import {
   CommonWrapper,
@@ -62,16 +62,16 @@ export function DeanEducationPage() {
         title="Ведомости"
         description="Успеваемость и посещаемость студентов."
         actions={
-          <button
+          <Button
             onClick={() => reload()}
             disabled={loading}
             type="button"
             aria-label="Обновить ведомость"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted disabled:opacity-60"
+            variant="outline"
           >
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
             <span>Обновить</span>
-          </button>
+          </Button>
         }
       />
 
@@ -112,14 +112,10 @@ export function DeanEducationPage() {
       <section className="grid gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
         <Card className="min-w-0 p-0">
           <details>
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-foreground sm:p-5">
+            <summary className="portal-action-row flex cursor-pointer items-center justify-between gap-3 rounded-2xl p-4 text-sm font-semibold text-foreground sm:p-5">
               <span>Причины пропусков и оценки</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground transition-transform open:rotate-180"
-              />
             </summary>
-            <div className="border-t border-border p-4 sm:p-5">
+            <div className="border-t p-4 sm:p-5">
               {reasonCounts.length ? (
                 <ul className="m-0 list-none space-y-3 p-0">
                   {reasonCounts.map((item) => (
@@ -140,7 +136,7 @@ export function DeanEducationPage() {
               ) : (
                 <p className="mb-0 text-sm text-muted-foreground">{allRecords.length ? "Пропусков нет." : "Занятий пока нет."}</p>
               )}
-              <div className="mt-4 border-t border-border pt-3">
+              <div className="mt-4 border-t pt-3">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground">Выставлено оценок</span>
                   <strong>{gradeValues.length}</strong>
@@ -157,7 +153,7 @@ export function DeanEducationPage() {
         </Card>
 
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="border-b border-border p-4 sm:p-5">
+          <div className="border-b p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <h2 className="m-0 text-base font-semibold text-foreground">Студенты</h2>
@@ -169,46 +165,49 @@ export function DeanEducationPage() {
                 {filtered.length}
               </span>
             </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted px-3">
-                <Search className="size-4 shrink-0 text-muted-foreground" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Фамилия студента"
-                  aria-label="Поиск по фамилии студента"
-                  className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                />
+            <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
+              <CommonSearchInput
+                className="w-full"
+                value={query}
+                onChange={setQuery}
+                placeholder="Фамилия студента"
+                aria-label="Поиск по фамилии студента"
+              />
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs font-medium text-muted-foreground">Факультет</span>
+                <select
+                  value={facultyFilter}
+                  onChange={(event) => {
+                    setFacultyFilter(event.target.value);
+                    setGroupFilter("all");
+                  }}
+                  aria-label="Фильтр по факультету"
+                  className="w-full min-w-0 border border-input"
+                >
+                  <option value="all">Все факультеты</option>
+                  {facultyOptions.map((code) => (
+                    <option key={code} value={code}>
+                      {educationFacultyOptionLabels[code] ??
+                        educationFacultyLabels[code] ??
+                        "Факультет"}
+                    </option>
+                  ))}
+                </select>
               </label>
-              <select
-                value={facultyFilter}
-                onChange={(event) => {
-                  setFacultyFilter(event.target.value);
-                  setGroupFilter("all");
-                }}
-                aria-label="Фильтр по факультету"
-                className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
-              >
-                <option value="all">Все факультеты</option>
-                {facultyOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {educationFacultyOptionLabels[code] ??
-                      educationFacultyLabels[code] ??
-                      "Факультет"}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={groupFilter}
-                onChange={(event) => setGroupFilter(event.target.value)}
-                aria-label="Фильтр по группе"
-                className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
-              >
-                <option value="all">Все группы</option>
-                {groups.map((group) => (
-                  <option key={group}>{group}</option>
-                ))}
-              </select>
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs font-medium text-muted-foreground">Группа</span>
+                <select
+                  value={groupFilter}
+                  onChange={(event) => setGroupFilter(event.target.value)}
+                  aria-label="Фильтр по группе"
+                  className="w-full min-w-0 border border-input"
+                >
+                  <option value="all">Все группы</option>
+                  {groups.map((group) => (
+                    <option key={group}>{group}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </div>
           {loading ? (
@@ -233,7 +232,7 @@ export function DeanEducationPage() {
                       key={student.id}
                       type="button"
                       onClick={() => setSelectedId(student.id)}
-                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950" : "border-border bg-card"}`}
+                      className={`w-full rounded-xl border p-3 text-left ${selected?.id === student.id ? "border-brand bg-muted" : "portal-action-card border-border bg-card"}`}
                     >
                       <span className="block font-medium text-foreground">{student.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">

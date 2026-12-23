@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -68,7 +69,7 @@ export default function TaskServiceEditor() {
 
   return (
     <div className={dictionaryPage}>
-      <div className="mx-auto max-w-[820px]">
+      <div className="mx-auto max-w-[52rem]">
         <Button asChild variant="ghost" className="mb-4">
           <Link to={ROUTE.TASK_DICTIONARIES}>
             <ArrowLeftIcon />К справочникам
@@ -353,10 +354,10 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 </span>
               </label>
               <div className="grid gap-1.5 text-sm">
-                <label className="flex items-center gap-2 font-medium">
+                <TaskToggleRow className="font-medium">
                   <Switch name="confidential" checked={confidential} onCheckedChange={setConfidential} />
                   Конфиденциальные обращения
-                </label>
+                </TaskToggleRow>
                 <p className="text-muted-foreground">
                   Содержание доступно автору и назначенному специалисту. Диспетчер может назначить
                   другого специалиста без просмотра обращения. Подача за другого человека отключена.
@@ -367,16 +368,16 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 Описание
                 <Textarea name="description" defaultValue={service?.description} />
               </label>
-              <label className="flex w-fit items-center gap-2 text-sm">
+              <TaskToggleRow>
                 <Switch name="active" defaultChecked={service?.active ?? true} />
                 Услуга активна
-              </label>
+              </TaskToggleRow>
             </section>
             <ServiceFormFields fields={fields} onChange={setFields} />
-            <label className="flex items-center gap-2 text-sm font-medium">
+            <TaskToggleRow className="font-medium">
               <Switch name="descriptionRequired" defaultChecked={service?.descriptionRequired ?? false} />
               Обязательное описание заявки
-            </label>
+            </TaskToggleRow>
             <ServiceRouteFields
               routes={routes}
               queues={queues}
@@ -389,7 +390,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
               <h2 id="task-service-defaults" className="text-lg font-semibold">
                 Настройки новой заявки
               </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
                 <DefaultSelect
                   name="initialStatusId"
                   label="Начальный статус"
@@ -423,7 +424,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
             </fieldset>
           )}
           {conflict && (
-            <div className="grid gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
+            <div className="grid gap-3 rounded-lg border border-warning bg-muted text-warning p-4">
               <p role="alert" className="text-sm">
                 Настройки услуги уже изменились. Загрузите актуальную версию, чтобы продолжить. При
                 обновлении несохранённые изменения будут сброшены.

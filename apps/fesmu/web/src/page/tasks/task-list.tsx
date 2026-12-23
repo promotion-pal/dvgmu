@@ -72,7 +72,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
     }
     if (!state.nextCursor) {
       return (
-        <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+        <p role="status" className="rounded-2xl bg-muted p-4 text-muted-foreground">
           {emptyMessage}
         </p>
       );
@@ -80,29 +80,29 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
   }
 
   return (
-    <div className="space-y-3">
-      <ul className="divide-y rounded-xl border bg-card text-card-foreground shadow-xs" aria-label="Список заявок">
+    <div className="space-y-3" aria-busy={state.status === "loading"}>
+      <ul className="grid gap-3" aria-label="Список заявок">
         {state.tasks.map((task) => (
-          <li key={task.uuid} className="grid gap-2 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)] sm:gap-4">
+          <li key={task.uuid} className="portal-action-card grid min-w-0 gap-3 rounded-2xl border bg-card p-4 wrap-anywhere transition-colors @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
             <div className="min-w-0 space-y-1">
-              <p className="text-xs text-muted-foreground">№ {task.number}</p>
+              <p className="text-sm text-muted-foreground tabular-nums">Заявка № {task.number}</p>
               <Link
                 to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search }}
-                className="wrap-anywhere text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 max-w-full items-center wrap-anywhere text-lg font-semibold text-brand underline-offset-4 hover:underline"
               >
                 {task.title}
               </Link>
-              <p className="wrap-anywhere text-sm text-muted-foreground">{task.serviceName}</p>
+              <p className="wrap-anywhere text-sm text-muted-foreground">Услуга · {task.serviceName}</p>
             </div>
-            <div className="grid content-start gap-1 text-sm">
+            <div className="grid min-w-0 content-start gap-1 text-sm tabular-nums">
               {!task.assignmentOnly && (
                 <>
-                  <div><StatusBadge name={task.statusName} color={task.statusColor} /></div>
+                  <div className="flex flex-wrap items-center gap-2"><span className="text-muted-foreground">Статус</span><StatusBadge name={task.statusName} color={task.statusColor} /></div>
                   <p className="wrap-anywhere text-muted-foreground">Приоритет · {task.priorityName}</p>
                   {showAssignee && <p className="wrap-anywhere text-muted-foreground">Исполнитель · {task.assigneeFullName || (task.assigneeUuid ? "Имя недоступно" : "Не назначен")}</p>}
                 </>
               )}
-              <p className="text-muted-foreground">Подана <TaskTime value={task.createdAt} /></p>
+              <p className="text-muted-foreground">Подана · <TaskTime value={task.createdAt} /></p>
               {task.sla && (
                 <>
                   <p className="text-muted-foreground">

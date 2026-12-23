@@ -733,7 +733,7 @@ export function TestBuilder({
             </Field>
           )}
         </div>
-        <section className="space-y-2 border-t border-border pt-3">
+        <section className="space-y-2 border-t pt-3">
           <header>
             <h3 className="m-0 text-sm font-semibold text-foreground">Пороги оценок</h3>
             <p className="mb-0 mt-1 text-xs text-muted-foreground">
@@ -830,7 +830,7 @@ export function TestBuilder({
                     Добавить раздел
                   </Button>
                   <label
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted ${importBusy ? "pointer-events-none opacity-60" : ""}`}
+                    className={`portal-action-card inline-flex cursor-pointer items-center gap-2 rounded-control border border-input bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring ${importBusy ? "pointer-events-none opacity-60" : ""}`}
                   >
                     <input
                       accept=".txt,.docx"
@@ -876,7 +876,7 @@ export function TestBuilder({
                     section.title.trim() || (sections.length === 1 ? "Раздел 1" : "Без раздела");
                   return (
                     <button
-                      className="group flex min-h-24 items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm transition hover:border-violet-300 dark:hover:border-violet-800 hover:bg-violet-50/40 dark:hover:bg-violet-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                      className="group flex min-h-24 items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm portal-action-card"
                       key={section.id}
                       onClick={() => openSection(section.id)}
                       type="button"
@@ -892,7 +892,7 @@ export function TestBuilder({
                       </span>
                       <ChevronRight
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-violet-700 dark:group-hover:text-violet-300"
+                        className="size-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-brand"
                       />
                     </button>
                   );
@@ -1079,7 +1079,7 @@ export function TestBuilder({
             </div>
           )}
         </section>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
           <span className="text-sm text-muted-foreground">
             Всего вопросов: {questionCountTitle(questions.length)}
           </span>
@@ -1087,7 +1087,7 @@ export function TestBuilder({
             <Button type="button" variant="outline" onClick={onCancel}>
               Отмена
             </Button>
-            <Button className="bg-blue-700 text-white hover:bg-blue-800" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? "Сохраняю…" : initialTest ? "Сохранить изменения" : "Сохранить тест"}
             </Button>
           </div>
@@ -1222,7 +1222,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({
             <input
               aria-label={`Вариант ${optionIndex + 1} правильный`}
               checked={option.isCorrect}
-              className="size-4 accent-blue-700"
+              className="size-4 accent-primary"
               name={singleAnswer ? `correct-answer-${question.id}` : undefined}
               onChange={() => onToggleCorrect(question.id, optionIndex)}
               type={singleAnswer ? "radio" : "checkbox"}

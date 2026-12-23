@@ -79,14 +79,14 @@ export function SchedulaTerms() {
         finally { setBusy(false); }
     };
 
-    return <main data-schedula className="space-y-5">
+    return <div data-schedula className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Учебные годы и праздники</h1>
-            <Button variant="outline" size="sm" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
+            <Button variant="outline" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={() => { setLoadError(""); setRetry(v => v + 1); }} /> :
             !catalog ? <p role="status">Загружаем учебные годы…</p> : <>
-                <div className="flex flex-wrap items-end gap-3">
+                <div className="portal-filters flex flex-wrap items-end gap-3">
                     {years.length > 0 && <SchedulaSelect label="Учебный год" value={selectedYear} disabled={busy}
                         options={years.map(value => ({ value, label: academicYearLabel(value) }))} onChange={selectYear} />}
                     <Button variant="outline" disabled={busy} aria-expanded={yearInput !== undefined} onClick={() => {
@@ -118,7 +118,7 @@ export function SchedulaTerms() {
                         onRemoved={date => setCatalog(prev => prev && { ...prev, holidays: prev.holidays.filter(h => h.date !== date) })} />
                 </div> : <p>Создайте учебный год, чтобы добавить праздники.</p>}
             </>}
-    </main>;
+    </div>;
 }
 
 function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy }: {
@@ -205,7 +205,7 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
                     {!suggestions ? <p role="status">Загружаем даты…</p> : <>
                         {!!suggestions.missing.length && <div role="status" className="space-y-2 text-sm">
                             <p>Календарь за {suggestions.missing.join(", ")} г. недоступен. Дату можно добавить вручную.</p>
-                            <Button size="sm" variant="outline" onClick={() => { setSuggestions(undefined); setRetry(v => v + 1); }}>Повторить загрузку</Button>
+                            <Button variant="outline" onClick={() => { setSuggestions(undefined); setRetry(v => v + 1); }}>Повторить загрузку</Button>
                         </div>}
                         {available.length ? <fieldset disabled={busy} className="space-y-2">
                             {available.map(h => <label key={h.date} className="flex items-start gap-2 text-sm">
@@ -213,7 +213,7 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
                                     setSelected(checked ? [...selected, h.date] : selected.filter(d => d !== h.date))} />
                                 <span>{dateLabel(h.date, true)} · {h.name}</span>
                             </label>)}
-                            <Button size="sm" disabled={!selectedDays.length} onClick={() => void add(selectedDays)}>Добавить выбранные</Button>
+                            <Button disabled={!selectedDays.length} onClick={() => void add(selectedDays)}>Добавить выбранные</Button>
                         </fieldset> : !suggestions.missing.length && <p className="text-sm">Новых дат для добавления нет.</p>}
                     </>}
                 </section>
@@ -224,7 +224,7 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
                             isDateDisabled={date => saved.has(date) || !termOnDate(terms, date)}
                             value={manualDate} onChange={setManualDate} />
                         <label className="grid gap-1 text-sm">Название праздника<Input required value={manualName} onChange={e => setManualName(e.target.value)} /></label>
-                        <Button type="submit" size="sm" className="justify-self-start">Добавить праздник</Button>
+                        <Button type="submit" className="justify-self-start">Добавить праздник</Button>
                     </fieldset>
                 </form>
             </div>

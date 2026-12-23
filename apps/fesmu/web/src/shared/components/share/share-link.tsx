@@ -30,7 +30,7 @@ export const CommonShareLink: FC<CommonShareLinkProps> = ({ url, label = "Ско
   };
 
   return (
-    <Button type="button" variant="outline" size="sm" onClick={copy} className={className}>
+    <Button type="button" variant="outline" onClick={copy} className={className}>
       {copied ? <CheckIcon className="size-4" /> : <Link2Icon className="size-4" />}
       {label}
     </Button>

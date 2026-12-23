@@ -36,7 +36,7 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
 
     if (loadError) return <div className="space-y-2 border-t pt-3 text-sm">
         <p role="alert">Не удалось проверить доступность отзыва. {loadError}</p>
-        <Button size="sm" variant="outline" onClick={() => { setLoadError(""); setAttempt(attempt + 1); }}>Повторить</Button>
+        <Button variant="outline" onClick={() => { setLoadError(""); setAttempt(attempt + 1); }}>Повторить</Button>
     </div>;
     if (!status) return <p role="status" className="text-xs text-muted-foreground">Проверяем доступность отзыва…</p>;
     if (!status.available) return null;
@@ -85,8 +85,8 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
             {[status.ratingSubmitted && "Оценка отправлена", status.complaintSubmitted && "Жалоба отправлена"].filter(Boolean).join(" · ")}
         </p>}
         {!kind && <div className="flex flex-wrap gap-2 empty:hidden">
-            {!status.ratingSubmitted && <Button size="sm" variant="outline" onClick={() => open("rating")}>Оценить пару</Button>}
-            {!status.complaintSubmitted && <Button size="sm" variant="outline" onClick={() => open("complaint")}>Пожаловаться</Button>}
+            {!status.ratingSubmitted && <Button variant="outline" onClick={() => open("rating")}>Оценить пару</Button>}
+            {!status.complaintSubmitted && <Button variant="outline" onClick={() => open("complaint")}>Пожаловаться</Button>}
         </div>}
         {kind && <form className="space-y-3" onSubmit={(e) => void submit(e)}>
             <fieldset disabled={saving} className="space-y-3">
@@ -98,7 +98,7 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
                             onValueChange={value => setRating(Number(value))} className="flex gap-2">
                             {[1, 2, 3, 4, 5].map(value => <label key={value} className="relative">
                                 <RadioGroupItem value={String(value)} className="peer sr-only" />
-                                <span className="grid size-10 place-items-center rounded-lg border font-medium hover:border-primary peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary peer-data-[state=checked]:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
+                                <span className="grid size-10 place-items-center rounded-lg border font-medium peer-enabled:peer-data-[state=unchecked]:hover:border-brand peer-enabled:peer-data-[state=unchecked]:hover:bg-action-hover peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary peer-data-[state=checked]:text-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{value}</span>
                             </label>)}
                         </RadioGroup>
                     </fieldset>
@@ -115,10 +115,10 @@ export function SchedulaEventFeedback({ event, onRefresh }: { event: Event; onRe
             </fieldset>
             {error && <p role="alert" className="text-destructive">{error}</p>}
             <div className="flex flex-wrap gap-2">
-                <Button size="sm" type="submit" disabled={!canSubmit || saving}>
+                <Button type="submit" disabled={!canSubmit || saving}>
                     {saving ? "Отправляем…" : kind === "rating" ? "Отправить оценку" : "Отправить жалобу"}
                 </Button>
-                <Button size="sm" variant="ghost" type="button" disabled={saving} onClick={() => open()}>Отмена</Button>
+                <Button variant="ghost" type="button" disabled={saving} onClick={() => open()}>Отмена</Button>
             </div>
         </form>}
     </section>;

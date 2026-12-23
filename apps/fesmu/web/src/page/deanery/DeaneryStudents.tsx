@@ -36,6 +36,7 @@ export default function DeaneryStudentsPage() {
     const faculty = !d.scope.all && d.scope.faculties.length === 1 ? d.scope.faculties[0] : "";
     const scopeText = d.scope.all ? "все факультеты" : d.scope.faculties.join(", ");
     const shown = d.grouped.slice(0, GROUPS_SHOWN);
+    const filtered = Boolean(d.filters.search || d.filters.group || d.filters.course || d.filters.onlyIssuable);
 
     const issue = async (students: DeaneryStudent[]) => {
         const codes = await issuer.issue(students.map((s) => s.userId));
@@ -52,7 +53,7 @@ export default function DeaneryStudentsPage() {
             action={
                 canIssue &&
                 d.selectedStudents.length > 0 && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button variant="ghost" onClick={d.clearSelection}>
                             <XIcon className="size-4" />
                             Снять выбор
@@ -69,14 +70,23 @@ export default function DeaneryStudentsPage() {
             }
             filter={{
                 render: {
-                    count: d.filtered.length,
+                    count: d.students.loading || d.students.error ? undefined : d.filtered.length,
+                    collapsedSummary: [
+                        d.filters.course && `${d.filters.course} курс`,
+                        d.filters.group,
+                        d.filters.onlyIssuable && "Только кому можно выдать код",
+                    ].filter(Boolean).join(" · "),
+                    onReset: filtered
+                        ? () => d.changeFilters({ search: "", course: undefined, group: undefined, onlyIssuable: false }) : undefined,
+                    search: (
+                        <CommonSearchInput
+                            value={d.filters.search}
+                            onChange={(search) => d.changeFilters({ search })}
+                            placeholder="ФИО, логин, зачётка, группа"
+                        />
+                    ),
                     children: (
                         <>
-                            <CommonSearchInput
-                                value={d.filters.search}
-                                onChange={(search) => d.changeFilters({ search })}
-                                placeholder="ФИО, логин, зачётка, группа"
-                            />
                             <CommonFilterSelect
                                 label="Курс"
                                 value={d.filters.course ? String(d.filters.course) : undefined}
@@ -91,13 +101,14 @@ export default function DeaneryStudentsPage() {
                                 options={d.groups.map((g) => ({ value: g, label: g }))}
                                 allLabel="Все группы"
                             />
-                            <div className="flex items-center gap-2 pt-4">
+                            <div className="flex min-h-11 items-center gap-2">
                                 <Switch
                                     id="only-issuable"
+                                    aria-labelledby="issuable-label"
                                     checked={d.filters.onlyIssuable}
                                     onCheckedChange={(onlyIssuable) => d.changeFilters({ onlyIssuable })}
                                 />
-                                <Label htmlFor="only-issuable" className="text-sm">Только кому можно выдать код</Label>
+                                <Label id="issuable-label" htmlFor="only-issuable" className="text-sm">Только кому можно выдать код</Label>
                             </div>
                         </>
                     ),
@@ -109,7 +120,12 @@ export default function DeaneryStudentsPage() {
                     Демо-режим: выдать код можно всем. Студентам без учётки AD или не обучающимся выдаётся демо-код — он только на листе, войти по нему нельзя.
                 </div>
             )}
-            <CommonControlState isError={d.students.error} isLoading={d.students.loading} isEmpty={d.filtered.length === 0}>
+            <CommonControlState
+                isError={d.students.error}
+                isLoading={d.students.loading}
+                isEmpty={d.filtered.length === 0}
+                filtered={filtered}
+            >
                 <div className="flex flex-col gap-4">
                     {shown.map((g) => (
                         <DeaneryGroupCard

@@ -66,8 +66,8 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
                     <Field title="Название"><Input name="name" defaultValue={site?.name} required /></Field>
                     <Field title="Адрес"><Input name="address" defaultValue={site?.address} required /></Field>
                     <Field title="Точка сбора"><Input name="meetingPoint" defaultValue={site?.meetingPoint} /></Field>
-                    <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={clinical} onChange={event => setClinicalOverride(event.target.checked)} />Клиническая база
+                    <label aria-disabled={busy} className="portal-action-row flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium">
+                        <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={clinical} onChange={event => setClinicalOverride(event.target.checked)} />Клиническая база
                     </label>
                     {!clinical && <Field title="Этажи корпуса"><Input name="floors" defaultValue={site?.floors?.numbers.join(", ")} placeholder="-1, 0, 1, 2" /></Field>}
                     <div className="flex flex-wrap gap-2">

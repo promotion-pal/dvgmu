@@ -3,7 +3,7 @@ import { memberKey } from "@/shared/lib/role-members";
 import { BookOpenIcon, CalendarIcon, GraduationCapIcon, HomeIcon, KeyIcon, MailIcon, PhoneIcon, UsersIcon } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import type { StudentWithUser } from "@fesmu/contract/mdm/service/user.service_pb";
-import { PersonDetails, PersonSummary } from "@/shared/components/person";
+import { PersonDetails, PersonGrid, PersonSummary } from "@/shared/components/person";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { CommonModal } from "@/shared/components/modal";
 import { DEFAULT_USER_PASSWORD, formatUserFullName } from "@/widgets/user";
@@ -29,11 +29,11 @@ const StudentList: FC<StudentListProps> = ({ list, studentModal, activeMenu, ...
     return (
         <>
             <CommonControlState {...state}>
-                <section className="grid md:grid-cols-3 gap-4">
+                <PersonGrid>
                     {list.map((row) => (
                         <StudentListItem row={row} key={memberKey(row.student?.id, row.user)} activeMenu={activeMenu} />
                     ))}
-                </section>
+                </PersonGrid>
             </CommonControlState>
 
             <CommonModal

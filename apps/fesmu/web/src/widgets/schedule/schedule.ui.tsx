@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { CalendarSearchIcon, ChevronDownIcon, DownloadIcon, FilterXIcon } from "lucide-react";
+import { CalendarSearchIcon, DownloadIcon, FilterXIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/shared/ui/empty";
@@ -42,7 +42,7 @@ const ScheduleFilters: FC<ScheduleFiltersProps> = ({ format, filters, options, s
                 value={filters.course === undefined ? undefined : String(filters.course)}
                 onChange={(course) => onChange({ course: course === undefined ? undefined : Number(course) })}
                 options={options.courses}
-                className="[&_button]:min-w-28"
+                className="[&_button]:min-w-[min(100%,7rem)]"
             />
             {options.variants.length > 0 && (
                 <CommonFilterSelect
@@ -50,7 +50,7 @@ const ScheduleFilters: FC<ScheduleFiltersProps> = ({ format, filters, options, s
                     value={filters.timetableId}
                     onChange={(timetableId) => onChange({ timetableId })}
                     options={options.variants}
-                    className="[&_button]:min-w-56"
+                    className="[&_button]:min-w-[min(100%,14rem)]"
                 />
             )}
             <CommonFilterSelect
@@ -84,7 +84,7 @@ const ScheduleFilters: FC<ScheduleFiltersProps> = ({ format, filters, options, s
                 className="basis-full"
             />
             {hasActiveFilters && (
-                <Button type="button" variant="ghost" size="sm" onClick={onReset} className="text-muted-foreground">
+                <Button type="button" variant="ghost" onClick={onReset} className="text-brand hover:bg-background">
                     <FilterXIcon className="size-4" />
                     Сбросить фильтры
                 </Button>
@@ -102,7 +102,7 @@ interface ScheduleOverviewProps {
  * calendar, exams and credits, and who approved it. */
 const ScheduleOverview: FC<ScheduleOverviewProps> = ({ timetable, view }) => {
     return (
-        <Card className="gap-4 p-5">
+        <Card className="gap-4 p-4 wrap-anywhere">
             <div className="flex flex-col gap-1">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     {timetable.faculty}
@@ -113,21 +113,20 @@ const ScheduleOverview: FC<ScheduleOverviewProps> = ({ timetable, view }) => {
                 <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                     {timetable.course} курс{timetable.stream ? ` (${timetable.stream})` : ""} · {timetable.semester.label}
                     {timetable.format === "cycles" && (
-                        <Badge className="bg-violet-600 text-white">Старший курс · лекции и циклы</Badge>
+                        <Badge variant="secondary" className="text-brand">Старший курс · лекции и циклы</Badge>
                     )}
                 </p>
             </div>
 
             <SchedulePeriods periods={view.periods} />
 
-            <details className="group rounded-lg border bg-muted/20 px-4 py-3 text-sm">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-medium [&::-webkit-details-marker]:hidden">
+            <details className="group rounded-xl bg-muted text-sm">
+                <summary className="portal-action-row flex cursor-pointer items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium text-brand">
                     Экзамены, зачёты и утверждение
-                    <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
 
-                <div className="mt-4 flex flex-col gap-4">
-                    <div className="grid gap-4 md:grid-cols-2">
+                <div className="flex flex-col gap-4 px-4 pb-4">
+                    <div className="portal-pair">
                         <ListBlock title="Экзамены" items={timetable.exams} />
                         <ListBlock title="Зачёты" items={timetable.credits} />
                     </div>
@@ -215,7 +214,7 @@ interface ScheduleExportButtonProps {
 
 /** Downloads the timetable as Word; the label says what will go into the file. */
 const ScheduleExportButton: FC<ScheduleExportButtonProps> = ({ label, exporting, disabled, onExport }) => (
-    <Button type="button" variant="outline" size="sm" onClick={onExport} disabled={disabled || exporting}>
+    <Button type="button" variant="outline" onClick={onExport} disabled={disabled || exporting}>
         <DownloadIcon className="size-4" />
         {exporting ? "Выгружаем…" : label}
     </Button>

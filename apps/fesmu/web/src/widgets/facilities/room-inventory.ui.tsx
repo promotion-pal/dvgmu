@@ -20,15 +20,15 @@ function InventoryPanel({ roomId }: { roomId: string }) {
 
     return <div className="w-full min-w-0 space-y-2 border-t pt-2 text-sm">
         <div className="flex items-center justify-between gap-2">
-            <Link className="font-medium underline" to={`${ROUTE.USER.INVENTORY}?room=${encodeURIComponent(roomId)}`}>
+            <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 font-medium text-brand tabular-nums underline underline-offset-4" to={`${ROUTE.USER.INVENTORY}?room=${encodeURIComponent(roomId)}`}>
                 Инвентарь{!loading && !error && ` · ${list.length}`}
             </Link>
-            {!error && <Button size="icon-xs" variant="ghost" aria-label="Обновить инвентарь" disabled={loading} onClick={refresh}>
+            {!error && <Button size="icon" variant="ghost" aria-label="Обновить инвентарь" disabled={loading} onClick={refresh}>
                 <RefreshCwIcon />
             </Button>}
         </div>
         <CommonControlState isLoading={loading} isError={error} isEmpty={!list.length} styleWrapper="min-h-0"
-            loading={<p role="status" className="text-muted-foreground">Загрузка инвентаря…</p>}
+            loading={<p className="text-muted-foreground">Загрузка инвентаря…</p>}
             error={<CommonServiceError service="инвентаря" onRetry={refresh} />}
             empty={<p className="text-muted-foreground">Инвентаря нет</p>}>
             <ul className="space-y-1.5">

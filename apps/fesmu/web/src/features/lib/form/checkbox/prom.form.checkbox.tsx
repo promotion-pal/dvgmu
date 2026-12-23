@@ -22,7 +22,7 @@ export const PromFieldCheckbox = <T extends FieldValues>({
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <div className="flex items-start gap-2">
+      <div aria-disabled={disabled} className="portal-action-row flex min-h-11 items-start gap-2 rounded-xl p-2">
         <Checkbox
           id={name}
           checked={value === true}
@@ -33,13 +33,13 @@ export const PromFieldCheckbox = <T extends FieldValues>({
         />
 
         {label && (
-          <Label htmlFor={name} className="text-sm font-normal leading-snug cursor-pointer">
+          <Label htmlFor={name} className="min-w-0 flex-1 cursor-pointer text-sm font-normal leading-snug">
             {label}
           </Label>
         )}
       </div>
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span className="text-destructive text-sm">{error}</span>}
     </div>
   );
 };

@@ -29,7 +29,7 @@ test("Inventory registry and forms", async t => {
     const options = roomOptions([room("room-B", "Корпус 2"), room("room-A", "Корпус 1")]);
     const item = {
         id: 1n, infrastructureId: 205n, roomId: "room-B", title: "Ноутбук", inventoryNumber: "QA-1", serialNumber: "SNx",
-        responsibleUserId: 9007199254740993n, purchasePrice: 42, purchaseDate: timestampFromDate(new Date("2026-03-14T03:01:00Z")),
+        responsibleUserId: 9007199254740993n, purchasePrice: 42.75, purchaseDate: timestampFromDate(new Date("2026-03-14T03:01:00Z")),
         status: 1, type: 1,
     } as Inventory;
 
@@ -42,11 +42,26 @@ test("Inventory registry and forms", async t => {
         const html = renderToStaticMarkup(createElement(InventoryForm, { options, item, onSaved() {} }));
         assert.ok(html.includes(options[1].label));
         assert.ok(!html.includes(options[0].label));
+        assert.match(html, /aria-label="Дата покупки · День"/);
+        assert.match(html, /Очистить дату покупки/);
         const values = inventoryCreateSchema.parse(inventoryDefaults(item));
         assert.equal(inventoryPayload(values).roomId, "room-B");
         assert.ok(!inventoryCreateSchema.safeParse({ ...values, roomId: undefined }).success);
         assert.ok(!inventoryCreateSchema.safeParse({ ...values, roomId: 205 }).success);
         assert.ok(!inventoryCreateSchema.safeParse({ ...values, roomId: "" }).success);
+    });
+
+    await t.test("purchase price accepts both decimal separators and rejects malformed values", () => {
+        const values = inventoryDefaults(item);
+        for (const purchasePrice of ["42,75", "42.75", 42.75]) {
+            const parsed = inventorySchema.parse({ ...values, purchasePrice });
+            assert.equal(parsed.purchasePrice, 42.75);
+            assert.deepEqual(inventoryPayload(parsed, item).updateMask.paths, []);
+        }
+        for (const purchasePrice of ["42,7.5", "-42", ".", "4e2"]) {
+            assert.ok(!inventorySchema.safeParse({ ...values, purchasePrice }).success);
+        }
+        assert.equal(inventorySchema.parse({ ...values, purchasePrice: "" }).purchasePrice, 0);
     });
 
     await t.test("manual assignment explains the unresolved mapping without resubmitting import metadata", async () => {
@@ -166,6 +181,21 @@ test("Inventory registry and forms", async t => {
         }
     });
 
+    await t.test("saved inventory links use one room filter and ignore blank rooms and false flags", async () => {
+        const { default: InventoryPage } = await vite.ssrLoadModule("/src/page/Inventory.tsx");
+        const render = (search: string) => renderToStaticMarkup(createElement(MemoryRouter,
+            { initialEntries: ["/lk/inventory?" + search] }, createElement(InventoryPage)));
+        const byRoom = render("room=building-1%2F205&unmapped=1");
+        assert.match(byRoom, /Помещение: building-1\/205/);
+        assert.match(byRoom, /Сбросить/);
+        assert.match(byRoom, /Поиск по ШК, серийному номеру или названию/);
+        assert.match(render("room=%20&unmapped=true"), /Помещение: Помещение не сопоставлено/);
+        for (const query of ["room=", "unmapped=0", "unmapped=false"]) {
+            assert.match(render(query), /Помещение: Все помещения/);
+            assert.doesNotMatch(render(query), /Сбросить/);
+        }
+    });
+
     await t.test("fetch can open details but only post exposes write actions", async t => {
         const { useUserProvider } = await vite.ssrLoadModule("/src/features/provider/user.provider.ts");
         const { InventoryList } = await vite.ssrLoadModule("/src/widgets/inventory/inventory.ui.tsx");
@@ -180,13 +210,14 @@ test("Inventory registry and forms", async t => {
             })));
         const readOnly = render();
         assert.match(readOnly, /Подробнее/);
+        assert.match(readOnly, /42,75/);
         assert.match(readOnly, /Помещение не сопоставлено/);
         assert.match(readOnly, /Не найдено на плане/);
         assert.ok(readOnly.includes(options[1].label));
         assert.ok(!readOnly.includes(options[0].label));
         permission = "inventory.post";
         const writable = render();
-        for (const action of ["Добавить", "Изменить", "Удалить"]) {
+        for (const action of ["Добавить объект", "Изменить", "Удалить"]) {
             assert.ok(!readOnly.includes(action));
             assert.ok(writable.includes(action));
         }

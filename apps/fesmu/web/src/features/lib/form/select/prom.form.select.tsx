@@ -61,25 +61,25 @@ export const PromFieldMultiSelect = <T extends FieldValues>({
   return (
     <div className="flex flex-col gap-1.5 w-full">
       {label && (
-        <label className="text-sm font-medium text-gray-700">
+        <label htmlFor={name} className="text-sm font-medium text-foreground">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-destructive ml-1">*</span>}
         </label>
       )}
 
-      <div className="flex flex-wrap gap-1.5 p-2 border rounded-xl bg-white min-h-[42px]">
+      <div className="flex flex-wrap gap-1.5 p-2 border border-input rounded-md bg-background min-h-11">
         {selectedValues.map((val) => {
           const option = options.find((opt) => opt.value === val);
           return option ? (
             <span
               key={val}
-              className="flex items-center gap-1 bg-blue-50 text-blue-800 text-sm px-2 py-0.5 rounded"
+              className="portal-action-row flex max-w-full items-center gap-1 rounded-xl bg-muted py-0.5 ps-3 pe-1 text-sm text-brand wrap-anywhere"
             >
               {option.label}
               <button
                 type="button"
                 onClick={() => handleRemove(val)}
-                className="text-blue-400 hover:text-blue-600"
+                className="min-h-8 min-w-8 shrink-0 rounded-full text-brand" aria-label={`Убрать ${option.label}`}
               >
                 ×
               </button>
@@ -88,10 +88,10 @@ export const PromFieldMultiSelect = <T extends FieldValues>({
         })}
 
         <select
-          onChange={handleSelect}
+          onChange={handleSelect} id={name} aria-invalid={!!error} aria-describedby={error ? name + "-error" : undefined}
           value=""
           disabled={availableOptions.length === 0}
-          className="flex-1 bg-transparent outline-none text-sm min-w-[60px]"
+          className="flex-1 bg-transparent outline-none text-base min-w-0 max-w-full"
         >
           <option value="" disabled>
             {availableOptions.length === 0 ? "Все выбраны" : placeholder}
@@ -104,7 +104,7 @@ export const PromFieldMultiSelect = <T extends FieldValues>({
         </select>
       </div>
 
-      {error && <span className="text-red-500 text-xs">{error}</span>}
+      {error && <span id={name + "-error"} role="alert" className="text-sm text-destructive">{error}</span>}
     </div>
   );
 };
@@ -121,7 +121,7 @@ export const PromFieldSelect = <T extends FieldValues>({
   label,
   options,
   placeholder = "Выберите значение...",
-  className = "border rounded-lg p-2 w-full bg-background",
+  className = "min-h-11 w-full max-w-full rounded-md border border-input bg-background p-2 text-base",
 }: PromFieldSelectProps<T>) => {
   const { register, error } = useFormField<T>({ name });
 
@@ -133,7 +133,7 @@ export const PromFieldSelect = <T extends FieldValues>({
         </label>
       )}
 
-      <select id={name} {...register} className={className} defaultValue="">
+      <select id={name} aria-invalid={!!error} aria-describedby={error ? name + "-error" : undefined} {...register} className={className} defaultValue="">
         {placeholder && (
           <option value="" disabled hidden>
             {placeholder}
@@ -147,7 +147,7 @@ export const PromFieldSelect = <T extends FieldValues>({
         ))}
       </select>
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span id={name + "-error"} role="alert" className="text-sm text-destructive">{error}</span>}
     </div>
   );
 };

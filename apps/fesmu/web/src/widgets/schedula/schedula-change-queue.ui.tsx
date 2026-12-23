@@ -65,7 +65,7 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
     const error = result instanceof ConnectError ? result : undefined;
     const data = result instanceof ConnectError ? undefined : result;
     return <section className="space-y-4">
-        <div className="flex flex-wrap items-end gap-2">
+        <div className="portal-filters flex flex-wrap items-end gap-2">
             <SchedulaSelect label="Статус" value={status ?? ""} onChange={(value) => { setStatus(value === "" ? undefined : value); setPage(0); }}
                 options={[{ value: "", label: "Все заявки" }, { value: ChangeStatus.PENDING, label: "На согласовании" },
                     { value: ChangeStatus.APPROVED, label: "Утверждённые" }, { value: ChangeStatus.REJECTED, label: "Отклонённые" }]} />
@@ -83,9 +83,9 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
                     }} />)}
             </div>
         </CommonControlState>
-        {(page > 0 || data?.hasMore) && <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={!page || !result} onClick={() => setPage((value) => value - 1)}>Назад</Button>
-            <Button size="sm" variant="outline" disabled={!data?.hasMore} onClick={() => setPage((value) => value + 1)}>Дальше</Button>
+        {(page > 0 || data?.hasMore) && <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={!page || !result} onClick={() => setPage((value) => value - 1)}>Назад</Button>
+            <Button variant="outline" disabled={!data?.hasMore} onClick={() => setPage((value) => value + 1)}>Дальше</Button>
         </div>}
     </section>;
 }

@@ -20,10 +20,10 @@ const tokens = {
 function highlight(language: CodeEdit["language"], value: string) {
   return value.split(tokens[language]).map((part, i) => {
     if (i % 2 === 0) return part;
-    if (part.startsWith("{{")) return <span key={i} className="rounded-sm bg-violet-200 text-violet-950 dark:bg-violet-800 dark:text-violet-50">{part}</span>;
-    if (part.includes("data-option=")) return <span key={i} className="rounded-sm bg-teal-200 text-teal-950 dark:bg-teal-800 dark:text-teal-50">{part}</span>;
-    const color = /^[&"'0-9#]/.test(part) ? "text-emerald-700 dark:text-emerald-300"
-      : "text-blue-700 dark:text-blue-300";
+    if (part.startsWith("{{")) return <span key={i} className="rounded-sm bg-primary text-primary-foreground">{part}</span>;
+    if (part.includes("data-option=")) return <span key={i} className="rounded-sm bg-muted text-warning">{part}</span>;
+    const color = /^[&"'0-9#]/.test(part) ? "text-success"
+      : "text-brand";
     return <span key={i} className={color}>{part}</span>;
   });
 }

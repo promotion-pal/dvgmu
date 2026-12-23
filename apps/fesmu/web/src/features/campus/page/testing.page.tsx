@@ -677,7 +677,7 @@ export function TestingPage({
           {canManage && !analysisSessionId && (
             <div
               aria-label="Раздел тестирования"
-              className="flex w-fit flex-wrap gap-1 rounded-xl border border-border bg-card p-1"
+              className="flex min-w-0 flex-wrap gap-2 border-b pb-2"
               role="tablist"
             >
               {canManageBank && (

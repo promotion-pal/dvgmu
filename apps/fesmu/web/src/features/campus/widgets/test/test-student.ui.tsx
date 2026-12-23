@@ -243,7 +243,7 @@ export function StudentSessions({
               aria-hidden="true"
               className="h-1 shrink-0 bg-gradient-to-r from-blue-700 via-indigo-500 to-violet-500"
             />
-            <header className="shrink-0 border-b border-border bg-gradient-to-b from-slate-50/80 to-white px-5 py-5 sm:px-7 sm:py-6">
+            <header className="shrink-0 border-b bg-gradient-to-b from-slate-50/80 to-white px-5 py-5 sm:px-7 sm:py-6">
               <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700 dark:text-blue-300">
                 {t("beforeStart")}
               </p>
@@ -259,7 +259,7 @@ export function StudentSessions({
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
               <ul className="m-0 list-none space-y-3 p-0">
-                <li className="flex items-start gap-3 rounded-2xl border border-blue-100 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950 px-4 py-3.5 text-sm font-medium leading-6 text-foreground">
+                <li className="flex items-start gap-3 rounded-2xl border bg-muted px-4 py-3.5 text-sm font-medium leading-6 text-foreground">
                   <span
                     aria-hidden="true"
                     className="mt-2 size-2 shrink-0 rounded-full bg-blue-600"
@@ -280,8 +280,8 @@ export function StudentSessions({
                 className={
                   "mt-4 flex cursor-pointer items-center gap-4 rounded-2xl border px-4 py-4 transition-colors " +
                   (rulesAccepted
-                    ? "border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 shadow-sm"
-                    : "border-border bg-card hover:border-border hover:bg-muted")
+                    ? "border-brand bg-muted"
+                    : "portal-action-card border-border bg-card")
                 }
               >
                 <span className="min-w-0 flex-1 text-sm font-medium leading-6 text-foreground">
@@ -304,7 +304,7 @@ export function StudentSessions({
                 />
               </label>
             </div>
-            <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-muted px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+            <div className="flex shrink-0 flex-col gap-2 border-t bg-muted px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
               <Button
                 className="h-11 rounded-xl px-5"
                 disabled={busy}
@@ -315,7 +315,6 @@ export function StudentSessions({
                 {t("cancel")}
               </Button>
               <Button
-                className="h-11 rounded-xl bg-blue-700 px-5 text-white shadow-sm hover:bg-blue-800"
                 disabled={!rulesAccepted || busy}
                 onClick={confirmStart}
                 type="button"
@@ -352,7 +351,7 @@ function StudentHistoryJournal({ sessions }: { sessions: StudentSession[] }) {
       <div className="hidden overflow-x-auto sm:block">
         <table aria-label={t("testHistory")} className="w-full min-w-[680px] text-left text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
+            <tr className="border-b bg-muted text-xs font-semibold text-muted-foreground">
               <th className="px-4 py-3">{t("date")}</th>
               <th className="px-4 py-3">{t("testName")}</th>
               <th className="px-4 py-3">{t("testing")}</th>
@@ -362,7 +361,7 @@ function StudentHistoryJournal({ sessions }: { sessions: StudentSession[] }) {
           </thead>
           <tbody>
             {rows.map(({ item, session }) => (
-              <tr className="border-b border-border last:border-0" key={session.id.toString()}>
+              <tr className="border-b last:border-0" key={session.id.toString()}>
                 <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                   {localizedDateTime(timestampDate(item.completedAt), language)}
                 </td>
@@ -427,7 +426,7 @@ function StudentHistoryJournal({ sessions }: { sessions: StudentSession[] }) {
                 {session.examKind === ExamKind.GIA ? t("gia") : t("exams")}
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
               <span
                 className={"rounded-full px-2 py-1 text-[11px] font-medium " + resultClass(item)}
               >
@@ -472,7 +471,7 @@ function StudentExamOverview({
           <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
       </header>
-      <div className="grid gap-x-6 gap-y-2 border-y border-border py-2 sm:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-2 border-y py-2 sm:grid-cols-3">
         <p className="m-0 text-xs text-muted-foreground">
           {t("completedTests")}{" "}
           <strong className="ml-1 text-sm text-foreground">{sessions.length}</strong>
@@ -494,7 +493,7 @@ function StudentExamOverview({
           if (!session) return null;
           return (
             <div
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2 last:border-0"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-2 last:border-0"
               key={session.id.toString()}
             >
               <div className="min-w-0">
@@ -562,7 +561,7 @@ function StudentSessionGroup({
                 ? t("giaCompleted")
                 : t("examCompleted");
           return (
-            <Card className="gap-2.5 p-3 shadow-none sm:p-3.5" key={session.id.toString()}>
+            <Card className="portal-action-card gap-2.5 p-3 shadow-none sm:p-3.5" key={session.id.toString()}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="m-0 break-words text-sm font-semibold text-foreground">
@@ -641,7 +640,7 @@ function StudentSessionGroup({
                 </p>
               ) : inProgress ? (
                 <Button
-                  className="w-full bg-blue-700 text-white hover:bg-blue-800"
+                  className="w-full"
                   disabled={busy}
                   onClick={() => onStart(session)}
                 >
@@ -657,7 +656,7 @@ function StudentSessionGroup({
                 </p>
               ) : (
                 <Button
-                  className="w-full bg-blue-700 text-white hover:bg-blue-800"
+                  className="w-full"
                   disabled={busy}
                   onClick={() => onStart(session)}
                 >

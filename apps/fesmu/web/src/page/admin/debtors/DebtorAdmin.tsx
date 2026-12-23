@@ -68,23 +68,25 @@ export function DebtorAdmin() {
             description="Долги по договорам на обучение к оплате на сегодня. Данные из 1С."
             action={
                 <div className="flex flex-wrap items-center gap-2">
-                    <DebtorKindTabs value={kind} onChange={setKind} counts={counts} />
+                    <DebtorKindTabs value={kind} onChange={setKind} counts={hasData && !debtors.error ? counts : undefined} />
                     <DebtorRefreshButton loading={debtors.loading} onClick={() => fetch(range)} />
                     <DebtorDiagnose />
                 </div>
             }
             filter={{
                 render: {
-                    count: filtered.length,
+                    count: debtors.loading || debtors.error ? undefined : filtered.length,
+                    collapsedSummary: [range.from, range.to, onlyDebt && "Только с долгом"].filter(Boolean).join(" · "),
                     className: "w-full",
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder={kind === "organization" ? "Поиск по организации, договору, ИНН" : "Поиск по ФИО, договору, ИНН"}
+                        />
+                    ),
                     children: (
                         <>
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder={kind === "organization" ? "Поиск по организации, договору, ИНН" : "Поиск по ФИО, договору, ИНН"}
-                                className="self-end"
-                            />
                             <CommonFilterDateRange
                                 label="Период"
                                 from={range.from}
@@ -99,8 +101,12 @@ export function DebtorAdmin() {
         >
             <>
                 <DebtorInfo source={source} kindByInn={kindByInn} />
-                <p className="mb-4 text-sm text-muted-foreground">{DEBTOR_KIND_HINT[kind]} Нажмите на строку, чтобы увидеть полный остаток, график оплаты и квитанцию.</p>
-                <DebtorWarnings warnings={warnings} />
+                {pageItems.length > 0 && !debtors.error && (
+                    <p className="mb-4 text-sm text-muted-foreground">
+                        {DEBTOR_KIND_HINT[kind]} Нажмите на строку, чтобы увидеть полный остаток, график оплаты и квитанцию.
+                    </p>
+                )}
+                {!debtors.error && <DebtorWarnings warnings={warnings} />}
                 {hasData && !debtors.error && (
                     <DebtorSummary
                         count={filtered.length}
@@ -119,8 +125,9 @@ export function DebtorAdmin() {
                     isLoading={debtors.loading && !hasData}
                     isError={debtors.error}
                     isEmpty={filtered.length === 0}
+                    filtered={Boolean(query || onlyDebt)}
                 />
-                <CommonPagination {...paginationProps} />
+                {!debtors.error && <CommonPagination {...paginationProps} />}
             </>
         </CommonWrapper>
     );

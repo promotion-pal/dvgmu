@@ -25,12 +25,12 @@ export default function TestSessionResultsPage({ exam = false }: { exam?: boolea
             title={session ? `Результаты: ${session.topic}` : "Результаты тестирования"}
             description={session?.note}
             action={
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={sheet.open} disabled={!sheet.hasFinished} title={sheet.hasFinished ? undefined : "Пока нет завершённых попыток"}>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" onClick={sheet.open} disabled={!sheet.hasFinished} title={sheet.hasFinished ? undefined : "Пока нет завершённых попыток"}>
                         <FileDownIcon className="size-4" />
                         Ведомость (Word)
                     </Button>
-                    <Button asChild variant="ghost" size="sm">
+                    <Button asChild variant="ghost">
                         <Link to={exam ? ROUTE.EXAM_TESTS.SESSIONS : ROUTE.TESTS.SESSIONS}>
                             <ArrowLeftIcon className="size-4" />
                             Все сессии

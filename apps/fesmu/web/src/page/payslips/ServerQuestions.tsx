@@ -99,7 +99,7 @@ export function ServerQuestions({ data, queue, before, open, reply }: {
       ) : (
         <div className="grid gap-3">
           {data.entries.map((entry) => (
-            <article key={String(entry.id)} className={cn(s.paper, s.sumHead)}>
+            <article key={String(entry.id)} className={cn(s.paper, s.sumHead, queue && !entry.reply && "portal-action-card")}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <h3 className="break-words">{questionTitle(entry)}</h3>
                 <span className={s.note}>{entry.reply ? "Есть ответ" : "Ожидает ответа"}</span>

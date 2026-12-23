@@ -44,9 +44,9 @@ export function InventoryList({ list, state, roomId, ...status }: InventoryListP
     return (
         <>
             <CommonControlState {...status}>
-                <section className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <section className="portal-kpis">
                     {list.map(item => (
-                        <Card key={item.id} className="min-w-0 gap-4 p-4">
+                        <Card key={item.id} className="min-w-0 gap-3 p-4 wrap-anywhere">
                             <InventoryListItem item={item} locationLabel={locationLabel(item, labels)} />
                             <div className="mt-auto flex flex-wrap gap-2">
                                 <Button size="sm" variant="outline" onClick={() => modal.openModal("view", item.id)}>
@@ -127,10 +127,10 @@ interface InventoryListItemProps {
 
 function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemProps) {
     return (
-        <div className="flex flex-col gap-3 wrap-anywhere">
-            <div className="flex flex-wrap justify-between items-start gap-2">
-                <p className="icon-inline gap-2 font-semibold text-base tracking-tight">
-                    <BoxIcon className="size-4 text-muted-foreground shrink-0" />
+        <div className="flex flex-1 flex-col gap-3 wrap-anywhere">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="icon-inline min-w-0 gap-2 text-base font-semibold tracking-tight">
+                    <BoxIcon className="size-4 shrink-0 text-brand" />
                     {item.title || "Без названия"}
                 </p>
                 <Badge variant={INVENTORY_STATUS_BADGE_VARIANT[item.status]}>
@@ -139,22 +139,22 @@ function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemP
             </div>
 
             {item.description && (
-                <p className={expanded ? "whitespace-pre-wrap" : "text-sm text-muted-foreground line-clamp-3"}>{item.description}</p>
+                <p className="whitespace-pre-wrap text-sm text-muted-foreground">{item.description}</p>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span>Инв. №{item.inventoryNumber}</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {item.inventoryNumber && <span>Инв. №{item.inventoryNumber}</span>}
                 {item.serialNumber && <span>С/н {item.serialNumber}</span>}
                 <span>{INVENTORY_TYPE_LABEL[item.type]}</span>
             </div>
 
-            <p className="icon-inline gap-1.5 text-sm">
+            <p className="icon-inline gap-1.5 text-sm text-muted-foreground">
                 <MapPinIcon className="size-4 shrink-0" />
                 {locationLabel}
             </p>
             {!item.roomId && <p className="text-sm text-muted-foreground">{roomMappingIssue(item)}</p>}
 
-            <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 tabular-nums text-muted-foreground">
                 <span>{formatMoney(item.purchasePrice)}</span>
                 <span>{formatDate("date", item.purchaseDate)}</span>
             </div>

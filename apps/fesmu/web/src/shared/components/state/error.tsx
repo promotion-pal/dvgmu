@@ -23,7 +23,7 @@ export function CommonError({
   onRetry,
 }: CommonErrorProps = {}) {
   return (
-    <Empty className="border border-dashed rounded-xl">
+    <Empty role="alert" className="border border-dashed rounded-xl">
       <EmptyHeader>
         <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
           <TriangleAlertIcon />
@@ -57,11 +57,11 @@ export function CommonServiceError({
   onRetry,
 }: CommonServiceErrorProps = {}) {
   return (
-    <Empty className="border border-dashed rounded-xl border-amber-500/30 bg-amber-500/5">
+    <Empty role="alert" className="border border-dashed rounded-xl border-warning bg-muted">
       <EmptyHeader>
         <EmptyMedia
           variant="icon"
-          className="bg-amber-500/15 text-amber-600 dark:text-amber-400"
+          className="text-warning"
         >
           <ServerCrashIcon />
         </EmptyMedia>

@@ -49,14 +49,14 @@ const listError = (errors: FieldErrors<TestForm>, name: string): string | undefi
 /* ───────────── filters ───────────── */
 
 const TestBuilderFilters: FC<{ state: TestBuilder }> = ({ state }) => (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+    <div className="flex min-w-0 max-w-full flex-wrap items-end gap-x-5 gap-y-3">
         <CommonFilterSelect
             label={state.exam ? "Факультет" : "Кафедра"}
             value={state.department}
             onChange={state.setDepartment}
             options={state.departmentOptions}
             allLabel={state.exam ? "Все факультеты" : "Все кафедры"}
-            className="[&_button]:min-w-64"
+            className="[&_button]:min-w-[min(100%,16rem)]"
         />
         <CommonSearchInput value={state.search} onChange={state.setSearch} placeholder={state.exam ? "Поиск по предмету или названию теста" : "Поиск по теме"} />
     </div>
@@ -74,7 +74,6 @@ const TestBuilderImport: FC<{ state: TestBuilder }> = ({ state }) => {
             <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 disabled={state.importing}
                 onClick={() => input.current?.click()}
                 title="Можно выбрать сразу несколько файлов"
@@ -121,7 +120,7 @@ const TestQuestions: FC<{ test: Test; exam?: boolean }> = ({ test, exam = false 
                     {question.answers.map((answer) => (
                         <li
                             key={answer.id}
-                            className={cn("flex items-start gap-2", answer.isCorrect ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}
+                            className={cn("flex items-start gap-2", answer.isCorrect ? "text-success" : "text-muted-foreground")}
                         >
                             {answer.isCorrect ? (
                                 <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" aria-label="Верный ответ" />
@@ -146,8 +145,8 @@ const TestRow: FC<{ test: Test; state: TestBuilder; onHandOut?: HandOut }> = ({ 
 
     return (
     <AccordionItem value={test.id}>
-        <div className="flex items-center gap-2 [&>h3]:min-w-0 [&>h3]:flex-1">
-            <AccordionTrigger className="items-center justify-between gap-3">
+        <div className="portal-action-row flex items-center gap-2 rounded-xl px-2 [&>h3]:min-w-0 [&>h3]:flex-1">
+            <AccordionTrigger className="items-center justify-between gap-3 hover:no-underline">
                 <span className="flex min-w-0 flex-col gap-1">
                     <span className="text-base">{test.topic}</span>
                     {test.description && <span className="text-xs font-normal text-muted-foreground">{test.description}</span>}
@@ -236,7 +235,7 @@ const TestBuilderList: FC<{ state: TestBuilder; onHandOut?: HandOut }> = ({ stat
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" size="sm" onClick={state.expandAll}>
                     <ChevronsUpDownIcon className="size-4" />
                     Развернуть все
@@ -248,15 +247,15 @@ const TestBuilderList: FC<{ state: TestBuilder; onHandOut?: HandOut }> = ({ stat
             </div>
             <Accordion type="multiple" value={state.openDepartments} onValueChange={state.setOpenDepartments} className="flex flex-col gap-3">
                 {state.departments.map((section) => (
-                    <AccordionItem key={section.key} value={section.key} className="rounded-xl border px-4 not-last:border-b">
-                        <AccordionTrigger className="items-center gap-2 hover:no-underline">
-                            <span className="flex flex-1 items-center gap-2">
-                                <LandmarkIcon className="size-5 shrink-0 text-primary" />
+                    <AccordionItem key={section.key} value={section.key} className="rounded-xl border not-last:border-b">
+                        <AccordionTrigger className="portal-action-row items-center gap-2 rounded-xl px-4 hover:no-underline">
+                            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                                <LandmarkIcon className="size-5 shrink-0 text-brand" />
                                 <span className="text-lg font-semibold">{section.title}</span>
                                 <Badge variant="secondary">{testsLabel(section.count)}</Badge>
                             </span>
                         </AccordionTrigger>
-                        <AccordionContent>
+                        <AccordionContent className="px-4">
                             {state.exam && section.semesters ? <ExamSemesters semesters={section.semesters} state={state} onHandOut={onHandOut} /> : <Accordion
                                 type="multiple"
                                 value={state.openDisciplines}
@@ -264,18 +263,18 @@ const TestBuilderList: FC<{ state: TestBuilder; onHandOut?: HandOut }> = ({ stat
                                 className="flex flex-col gap-2"
                             >
                                 {section.disciplines.map((discipline) => (
-                                    <AccordionItem key={discipline.key} value={discipline.key} className="rounded-lg border bg-muted/20 px-3 not-last:border-b">
-                                        <AccordionTrigger className="items-center gap-2 py-3 hover:no-underline">
-                                            <span className="flex flex-1 items-center gap-2">
+                                    <AccordionItem key={discipline.key} value={discipline.key} className="rounded-lg border bg-muted/20 not-last:border-b">
+                                        <AccordionTrigger className="portal-action-row items-center gap-2 rounded-lg px-3 py-3 hover:no-underline">
+                                            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                                 <BookOpenIcon className="size-4 shrink-0 text-muted-foreground" />
                                                 <span className="font-semibold">{discipline.title}</span>
                                                 <Badge variant="outline">{testsLabel(discipline.count)}</Badge>
                                             </span>
                                         </AccordionTrigger>
-                                        <AccordionContent className="flex flex-col gap-4">
+                                        <AccordionContent className="flex flex-col gap-4 px-3">
                                             {discipline.groups.map((group) => (
                                                 <div key={group.key} className="flex flex-col gap-2">
-                                                    <div className="flex items-center gap-2 px-1">
+                                                    <div className="flex flex-wrap items-center gap-2 px-1">
                                                         <FolderIcon className="size-4 text-muted-foreground" />
                                                         <h3 className="font-semibold">{group.title}</h3>
                                                         <Badge variant="outline">{testsLabel(group.tests.length)}</Badge>
@@ -361,13 +360,13 @@ const ClassicAnswers: FC<{ index: number; exam: boolean }> = ({ index, exam }) =
         <div className="flex flex-col gap-2">
             <p className="text-sm text-muted-foreground">{exam ? "Варианты ответа — выберите один верный" : "Варианты ответа — отметьте верные (можно несколько)"}</p>
             {answers.fields.map((field, answerIndex) => (
-                <div key={field.id} className="flex items-start gap-3">
-                    {exam ? <label className="mt-2.5 flex shrink-0 items-center gap-2 text-sm">
+                <div key={field.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 @min-[21rem]:grid-cols-[auto_minmax(0,1fr)_auto]">
+                    {exam ? <label className="col-span-full mt-2.5 flex shrink-0 @min-[21rem]:col-span-1 items-center gap-2 text-sm">
                         <input type="radio" name={`correct-answer-${index}`} checked={Boolean(values[answerIndex]?.isCorrect)}
                             onChange={() => answers.fields.forEach((_, i) => setValue(`questions.${index}.answers.${i}.isCorrect`, i === answerIndex, { shouldDirty: true, shouldValidate: true }))} />
                         Верный
-                    </label> : <PromFieldCheckbox<TestForm> name={`questions.${index}.answers.${answerIndex}.isCorrect`} label="Верный" className="mt-2.5 shrink-0" />}
-                    <div className="min-w-0 flex-1">
+                    </label> : <PromFieldCheckbox<TestForm> name={`questions.${index}.answers.${answerIndex}.isCorrect`} label="Верный" className="col-span-full mt-2.5 shrink-0 @min-[21rem]:col-span-1" />}
+                    <div className="min-w-0">
                         <FieldInput name={`questions.${index}.answers.${answerIndex}.text`} placeholder={`Вариант ${answerIndex + 1}`} />
                     </div>
                     <Button
@@ -415,17 +414,17 @@ const PoolAnswers: FC<{ index: number }> = ({ index }) => {
             <div
                 className={cn(
                     "flex flex-col gap-2 rounded-lg border p-3",
-                    correct ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20" : "bg-muted/20",
+                    correct ? "border-success bg-muted" : "bg-muted/20",
                 )}
             >
-                <p className={cn("flex items-center gap-2 text-sm font-medium", correct ? "text-emerald-800 dark:text-emerald-300" : "text-muted-foreground")}>
+                <p className={cn("flex items-center gap-2 text-sm font-medium", correct ? "text-success" : "text-muted-foreground")}>
                     {correct ? <CheckCircle2Icon className="size-4" /> : <CircleIcon className="size-4" />}
                     {correct ? "Верные ответы" : "Неверные ответы"}
                     <span className="font-normal">· {items.length}</span>
                 </p>
                 {items.map(({ field, answerIndex }) => (
-                    <div key={field.id} className="flex items-start gap-2">
-                        <div className="min-w-0 flex-1">
+                    <div key={field.id} className="flex flex-wrap items-start gap-2">
+                        <div className="min-w-0 flex-[1_1_8rem]">
                             <FieldInput
                                 name={`questions.${index}.answers.${answerIndex}.text`}
                                 placeholder={correct ? "Верный ответ" : "Неверный ответ"}
@@ -472,7 +471,7 @@ const PoolAnswers: FC<{ index: number }> = ({ index }) => {
 
     return (
         <>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @min-[38rem]:grid-cols-2">
                 {group(true)}
                 {group(false)}
             </div>
@@ -492,8 +491,8 @@ const QuestionEditor: FC<{ index: number; canRemove: boolean; onRemove: () => vo
     const answersError = listError(formState.errors, `questions.${index}.answers`);
 
     return (
-        <div data-question-index={index} className={cn("flex flex-col gap-3 rounded-xl border p-4", answersError && "border-red-400")}>
-            <div className="flex items-center justify-between gap-2">
+        <div data-question-index={index} className={cn("@container flex flex-col gap-3 rounded-xl border p-4", answersError && "border-destructive")}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">Вопрос {index + 1}</p>
                 <Button type="button" variant="ghost" size="sm" onClick={onRemove} disabled={!canRemove} className="text-muted-foreground">
                     <TrashIcon className="size-4" />
@@ -505,7 +504,7 @@ const QuestionEditor: FC<{ index: number; canRemove: boolean; onRemove: () => vo
             <QuestionImageField index={index} api={api} exam={exam} />
 
             {!exam && version === TestVersion.V2 ? <PoolAnswers index={index} /> : <ClassicAnswers index={index} exam={exam} />}
-            {answersError && <span className="text-sm text-red-500">{answersError}</span>}
+            {answersError && <span className="text-sm text-destructive">{answersError}</span>}
         </div>
     );
 };
@@ -531,7 +530,7 @@ const TestBuilderFormModal: FC<{ state: TestBuilder }> = ({ state }) => {
             <FormProvider {...form}>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     {warnings.length > 0 && (
-                        <div className="flex flex-col gap-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        <div className="flex flex-col gap-1 rounded-xl border border-warning bg-muted p-3 text-sm text-warning">
                             <p className="flex items-center gap-2 font-medium">
                                 <TriangleAlertIcon className="size-4 shrink-0" />
                                 Проверьте перед сохранением
@@ -571,7 +570,7 @@ const TestBuilderFormModal: FC<{ state: TestBuilder }> = ({ state }) => {
                             exam={state.exam}
                         />
                     ))}
-                    {questionsError && <span className="text-sm text-red-500">{questionsError}</span>}
+                    {questionsError && <span className="text-sm text-destructive">{questionsError}</span>}
 
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Button type="button" variant="outline" onClick={() => questions.append(emptyQuestion())}>

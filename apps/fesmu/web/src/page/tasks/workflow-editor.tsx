@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
@@ -21,7 +22,7 @@ import { useAccessDirectory } from "./use-access-directory";
 type Props = { directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
 type Transition = WorkflowAction["transition"];
-const grid = "grid min-w-0 gap-3 sm:grid-cols-2";
+const grid = "grid min-w-0 gap-3 @min-[45rem]/page:grid-cols-2";
 const codePattern = "[a-z0-9][a-z0-9_\\-]{0,63}";
 
 export function WorkflowEditor(props: Props) {
@@ -151,12 +152,12 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
               <option value="">Выберите статус</option>{statusOptions(false)}
             </select></label>
           </div>
-          <label>
+          <TaskToggleRow>
             <input type="checkbox" checked={stage.reportRequired} onChange={e => update(s => s.reportRequired = e.target.checked)} />
             {" "}Ждать обязательный отчёт от автора
-          </label>
+          </TaskToggleRow>
           <details>
-            <summary className="cursor-pointer">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
+            <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
             <p className="my-2 text-muted-foreground">Если список заполнен, назначить можно только выбранных сотрудников или участников выбранных групп с правами исполнителя направления.</p>
             {(loadError || directoryError) && <p role="alert">Не удалось загрузить справочник прав. Сохранённые ограничения остаются в силе.</p>}
             <div className={grid}>
@@ -175,10 +176,10 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                 </select>
               </label>
             </div>
-            {stage.executorUuids.map(id => <div key={id}>{employeeName(id)}
+            {stage.executorUuids.map(id => <div key={id} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 wrap-anywhere">{employeeName(id)}
               <Button type="button" variant="ghost" onClick={() => update(s => s.executorUuids = s.executorUuids.filter(v => v !== id))}>Убрать</Button>
             </div>)}
-            {stage.executorGroupIds.map(id => <div key={String(id)}>Группа · {groups.get(String(id)) ?? String(id)}
+            {stage.executorGroupIds.map(id => <div key={String(id)} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 wrap-anywhere">Группа · {groups.get(String(id)) ?? String(id)}
               <Button type="button" variant="ghost" onClick={() => update(s => s.executorGroupIds = s.executorGroupIds.filter(v => v !== id))}>Убрать</Button>
             </div>)}
           </details>
@@ -247,14 +248,14 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
                       else delete map[o.code];
                       transition({ case: "fieldTransition", value: { ...t.value, nextStageByValue: map } });
                     }, true))}
-                  <p className="text-muted-foreground sm:col-span-2">Если поле пустое или для ответа нет перехода, действие не выполнится.</p>
+                  <p className="text-muted-foreground @min-[45rem]/page:col-span-2">Если поле пустое или для ответа нет перехода, действие не выполнится.</p>
                 </>}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label><input type="checkbox" disabled={question || returnReport} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</label>
+                <TaskToggleRow><input type="checkbox" disabled={question || returnReport} checked={action.requiresComment} onChange={e => change(a => a.requiresComment = e.target.checked)} /> Обязательный комментарий</TaskToggleRow>
                 {t.case === "closeStatusId" && (
-                  <label><input type="checkbox" checked={action.issueResultPdf ?? false}
-                    onChange={e => change(a => a.issueResultPdf = e.target.checked)} /> Выдать PDF при этом действии</label>
+                  <TaskToggleRow><input type="checkbox" checked={action.issueResultPdf ?? false}
+                    onChange={e => change(a => a.issueResultPdf = e.target.checked)} /> Выдать PDF при этом действии</TaskToggleRow>
                 )}
                 <Button type="button" size="sm" variant="ghost" onClick={() => update(s => s.actions.splice(j, 1))}>Удалить действие</Button>
               </div>

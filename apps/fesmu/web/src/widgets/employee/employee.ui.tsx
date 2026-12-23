@@ -2,10 +2,10 @@ import type { ComponentProps, FC } from "react";
 import { BriefcaseIcon, KeyIcon, MailIcon, PhoneIcon } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import type { EmployeeWithUser } from "@fesmu/contract/mdm/service/user.service_pb";
-import { UserEmployeeDepartment } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserEmployeeDepartment, UserEmployeeStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { EMPLOYEE_POSITION_LABEL, EMPLOYEE_STATUS_LABEL } from "@/shared/config/employee-directory";
 import { memberKey } from "@/shared/lib/role-members";
-import { PersonDetails, PersonSummary } from "@/shared/components/person";
+import { PersonDetails, PersonGrid, PersonSummary } from "@/shared/components/person";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { CommonModal } from "@/shared/components/modal";
 import { DEFAULT_USER_PASSWORD, formatUserFullName } from "@/widgets/user";
@@ -40,15 +40,15 @@ const EmployeeList: FC<EmployeeListProps> = ({ list, employeeModal, activeMenu, 
                 )
                     .sort((a, b) => EMPLOYEE_DEPARTMENT_LABEL[Number(a[0]) as UserEmployeeDepartment].localeCompare(EMPLOYEE_DEPARTMENT_LABEL[Number(b[0]) as UserEmployeeDepartment], "ru"))
                     .map(([department, rows]) => (
-                        <section className="mb-8" key={department}>
-                            <h2 className="mb-3 text-lg font-semibold">
-                                {EMPLOYEE_DEPARTMENT_LABEL[Number(department) as UserEmployeeDepartment]} <span className="text-muted-foreground">({rows.length})</span>
+                        <section className="mb-6 last:mb-0" key={department}>
+                            <h2 className="mb-3 text-lg font-semibold wrap-anywhere">
+                                {EMPLOYEE_DEPARTMENT_LABEL[Number(department) as UserEmployeeDepartment]} <span className="font-normal text-muted-foreground tabular-nums">({rows.length})</span>
                             </h2>
-                            <div className="grid gap-4 md:grid-cols-3">
+                            <PersonGrid>
                                 {rows.map((row) => (
                                     <EmployeeListItem row={row} key={memberKey(row.employee?.id, row.user)} activeMenu={activeMenu} />
                                 ))}
-                            </div>
+                            </PersonGrid>
                         </section>
                     ))}
             </CommonControlState>
@@ -70,17 +70,19 @@ interface EmployeeListItemProps {
 }
 const EmployeeListItem: FC<EmployeeListItemProps> = ({ row, activeMenu }) => {
     if (!row.user) return null;
+    const { position, status } = row.employee ?? {};
 
     return (
         <PersonSummary
             fullName={formatUserFullName(row.user)}
             email={row.user.email}
             phone={row.user.phone}
-            badges={<>
-                <Badge variant="secondary">{EMPLOYEE_DEPARTMENT_LABEL[row.employee?.department ?? UserEmployeeDepartment.UNSPECIFIED]}</Badge>
-                {row.employee && row.employee.position !== 0 && <Badge variant="outline">{EMPLOYEE_POSITION_LABEL[row.employee.position]}</Badge>}
-                {row.employee && row.employee.status !== 0 && <Badge variant="outline">{EMPLOYEE_STATUS_LABEL[row.employee.status]}</Badge>}
-            </>}
+            position={position ? EMPLOYEE_POSITION_LABEL[position] : undefined}
+            badges={status ? (
+                <Badge variant="secondary" className={status === UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE ? "text-success" : undefined}>
+                    {EMPLOYEE_STATUS_LABEL[status]}
+                </Badge>
+            ) : null}
             menuItems={activeMenu?.(row)}
         />
     );
@@ -100,7 +102,6 @@ const EmployeeDetails: FC<EmployeeDetailsProps> = ({ item }) => {
 
     return (
         <PersonDetails
-            badges={<Badge variant="secondary">{EMPLOYEE_DEPARTMENT_LABEL[department]}</Badge>}
             rows={[
                 { icon: <BriefcaseIcon className="size-4" />, label: "ФИО", value: formatUserFullName(user) },
                 { icon: <MailIcon className="size-4" />, label: "Логин (email)", value: user.email || "—" },

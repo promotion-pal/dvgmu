@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect -- перенесено из старого dvgmu (shared/models_v2) как есть, в проде работает */
+import { Button } from "@/shared/ui/button";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode} from "react";
 import { useEffect, useState } from "react";
@@ -91,45 +92,44 @@ const CommonQuestion = ({
   };
 
   return (
-    <section className="flex flex-col items-center py-8 px-4 mt-10 w-full">
+    <section className="flex flex-col w-full min-w-0 items-center py-6 sm:py-10">
       <div className="text-center mb-8 space-y-3 w-full">
         <div className="flex justify-center">{icon}</div>
-        <h2 className="break-words">{title}</h2>
-        <p className="text-text text-sm break-words">{description}</p>
+        <h1 className="h1 wrap-anywhere">{title}</h1>
+        <p className="text-foreground text-sm break-words">{description}</p>
       </div>
 
       <div className="w-full">
         <div className="question-page">{pages[page]}</div>
 
         {(error || localError) && (
-          <div className="error-message text-red-500 text-sm mt-2 mb-4">
+          <div role="alert" className="error-message text-destructive text-sm mt-2 mb-4">
             {error || localError}
           </div>
         )}
 
-        <div className="navigation-buttons flex gap-3 mt-8">
+        <div className="navigation-buttons flex flex-wrap gap-3 mt-8">
           {!isFirstPage && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handlePrevPage}
               disabled={isLoading}
-              className="flex-1 border border-border text-text font-medium py-3 rounded-lg cursor-pointer transition hover:border-accent disabled:opacity-50"
+              className="flex-[1_1_8rem]"
             >
               ← Назад
-            </button>
+            </Button>
           )}
 
-          <button
+          <Button
             type="button"
             onClick={handleNextPage}
             disabled={isLoading}
-            className={`${
-              isFirstPage ? "w-full" : "flex-1"
-            } bg-accent text-white font-bold py-3 rounded-lg cursor-pointer transition hover:opacity-80 disabled:opacity-50 flex items-center justify-center gap-2`}
+            className={isFirstPage ? "w-full" : "flex-[1_1_8rem]"}
           >
             {isLoading ? (
               <>
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
                 Отправка...
               </>
             ) : isLastPage ? (
@@ -137,31 +137,32 @@ const CommonQuestion = ({
             ) : (
               "Далее →"
             )}
-          </button>
+          </Button>
         </div>
 
         {totalPages > 1 && (
-          <div className="progress-indicator flex justify-center gap-2 mt-6">
+          <div className="progress-indicator flex flex-wrap justify-center gap-2 mt-6">
             {pages.map((_, idx) => (
-              <button
+              <Button
                 key={idx}
+                type="button"
+                size="icon"
+                variant={idx === page ? "default" : idx < page ? "secondary" : "outline"}
+                aria-label={`Страница ${idx + 1}`}
+                aria-current={idx === page ? "step" : undefined}
+                disabled={isLoading || idx > maxVisited}
                 onClick={() => handleGoToPage(idx)}
-                className={`h-2 rounded-full transition-all cursor-pointer ${
-                  idx === page
-                    ? "w-6 bg-accent"
-                    : idx < page
-                      ? "w-4 bg-accent/50"
-                      : "w-4 bg-border"
-                }`}
-              />
+              >
+                {idx + 1}
+              </Button>
             ))}
           </div>
         )}
       </div>
       {id && (
         <div className="mt-6 text-center">
-          <div className="bg-accent-bg rounded-lg p-3">
-            <p className="text-xs text-text">QR код: №{id}</p>
+          <div className="bg-muted rounded-lg p-3">
+            <p className="text-xs text-foreground">QR код: №{id}</p>
           </div>
         </div>
       )}
@@ -179,7 +180,7 @@ interface QuestionFieldProps<T extends FieldValues = FieldValues> {
 /** Сообщение об ошибке под вопросом. */
 const FieldError = ({ message }: { message?: string }) =>
   message ? (
-    <p className="mt-3 text-sm text-red-500" role="alert">
+    <p className="mt-3 text-sm text-destructive" role="alert">
       {message}
     </p>
   ) : null;
@@ -206,8 +207,8 @@ const RatingQuestion = <T extends FieldValues>({
       control={control}
       render={({ field: { onChange, value }, fieldState }) => (
         <div>
-          <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-          <p className="text-text mb-6">{description}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+          <p className="text-foreground mb-6">{description}</p>
 
           <div className="space-y-6 mt-6">
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -216,13 +217,14 @@ const RatingQuestion = <T extends FieldValues>({
                   <button
                     key={val}
                     type="button"
+                    aria-pressed={value === val}
                     onClick={() => onChange(val)}
                     className={`
-                w-12 h-12 rounded-full font-bold transition-all cursor-pointer
+                size-12 rounded-full border font-bold transition-colors
                 ${
                   value === val
-                    ? "bg-accent-bg text-accent border-2 border-accent scale-110"
-                    : "border border-border text-text hover:border-accent"
+                    ? "border-transparent bg-primary text-primary-foreground"
+                    : "portal-action-card border-input text-foreground"
                 }
               `}
                   >
@@ -232,7 +234,7 @@ const RatingQuestion = <T extends FieldValues>({
               )}
             </div>
             {labels && value && (
-              <div className="text-center text-sm text-text">
+              <div className="text-center text-sm text-foreground">
                 {labels[value]}
               </div>
             )}
@@ -263,21 +265,22 @@ const BooleanQuestion = <T extends FieldValues>({
       control={control}
       render={({ field: { onChange, value }, fieldState }) => (
         <div>
-          <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-          <p className="text-text mb-6">{description}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+          <p className="text-foreground mb-6">{description}</p>
 
-          <div className="flex gap-4 mt-6">
+          <div className="flex flex-wrap gap-4 mt-6">
             {Object.entries(options).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
+                aria-pressed={value === (key === "true")}
                 onClick={() => onChange(key === "true")}
                 className={`
-              flex-1 py-3 rounded-lg font-medium transition-all cursor-pointer
+              flex-[1_1_7rem] rounded-control border px-3 py-3 font-medium transition-colors
               ${
                 value === (key === "true")
-                  ? "bg-accent text-white"
-                  : "border border-border text-text hover:border-accent"
+                  ? "border-transparent bg-primary text-primary-foreground"
+                  : "portal-action-card border-input text-foreground"
               }
             `}
               >
@@ -311,14 +314,14 @@ const TextareaQuestion = <T extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <div>
-          <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-          <p className="text-text mb-6">{description}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+          <p className="text-foreground mb-6">{description}</p>
 
           <textarea
             {...field}
             value={field.value ?? ""}
             placeholder={placeholder}
-            className="w-full border border-border mt-6 rounded-lg p-3 bg-transparent text-current resize-none focus:outline-none focus:border-accent transition-colors"
+            className="w-full border border-input mt-6 rounded-lg p-3 bg-transparent text-current resize-none focus:outline-none focus:border-brand transition-colors"
             rows={4}
           />
 
@@ -347,15 +350,15 @@ const TextQuestion = <T extends FieldValues>({
       control={control}
       render={({ field, fieldState }) => (
         <div>
-          <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-          <p className="text-text mb-6">{description}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+          <p className="text-foreground mb-6">{description}</p>
 
           <input
             {...field}
             value={field.value ?? ""}
             type="text"
             placeholder={placeholder}
-            className="w-full border border-border mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-accent transition-colors"
+            className="w-full border border-input mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-brand transition-colors"
           />
 
           <FieldError message={fieldState.error?.message} />
@@ -389,14 +392,14 @@ const SelectQuestion = <T extends FieldValues>({
       control={control}
       render={({ field: { onChange, value, ...field }, fieldState }) => (
         <div>
-          <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-          <p className="text-text mb-6">{description}</p>
+          <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+          <p className="text-foreground mb-6">{description}</p>
 
           <select
             {...field}
             value={value ?? 0}
             onChange={(e) => onChange(Number(e.target.value))}
-            className="w-full border border-border mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-accent transition-colors cursor-pointer"
+            className="w-full border border-input mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-brand transition-colors cursor-pointer"
           >
             <option value={0} disabled>
               {placeholder}
@@ -449,10 +452,10 @@ const ComboboxQuestion = <T extends FieldValues>({
 
   return (
     <div>
-      <h3 className="text-xl font-bold text-text-h mb-2 break-words">
+      <h3 className="text-xl font-bold text-foreground mb-2 break-words">
         {title}
       </h3>
-      <p className="text-text mb-6">{description}</p>
+      <p className="text-foreground mb-6">{description}</p>
 
       <select
         value={selectValue}
@@ -466,7 +469,7 @@ const ComboboxQuestion = <T extends FieldValues>({
             onChange(v);
           }
         }}
-        className="w-full border border-border mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-accent transition-colors cursor-pointer"
+        className="w-full border border-input mt-6 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-brand transition-colors cursor-pointer"
       >
         <option value="" disabled>
           {placeholder}
@@ -486,7 +489,7 @@ const ComboboxQuestion = <T extends FieldValues>({
           value={current}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Введите свой вариант"
-          className="w-full border border-border mt-3 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-accent transition-colors"
+          className="w-full border border-input mt-3 rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-brand transition-colors"
         />
       )}
 
@@ -537,8 +540,8 @@ const MultiSelectQuestion = <T extends FieldValues>({
 
         return (
           <div>
-            <h3 className="text-xl font-bold text-text-h mb-2 break-words">{title}</h3>
-            <p className="text-text mb-6">{description}</p>
+            <h3 className="text-xl font-bold text-foreground mb-2 break-words">{title}</h3>
+            <p className="text-foreground mb-6">{description}</p>
 
             <div className="flex flex-col gap-2 mt-6">
               {options.map((opt) => {
@@ -548,23 +551,24 @@ const MultiSelectQuestion = <T extends FieldValues>({
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggle(opt.value)}
                     className={`flex items-center gap-3 rounded-lg border px-3 py-3 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? "border-accent bg-accent-bg"
-                        : "border-border hover:border-accent"
+                        ? "border-brand bg-muted"
+                        : "portal-action-row border-input hover:border-brand"
                     }`}
                   >
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                         isSelected
-                          ? "bg-accent text-white"
-                          : "border border-border text-text"
+                          ? "bg-primary text-primary-foreground"
+                          : "border border-input text-foreground"
                       }`}
                     >
                       {isSelected ? order + 1 : ""}
                     </span>
-                    <span className="flex-1 text-text">{opt.label}</span>
+                    <span className="flex-1 text-foreground">{opt.label}</span>
                   </button>
                 );
               })}
@@ -576,7 +580,7 @@ const MultiSelectQuestion = <T extends FieldValues>({
                 control={control}
                 render={({ field: other }) => (
                   <div className="mt-4">
-                    <label className="text-text text-sm mb-2 block">
+                    <label className="text-foreground text-sm mb-2 block">
                       {otherLabel}
                     </label>
                     <textarea
@@ -585,7 +589,7 @@ const MultiSelectQuestion = <T extends FieldValues>({
                       onBlur={other.onBlur}
                       placeholder={otherPlaceholder}
                       rows={2}
-                      className="w-full border border-border rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-accent transition-colors resize-none"
+                      className="w-full border border-input rounded-lg p-3 bg-transparent text-current focus:outline-none focus:border-brand transition-colors resize-none"
                     />
                   </div>
                 )}
@@ -604,9 +608,9 @@ const QuestionGratitude = () => {
   return (
     <section className="flex flex-col items-center justify-center text-center p-8 space-y-6 animate-in fade-in zoom-in-90 duration-500">
       <div className="animate-pulse">
-        <HeartIcon className="w-24 h-24 text-accent text-red-500" />
+        <HeartIcon className="w-24 h-24 text-brand" />
       </div>
-      <h2 className="text-2xl font-bold">Спасибо за ваш отзыв!</h2>
+      <h1 className="h1">Спасибо за ваш отзыв!</h1>
     </section>
   );
 };

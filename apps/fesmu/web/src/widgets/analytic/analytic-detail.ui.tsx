@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- перенесено из старого dvgmu (shared/models_v2) как есть, в проде работает */
-import type { FC} from "react";
+import type { FC } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { ArrowLeftIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
@@ -62,13 +62,14 @@ const FieldStatCard: FC<{
 }> = ({ summary, active, onClick }) => (
   <button
     type="button"
+    aria-pressed={active}
     onClick={onClick}
     className={cn(
-      "min-w-0 rounded-lg border p-3 text-left transition-colors",
-      active ? "border-primary bg-primary/5" : "hover:bg-muted",
+      "min-w-0 rounded-xl border p-3 text-left tabular-nums transition-colors",
+      active ? "border-brand bg-muted" : "portal-action-card border-input",
     )}
   >
-    <p className="break-words text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <p className="wrap-anywhere text-sm font-medium text-muted-foreground">
       {summary.def.label}
     </p>
     <p className="mt-1 text-lg font-semibold">{fieldHeadline(summary)}</p>
@@ -80,7 +81,6 @@ const FieldStatCard: FC<{
 
 export const AnalyticDetailPage: FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
 
   const [entity, setEntity] = useState<Analytic | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -160,13 +160,11 @@ export const AnalyticDetailPage: FC = () => {
         entity ? `${typeLabel(entity.type)} · QR ${entity.qr.toString()}` : undefined
       }
       action={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate(ROUTE.ANALYTICS.SURVEYS)}
-        >
-          <ArrowLeftIcon className="size-3.5" />
-          К списку
+        <Button asChild variant="outline">
+          <Link to={ROUTE.ANALYTICS.SURVEYS}>
+            <ArrowLeftIcon />
+            К списку
+          </Link>
         </Button>
       }
     >
@@ -177,7 +175,7 @@ export const AnalyticDetailPage: FC = () => {
         error={<CommonServiceError service="аналитики" />}
       >
         {entity && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 wrap-anywhere">
             <Card className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -214,10 +212,8 @@ export const AnalyticDetailPage: FC = () => {
               <>
                 {fieldSummaries.length > 0 && (
                   <Card className="p-4">
-                    <p className="mb-3 font-heading text-sm font-semibold">
-                      Статистика по полям
-                    </p>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <h2 className="text-lg font-semibold">Статистика по полям</h2>
+                    <div className="portal-kpis" role="group" aria-label="Поле опроса">
                       {fieldSummaries.map((s) => (
                         <FieldStatCard
                           key={s.def.key}
@@ -232,9 +228,7 @@ export const AnalyticDetailPage: FC = () => {
 
                 {activeSummary && (
                   <Card className="p-4">
-                    <p className="font-heading text-sm font-semibold">
-                      {activeSummary.def.label}
-                    </p>
+                    <h2 className="text-lg font-semibold">{activeSummary.def.label}</h2>
                     <p className="mb-3 text-xs text-muted-foreground">
                       {activeSummary.def.group} · заполнили{" "}
                       {activeSummary.answered} из {entity.ratings.length}
@@ -244,16 +238,14 @@ export const AnalyticDetailPage: FC = () => {
                 )}
 
                 <Card className="p-4">
-                  <p className="mb-3 font-heading text-sm font-semibold">
-                    Ответы
-                  </p>
+                  <h2 className="text-lg font-semibold">Ответы</h2>
                   <div className="flex flex-col divide-y rounded-lg border">
                     {sortedRatings.map((r) => (
                       <button
                         key={r.id.toString()}
                         type="button"
                         onClick={() => setSelectedRatingId(r.id.toString())}
-                        className="flex flex-col gap-1 p-3 text-left text-sm hover:bg-muted sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                        className="portal-action-row flex min-h-11 flex-col gap-1 p-3 text-left text-sm transition-colors first:rounded-t-lg last:rounded-b-lg @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between @min-[45rem]/page:gap-4"
                       >
                         <div className="min-w-0">
                           <p className="font-medium">{respondentName(r)}</p>
@@ -263,7 +255,7 @@ export const AnalyticDetailPage: FC = () => {
                             </p>
                           )}
                           {r.comment && (
-                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                            <p className="mt-1 wrap-anywhere text-sm text-muted-foreground">
                               {r.comment}
                             </p>
                           )}

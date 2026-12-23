@@ -1,8 +1,9 @@
 import type { ComponentProps, FC } from "react";
 import { UserIcon, MailIcon, PhoneIcon, CalendarIcon, KeyIcon } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
+import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { PersonDetails, PersonSummary } from "@/shared/components/person";
+import { PersonDetails, PersonGrid, PersonSummary } from "@/shared/components/person";
 import { CommonControlState } from "@/shared/components/state/control-state";
 import { CommonModal } from "@/shared/components/modal";
 import { DEFAULT_USER_PASSWORD, formatUserFullName, USER_STATUS_LABEL } from "./user.fn";
@@ -29,7 +30,7 @@ const UserList: FC<UserListProps> = ({ list, userModal, activeMenu, selectedIds,
     return (
         <>
             <CommonControlState {...state}>
-                <section className="grid md:grid-cols-3 gap-4">
+                <PersonGrid>
                     {list.map((item) => (
                         <UserListItem
                             item={item}
@@ -39,7 +40,7 @@ const UserList: FC<UserListProps> = ({ list, userModal, activeMenu, selectedIds,
                             onToggleSelect={toggleSelected ? () => toggleSelected(item.id) : undefined}
                         />
                     ))}
-                </section>
+                </PersonGrid>
             </CommonControlState>
 
             <CommonModal
@@ -53,6 +54,12 @@ const UserList: FC<UserListProps> = ({ list, userModal, activeMenu, selectedIds,
     );
 };
 
+const UserStatusBadge = ({ status }: { status: UserStatus }) => (
+    <Badge variant="secondary" className={status === UserStatus.ACTIVE ? "text-success" : undefined}>
+        {USER_STATUS_LABEL[status]}
+    </Badge>
+);
+
 interface UserListItemProps {
     item: User;
     activeMenu?: ReturnType<typeof useUser>["activeMenu"];
@@ -65,7 +72,7 @@ const UserListItem: FC<UserListItemProps> = ({ item, activeMenu, selected, onTog
             fullName={formatUserFullName(item)}
             email={item.email}
             phone={item.phone}
-            badges={<Badge variant="secondary">{USER_STATUS_LABEL[item.status]}</Badge>}
+            badges={<UserStatusBadge status={item.status} />}
             menuItems={activeMenu?.(item.id)}
             selected={selected}
             onToggleSelect={onToggleSelect}
@@ -83,7 +90,7 @@ const UserDetails: FC<UserDetailsProps> = ({ item }) => {
 
     return (
         <PersonDetails
-            badges={<Badge variant="secondary">{USER_STATUS_LABEL[item.status]}</Badge>}
+            badges={<UserStatusBadge status={item.status} />}
             rows={[
                 { icon: <UserIcon className="size-4" />, label: "ФИО", value: formatUserFullName(item) },
                 { icon: <MailIcon className="size-4" />, label: "Логин (email)", value: item.email || "—" },

@@ -1,7 +1,8 @@
-import { PromFieldInput, PromFieldSelect, PromFieldTextArea } from "@/features/lib/form";
+import { PromDateField, PromFieldInput, PromFieldSelect, PromFieldTextArea } from "@/features/lib/form";
 import { SearchableFilterSelect } from "@/shared/components/filter";
 import { Button } from "@/shared/ui/button";
 import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
+import { useReducer } from "react";
 import { Controller, FormProvider } from "react-hook-form";
 import { INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL, useInventoryForm } from "./Inventory.fn";
 import type { InventorySchema } from "./inventory.schema";
@@ -22,16 +23,19 @@ interface InventoryFormProps {
 
 export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormProps) {
     const { form, handleSubmit } = useInventoryForm(onSaved, item, roomId);
+    const [dateVersion, resetDate] = useReducer(value => value + 1, 0);
     type FormData = InventorySchema;
     const FieldInput = PromFieldInput<FormData>;
     const FieldSelect = PromFieldSelect<FormData>;
     const FieldTextarea = PromFieldTextArea<FormData>;
+    const DateField = PromDateField<FormData>;
     return (
         <FormProvider {...form}>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleSubmit} className="@container flex flex-col gap-4">
                 <FieldInput
                     name="title"
                     label="Название"
+                    required
                     placeholder="Например: Ноутбук Lenovo ThinkPad"
                 />
 
@@ -42,10 +46,11 @@ export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormP
                     rows={3}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2">
                     <FieldInput
                         name="inventoryNumber"
                         label="Инвентарный номер"
+                        required
                         placeholder="INV-000123"
                     />
 
@@ -56,14 +61,14 @@ export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormP
                     />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2">
                     <FieldSelect name="type" label="Тип" options={typeOptions} />
                     <FieldSelect name="status" label="Статус" options={statusOptions} />
                 </div>
 
                 <Controller name="roomId" control={form.control} render={({ field, fieldState }) => (
                     <div className="flex min-w-0 flex-col gap-1">
-                        <label htmlFor="roomId" className="font-medium">Помещение</label>
+                        <label htmlFor="roomId" className="font-medium">Помещение{!item && " *"}</label>
                         <SearchableFilterSelect
                             id="roomId"
                             label="Помещение"
@@ -77,7 +82,7 @@ export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormP
                             modal
                         />
                         {item && !field.value && <span className="text-sm text-muted-foreground">{roomMappingIssue(item)}</span>}
-                        {fieldState.error && <span className="text-sm text-destructive">Выберите помещение</span>}
+                        {fieldState.error && <span role="alert" className="text-sm text-destructive">Выберите помещение</span>}
                         {!!field.value && !options.some(option => option.value === field.value) && (
                             <span className="text-sm text-muted-foreground">Помещение недоступно. Текущая привязка сохранится.</span>
                         )}
@@ -88,19 +93,23 @@ export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormP
                     name="responsibleUserId"
                     label="Ответственный (ID пользователя)"
                     placeholder="Необязательно"
-                    allowedPattern={/^[0-9]*$/}
                 />
 
                 <FieldInput
                     name="purchasePrice"
                     label="Цена покупки"
-                    placeholder="10000"
-                    allowedPattern={/^[0-9]*\.?[0-9]*$/}
+                    placeholder="10000,00"
                 />
 
-                <FieldInput name="purchaseDate" label="Дата покупки" type="date" />
+                <div className="grid min-w-0 gap-1">
+                    <DateField key={dateVersion} name="purchaseDate" label="Дата покупки" required={false} />
+                    <Button type="button" className="justify-self-start" variant="link" size="sm" onClick={() => {
+                        form.setValue("purchaseDate", "", { shouldDirty: true, shouldValidate: true });
+                        resetDate();
+                    }}>Очистить дату покупки</Button>
+                </div>
 
-                <Button type="submit" className="ml-auto" disabled={form.formState.isSubmitting}>
+                <Button type="submit" className="self-end" disabled={form.formState.isSubmitting}>
                     {item ? "Сохранить изменения" : "Добавить в инвентарь"}
                 </Button>
             </form>

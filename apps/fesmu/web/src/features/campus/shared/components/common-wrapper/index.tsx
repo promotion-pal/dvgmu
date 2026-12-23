@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 
-type CommonWrapperProps = ComponentProps<"main"> & {
+type CommonWrapperProps = ComponentProps<"section"> & {
   contentClassName?: string;
   title?: ReactNode;
   description?: ReactNode;
@@ -38,15 +38,15 @@ export function CommonWrapper({
   ...props
 }: CommonWrapperProps) {
   return (
-    <main
+    <section
       className={cn(
-        "min-h-screen w-full min-w-0 bg-muted px-3 py-5 text-foreground sm:px-6 sm:py-8 lg:px-8",
+        "portal-page mx-auto w-full min-w-0 max-w-[calc(76.25rem+2*var(--gutter))] px-(--gutter) py-4 text-foreground",
         className,
       )}
       {...props}
     >
       <div
-        className={cn("mx-auto w-full min-w-0 max-w-7xl space-y-5 sm:space-y-6", contentClassName)}
+        className={cn("w-full min-w-0 space-y-5", contentClassName)}
       >
         {title != null && (
           <CommonWrapperTitle
@@ -62,7 +62,7 @@ export function CommonWrapper({
           <section
             aria-label="Фильтры"
             className={cn(
-              "rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4",
+              "portal-filters rounded-2xl bg-muted p-4",
               filtersClassName,
             )}
           >
@@ -71,7 +71,7 @@ export function CommonWrapper({
         )}
         {children}
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -87,7 +87,7 @@ export function CommonWrapperTitle({
   return (
     <header
       className={cn(
-        "flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center",
+        "flex min-w-0 flex-wrap items-center justify-between gap-3",
         className,
       )}
     >
@@ -95,7 +95,7 @@ export function CommonWrapperTitle({
         {icon && (
           <span
             className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 sm:size-11",
+              "grid size-10 shrink-0 place-items-center rounded-xl bg-muted text-brand sm:size-11",
               iconClassName,
             )}
           >
@@ -103,8 +103,8 @@ export function CommonWrapperTitle({
           </span>
         )}
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 text-sm font-medium text-blue-700 dark:text-blue-300">{eyebrow}</p>}
-          <h1 className="m-0 text-xl font-semibold tracking-tight text-foreground sm:text-2xl lg:text-3xl">
+          {eyebrow && <p className="mb-1 text-sm font-medium text-brand">{eyebrow}</p>}
+          <h1 className="h1 text-foreground">
             {title}
           </h1>
           {description && (
@@ -113,7 +113,7 @@ export function CommonWrapperTitle({
         </div>
       </div>
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

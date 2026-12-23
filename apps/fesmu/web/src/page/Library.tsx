@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { PlusIcon } from "lucide-react";
 import { Can } from "@/features/access";
 import { PermissionSection } from "@/shared/config/permissions";
@@ -15,7 +16,7 @@ export default function LibraryPage() {
             description="Учебники, пособия и внешние ресурсы по дисциплинам"
             action={
                 <Can section={PermissionSection.LIBRARY}>
-                    <PlusIcon className="size-4 cursor-pointer" onClick={state.openCreate} aria-label="Добавить издание" />
+                    <Button onClick={state.openCreate}><PlusIcon />Добавить издание</Button>
                 </Can>
             }
             filter={{ render: { count: state.visible.length, children: <LibraryFilters state={state} /> } }}

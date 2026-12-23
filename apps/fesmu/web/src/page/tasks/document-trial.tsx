@@ -28,7 +28,7 @@ export function DocumentTrial(props: Props) {
       <DialogTrigger asChild>
         <Button type="button" variant="outline" disabled={!draft.html.trim()}><EyeIcon />Предпросмотр</Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[94dvh] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden sm:max-w-3xl">
+      <DialogContent className="@container grid-cols-1 gap-4 sm:max-w-3xl">
         <DialogHeader className="pr-8">
           <DialogTitle>Пробное заполнение</DialogTitle>
           <DialogDescription className="wrap-anywhere">
@@ -92,7 +92,7 @@ function Trial({ draft }: Props) {
   }
 
   if (pdf) return (
-    <div className="grid min-h-0 gap-3 overflow-auto">
+    <div className="grid min-w-0 gap-3">
       <Button type="button" variant="outline" className="w-fit" onClick={() => setPdf(undefined)}>Изменить данные</Button>
       <PdfPreview content={pdf} title={draft.title || "Пробное заполнение"} />
     </div>
@@ -100,10 +100,10 @@ function Trial({ draft }: Props) {
 
   const missing = checking || error ? [] : result?.missing ?? [];
   return (
-    <div className="grid min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-3">
-      <fieldset disabled={rendering} className="grid min-w-0 content-start gap-4 overflow-y-auto p-1">
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+      <fieldset disabled={rendering} className="grid min-w-0 content-start gap-4">
         <p className="text-muted-foreground">Примеры подставлены из настроек полей. Изменения здесь не сохраняются в шаблоне.</p>
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-4 @min-[45rem]:grid-cols-2">
           {fields.map((field, i) => {
             const { name, hint, required } = field;
             const label = field.label || name;
@@ -122,12 +122,12 @@ function Trial({ draft }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         {error ? (
           <>
-            <span role="alert" className="max-h-20 min-w-0 flex-1 overflow-y-auto wrap-anywhere text-destructive">{error}</span>
+            <span role="alert" className="min-w-0 flex-[1_1_15rem] wrap-anywhere text-destructive">{error}</span>
             <Button type="button" variant="outline" onClick={() => { check(); setRetry(retry + 1); }}>Повторить проверку</Button>
           </>
         ) : (
           <>
-            <span role="status" className="max-h-20 min-w-0 flex-1 overflow-y-auto wrap-anywhere text-muted-foreground">
+            <span role="status" className="min-w-0 flex-[1_1_15rem] wrap-anywhere text-muted-foreground">
               {checking ? "Проверяем данные…" : missing.length
                 ? "Заполните " + fields.filter(f => missing.includes(f.name)).map(f => "«" + (f.label || f.name) + "»").join(", ")
                 : "Обязательные поля заполнены"}

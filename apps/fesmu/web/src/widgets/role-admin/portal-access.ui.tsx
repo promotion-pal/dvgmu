@@ -55,26 +55,27 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                 {exceptions.busy && <p role="status">Обновляем исключения…</p>}
                 {!exceptions.error && !exceptions.busy && (
                     <>
-                        <details open={!admin} className="rounded-lg border p-3">
-                            <summary className="cursor-pointer font-medium">Итоговые права MDM ({effective.length})</summary>
-                            <ul className="mt-2 max-h-60 divide-y overflow-y-auto">
+                        <details open={!admin} className="rounded-xl border">
+                            <summary className="portal-action-row min-h-11 cursor-pointer rounded-xl px-3 py-3 text-base font-medium">Итоговые права MDM ({effective.length})</summary>
+                            <ul tabIndex={0} aria-label="Итоговые права MDM" className="max-h-60 divide-y overflow-y-auto px-3">
                                 {effective.map(({ code, label, sources }) => (
                                     <li key={code} className="space-y-1 py-2">
-                                        <p>{label} <code className="text-xs text-muted-foreground">{code}</code></p>
-                                        <p className="text-xs text-muted-foreground">{sources.join(" · ")}</p>
+                                        <p className="text-base">{label}</p>
+                                        <code className="block text-sm text-muted-foreground">{code}</code>
+                                        <p className="text-sm text-muted-foreground">{sources.join(" · ")}</p>
                                     </li>
                                 ))}
                             </ul>
                         </details>
-                        <section className="grid gap-2">
-                            <h3 className="font-medium">Индивидуальные исключения</h3>
+                        <section className="grid min-w-0 gap-3">
+                            <h3 className="h4">Индивидуальные исключения</h3>
                             {items.length === 0 && <p className="text-muted-foreground">Исключений нет</p>}
                             {items.map((item) => {
                                 const author = users.find((person) => person.uuid === item.grantedBy);
                                 return (
-                                    <article key={String(item.id)} className="space-y-1 rounded-lg border p-3 [overflow-wrap:anywhere]">
+                                    <article key={String(item.id)} className="portal-action-row space-y-2 rounded-xl p-3 wrap-anywhere">
                                         <p>{portalPermissions.find((p) => p.code === item.permission)?.label ?? item.permission}</p>
-                                        <p className="text-xs text-muted-foreground">
+                                        <p className="text-sm text-muted-foreground">
                                             {author ? formatUserFullName(author) : item.grantedBy || "Автор неизвестен"}
                                             {item.createdAt && ` · ${timestampDate(item.createdAt).toLocaleString("ru-RU")}`}
                                             {item.expiresAt ? ` · до ${timestampDate(item.expiresAt).toLocaleString("ru-RU")}` : " · бессрочно"}
@@ -87,7 +88,7 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                                                 <Button size="sm" variant="outline" onClick={() => setConfirm(undefined)}>Отмена</Button>
                                             </div>
                                         ) : (
-                                            <Button size="sm" variant="outline" onClick={() => setConfirm(item.id)}>Отозвать</Button>
+                                            <Button size="sm" variant="outline" aria-label={`Отозвать исключение · ${item.permission}`} onClick={() => setConfirm(item.id)}>Отозвать</Button>
                                         )}
                                     </article>
                                 );
@@ -107,7 +108,7 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                     }}>
                         <Label htmlFor="exception-permission">Право</Label>
                         <Select value={permission} onValueChange={selectPermission} disabled={exceptions.busy}>
-                            <SelectTrigger id="exception-permission" className="w-full min-w-0">
+                            <SelectTrigger id="exception-permission" className="w-full min-w-0 text-left">
                                 <SelectValue placeholder="Выберите действие" />
                             </SelectTrigger>
                             <SelectContent position="popper" className="max-w-(--radix-select-trigger-width)">
@@ -116,9 +117,9 @@ export function PortalAccessDialog({ user, groups, users, exceptions, onClose }:
                                 ))}
                             </SelectContent>
                         </Select>
-                        {granted && <p className="text-xs text-muted-foreground">Уже предоставлено · {granted.sources.join(" · ")}</p>}
-                        {existing && <p className="text-xs">Сохранение заменит основание и срок текущего исключения.</p>}
-                        <Label htmlFor="exception-reason">Основание</Label>
+                        {granted && <p className="text-sm text-muted-foreground">Уже предоставлено · {granted.sources.join(" · ")}</p>}
+                        {existing && <p className="text-sm">Сохранение заменит основание и срок текущего исключения.</p>}
+                        <Label htmlFor="exception-reason">Основание (обязательно)</Label>
                         <Textarea id="exception-reason" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
                         <Label htmlFor="exception-expiry">Действует до (необязательно, местное время)</Label>
                         <Input id="exception-expiry" type="datetime-local" step="1" value={expiry} onChange={(e) => setExpiry(e.target.value)} />

@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { PromFieldInput, PromFieldSelect, PromFieldSwitch } from "@/features/lib/form";
 import { UserFieldSelect } from "@/widgets/user";
 import type { FC } from "react";
@@ -23,12 +24,12 @@ const StudentForm: FC<StudentFormProps> = ({ form, handleSubmit }) => {
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <UserFieldSelect name="userId" />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="portal-pair">
                     <FieldInput name="group" label="Группа" placeholder="Л-101" />
                     <FieldInput name="recordBook" label="№ зачётки" placeholder="0120001" />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="portal-pair">
                     <FieldSelect
                         name="status"
                         label="Статус"
@@ -45,12 +46,9 @@ const StudentForm: FC<StudentFormProps> = ({ form, handleSubmit }) => {
 
                 <FieldSwitch name="needsDormitory" label="Нуждается в общежитии" />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
+                <Button type="submit" className="ms-auto">
                     Добавить студента
-                </button>
+                </Button>
             </form>
         </FormProvider>
     );

@@ -23,7 +23,7 @@ export default function AssignedTasksPage() {
   return (
     <div className={`${dictionaryPage} space-y-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-[clamp(1.6rem,3vw,1.875rem)] leading-tight font-semibold tracking-[-0.035em]">
+        <h1 className="h1">
           Назначено мне
         </h1>
         <Button asChild variant="outline"><Link to={ROUTE.TASK_REVIEW}>На проверке</Link></Button>

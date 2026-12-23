@@ -114,10 +114,10 @@ export function SchedulaMakeups({ board, departmentId, term, semester, params, u
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2>Доступность групп</h2>
                     {selection && <div className="flex items-center gap-2 text-sm">
-                        <Button size="icon-sm" variant="outline" aria-label="Предыдущая неделя" disabled={busy || !weekIndex}
+                        <Button size="icon" variant="outline" aria-label="Предыдущая неделя" disabled={busy || !weekIndex}
                             onClick={() => update({ makeupGridWeek: String(eligible[weekIndex - 1].value) })}><ChevronLeft /></Button>
                         <strong aria-live="polite">Неделя {week.label}</strong>
-                        <Button size="icon-sm" variant="outline" aria-label="Следующая неделя" disabled={busy || weekIndex + 1 === eligible.length}
+                        <Button size="icon" variant="outline" aria-label="Следующая неделя" disabled={busy || weekIndex + 1 === eligible.length}
                             onClick={() => update({ makeupGridWeek: String(eligible[weekIndex + 1].value) })}><ChevronRight /></Button>
                     </div>}
                 </div>
@@ -147,7 +147,7 @@ export function SchedulaMakeups({ board, departmentId, term, semester, params, u
                         <strong>{placementDateLabel(e.details!.date)} · {eventTime(e.details!.startMinute, e.details!.durationMinutes)}</strong>
                         {!teacher && <span>{e.instructorName}</span>}
                         <small>{roomLabel(e.room)}</small>
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setCancelling(e)}
+                        <Button variant="outline" disabled={busy} onClick={() => setCancelling(e)}
                             aria-label={`Отменить отработку · ${placementDateLabel(e.details!.date)} · ${eventTime(e.details!.startMinute, e.details!.durationMinutes)} · ${e.instructorName}`}>
                             Отменить отработку
                         </Button>

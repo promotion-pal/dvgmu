@@ -1,3 +1,4 @@
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChartLine, ChevronDown, Clock3, LockKeyhole, UsersRound } from "lucide-react";
@@ -84,7 +85,7 @@ function StaffingSectors({ sectors, annual, partial }: {
       <h2>{title}</h2>
       {!sectors.some((row) => row.sectorId) && <p className={c.note}>Для выбранного периода секторы ещё не настроены.</p>}
       {sectors.length > 0 && (
-        <div className={c.sectorTable}>
+        <div className={c.sectorTable} data-slot="table-container" role="region" aria-label={title} tabIndex={0}>
           <table className={c.table} aria-label={title}>
             <thead><tr>
               <th scope="col">Сектор</th>
@@ -204,10 +205,10 @@ function SummaryDetails({ year, month, annual, unitId, roster, person, restoreFo
             <StaffingSectors sectors={state.data.sectors} annual={annual} partial={isPartial(selected)} />
           )}
           {unitId && canDetail && (
-            <div className={c.tabs} role="group" aria-label="Сведения о подразделении">
-              <Button variant="ghost" size="sm" aria-pressed={roster} onClick={() => chooseTrend(false)}><UsersRound />Сотрудники</Button>
-              <Button variant="ghost" size="sm" aria-pressed={!roster} onClick={() => chooseTrend(true)}><ChartLine />Динамика</Button>
-            </div>
+            <SectionNav label="Сведения о подразделении">
+              <SectionButton active={roster} onClick={() => chooseTrend(false)}><UsersRound />Сотрудники</SectionButton>
+              <SectionButton active={!roster} onClick={() => chooseTrend(true)}><ChartLine />Динамика</SectionButton>
+            </SectionNav>
           )}
           {unitId && !canDetail && <p className={c.date}><LockKeyhole size={16} />Доступны только сводные показатели подразделения</p>}
           {unitId && canDetail && roster ? <Employees annual={annual} docs={docs} query={query} search={setQuery} select={choosePerson} /> : (

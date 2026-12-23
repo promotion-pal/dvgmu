@@ -1,95 +1,133 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-
+import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
-import { usePayrollAccess } from "@/features/salaria/payroll-access";
-import { useTaskAccess } from "@/features/tasks/task-access";
 import { QuickTaskRequest } from "@/features/tasks/quick-task-request";
-import { CommonWrapper } from "@/shared/components/wrapper";
-import { summarizePermissions } from "@/shared/config/permissions";
-import { ROUTE } from "@/shared/config/path";
-import { Badge } from "@/shared/ui/badge";
-import { Card } from "@/shared/ui/card";
-import { visibleGroups } from "@/widgets/layout/sidebar";
+import { useTaskAccess } from "@/features/tasks/task-access";
+import { roleNames, useNavigation } from "@/widgets/layout/navigation";
+import { DaySchedule } from "@/widgets/overview/day-schedule";
+import { campusTime } from "@/widgets/overview/campus-time";
+import "@/widgets/overview/overview.css";
 
-const ROLE_LABEL: Record<UserRole, string> = {
-  [UserRole.UNSPECIFIED]: "Не назначена",
-  [UserRole.ADMIN]: "Администратор",
-  [UserRole.STAFF]: "Сотрудник",
-  [UserRole.STUDENT]: "Студент",
-  [UserRole.TEACHER]: "Преподаватель",
-};
-
-export default function HomePage() {
-  const user = useUserProvider((state) => state.user);
+function Welcome() {
   const profile = useUserProvider((state) => state.profile);
-  const hasRole = useUserProvider((state) => state.hasRole);
-  const hasPermission = useUserProvider((state) => state.hasPermission);
-  const payroll = usePayrollAccess();
-  const tasks = useTaskAccess();
-  const modules = visibleGroups(hasRole, hasPermission, user?.roles, payroll, tasks?.rights);
-  const fullName = [profile?.lastName, profile?.firstName].filter(Boolean).join(" ");
-
+  const { role, setPanel } = useNavigation();
+  const [{ greeting, night, date, nextChange }, setTime] = useState(campusTime);
+  useEffect(() => {
+    const refresh = () => setTime(campusTime());
+    const resume = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = window.setTimeout(refresh, Math.max(0, nextChange - Date.now()));
+    document.addEventListener("visibilitychange", resume);
+    window.addEventListener("pageshow", resume);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      window.removeEventListener("pageshow", resume);
+    };
+  }, [nextChange]);
+  const name = profile?.firstName.trim();
   return (
-    <CommonWrapper
-      title={`Здравствуйте${fullName ? `, ${fullName}` : ""}!`}
-      description="Личный кабинет ДВГМУ: ваши данные и доступные разделы собраны на одной странице."
-      action={<QuickTaskRequest />}
-    >
-      <Card className="mb-6 gap-3 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Пользователь</p>
-            <h2 className="mt-1 break-words text-xl font-semibold">{fullName || profile?.username || "Профиль не заполнен"}</h2>
-            {profile?.email && <p className="mt-1 break-all text-sm text-muted-foreground">{profile.email}</p>}
-            {profile?.username && <p className="mt-1 text-sm text-muted-foreground">Учётная запись: <span className="font-mono">{profile.username}</span></p>}
-          </div>
-          <Link to={ROUTE.USER.PROFILE} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Открыть профиль</Link>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-          <span className="mr-1 text-sm text-muted-foreground">Роли и доступы</span>
-          {user?.roles.length ? user.roles.map((role) => (
-            <Badge key={role} variant="secondary">{ROLE_LABEL[role] ?? "Роль"}</Badge>
-          )) : <Badge variant="outline">Права не назначены</Badge>}
-          {!user?.roles.includes(UserRole.ADMIN) && summarizePermissions(user?.permissions ?? []).map((permission) => (
-            <Badge key={permission} variant="outline">{permission}</Badge>
-          ))}
-        </div>
-      </Card>
-
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-lg font-semibold">Доступные модули</h2>
-          <p className="text-sm text-muted-foreground">Показаны только разделы, открытые для вашей учётной записи.</p>
-        </div>
-        <span className="text-xs text-muted-foreground">{modules.reduce((sum, group) => sum + group.items.length, 0)} разделов</span>
+    <section className="welcome" data-night={night}>
+      <h1>
+        {greeting}
+        {name && `, ${name}`}!
+      </h1>
+      <p>
+        <span>{date[0].toUpperCase() + date.slice(1)}&nbsp;·</span> {roleNames[role]}
+      </p>
+      <div className="campus-window">
+        <button onClick={() => setPanel("search")}>
+          <Search />
+          <span>Найти сервис или действие</span>
+          <kbd>⌘ K</kbd>
+        </button>
       </div>
+    </section>
+  );
+}
 
-      {modules.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {modules.map((group) => (
-            <Card key={group.label} className="gap-3 p-4">
-              <h3 className="font-heading text-base font-semibold">{group.label}</h3>
-              <div className="flex flex-col gap-1">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link key={item.url} to={item.url} className="flex min-w-0 items-center gap-3 rounded-lg p-2.5 text-sm hover:bg-muted">
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1">{item.title}</span>
-                      <span aria-hidden="true" className="text-muted-foreground">↗</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </Card>
+function AllSections() {
+  const { setPanel } = useNavigation();
+  return (
+    <button className="portal-link" onClick={() => setPanel("directory")}>
+      Все разделы <ArrowRight />
+    </button>
+  );
+}
+
+function Favorites() {
+  const { favorites, setPanel } = useNavigation();
+  return (
+    <section>
+      <div className="overview-heading">
+        <h2>Избранное</h2>
+        <button className="portal-link" onClick={() => setPanel("favorites")}>
+          <SlidersHorizontal />
+          Настроить
+        </button>
+      </div>
+      {favorites.length ? (
+        <div className="saved-links">
+          {favorites.map((item) => (
+            <Link key={item.url} to={item.url}>
+              <item.icon />
+              <span>{item.title}</span>
+            </Link>
           ))}
         </div>
       ) : (
-        <Card className="p-6 text-center text-sm text-muted-foreground">
-          Для вашей учётной записи пока не назначены доступы к модулям. Обратитесь к администратору.
-        </Card>
+        <p className="text-muted-foreground">Выберите нужные разделы в настройках избранного.</p>
       )}
-    </CommonWrapper>
+      <div className="mt-2">
+        <AllSections />
+      </div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  const { recent } = useNavigation();
+  const tasks = useTaskAccess();
+  return (
+    <div className="overview">
+      <Welcome />
+      <div className="overview-columns">
+        <DaySchedule />
+        <Favorites />
+      </div>
+      <section className="border-t pt-3">
+        <div className="overview-heading">
+          <h2>Недавние разделы</h2>
+          <AllSections />
+        </div>
+        {recent.length ? (
+          <div className="recent-links">
+            {recent.map((item) => (
+              <Link key={item.url} to={item.url}>
+                <item.icon />
+                <span>{item.title}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Здесь появятся разделы, которые вы открывали.</p>
+        )}
+      </section>
+      {tasks && (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <QuickTaskRequest />
+          {tasks.failed && (
+            <div role="status">
+              Не удалось проверить доступ к очередям заявок.{" "}
+              <button className="portal-link" onClick={tasks.retry}>
+                Повторить
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

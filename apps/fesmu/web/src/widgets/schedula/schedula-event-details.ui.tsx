@@ -7,6 +7,7 @@ import type { EventCancelResponse, EventWorkloadFetchResponse } from "@fesmu/con
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { schedulaClient } from "./schedula.api";
+import { RoomChange } from "./room-change.ui";
 import { SchedulaCancel } from "./schedula-cancel.ui";
 import { SchedulaRemote } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
@@ -16,6 +17,7 @@ interface Props {
     event: Event | PublicEvent;
     audienceLink?: (group?: string, course?: number, subgroup?: string) => string;
     venueLink?: (event: Event, room?: Event["room"]) => string;
+    canReadHistory?: boolean;
     withWorkload: boolean;
     canCancel: boolean;
     canGoRemote: boolean;
@@ -24,7 +26,7 @@ interface Props {
     onRefresh: () => void;
 }
 
-export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkload, canCancel, canGoRemote, academicDurations, children, onRefresh }: Props) {
+export function SchedulaEventDetails({ event, audienceLink, venueLink, canReadHistory, withWorkload, canCancel, canGoRemote, academicDurations, children, onRefresh }: Props) {
     const [result, setResult] = useState<EventWorkloadFetchResponse>();
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
@@ -54,9 +56,9 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
         ? `В остаток нагрузки вернутся ${workload.placementHours} ак. ч.`
         : "Занятие создано отдельно от реестра. При отмене остаток нагрузки сохранится.";
     const roomAllocations = item?.roomAllocations.flatMap(({ room, seats }) => room?.id ? [{ room, seats }] : []) ?? [];
-    const linkStyle = "underline-offset-4 hover:underline focus-visible:underline";
+    const linkStyle = "text-brand underline underline-offset-4 hover:decoration-2";
     return <>
-        <div className="min-w-0 text-sm">
+        <div className="min-w-0 space-y-2 text-sm">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs font-semibold">{eventTime(start, duration)}</span>
                 {hours > 0 && <span className="text-xs text-muted-foreground">{hours} ак. ч.</span>}
@@ -88,10 +90,14 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
                     title="Открыть расписание площадки на эту дату">{location}</Link> : location}
             </p>}
             {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}
-            {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && !cancelled && <p className="mt-1 text-xs text-primary">{changeTypes[event.change]}</p>}
+            {!cancelled && event.change === ChangeType.ROOM && <p className="rounded-xl bg-muted p-3">
+                <RoomChange event={canReadHistory ? item : undefined} location={location} />
+            </p>}
+            {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && event.change !== ChangeType.ROOM && !cancelled &&
+                <p className="mt-1 text-sm text-brand">{changeTypes[event.change]}</p>}
             {withWorkload && <div className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {error ? <div role="alert">Не удалось загрузить нагрузку. {error}{" "}
-                    <Button size="sm" variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
+                    <Button variant="outline" onClick={() => { setError(""); setAttempt(attempt + 1); }}>Повторить</Button>
                 </div> : !result ? <p role="status">Загружаем нагрузку…</p> : <>
                     {!hours && <p>Академические часы не определены.</p>}
                     {workload?.item && <p>
@@ -103,7 +109,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, withWorkl
         </div>
         <div className="flex flex-wrap gap-2 empty:hidden">
             {canGoRemote && item && !cancelled && <SchedulaRemote event={item} onSaved={onRefresh} />}
-            {canCancel && !cancelled && <Button size="sm" variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
+            {canCancel && !cancelled && <Button variant="outline" disabled={!makeup && !result} onClick={() => setConfirming(true)}>
                 {makeup ? "Отменить отработку" : "Отменить занятие"}
             </Button>}
             {children}

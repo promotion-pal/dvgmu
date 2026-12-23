@@ -19,9 +19,9 @@ type HallBookingPage = ReturnType<typeof useHallBookingPage>;
 
 /** How a day of the picker is coloured by its load, and what the legend calls it. */
 const LOAD_STYLE: Record<HallDayLoad, { cell: string; dot: string; label: string }> = {
-    free: { cell: "bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", label: "свободно в часы работы" },
-    partial: { cell: "bg-amber-50 text-amber-900", dot: "bg-amber-500", label: "занято частично" },
-    full: { cell: "bg-rose-50 text-rose-900 line-through", dot: "bg-rose-500", label: "занято весь день" },
+    free: { cell: "bg-success/10 text-success", dot: "bg-success", label: "свободно в часы работы" },
+    partial: { cell: "bg-warning/10 text-warning underline underline-offset-4", dot: "rounded-none bg-warning", label: "занято частично" },
+    full: { cell: "bg-destructive/10 text-destructive line-through", dot: "h-0.5 bg-destructive", label: "занято весь день" },
 };
 
 const Section: FC<{ title: string; description?: string; children: ReactNode; className?: string }> = ({
@@ -30,7 +30,7 @@ const Section: FC<{ title: string; description?: string; children: ReactNode; cl
     children,
     className,
 }) => (
-    <Card className={cn("p-5", className)}>
+    <Card className={cn("p-3 wrap-anywhere @min-[45rem]/page:p-5", className)}>
         <CardHeader className="px-0 pt-0">
             <CardTitle>{title}</CardTitle>
             {description && <CardDescription>{description}</CardDescription>}
@@ -58,7 +58,12 @@ const HallBookingDayPicker: FC<{ page: HallBookingPage }> = ({ page }) => (
         <Calendar
             mode="single"
             locale={ru}
-            className="mx-auto rounded-lg border"
+            className="mx-auto w-full max-w-[23rem] rounded-xl border p-1 [--cell-size:2.75rem] [&_button[data-day]]:min-w-0!"
+            classNames={{
+                month_caption: "flex min-h-11 items-center justify-center px-11 text-center",
+                disabled: "text-muted-foreground [&_button]:opacity-100",
+                weekday: "flex-1 text-sm text-muted-foreground",
+            }}
             selected={page.date ? isoToLocalDate(page.date) : undefined}
             onSelect={page.selectDate}
             month={page.month}
@@ -92,11 +97,11 @@ export const HallDayAvailability: FC<HallDayAvailabilityProps> = ({ bookings, fr
             ) : (
                 <ul className="flex flex-col gap-1.5">
                     {bookings.map((booking) => (
-                        <li key={booking.id} className="flex items-center gap-2 text-sm">
-                            <Badge variant="destructive" className="shrink-0 tabular-nums">
+                        <li key={booking.id} className="flex flex-wrap items-center gap-2 text-sm">
+                            <Badge variant="destructive" className="font-mono tabular-nums">
                                 {formatInterval({ start: booking.timeStart, end: booking.timeEnd })}
                             </Badge>
-                            <span className="truncate">{booking.title}</span>
+                            <span className="min-w-0 wrap-anywhere">{booking.title}</span>
                         </li>
                     ))}
                 </ul>
@@ -115,8 +120,7 @@ export const HallDayAvailability: FC<HallDayAvailabilityProps> = ({ bookings, fr
                             key={interval.start}
                             type="button"
                             variant="outline"
-                            size="sm"
-                            className="tabular-nums"
+                            className="font-mono tabular-nums"
                             onClick={() => pickInterval(interval)}
                         >
                             <ClockIcon className="size-3.5" />
@@ -178,7 +182,7 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
 /** The public booking page body: hall + day on the left, the day and the form on the right. */
 const HallBookingPanel: FC<{ page: HallBookingPage }> = ({ page }) => (
     <FormProvider {...page.bookingForm.form}>
-        <div className="grid items-start gap-4 lg:grid-cols-[auto_1fr]">
+        <div className="grid grid-cols-1 items-start gap-4 @min-[45rem]/page:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]">
             <HallBookingDayPicker page={page} />
             <HallBookingDayPanel page={page} />
         </div>

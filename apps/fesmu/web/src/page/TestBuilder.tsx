@@ -41,16 +41,16 @@ export default function TestBuilderPage({ version, exam = false }: { version: Te
             description={exam ? "Одна открытая страница для компьютерного класса. В меню теста выберите «Открыть доступ» и назначьте экзамен курсу, группе или студентам из MDM." : PAGE[version].description}
             action={
                 <Can section={exam ? PermissionSection.EXAM_TESTS : PermissionSection.TESTS}>
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-2">
                         <TestBuilderImport state={state} />
-                        <PlusIcon className="size-4 cursor-pointer" onClick={state.openCreate} aria-label="Создать тест" />
+                        <Button onClick={state.openCreate}><PlusIcon />Создать тест</Button>
                     </div>
                 </Can>
             }
             filter={{ render: { count: state.visible.length, children: <TestBuilderFilters state={state} /> } }}
         >
-            {exam && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border bg-muted/30 p-4">
-                <div className="min-w-0 flex-1">
+            {exam && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-muted p-4">
+                <div className="min-w-0 flex-[1_1_18rem] wrap-anywhere">
                     <p className="font-semibold">Общая ссылка для компьютерного класса</p>
                     <p className="break-all text-sm text-muted-foreground">{window.location.origin}{ROUTE.PUBLIC.EXAM_TESTING}</p>
                 </div>
@@ -70,7 +70,7 @@ export default function TestBuilderPage({ version, exam = false }: { version: Te
                 disciplineSuggestions={state.disciplineSuggestions}
                 exam={exam}
             />
-        <TestSessionCreateModal state={sessionCreate} exam={exam} />
+            <TestSessionCreateModal state={sessionCreate} exam={exam} />
         </CommonWrapper>
     );
 }

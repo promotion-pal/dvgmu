@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { createServer } from "vite";
 import type * as Paths from "../src/shared/config/path.ts";
+import type * as Navigation from "../src/widgets/layout/navigation.ts";
 import type * as SidebarNavigation from "../src/widgets/layout/sidebar/nav.ts";
 
 async function navigationFixture(t: TestContext) {
@@ -121,4 +122,34 @@ test("LK actions open only their own portal modules", async (t) => {
             .flatMap(group => group.items.map(item => item.url)).filter(url => pages.includes(url));
         assert.deepEqual(urls, page ? [page] : [], permission);
     }
+});
+
+test("portal sections preserve every authorized destination across permission sets", async (t) => {
+    const { vite } = await navigationFixture(t);
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { sectionGroups } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
+    for (const allowed of [
+        visibleGroups(() => false, () => false),
+        visibleGroups(() => false, (...codes) => codes.includes("infrastructure.fetch")),
+        visibleGroups(() => true, () => true, [], null, { canExecute: true, canViewQueues: true, canViewAnalytics: true }),
+    ]) {
+        const sections = sectionGroups(allowed);
+        assert.ok(sections.every(section => section.items.length));
+        const urls = sections.flatMap(section => section.items.map(item => item.url));
+        assert.deepEqual(urls.sort(), allowed.flatMap(group => group.items.map(item => item.url)).sort());
+        assert.equal(new Set(urls).size, urls.length);
+        for (const section of sections) {
+            const titles = section.items.map(item => item.title);
+            assert.equal(new Set(titles).size, titles.length, section.label);
+        }
+    }
+});
+
+test("recent sections move repeat visits to the front and retain five distinct destinations", async (t) => {
+    const { vite } = await navigationFixture(t);
+    const { recentSections } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
+    const original = ["a", "b", "c", "d", "e"];
+    assert.deepEqual(recentSections(original, "b"), ["b", "a", "c", "d", "e"]);
+    assert.deepEqual(recentSections(original, "f"), ["f", "a", "b", "c", "d"]);
+    assert.deepEqual(recentSections(["c", "c", "b"], "a"), ["a", "c", "b"]);
 });

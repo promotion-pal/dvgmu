@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- схема формы выбирается по виду анкеты (mapSchema); перенесено из старого dvgmu как есть */
 import { useEffect, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ClipboardListIcon } from "lucide-react";
@@ -59,7 +59,7 @@ function QuestionLive({ lookup }: { lookup: QuestionLookup }) {
 
   if (!analytic || !supported) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
+      <div className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
         <CommonControlState
           isLoading={questionnaire.loading}
           isError={questionnaire.error || (!questionnaire.loading && !supported)}
@@ -71,7 +71,7 @@ function QuestionLive({ lookup }: { lookup: QuestionLookup }) {
             </p>
           }
         />
-      </main>
+      </div>
     );
   }
 
@@ -122,9 +122,9 @@ function QuestionPreview({ preview }: { preview: string | null }) {
 
 function GratitudeScreen() {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-screen items-center justify-center px-4">
       <QuestionGratitude />
-    </main>
+    </div>
   );
 }
 
@@ -154,20 +154,20 @@ function QuestionSurvey({ analytic, submitting, errored, errorMessage, submit }:
   });
 
   // Некоторые вопросы видны только при определённых ответах (см.
-  // `visibleWhen` у ПДн-вопросов анкеты ИБ) — form.watch() переоценивает это
+  // `visibleWhen` у ПДн-вопросов анкеты ИБ) — useWatch переоценивает это
   // на каждый рендер, так что страница исчезает из мастера сразу же, как
   // респондент меняет ответ на вопрос-триггер.
-  const values = form.watch();
+  const values = useWatch({ control: form.control });
   const visibleFields =
     group?.fields.filter((f) => !f.visibleWhen || f.visibleWhen(values)) ?? [];
 
   if (!group) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
+      <div className="mx-auto flex min-h-screen w-full max-w-md items-center px-4">
         <p className="text-center text-sm text-muted-foreground">
           Для этого типа аналитики опросник ещё не настроен.
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -177,16 +177,16 @@ function QuestionSurvey({ analytic, submitting, errored, errorMessage, submit }:
   const validatePage = async (pageIndex: number) => {
     const names = pageFieldNames[pageIndex] ?? [];
     if (names.length === 0) return true;
-    return form.trigger(names as never);
+    return form.trigger(names as never, { shouldFocus: true });
   };
 
   return (
-    <main className="mx-auto w-full max-w-md px-4 pb-16">
+    <div className="mx-auto w-full max-w-md px-(--gutter) pb-16 wrap-anywhere">
       <FormProvider {...form}>
-        <form onSubmit={handleFormSubmit}>
+        <form aria-busy={submitting} onSubmit={handleFormSubmit}>
           <CommonQuestion
             id={analytic.qr ? Number(analytic.qr) : undefined}
-            icon={group.icon ?? <ClipboardListIcon className="h-10 w-10 text-accent" />}
+            icon={group.icon ?? <ClipboardListIcon className="size-10 text-brand" />}
             title={group.title}
             description={analytic.name || group.description}
             pages={pages}
@@ -201,6 +201,6 @@ function QuestionSurvey({ analytic, submitting, errored, errorMessage, submit }:
           />
         </form>
       </FormProvider>
-    </main>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { payrollClient, payrollDenied, usePayrollRequest } from "@/features/salaria/payroll-api";
 import { CommonControlState, CommonError, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
@@ -79,7 +80,7 @@ function Editor({ dir, edit, submit, busy }: { dir: Directory; edit: Edit; submi
     const right = { permission, unitId };
     const checked = rights.some((r) => sameRight(r, right));
     return (
-      <label className="flex items-start gap-2 py-1">
+      <label className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-xl p-2" aria-disabled={busy}>
         <input type="checkbox" className="mt-1" checked={checked} onChange={() =>
           setRights(checked ? rights.filter((r) => !sameRight(r, right)) : [...rights, right])} />
         {permissionNames[permission]}
@@ -108,7 +109,7 @@ function Editor({ dir, edit, submit, busy }: { dir: Directory; edit: Edit; submi
               <div className="max-h-36 overflow-y-auto rounded-lg border p-2">
                 {Object.entries(people).filter(([id, label]) => (id !== data.actorId || members.includes(id)) &&
                   label.toLowerCase().includes(search.trim().toLowerCase())).map(([id, label]) => (
-                  <label key={id} className="flex items-start gap-2 py-1">
+                  <label key={id} className="portal-action-row flex min-h-11 cursor-pointer items-start gap-2 rounded-xl p-2" aria-disabled={busy}>
                     <input type={individual ? "radio" : "checkbox"} className="mt-1" name="member"
                       checked={members.includes(id)} onChange={(e) => setMembers(individual ? [id]
                         : e.target.checked ? [...members, id] : members.filter((v) => v !== id))} />
@@ -172,7 +173,7 @@ function Proposals({ dir, busy, submit }: { dir: Directory; busy: boolean; submi
     const decide = (approve: boolean) => submit((signal) =>
       payrollClient.protectedAccessDecide({ id, scope, approve }, { signal }));
     return (
-      <article key={id} className="grid min-w-0 gap-3 rounded-xl border p-4">
+      <article key={id} className="portal-action-card grid min-w-0 gap-3 rounded-xl border p-4" aria-disabled={busy}>
         <p>{people[author] ?? author} · {timestamp(proposal.createdAt)}</p>
         <p className="wrap-anywhere">{change.reason}</p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -183,7 +184,7 @@ function Proposals({ dir, busy, submit }: { dir: Directory; busy: boolean; submi
         </div>
         {stale ? <p className={c.notice}>Права изменились. Требуется новая заявка.</p>
           : self && <p className={c.note}>Заявку может подтвердить другой управляющий, если его собственные права не расширяются.</p>}
-        <div className={c.toolbar}>
+        <div className={c.actions}>
           <Button disabled={busy || self || stale} onClick={() => decide(true)}>Подтвердить</Button>
           <Button disabled={busy} variant="outline" onClick={() => decide(false)}>Отклонить</Button>
         </div>
@@ -293,12 +294,12 @@ function AccessDirectory({ scope }: { scope: string }) {
   };
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 border-b pb-2" role="group" aria-label="Разделы управления доступом">
         {Object.entries(views).map(([id, label]) => (
-          <Button key={id} size="sm" disabled={busy} variant={view === id ? "default" : "outline"}
+          <Button key={id} disabled={busy} variant={view === id ? "default" : "ghost"}
             aria-pressed={view === id} onClick={() => setView(id)}>{label}</Button>
         ))}
-        <Button size="sm" disabled={busy} variant="ghost" onClick={() => {
+        <Button disabled={busy} variant="ghost" onClick={() => {
           setFeedback("");
           setError("");
           reload();
@@ -322,7 +323,7 @@ function AccessDirectory({ scope }: { scope: string }) {
           {!matches.length && <p>{lookup ? "Назначений по запросу нет." : "Назначений пока нет."}</p>}
           <div className="grid min-w-0 gap-3 lg:grid-cols-2">
             {matches.map((group) => (
-              <article key={group.id} className="flex min-w-0 flex-col gap-2 rounded-xl border p-4">
+              <article key={group.id} className={cn("flex min-w-0 flex-col gap-2 rounded-xl border p-4", !data.reviewOnly && !busy && "portal-action-card")}>
                 <Summary dir={dir} group={group} />
                 {!activeAssignment(group, now) && <p className={c.notice}>Срок действия истёк</p>}
                 <p className="wrap-anywhere text-muted-foreground">{group.reason || "Основание не указано"}</p>
@@ -386,7 +387,17 @@ export function PayrollPermissions() {
   const actor = useUserProvider((state) => state.user?.uuid);
   const [selected, setSelected] = useState("");
   const scopes = access?.data?.managementScopes.filter((s) => Object.hasOwn(scopeNames, s)) ?? [];
-  if (!actor || !access?.canManage || !scopes.length) return null;
+  if (!actor || !access?.canManage || !scopes.length) {
+    return (
+      <PayrollPage title="Управление доступом Salaria">
+        <CommonError
+          title="Не удалось загрузить права"
+          description="Сервис не вернул доступные области управления. Повторите запрос или обратитесь к администратору."
+          onRetry={access?.refresh}
+        />
+      </PayrollPage>
+    );
+  }
   const scope = scopes.includes(selected) ? selected : scopes[0];
   return (
     <PayrollPage title="Управление доступом Salaria">

@@ -1,7 +1,6 @@
-import { CommonFilterChips, CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
+import { CommonFilterChips, CommonFilterMultiSelect, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
-import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { filterInfrastructureMap } from "@/widgets/infrastructure/infrastructure-map.model";
@@ -80,9 +79,11 @@ function BuildingMap({ facilityId, onSelect, toggle }: {
 }) {
     const map = useMapRooms();
     const facilities = map.data?.rooms;
-    const facility = mapSelection(facilities, facilityId);
+    const selected = mapSelection(facilities, facilityId);
     const filter = useRoomFilter(map.data?.types);
-    const { highlighted, floors, floorOptions, options } = filterInfrastructureMap(map.plan?.floors ?? [], facilities, filter);
+    const { highlighted, floors, floorOptions, options, visibleSelection } =
+        filterInfrastructureMap(map.plan?.floors ?? [], facilities, filter, facilityId);
+    const facility = visibleSelection ? selected : undefined;
     return (
         <CommonWrapper
             title="Инфраструктура"
@@ -91,10 +92,14 @@ function BuildingMap({ facilityId, onSelect, toggle }: {
             filter={{
                 render: {
                     count: map.data ? highlighted.size : undefined,
-                    className: "max-w-full [&_input]:max-w-full",
+                    collapsedSummary: [
+                        floors.length > 0 && "Этажи " + floors.join(", "),
+                        ...filter.typeFilter.options.filter(o => filter.typeFilter.values.includes(o.value)).map(o => o.label),
+                    ].filter(Boolean).join(" · "),
+                    onReset: filter.search || filter.floors.length || filter.typeCodes.length ? filter.reset : undefined,
+                    search: <CommonSearchInput value={filter.search} onChange={filter.setSearch} placeholder="Номер или название помещения" />,
                     children: (
                         <div className="flex min-w-0 flex-wrap items-end gap-4">
-                            <CommonSearchInput value={filter.search} onChange={filter.setSearch} placeholder="Номер или название помещения" />
                             <CommonFilterChips label="Этаж" options={floorOptions} value={floors} onChange={filter.setFloors} />
                             <CommonFilterMultiSelect label="Тип помещения" allLabel="Все типы" {...filter.typeFilter} />
                         </div>
@@ -102,31 +107,27 @@ function BuildingMap({ facilityId, onSelect, toggle }: {
                 },
             }}
         >
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_18.75rem]">
                 <Suspense fallback={<div className="h-[70vh] min-h-105 animate-pulse rounded-xl bg-muted/40" />}>
                     <InfrastructureModel highlighted={highlighted} floors={floors} facilities={facilities}
                         selectedFacility={facility?.id} onSelect={onSelect} />
                 </Suspense>
-                <div className="grid min-w-0 content-start gap-3">
+                <div className="grid min-w-0 grid-cols-1 content-start gap-3 wrap-anywhere">
                     {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
                     {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
-                    {map.data && <label className="grid min-w-0 gap-1 text-sm">Помещения на макете
-                        <select className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-2"
-                            value={options.some(option => option.value === facilityId) ? facilityId : ""}
-                            onChange={event => onSelect(event.target.value || undefined)}>
-                            <option value="">{options.length ? "Выберите помещение" : "Нет совпадений"}</option>
-                            {options.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                    </label>}
-                    {map.data && facilityId && <Card className="grid gap-3 p-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <Link className="text-sm underline" to={directoryLink(facilityId)}>Открыть в реестре</Link>
-                            <Button variant="ghost" size="icon-sm" aria-label="Закрыть карточку" onClick={() => onSelect()}><XIcon /></Button>
+                    {map.data && <CommonFilterSelect searchable wrap label="Помещение на макете"
+                        allLabel={options.length ? "Выберите помещение" : "Нет совпадений"} disabled={!options.length}
+                        options={options} value={facility?.id} onChange={onSelect} />}
+                    {map.data && facilityId && <Card className="portal-action-card grid gap-3 p-4 transition-colors">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Link className="text-sm text-brand underline underline-offset-4" to={directoryLink(facilityId)}>Открыть в реестре</Link>
+                            <Button variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={() => onSelect()}><XIcon /></Button>
                         </div>
                         {facility ? <>
                             <RoomDetails room={facility} site={map.data.site} types={map.data.types} />
                             <RoomInventory roomId={facility.id} />
-                        </> : <p role="status" className="text-sm">Помещение не найдено на макете. Проверьте расположение и архив в реестре.</p>}
+                        </> : <p role="status" className="text-sm">{selected ? "Помещение скрыто фильтрами." :
+                            "Помещение не найдено на макете. Проверьте расположение и архив в реестре."}</p>}
                     </Card>}
                     {map.data && !facilityId && <Card className="p-4 text-sm text-muted-foreground">
                         Нажмите на кабинет на макете, чтобы увидеть его карточку.
@@ -144,21 +145,13 @@ const ViewToggle: FC<{ view: InfrastructureView; onChange: (view: Infrastructure
     ];
 
     return (
-        <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-border bg-muted/40">
+        <div role="group" aria-label="Вид помещений" className="flex flex-wrap gap-2">
             {options.map(({ key, label, icon: Icon }) => (
-                <button
-                    key={key}
-                    type="button"
-                    aria-pressed={view === key}
-                    onClick={() => onChange(key)}
-                    className={cn(
-                        "icon-inline gap-1.5 min-h-9 px-2.5 py-1.5 text-sm font-medium rounded-md transition-colors",
-                        view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                    )}
-                >
-                    <Icon className="size-3.5" />
+                <Button key={key} type="button" variant={view === key ? "default" : "outline"}
+                    aria-pressed={view === key} onClick={() => onChange(key)}>
+                    <Icon />
                     {label}
-                </button>
+                </Button>
             ))}
         </div>
     );

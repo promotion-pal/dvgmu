@@ -1,3 +1,4 @@
+import { Switch } from "@/shared/ui/switch";
 import { Label } from "@/shared/ui/label";
 import type { FieldValues, Path } from "react-hook-form";
 import { useFormField } from "../prom.form";
@@ -28,37 +29,22 @@ export const PromFieldSwitch = <T extends FieldValues>({
   const currentValue = value ?? false;
 
   return (
-    <div className="flex items-center gap-3">
-      <button
-        type="button"
+    <div aria-disabled={disabled} className="portal-action-row flex min-h-11 items-center gap-3 rounded-xl p-2">
+      <Switch
         id={name}
-        role="switch"
-        aria-checked={currentValue}
+        checked={currentValue}
         disabled={disabled}
-        onClick={() => handleCheckedChange(!currentValue)}
-        className={`
-          relative inline-flex h-5 w-9 items-center rounded-full transition-colors
-          focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2
-          ${currentValue ? "bg-primary" : "bg-gray-300"}
-          ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}
-          ${className}
-        `}
-      >
-        <span
-          className={`
-            inline-block h-3 w-3 transform rounded-full bg-white transition-transform
-             ${currentValue ? "translate-x-5" : "translate-x-1"}
-          `}
-        />
-      </button>
+        onCheckedChange={handleCheckedChange}
+        className={className}
+      />
 
       {label && (
-        <Label htmlFor={name} className="font-medium cursor-pointer">
+        <Label htmlFor={name} className="min-w-0 flex-1 cursor-pointer font-medium leading-snug">
           {label}
         </Label>
       )}
 
-      {error && <span className="text-red-500 text-sm">{error}</span>}
+      {error && <span className="text-destructive text-sm">{error}</span>}
     </div>
   );
 };

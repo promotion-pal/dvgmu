@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaEducation } from "./schedula-education.ui";
@@ -33,10 +34,11 @@ export function SchedulaPlanner() {
     const update = (values: Record<string, string | string[]>) =>
         setParams(current => plannerParams(current, values), { replace: !("stage" in values || "tab" in values) });
     const to = (values: Record<string, string>) => ({ search: plannerParams(params, values).toString() });
-    if (access?.error) return <CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} />;
-    if (!permissions) return <p role="status">Загружаем шахматку…</p>;
+    const heading = <h1 className="h1 mb-4">Шахматка</h1>;
+    if (access?.error) return <>{heading}<CommonServiceError service="schedula" hint={access.error} onRetry={() => setVersion(v => v + 1)} /></>;
+    if (!permissions) return <>{heading}<p role="status">Загружаем шахматку…</p></>;
     const allowed = permissions.assignmentDepartments;
-    if (!permissions.canEdit && !allowed.length) return <p>Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p>;
+    if (!permissions.canEdit && !allowed.length) return <>{heading}<p role="status">Нет доступа к формированию расписания. Для назначений укажите кафедру сотрудника в MDM.</p></>;
     const department = allowed.length > 0 && (!permissions.canEdit || params.get("stage") === "department");
     const requests = (department || permissions.canReviewChanges) && params.get("tab") === "transfers";
     const makeups = department && params.get("tab") === "makeups";
@@ -47,23 +49,30 @@ export function SchedulaPlanner() {
     const cycleDepartment = cycleDepartments.includes(wantedCycleDepartment) ? wantedCycleDepartment : cycleDepartments[0];
     const wanted = Number(params.get("department"));
     const dep = allowed.includes(wanted) ? wanted : allowed[0];
-    return <main className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
-        <header className="stage-nav">
-            <nav className="min-w-0 flex-1" aria-label="Рабочее место">
-                <Link aria-current={!requests && !cycles && !makeups ? "page" : undefined} to={to({ tab: "" })}>{department ? "Назначения кафедры" : "Формирование расписания"}</Link>
-                {canOpenCycles && <Link aria-current={cycles ? "page" : undefined} to={to({ tab: "cycles" })}>Циклы</Link>}
-                {department && <Link aria-current={makeups ? "page" : undefined} to={to({ tab: "makeups" })}>Отработки</Link>}
-                {(department || permissions.canReviewChanges) && <Link aria-current={requests ? "page" : undefined}
-                    to={to({ tab: "transfers" })}>Заявки на перенос</Link>}
+    const tabLink = (tab: string, label: string, active: boolean) =>
+        <Button asChild variant={active ? "default" : "ghost"}>
+            <Link aria-current={active ? "page" : undefined} to={to({ tab })}>{label}</Link>
+        </Button>;
+    return <div className={department ? "staged-planner stage-department-planner" : "staged-planner"}>
+        {!planningDesktop && heading}
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <nav className="flex min-w-0 flex-wrap gap-2" aria-label="Рабочее место">
+                {tabLink("", department ? "Назначения кафедры" : "Формирование расписания", !requests && !cycles && !makeups)}
+                {canOpenCycles && tabLink("cycles", "Циклы", cycles)}
+                {department && tabLink("makeups", "Отработки", makeups)}
+                {(department || permissions.canReviewChanges) && tabLink("transfers", "Заявки на перенос", requests)}
             </nav>
-            {permissions.canEdit && !!allowed.length && <Link className="stage-button"
-                to={to({ stage: department ? "education" : "department", tab: "" })}>
-                {department ? "К сетке отдела" : "К назначениям кафедры"}
-            </Link>}
-            <Link className="ms-auto" to={ROUTE.SCHEDULA}>К календарю</Link>
+            <div className="flex min-w-0 flex-wrap gap-2">
+                {permissions.canEdit && !!allowed.length && <Button asChild variant="outline">
+                    <Link to={to({ stage: department ? "education" : "department", tab: "" })}>
+                        {department ? "К сетке отдела" : "К назначениям кафедры"}
+                    </Link>
+                </Button>}
+                <Button asChild variant="outline"><Link to={ROUTE.SCHEDULA}>К календарю</Link></Button>
+            </div>
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : requests ? <section className="space-y-4">
-            <div className="stage-heading"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
+            <div className="stage-heading portal-filters"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
                 {department && allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} onChange={department => update({ department: String(department), lesson: "" })}
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>
             <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />
@@ -73,5 +82,5 @@ export function SchedulaPlanner() {
             <SchedulaEducation allowed={allowed} params={params} update={update} canPublish={permissions.canPublish} canEditCatalog={permissions.canEditCatalog}
                 openDepartment={allowed.length ? (event, semester) => update({ semester: semester ? String(semester) : "", stage: "department", tab: "", department: String(event.departmentId),
                     lesson: event.seriesId || event.id, workload: event.details!.termId, chartDate: event.details!.date, departmentWeeks: "", view: "resources" }) : undefined} />}
-    </main>;
+    </div>;
 }

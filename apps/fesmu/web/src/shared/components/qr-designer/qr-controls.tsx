@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- мелкие общие контролы конструктора QR */
 import type { FC, ReactNode } from "react";
-import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import type { QrDotStyle, QrEyeStyle, QrSubtitleBg, QrSubtitlePosition, QrTitlePosition } from "./qr-presets";
 
 export const readFile = (file: File) =>
@@ -22,17 +22,15 @@ export const Segmented = <T extends string>({
 }) => (
   <div className="flex flex-wrap gap-1">
     {options.map((o) => (
-      <button
+      <Button
         key={o.value}
         type="button"
         onClick={() => onChange(o.value)}
-        className={cn(
-          "rounded-md border px-2.5 py-1 text-xs transition-colors",
-          o.value === value ? "border-primary bg-primary/10" : "text-muted-foreground hover:bg-muted",
-        )}
+        aria-pressed={o.value === value}
+        variant={o.value === value ? "default" : "outline"}
       >
         {o.label}
-      </button>
+      </Button>
     ))}
   </div>
 );

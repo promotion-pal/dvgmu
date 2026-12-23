@@ -8,11 +8,11 @@ export function TestingLanguageSelect({
   setLanguage: (language: TestingLanguage) => void;
 }) {
   return (
-    <label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+    <label className="portal-filters inline-flex max-w-full flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
       <span>{messages[language].language}</span>
       <select
         aria-label={messages[language].language}
-        className="h-8 rounded-lg border border-border bg-card px-2 text-xs text-foreground"
+        className="min-w-0 max-w-full border border-input text-foreground"
         value={language}
         onChange={(event) => setLanguage(event.target.value as TestingLanguage)}
       >

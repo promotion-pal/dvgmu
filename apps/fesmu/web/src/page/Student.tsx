@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { CommonWrapper } from "@/shared/components/wrapper";
 import { CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { StudentList, exportStudentsToWord, useStudent } from "@/widgets/student";
@@ -36,25 +37,24 @@ export default function StudentPage() {
             title="Студенты"
             description="Список студентов (MDM)"
             action={
-                <div className="flex items-center gap-4">
+                <div className="flex max-w-full flex-wrap items-center gap-2">
                     <UserImportButton />
-                    <span
-                        className="icon-inline cursor-pointer"
+                    <Button variant="outline"
+                        size="icon"
                         onClick={() => exportStudentsToWord(filteredList)}
-                        title="Экспорт в Word"
+                        aria-label="Экспорт в Word"
                     >
                         <FileDownIcon className="size-4" />
-                    </span>
-                    <PlusIcon
-                        className="size-4 cursor-pointer"
-                        onClick={() => studentModal.openModal("create")}
-                    />
+                    </Button>
+                    <Button onClick={() => studentModal.openModal("create")}>
+                        <PlusIcon />Добавить студента
+                    </Button>
                 </div>
             }
             filter={{
                 render: {
-                    count: filteredList.length,
-                    children: (
+                    count: loading || error ? undefined : filteredList.length,
+                    search: (
                         <CommonSearchInput
                             value={search}
                             onChange={setSearch}
@@ -71,7 +71,8 @@ export default function StudentPage() {
                     activeMenu={activeMenu}
                     isLoading={loading}
                     isError={!!error}
-                    isEmpty={empty}
+                    filtered={!!search.trim()}
+                    isEmpty={empty || !filteredList.length}
                 />
 
                 <CommonPagination {...paginationProps} />

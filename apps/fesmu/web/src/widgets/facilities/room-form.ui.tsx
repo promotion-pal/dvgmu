@@ -135,7 +135,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
             <DialogHeader><DialogTitle>{room ? "Изменить помещение" : "Новое помещение"}</DialogTitle>
                 {room && <DialogDescription className="wrap-anywhere">{roomTitle(room.name, room.roomNumber, labels.get(room.siteId) || room.siteId || room.location)}</DialogDescription>}
             </DialogHeader>
-            <form onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
+            <form className="@container" onSubmit={submit}><fieldset disabled={busy} className="grid min-w-0 gap-4">
                 {canEditRoom && <>
                     <Field title="Название"><Input name="name" defaultValue={room?.name} required autoFocus /></Field>
                     <Field title="Описание"><Textarea name="description" defaultValue={room?.description} /></Field>
@@ -143,7 +143,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         <option value="">Не указан</option>
                         {roomTypes.map(type => <option key={type.code} value={type.code}>{type.name}</option>)}
                     </select></Field>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @min-[28rem]:grid-cols-2">
                         <Field title="Назначение"><select className={selectClass} value={purpose} onChange={event => setPurpose(Number(event.target.value))}>
                             {room?.purpose === RoomPurpose.UNSPECIFIED && <option value={RoomPurpose.UNSPECIFIED}>Не уточнено</option>}
                             <option value={RoomPurpose.TEACHING}>Учебное</option><option value={RoomPurpose.NON_TEACHING}>Неучебное</option>
@@ -180,7 +180,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     <Field title="Рабочий контакт ответственного">
                         <Input name="responsibleContact" maxLength={256} defaultValue={profile?.responsibleContact} placeholder="Телефон или электронная почта" />
                     </Field>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 @min-[28rem]:grid-cols-2">
                         <Field title="Площадь, м²"><Input name="area" type="number" min={Number.MIN_VALUE} step="any" defaultValue={profile?.areaM2} placeholder="Не указана" /></Field>
                         {isTeaching && <Field title="Вместимость, мест"><Input name="capacity" type="number" min={1} max={2147483647} defaultValue={room?.capacity} placeholder="Не указана" /></Field>}
                     </div>
@@ -203,7 +203,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                         {siteId ? <p className="text-sm text-muted-foreground">{site?.address ?? room?.location}</p> :
                             <Field title="Полный адрес"><Input value={address} onChange={event => setAddress(event.target.value)} autoComplete="street-address" placeholder="Город, улица, дом"
                                 required={!room || !!room.siteId || !!room.location} /></Field>}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
                             {!site?.clinical && <Field title="Этаж">{siteFloors ?
                                 <select className={selectClass} name="floor" value={floor} onChange={event => setFloor(event.target.value)}>
                                     <option value="">Не указан</option>
@@ -226,18 +226,18 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     </div>
                     <fieldset className="grid gap-3">
                         <legend className="mb-2 font-medium">Время работы</legend>
-                        <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={hasWorkingHours} onChange={event => setHasWorkingHours(event.target.checked)} />Есть время работы
+                        <label aria-disabled={busy} className="portal-action-row flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium">
+                            <input className="size-4 shrink-0 accent-primary" type="checkbox" checked={hasWorkingHours} onChange={event => setHasWorkingHours(event.target.checked)} />Есть время работы
                         </label>
                         <fieldset hidden={!hasWorkingHours} disabled={!hasWorkingHours}>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 gap-3 @min-[24rem]:grid-cols-2">
                                 <Field title="С"><Input name="opens" type="time" required defaultValue={clock(room?.opensAt)} /></Field>
                                 <Field title="До"><Input name="closes" type="time" required defaultValue={clock(room?.closesAt)} /></Field>
                             </div>
                         </fieldset>
                     </fieldset>
                     <section className="grid gap-2"><h3 className="font-medium">Временное закрытие</h3>
-                        {closures.map(c => <div key={c.key} className="grid gap-2 rounded-md border p-3">
+                        {closures.map(c => <div key={c.key} className="portal-action-card grid gap-2 rounded-xl border p-3">
                             {(["dateFrom", "dateTo", "reason"] as const).map((field, i) => <Field key={field} title={["С даты", "По дату включительно", "Причина"][i]}>
                                 <Input type={field === "reason" ? "text" : "date"} required={field !== "reason"} value={c[field]} min={field === "dateTo" ? c.dateFrom : undefined}
                                     onChange={event => setClosures(rows => rows.map(row => row.key === c.key ? { ...row, [field]: event.target.value } : row))} />

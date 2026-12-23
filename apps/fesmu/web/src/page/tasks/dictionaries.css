@@ -1,24 +1,16 @@
-.tasks-dictionary-table th {
-  height: auto;
-  padding: 10px 12px;
-  background: var(--sidebar);
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  font-weight: 620;
-}
-
-.tasks-dictionary-table td {
-  padding: 11px 12px;
-  font-size: 0.82rem;
-  vertical-align: top;
-  white-space: normal;
+.tasks-dictionary-table :is(th, td) {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 850px) {
+.tasks-dictionary-table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+@container page (width < 45rem) {
   .tasks-dictionary-table,
   .tasks-dictionary-table tbody,
-  .tasks-dictionary-table tr {
+  .tasks-dictionary-table tbody tr {
     display: block;
     width: 100%;
   }
@@ -32,28 +24,31 @@
     white-space: nowrap;
   }
 
-  .tasks-dictionary-table tr {
-    padding: 8px 11px;
+  .tasks-dictionary-table tbody tr {
+    padding: 0.75rem;
   }
 
-  .tasks-dictionary-table td {
+  .tasks-dictionary-table tbody td {
     display: grid;
-    grid-template-columns: minmax(70px, 0.7fr) minmax(0, 1.4fr);
-    gap: 6px;
-    padding: 2px 0;
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding: 0.25rem 0;
   }
 
-  .tasks-dictionary-table td::before {
+  .tasks-dictionary-table td:not(:first-child)::before {
     color: var(--muted-foreground);
-    font-size: 0.74rem;
     content: attr(data-label);
   }
 
-  .tasks-dictionary-table td:first-child {
-    display: block;
+  .tasks-dictionary-table td:last-child > div {
+    justify-content: flex-start;
   }
+}
 
-  .tasks-dictionary-table td:first-child::before {
-    display: none;
+@container page (24rem <= width < 45rem) {
+  .tasks-dictionary-table tbody td:not(:first-child) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
   }
 }

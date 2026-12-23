@@ -40,7 +40,7 @@ const COLOR = {
     room: 0xe2e8f0,
     match: 0x0ea5e9,
     selected: 0xf59e0b,
-    hover: 0x38bdf8,
+    hover: 0x1e3a5f,
 };
 
 const planBounds = () => {
@@ -61,6 +61,7 @@ const toShape = (polygon: Point[], cx: number, cy: number) =>
 interface RoomMesh {
     mesh: THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>;
     key: string;
+    tag?: HTMLSpanElement;
     facility?: Room;
     floor: number;
     base: number;
@@ -84,7 +85,6 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         floorGroups: Map<number, THREE.Group>;
         labels: Map<number, CSS2DObject[]>;
         controls: OrbitControls;
-        hovered?: RoomMesh;
         render: () => void;
     } | undefined>(undefined);
     const onSelectRef = useRef(onSelect);
@@ -153,13 +153,15 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
                 mesh.rotation.x = Math.PI / 2;
                 mesh.position.y = height + 0.2;
                 group.add(mesh);
-                rooms.push({ mesh, key, facility, floor: floor.floor, base });
+                const contour: RoomMesh = { mesh, key, facility, floor: floor.floor, base };
+                rooms.push(contour);
 
                 if (facility?.roomNumber) {
                     const xs = room.polygon.map(([x]) => x), ys = room.polygon.map(([, y]) => y);
                     const tag = document.createElement("span");
-                    tag.textContent = facility.roomNumber;
-                    tag.className = "rounded bg-background/80 px-1 text-[10px] font-medium text-foreground";
+                    tag.textContent = room.number;
+                    tag.className = "rounded bg-background px-1 text-sm font-medium text-foreground data-[hovered]:bg-primary data-[hovered]:text-primary-foreground";
+                    contour.tag = tag;
                     const object = new CSS2DObject(tag);
                     object.position.set((Math.min(...xs) + Math.max(...xs)) / 2 - cx, height + 1, (Math.min(...ys) + Math.max(...ys)) / 2 - cy);
                     object.visible = false;
@@ -223,21 +225,26 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             return pickMapRoom(raycaster, rooms);
         };
 
-        const state = { rooms, floorGroups, labels, controls, hovered: undefined as RoomMesh | undefined, render };
-        sceneRef.current = state;
+        sceneRef.current = { rooms, floorGroups, labels, controls, render };
+
+        // A single room can have several contours on the plan (e.g. 205).
+        let hoveredKey: string | undefined;
+        const setHovered = (key?: string) => {
+            if (hoveredKey === key) return;
+            for (const room of rooms) {
+                if (room.key !== key && room.key !== hoveredKey) continue;
+                const active = room.key === key;
+                room.mesh.material.emissive.setHex(active ? COLOR.hover : 0x000000);
+                room.tag?.toggleAttribute("data-hovered", active);
+            }
+            hoveredKey = key;
+        };
 
         const onMove = (event: PointerEvent) => {
             const room = pick(event);
             const tooltip = tooltipRef.current;
             renderer.domElement.style.cursor = room ? "pointer" : "grab";
-            if (state.hovered !== room) {
-                const previous = state.hovered;
-                state.hovered = room;
-                for (const shape of rooms) {
-                    if (shape.key === previous?.key) shape.mesh.material.emissive.setHex(0x000000);
-                    if (shape.key === room?.key) shape.mesh.material.emissive.setHex(0x1e3a5f);
-                }
-            }
+            setHovered(room?.key);
             if (!tooltip) return;
             if (!room?.facility) {
                 tooltip.style.display = "none";
@@ -246,8 +253,10 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             const rect = container.getBoundingClientRect();
             tooltip.textContent = [room.facility.roomNumber, room.facility.name, `${room.floor} этаж`].filter(Boolean).join(" · ");
             tooltip.style.display = "block";
-            tooltip.style.left = `${event.clientX - rect.left + 12}px`;
-            tooltip.style.top = `${event.clientY - rect.top + 12}px`;
+            const x = Math.min(event.clientX - rect.left + 12, container.clientWidth - tooltip.offsetWidth - 8);
+            const y = Math.min(event.clientY - rect.top + 12, container.clientHeight - tooltip.offsetHeight - 8);
+            tooltip.style.left = `${Math.max(8, x)}px`;
+            tooltip.style.top = `${Math.max(8, y)}px`;
         };
 
         // A click is a press and release without dragging the camera.
@@ -259,10 +268,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             onSelectRef.current(room?.facility?.id);
         };
         const onLeave = () => {
-            for (const shape of rooms) {
-                if (shape.key === state.hovered?.key) shape.mesh.material.emissive.setHex(0x000000);
-            }
-            state.hovered = undefined;
+            setHovered();
             if (tooltipRef.current) tooltipRef.current.style.display = "none";
         };
 
@@ -270,6 +276,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         renderer.domElement.addEventListener("pointerdown", onDown);
         renderer.domElement.addEventListener("pointerup", onUp);
         renderer.domElement.addEventListener("pointerleave", onLeave);
+        renderer.domElement.addEventListener("pointercancel", onLeave);
 
         return () => {
             cancelAnimationFrame(frame);
@@ -279,6 +286,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             renderer.domElement.removeEventListener("pointerdown", onDown);
             renderer.domElement.removeEventListener("pointerup", onUp);
             renderer.domElement.removeEventListener("pointerleave", onLeave);
+            renderer.domElement.removeEventListener("pointercancel", onLeave);
             scene.traverse((object) => {
                 if (object instanceof THREE.Mesh) {
                     object.geometry.dispose();
@@ -329,12 +337,14 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
     }
 
     return (
-        <div ref={containerRef} className="relative h-[70vh] min-h-105 w-full overflow-hidden rounded-xl border border-border bg-muted/20">
-            <div
-                ref={tooltipRef}
-                className="pointer-events-none absolute z-10 hidden rounded-md bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md ring-1 ring-foreground/10"
-            />
-            <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center gap-3 rounded-md bg-background/80 px-2.5 py-1.5 text-xs text-muted-foreground">
+        <div className="min-w-0 self-start rounded-2xl border bg-card">
+            <div ref={containerRef} className="relative isolate h-[70vh] min-h-105 w-full overflow-hidden rounded-t-2xl bg-muted/20">
+                <div
+                    ref={tooltipRef}
+                    className="pointer-events-none absolute z-10 hidden w-max max-w-[calc(100%-1rem)] rounded-md bg-popover px-2 py-1 text-sm wrap-anywhere text-popover-foreground ring-1 ring-border"
+                />
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t p-3 text-sm text-muted-foreground">
                 <LegendDot color={COLOR.match} label="Подходит под фильтр" />
                 <LegendDot color={COLOR.selected} label="Выбрано" />
                 <span>ЛКМ — вращать · колесо — масштаб · ПКМ — сдвиг</span>
@@ -345,7 +355,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
 
 const LegendDot: FC<{ color: number; label: string }> = ({ color, label }) => (
     <span className="icon-inline gap-1.5">
-        <span className="size-2.5 rounded-sm" style={{ background: `#${color.toString(16).padStart(6, "0")}` }} />
+        <span className="size-3 shrink-0 rounded-sm ring-1 ring-input" style={{ background: `#${color.toString(16).padStart(6, "0")}` }} />
         {label}
     </span>
 );

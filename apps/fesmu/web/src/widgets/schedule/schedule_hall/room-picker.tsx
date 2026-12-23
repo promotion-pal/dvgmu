@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { ConnectError } from "@connectrpc/connect";
 import { fetchRooms, fetchSites } from "@/widgets/facilities/facilities.api";
@@ -8,9 +8,10 @@ import type { HallBookingSchema } from "./schedule_hall.schema";
 import { buildRoomOptions, buildHallOptions } from "./schedule_hall.utils";
 import { hallApi } from "./schedule_hall.api";
 
-const select = "block w-full min-w-0 rounded-md border bg-background p-2 text-sm";
+const select = "mt-1 block min-h-11 w-full min-w-0 rounded-md border border-input bg-background p-2 text-base aria-invalid:border-destructive dark:bg-muted";
 export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOptions> }) {
     const { control, setValue, formState } = useFormContext<HallBookingSchema>();
+    const errorId = useId();
     const id = useWatch({ control, name: "hallId" });
     const [building, site] = useState("");
     const [capacity, seats] = useState("");
@@ -25,23 +26,23 @@ export function RoomPicker({ options }: { options: ReturnType<typeof buildHallOp
         setValue("timeStart", "");
         setValue("timeEnd", "");
     }
-    return <div className="grid gap-3 text-sm">
-        <details><summary className="cursor-pointer">Подобрать помещение</summary>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+    return <div className="grid min-w-0 grid-cols-1 gap-3 text-sm">
+        <details className="rounded-xl bg-muted px-3 open:pb-3"><summary className="portal-action-row -mx-3 cursor-pointer rounded-xl px-3 py-3 font-medium text-brand">Подобрать помещение</summary>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
                 <label>Корпус<select className={select} value={building} onChange={e => { site(e.target.value); choose(""); }}>
                     <option value="">Все</option>{[...new Set(rooms.map(o => o.buildingLabel).filter(Boolean))].map(s => <option key={s}>{s}</option>)}
                 </select></label>
-                <label>Минимум мест<Input type="number" min={1} value={capacity} onChange={e => { seats(e.target.value); choose(""); }} /></label>
+                <label>Минимум мест<Input className="mt-1 bg-background" type="number" min={1} value={capacity} onChange={e => { seats(e.target.value); choose(""); }} /></label>
                 <label>Оснащение<select className={select} value={equipment} onChange={e => { item(e.target.value); choose(""); }}>
                     <option value="">Любое</option>{[...new Set(rooms.flatMap(o => o.hall.equipment ?? []))].map(s => <option key={s}>{s}</option>)}
                 </select></label>
             </div>
         </details>
-        <label>Помещение<select className={select} value={id} onChange={e => choose(e.target.value)}>
+        <label className="font-medium">Помещение<select className={select} aria-invalid={!!formState.errors.hallId} aria-describedby={formState.errors.hallId ? errorId : undefined} value={id} onChange={e => choose(e.target.value)}>
             <option value="">{filtered.length ? "Выберите помещение" : "Нет подходящих помещений"}</option>
             {filtered.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select></label>
-        {formState.errors.hallId && <p role="alert">{formState.errors.hallId.message}</p>}
+        {formState.errors.hallId && <p id={errorId} role="alert" className="text-destructive">{formState.errors.hallId.message}</p>}
     </div>;
 }
 
@@ -64,14 +65,14 @@ export function LinkRoom({ reload }: { reload: () => Promise<void> }) {
         } catch { show("Не удалось загрузить доступные помещения."); }
         finally { setBusy(false); }
     }
-    return <details className="mb-4 rounded-lg border p-3 text-sm">
-        <summary className="cursor-pointer font-medium">Связать календарь с реестром помещений</summary>
+    return <details className="mb-4 rounded-xl border px-4 text-sm wrap-anywhere open:pb-4">
+        <summary className="portal-action-row -mx-4 cursor-pointer rounded-xl px-4 py-3 text-base font-semibold text-brand">Связать календарь с реестром помещений</summary>
         <p className="my-2">Выберите существующий зал для сохранения его броней. Новый календарь создавайте только для помещения без календаря. После привязки помещение будет доступно в том числе гостям. Проверяйте соответствие перед сохранением.</p>
         <Button type="button" disabled={busy} onClick={load} variant="outline">Загрузить помещения</Button>
         {!!halls.length && <ul className="my-2">{halls.filter(o => o.hall.roomId).map(({ hall: h, title }) =>
             <li key={h.id}>{title} {h.classRoom && "· Класс " + h.classRoom} {h.unavailable && "· Недоступно для бронирования"}</li>)}</ul>}
         {rooms?.length === 0 && <p>Нет свободных привязок. Проверьте разрешение на бронирование в реестре.</p>}
-        {!!rooms?.length && <form className="mt-3 grid gap-3" onSubmit={async e => {
+        {!!rooms?.length && <form className="mt-3 grid grid-cols-1 gap-3" onSubmit={async e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const hall = halls.find(item => item.value === data.get("hall"));

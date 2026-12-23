@@ -9,6 +9,7 @@ import { CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
 import { siteLabels } from "./site-labels";
 import { EquipmentForm } from "./equipment-form.ui";
@@ -65,6 +66,8 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const scheduleDrafts = useCan(PermissionSection.SCHEDULE_DRAFTS);
     const canEditRoom = infra || catalog;
     const canAssignDepartment = canEditRoom || scheduleDrafts;
+    const canToggleInventory = canViewInventory && !roomId;
+    const hasActions = canAssignDepartment || canToggleInventory;
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
@@ -143,8 +146,8 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const rows = records?.filter(record => record.room && matchesSearch(record.room, search));
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
-    return <main className="mx-auto grid w-full max-w-5xl gap-5 p-4 sm:p-6">
-        <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">Реестр помещений</h1>
+    return <section className="portal-page grid w-full grid-cols-1 gap-5 px-(--gutter) py-4">
+        <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="h1">Реестр помещений</h1>
             {viewToggle}
             {canAssignDepartment && <div className="flex flex-wrap gap-2">
                 <Button variant="outline" disabled={catalogUnavailable} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
@@ -155,12 +158,12 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                 </>}
             </div>}
         </header>
-        <div className="flex flex-wrap gap-3">
-            <CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" className="[&>input]:max-w-full" />
+        <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-end gap-3 rounded-2xl bg-muted p-4 [&_button]:w-full [&_button]:max-w-full">
+            <CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" className="w-full" />
             <CommonFilterMultiSelect label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
             <CommonFilterMultiSelect label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
             <CommonFilterMultiSelect label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
-            <CommonFilterMultiSelect wrap className="min-w-0 max-w-sm" label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable}
+            <CommonFilterMultiSelect wrap label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable}
                 options={[{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: labels.get(site.id)! }))]} />
             <CommonFilterMultiSelect label="Этажи" values={floors.map(String)} onChange={values => setFloors(values.map(Number))} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />
             <Field title="Состояние"><select className={selectClass} value={archived === undefined ? "all" : archived ? "archive" : "active"}
@@ -169,10 +172,10 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
             </select></Field>
         </div>
         {((canViewMap && !viewToggle) || roomId) && <div className="flex flex-wrap gap-3 text-sm">
-            {canViewMap && <Link className="underline" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model${roomId ? `&facility=${encodeURIComponent(roomId)}` : ""}`}>Карта помещений · корпус № 1</Link>}
-            {roomId && <Link className="underline" to={ROUTE.FACILITIES}>Все помещения</Link>}
+            {canViewMap && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model${roomId ? `&facility=${encodeURIComponent(roomId)}` : ""}`}>Карта помещений · корпус № 1</Link>}
+            {roomId && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={ROUTE.FACILITIES}>Все помещения</Link>}
         </div>}
-        {rows && <p className="text-sm text-muted-foreground">Помещений {rows.length}
+        {rows && <p role="status" className="text-sm text-muted-foreground tabular-nums">Помещений {rows.length}
             {teachingRooms.length > 0 && ` · Известных мест ${known.reduce((sum, record) => sum + (record.room?.capacity ?? 0), 0)}`}
             {known.length < teachingRooms.length && ` · Вместимость не указана у ${teachingRooms.length - known.length} учебных помещений`}</p>}
         {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
@@ -183,14 +186,16 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                 const room = record.room!;
                 const titleId = `room-${encodeURIComponent(room.id)}`;
                 const showInventory = (roomId || inventoryRoomId) === room.id;
-                return <Card className="flex flex-wrap items-start justify-between gap-3 p-4" key={room.id}>
-                    <RoomDetails room={room} titleId={titleId} site={siteById.get(room.siteId)} siteLabel={labels.get(room.siteId)} types={roomTypes} />
-                    {(canAssignDepartment || (canViewInventory && !roomId)) && <div className="flex flex-wrap gap-2">
-                        {canViewInventory && !roomId && <Button size="sm" variant="outline" aria-expanded={showInventory} aria-describedby={titleId}
-                            onClick={() => setInventoryRoomId(showInventory ? undefined : room.id)}>Инвентарь</Button>}
-                        {canAssignDepartment && <Button size="sm" variant="outline" aria-describedby={titleId} disabled={busy || catalogUnavailable} onClick={() => setEditing(record)}>Изменить</Button>}
-                        {canEditRoom && <Button size="sm" variant="ghost" aria-describedby={titleId} disabled={busy} onClick={() => archive(record)}>{record.archived ? "Восстановить" : "В архив"}</Button>}
-                    </div>}
+                return <Card key={room.id} className={cn("gap-3 p-4 transition-colors", hasActions && !busy && "portal-action-card")}>
+                    <div className="flex min-w-0 flex-col gap-3 @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between">
+                        <RoomDetails room={room} titleId={titleId} site={siteById.get(room.siteId)} siteLabel={labels.get(room.siteId)} types={roomTypes} />
+                        {hasActions && <div className="flex shrink-0 flex-wrap gap-2">
+                            {canToggleInventory && <Button size="sm" variant="outline" aria-expanded={showInventory} aria-describedby={titleId}
+                                onClick={() => setInventoryRoomId(showInventory ? undefined : room.id)}>Инвентарь</Button>}
+                            {canAssignDepartment && <Button size="sm" variant="outline" aria-describedby={titleId} disabled={busy || catalogUnavailable} onClick={() => setEditing(record)}>Изменить</Button>}
+                            {canEditRoom && <Button size="sm" variant="ghost" aria-describedby={titleId} disabled={busy} onClick={() => archive(record)}>{record.archived ? "Восстановить" : "В архив"}</Button>}
+                        </div>}
+                    </div>
                     {showInventory && <RoomInventory roomId={room.id} />}
                 </Card>;
             })}</div>
@@ -206,5 +211,5 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}
             onClose={() => setEditingEquipment(false)} onSaved={() => { setEditingEquipment(false); refreshEquipment(); }}
             onDeleted={name => { setEquipmentNames(names => names?.filter(item => item !== name)); refreshEquipment(); }} />}
-    </main>;
+    </section>;
 }

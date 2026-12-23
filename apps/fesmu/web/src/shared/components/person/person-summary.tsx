@@ -4,75 +4,91 @@ import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { CommonPopover } from "@/shared/components/menu";
 import type { CommonPopoverProps } from "@/shared/components/menu";
+import { cn } from "@/shared/lib/utils";
+
+const PersonGrid = ({ children }: { children: ReactNode }) => (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18.5rem),1fr))] gap-4">
+        {children}
+    </div>
+);
 
 interface PersonSummaryProps {
     fullName: string;
     email?: string;
     phone?: string;
-    /** Status/role badges rendered next to the popover trigger. */
+    position?: string;
     badges?: ReactNode;
-    /** Extra chips on the contact-info row (group, department, ...). */
     extra?: ReactNode;
     menuItems?: CommonPopoverProps["items"];
     selected?: boolean;
     onToggleSelect?: () => void;
 }
 
-/** Common card shell for a person (user/student/employee) list item — the
- * icon+name+badges+menu header row and the email/phone/extra info row. */
 const PersonSummary: FC<PersonSummaryProps> = ({
     fullName,
     email,
     phone,
+    position,
     badges,
     extra,
     menuItems,
     selected,
     onToggleSelect,
-}) => {
-    return (
-        <Card className="p-4 border border-slate-100 rounded-xl shadow-sm bg-white hover:border-slate-200 transition-colors">
-            <div className="flex flex-col gap-3">
-                <div className="flex justify-between items-start gap-4">
-                    <p className="icon-inline gap-2 font-semibold text-base text-slate-800 tracking-tight">
-                        {onToggleSelect && (
-                            <Checkbox
-                                checked={selected ?? false}
-                                onCheckedChange={onToggleSelect}
-                                onClick={(e) => e.stopPropagation()}
-                            />
-                        )}
-                        <UserIcon className="size-4 text-muted-foreground shrink-0" />
-                        {fullName}
-                    </p>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                        {badges}
-                        {menuItems && <CommonPopover items={menuItems} />}
-                    </div>
+}) => (
+    <Card
+        role="group"
+        aria-label={fullName}
+        className={cn(
+            "@container/person gap-2 p-4 wrap-anywhere transition-colors",
+            selected ? "border-brand bg-muted" : (onToggleSelect || menuItems?.length) && "portal-action-card",
+        )}
+    >
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+            {onToggleSelect ? (
+                <label className="-m-2.5 flex size-11 cursor-pointer items-center justify-center">
+                    <Checkbox
+                        className="size-5"
+                        aria-label={`Выбрать: ${fullName}`}
+                        checked={selected ?? false}
+                        onCheckedChange={onToggleSelect}
+                        onClick={(event) => event.stopPropagation()}
+                    />
+                </label>
+            ) : (
+                <UserIcon aria-hidden="true" className="size-6 p-0.5 text-brand" />
+            )}
+            <p className="text-base font-semibold tracking-tight @max-[12rem]/person:col-span-full @max-[12rem]/person:row-start-2">
+                {fullName}
+            </p>
+            {!!menuItems?.length && (
+                <div className="col-start-3 row-start-1 -m-2.5">
+                    <CommonPopover items={menuItems} label={`Действия: ${fullName}`} />
                 </div>
+            )}
+        </div>
 
-                {(email || phone || extra) && (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
-                        {email && (
-                            <span className="icon-inline gap-1">
-                                <MailIcon className="size-3" />
-                                {email}
-                            </span>
-                        )}
-                        {phone && (
-                            <span className="icon-inline gap-1">
-                                <PhoneIcon className="size-3" />
-                                {phone}
-                            </span>
-                        )}
-                        {extra}
-                    </div>
+        {position && <p className="text-sm text-muted-foreground"><span className="sr-only">Должность — </span>{position}</p>}
+        {badges && <div className="flex flex-wrap gap-2">{badges}</div>}
+
+        {(email || phone || extra) && (
+            <div className="mt-auto flex min-w-0 flex-col gap-1 pt-1 text-sm text-muted-foreground">
+                {email && (
+                    <span className="flex min-w-0 items-start gap-2">
+                        <MailIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                        <span><span className="sr-only">Email — </span>{email}</span>
+                    </span>
                 )}
+                {phone && (
+                    <span className="flex min-w-0 items-start gap-2">
+                        <PhoneIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                        <span><span className="sr-only">Телефон — </span>{phone}</span>
+                    </span>
+                )}
+                {extra && <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 *:min-w-0">{extra}</div>}
             </div>
-        </Card>
-    );
-};
+        )}
+    </Card>
+);
 
-export { PersonSummary };
+export { PersonGrid, PersonSummary };
 export type { PersonSummaryProps };

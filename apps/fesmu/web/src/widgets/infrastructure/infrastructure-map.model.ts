@@ -4,6 +4,8 @@ import { mapRoomKey, matchesSearch, planRoomLabel } from "../facilities/room-map
 
 type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: string }[] };
 
+const roomOrder = new Intl.Collator("ru", { numeric: true });
+
 export function pickMapRoom<T extends { mesh: Mesh; facility?: Room }>(raycaster: Raycaster, rooms: T[]) {
     const visible = rooms.filter(room => room.mesh.parent?.visible);
     const hit = raycaster.intersectObjects(visible.map(room => room.mesh), false)[0];
@@ -14,6 +16,7 @@ export function filterInfrastructureMap(
     plan: PlanFloor[],
     facilities: ReadonlyMap<string, Room> | undefined,
     filter: { search: string; floors: number[]; typeCodes: string[] },
+    selectedId?: string,
 ) {
     const floorOptions = plan.map(({ floor }) => ({ value: floor, label: String(floor) }));
     const floors = filter.floors.filter(floor => floorOptions.some(option => option.value === floor));
@@ -33,5 +36,7 @@ export function filterInfrastructureMap(
         }
     }
 
-    return { floorOptions, floors, highlighted, options };
+    options.sort((a, b) => roomOrder.compare(a.label, b.label));
+    const visibleSelection = options.some(option => option.value === selectedId);
+    return { floorOptions, floors, highlighted, options, visibleSelection };
 }

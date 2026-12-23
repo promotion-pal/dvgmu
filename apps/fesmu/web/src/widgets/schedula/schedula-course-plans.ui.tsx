@@ -273,7 +273,8 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
     editor: Editor; firstGroups?: Editor["groups"]; prepared: ReturnType<typeof preparePlan>; catalog: CatalogFetchResponse;
     course: number; term: Term; busy: boolean; update: (patch: Partial<Editor>) => void;
 }) {
-    const { id, plxDraft, plan, semester, calendar, lines, groups } = editor;
+    const { plxDraft, plan, semester, calendar, lines, groups } = editor;
+    const groupSuggestions = catalog.studentGroups.filter((g) => g.courses.includes(course)).map((g) => g.group);
     const { changes, electiveConflicts, payload: { dateFrom: from, dateTo: to } } = prepared;
     const subjects = catalog.catalog?.subjects ?? [];
     const availableSubjects = plxDraft ? subjects.filter(subject => subject.departmentId) : subjects;
@@ -315,9 +316,8 @@ function SemesterFields({ editor, firstGroups, prepared, catalog, course, term, 
             <legend className="mb-1 font-medium">Группы курса</legend>
             {!!firstGroups?.length && !groups.length && <Button type="button" variant="outline" size="sm"
                 onClick={() => setGroups(firstGroups.map(({ group }) => ({ group, key: crypto.randomUUID() })))}>Взять группы первого семестра</Button>}
-            <datalist id={`plan-groups-${id}`}>{catalog.studentGroups.filter((g) => g.courses.includes(course)).map((g) => <option key={g.group} value={g.group} />)}</datalist>
             {groups.map((g) => <div key={g.key} className="flex items-end gap-2">
-                <label className={field}>Группа<Input required maxLength={128} list={`plan-groups-${id}`} placeholder="401" value={g.group}
+                <label className={field}>Группа<Input required maxLength={128} suggestions={groupSuggestions} placeholder="401" value={g.group}
                     onChange={(e) => setGroups(groups.map((row) => row.key === g.key ? { ...row, group: e.target.value } : row))} /></label>
                 <Button type="button" variant="ghost" onClick={() => setGroups(groups.filter((row) => row.key !== g.key))}>Убрать группу</Button></div>)}
             <Button type="button" variant="outline" size="sm" onClick={() => setGroups([...groups, { key: crypto.randomUUID(), group: "" }])}>Добавить группу</Button>

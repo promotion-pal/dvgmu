@@ -30,7 +30,7 @@ export default function AssignedTaskPage() {
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
-      <Button asChild variant="outline" size="sm">
+      <Button asChild variant="outline">
         <Link to={{ pathname: ROUTE.ASSIGNED_TASKS, search }}>К списку «Назначено мне»</Link>
       </Button>
       <AssignedTaskContent key={JSON.stringify([userUuid, uuid])} uuid={uuid} />
@@ -104,7 +104,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
         <>
           <div className="space-y-1">
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
-            <h1 className="wrap-anywhere text-2xl font-semibold">{task.title}</h1>
+            <h1 className="h1 wrap-anywhere">{task.title}</h1>
           </div>
           <TaskDetails data={state.data} />
           <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />

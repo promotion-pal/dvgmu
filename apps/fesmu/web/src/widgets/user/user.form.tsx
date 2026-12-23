@@ -1,3 +1,4 @@
+import { Button } from "@/shared/ui/button";
 import { PromFieldInput, PromDateField, PromFieldSelect } from "@/features/lib/form";
 import type { FC } from "react";
 import { useEffect } from "react";
@@ -15,26 +16,23 @@ const UserForm: FC<UserFormProps> = ({ form, handleSubmit, isEditing }) => {
     return (
         <FormProvider {...form}>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                    <FieldInput name="lastName" label="Фамилия" placeholder="Иванов" />
-                    <FieldInput name="firstName" label="Имя" placeholder="Иван" />
+                <div className="portal-pair">
+                    <FieldInput name="lastName" required label="Фамилия" placeholder="Иванов" />
+                    <FieldInput name="firstName" required label="Имя" placeholder="Иван" />
                 </div>
 
                 <FieldInput name="patronymic" label="Отчество" placeholder="Иванович" />
 
-                <div className="grid grid-cols-2 gap-4">
-                    <FieldInput name="email" label="Email" placeholder="ivanov@fesmu.ru" />
+                <div className="portal-pair">
+                    <FieldInput name="email" required label="Email" placeholder="ivanov@fesmu.ru" />
                     <FieldInput name="phone" label="Телефон" placeholder="+7 900 000-00-00" />
                 </div>
 
                 <DateField name="birthday" label="Дата рождения" required={false} />
 
-                <button
-                    type="submit"
-                    className="ml-auto w-fit bg-primary text-primary-foreground py-2 px-6 rounded-lg hover:opacity-90 transition-opacity"
-                >
+                <Button type="submit" className="ms-auto">
                     {isEditing ? "Сохранить изменения" : "Добавить пользователя"}
-                </button>
+                </Button>
             </form>
         </FormProvider>
     );

@@ -4,6 +4,7 @@ import type { StudentRow } from "./education.types";
 import { educationFacultyLabels, educationFacultyOptionLabels } from "./education.catalog";
 import { educationDisciplineCatalog } from "./education.disciplines.data";
 import { attendanceLabels, attendanceTone, isMissed, reasonLabels } from "./education.fn";
+import { CommonSearchInput } from "@/shared/components/filter";
 import { Card } from "@/shared/ui/card";
 
 export function StudentTableRow({
@@ -32,11 +33,14 @@ export function StudentTableRow({
     <tr
       onClick={onSelect}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") onSelect();
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
       }}
       tabIndex={0}
       aria-selected={selected}
-      className={`cursor-pointer border-b border-border last:border-0 hover:bg-blue-50/60 dark:hover:bg-blue-950 ${selected ? "bg-blue-50 dark:bg-blue-950" : ""}`}
+      className={`cursor-pointer border-b last:border-0 ${selected ? "bg-blue-50 dark:bg-blue-950" : "portal-action-row"}`}
     >
       <td className="px-4 py-3">
         <div className="font-medium text-foreground">{student.name}</div>
@@ -91,7 +95,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
   const entries = [...student.records].sort((a, b) => b.date.getTime() - a.date.getTime());
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-border p-4 sm:p-5">
+      <div className="border-b p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="m-0 text-lg font-semibold text-foreground">{student.name}</h2>
@@ -169,7 +173,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
                 </span>
               </div>
               {isMissed(record.attendance) && (
-                <p className="mb-0 mt-2 border-t border-border pt-2 text-xs text-muted-foreground">
+                <p className="mb-0 mt-2 border-t pt-2 text-xs text-muted-foreground">
                   {reasonLabels[record.reason] ?? "Причина не указана"}
                 </p>
               )}
@@ -192,7 +196,7 @@ export function StudentDetail({ student }: { student: StudentRow }) {
               {entries.map((record, index) => (
                 <tr
                   key={`${record.subject}-${record.date.toISOString()}-${index}`}
-                  className="border-t border-border"
+                  className="border-t"
                 >
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
                     {record.date.getTime() > 0 ? record.date.toLocaleDateString("ru-RU", { timeZone: "UTC" }) : "—"}
@@ -288,7 +292,7 @@ export function EducationDisciplineCatalog() {
 
   return (
     <Card className="min-w-0 overflow-hidden p-0">
-      <div className="border-b border-border p-4 sm:p-5">
+      <div className="border-b p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="m-0 text-base font-semibold text-foreground">
@@ -302,49 +306,54 @@ export function EducationDisciplineCatalog() {
             {visible.length} {disciplineCountTitle(visible.length)}
           </span>
         </div>
-        <div className="grid gap-2 sm:grid-cols-[minmax(220px,1.3fr)_minmax(130px,0.6fr)_minmax(180px,1fr)]">
-          <select
-            value={faculty}
-            onChange={(event) => {
-              setFaculty(event.target.value);
-              setCourse("all");
-            }}
-            aria-label="Фильтр дисциплин по факультету"
-            className="h-10 min-w-0 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
-          >
-            <option value="all">Все факультеты</option>
-            {facultyCodes.map((code) => (
-              <option key={code} value={code}>
-                {educationFacultyOptionLabels[code] ?? educationFacultyLabels[code] ?? "Факультет"}
-              </option>
-            ))}
-          </select>
-          <select
-            value={course}
-            onChange={(event) => setCourse(event.target.value)}
-            aria-label="Фильтр дисциплин по курсу"
-            className="h-10 rounded-lg border border-border bg-muted px-3 text-sm text-foreground"
-          >
-            <option value="all">Все курсы</option>
-            {courses.map((value) => (
-              <option key={value} value={value}>
-                {value} курс
-              </option>
-            ))}
-          </select>
-          <input
+        <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-medium text-muted-foreground">Факультет</span>
+            <select
+              value={faculty}
+              onChange={(event) => {
+                setFaculty(event.target.value);
+                setCourse("all");
+              }}
+              aria-label="Фильтр дисциплин по факультету"
+              className="min-w-0 w-full border border-input"
+            >
+              <option value="all">Все факультеты</option>
+              {facultyCodes.map((code) => (
+                <option key={code} value={code}>
+                  {educationFacultyOptionLabels[code] ?? educationFacultyLabels[code] ?? "Факультет"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-xs font-medium text-muted-foreground">Курс</span>
+            <select
+              value={course}
+              onChange={(event) => setCourse(event.target.value)}
+              aria-label="Фильтр дисциплин по курсу"
+              className="min-w-0 w-full border border-input"
+            >
+              <option value="all">Все курсы</option>
+              {courses.map((value) => (
+                <option key={value} value={value}>
+                  {value} курс
+                </option>
+              ))}
+            </select>
+          </label>
+          <CommonSearchInput
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={setQuery}
             placeholder="Поиск дисциплины"
-            aria-label="Поиск дисциплины"
-            className="h-10 min-w-0 rounded-lg border border-border bg-muted px-3 text-sm text-foreground outline-none focus:border-blue-300 dark:focus:border-blue-800 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-800"
+            className="w-full"
           />
         </div>
       </div>
       {visible.length ? (
-        <div className="max-h-[420px] overflow-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
+        <div role="region" aria-label="Дисциплины учебных планов" tabIndex={0} className="max-h-[420px] overflow-auto @container">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground @max-[45rem]:sr-only">
               <tr>
                 <th className="px-4 py-3 font-medium">Факультет и программа</th>
                 <th className="px-3 py-3 font-medium">Курс · семестр</th>
@@ -355,17 +364,17 @@ export function EducationDisciplineCatalog() {
               {visible.map((entry, index) => (
                 <tr
                   key={`${entry.facultyCode}-${entry.course}-${entry.subject}-${index}`}
-                  className="border-t border-border"
+                  className="border-t @max-[45rem]:flex @max-[45rem]:flex-col @max-[45rem]:gap-1 @max-[45rem]:px-4 @max-[45rem]:py-3 @max-[45rem]:[&_td]:p-0"
                 >
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {educationFacultyOptionLabels[entry.facultyCode] ??
                       educationFacultyLabels[entry.facultyCode] ??
                       "Факультет"}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">
+                  <td className="px-3 py-2.5 text-muted-foreground @min-[45rem]:whitespace-nowrap">
                     {entry.course} курс · {entry.semester} семестр
                   </td>
-                  <td className="px-3 py-2.5 font-medium text-foreground">{entry.subject}</td>
+                  <td className="px-3 py-2.5 font-medium text-foreground @max-[45rem]:order-first">{entry.subject}</td>
                 </tr>
               ))}
             </tbody>

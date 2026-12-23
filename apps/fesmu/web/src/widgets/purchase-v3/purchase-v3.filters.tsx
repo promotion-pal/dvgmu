@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FC } from "react";
 import { FilterIcon, XIcon } from "lucide-react";
+import { SectionButton } from "@/shared/components/section-nav";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -10,7 +11,7 @@ import type { PurchaseFilters, PurchaseV3State } from "./purchase-v3.fn";
 import { LOT_STAGES, PHASE_LABEL, PurchaseItemType, PurchaseLotStatus, PurchaseRequestStatus, REQUEST_STATUS } from "./purchase-v3.schema";
 import { FIELD_CLASS } from "./purchase-v3.ui";
 
-const SELECT = cn(FIELD_CLASS, "w-full sm:w-auto sm:max-w-56");
+const SELECT = cn(FIELD_CLASS, "w-full max-w-full border-input sm:w-auto sm:max-w-56");
 
 const REQUEST_STATUSES = [
     PurchaseRequestStatus.HEAD_REVIEW,
@@ -36,16 +37,17 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
         .map((d) => ({ d, name: state.departmentName(d) }))
         .sort((a, b) => a.name.localeCompare(b.name, "ru"));
     const curators = state.overview?.curators ?? [];
+    const activeLayout = state.view === "lots" ? state.lotLayout : "cards";
 
     return (
-        <Card className="gap-2 p-3">
-            <div className="flex items-center gap-2">
-                <CommonSearchInput className="min-w-0 flex-1 [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
-                <Button size="sm" variant="outline" className="shrink-0 sm:hidden" onClick={() => setOpen((o) => !o)}>
+        <Card className="portal-filters gap-3 p-4">
+            <div className="flex flex-wrap items-end gap-2">
+                <CommonSearchInput className="min-w-0 flex-[1_1_12rem] [&_input]:w-full" value={state.search} onChange={state.setSearch} placeholder="Поиск: название, №, отдел, поставщик" />
+                <Button variant="outline" aria-expanded={open} className="sm:hidden" onClick={() => setOpen((o) => !o)}>
                     <FilterIcon className="size-4" /> Фильтры{state.activeFilters > 0 && ` (${state.activeFilters})`}
                 </Button>
                 {state.activeFilters > 0 && (
-                    <Button size="sm" variant="ghost" className="hidden shrink-0 sm:inline-flex" onClick={state.resetFilters}>
+                    <Button variant="ghost" className="hidden shrink-0 sm:inline-flex" onClick={state.resetFilters}>
                         <XIcon className="size-4" /> Сбросить ({state.activeFilters})
                     </Button>
                 )}
@@ -53,7 +55,7 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
             {state.view !== "summary" && (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="text-muted-foreground">Вид закупок:</span>
-                    <div className="flex rounded-lg border p-0.5 text-xs" role="group" aria-label="Вид закупок">
+                    <div className="flex max-w-full flex-wrap gap-1" role="group" aria-label="Вид закупок">
                         {(
                             [
                                 ["cards", "Карточками"],
@@ -62,23 +64,17 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                                 ["ktru", "По кодам КТРУ"],
                             ] as const
                         ).map(([key, label]) => (
-                            <button
+                            <SectionButton
                                 key={key}
-                                type="button"
+                                active={activeLayout === key}
                                 onClick={() => {
                                     state.setLotLayout(key);
                                     // The code layout lists purchases: it opens their tab.
                                     if (key === "okpd2" || key === "ktru") state.setView("lots");
                                 }}
-                                className={cn(
-                                    "rounded-md px-3 py-1",
-                                    (state.view === "lots" ? state.lotLayout === key : key === "cards")
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-muted-foreground hover:bg-muted",
-                                )}
                             >
                                 {label}
-                            </button>
+                            </SectionButton>
                         ))}
                     </div>
                 </div>
@@ -120,10 +116,10 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                 {state.view === "lots" && (
                     <>
                         <label className="flex items-center gap-1.5 text-sm text-muted-foreground">Сумма от, ₽
-                            <input className={cn(FIELD_CLASS, "w-32")} type="text" inputMode="decimal" placeholder="0,00" value={f.minAmount} onChange={(e) => set({ minAmount: e.target.value })} aria-label="Сумма от" />
+                            <input className={cn(FIELD_CLASS, "w-32 border-input")} type="text" inputMode="decimal" placeholder="0,00" value={f.minAmount} onChange={(e) => set({ minAmount: e.target.value })} aria-label="Сумма от" />
                         </label>
                         <label className="flex items-center gap-1.5 text-sm text-muted-foreground">до, ₽
-                            <input className={cn(FIELD_CLASS, "w-32")} type="text" inputMode="decimal" placeholder="0,00" value={f.maxAmount} onChange={(e) => set({ maxAmount: e.target.value })} aria-label="Сумма до" />
+                            <input className={cn(FIELD_CLASS, "w-32 border-input")} type="text" inputMode="decimal" placeholder="0,00" value={f.maxAmount} onChange={(e) => set({ maxAmount: e.target.value })} aria-label="Сумма до" />
                         </label>
                     </>
                 )}
@@ -147,17 +143,17 @@ export const PurchaseFilterBar: FC<{ state: PurchaseV3State }> = ({ state }) => 
                         <option value={`l${PurchaseLotStatus.RESERVED}`}>Резервная закупка</option>
                     </optgroup>
                 </select>
-                <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+                <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-1.5 text-sm">
                     <Checkbox checked={f.overdueOnly} onCheckedChange={(v) => set({ overdueOnly: Boolean(v) })} /> Только просроченные
                 </label>
                 {state.lots.some((l) => l.reviewNote) && (
-                    <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+                    <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-1.5 text-sm">
                         <Checkbox checked={f.reviewOnly} onCheckedChange={(v) => set({ reviewOnly: Boolean(v) })} /> Требуют проверки (
                         {state.lots.filter((l) => l.reviewNote).length})
                     </label>
                 )}
                 {state.activeFilters > 0 && (
-                    <Button size="sm" variant="ghost" className="sm:hidden" onClick={state.resetFilters}>
+                    <Button variant="ghost" className="sm:hidden" onClick={state.resetFilters}>
                         <XIcon className="size-4" /> Сбросить
                     </Button>
                 )}

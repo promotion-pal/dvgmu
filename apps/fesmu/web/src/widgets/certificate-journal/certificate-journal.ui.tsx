@@ -14,11 +14,12 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import { certificateClient, CERTIFICATE_STATUS } from "@/features/certificate/certificate.fn";
 import { Textarea } from "@/shared/ui/textarea";
-import { useCatalog } from "@/features/certificate/catalog";
+import { useCatalog } from "@/features/certificate/use-catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "./certificate-journal.fn";
 import { emptyPrintValue, printDefaults, type PrintValues } from "./certificate-print-values";
 
@@ -45,7 +46,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
     const catalog = useCatalog();
     return (
     <CommonControlState {...state}>
-        <Table>
+        <Table aria-label="Журнал заказов справок" className="wrap-anywhere">
             <TableHeader>
                 <TableRow>
                     <TableHead>Заказана</TableHead>
@@ -54,7 +55,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                     <TableHead>Справка</TableHead>
                     <TableHead className="text-center">Экз.</TableHead>
                     <TableHead>Статус</TableHead>
-                    {canIssue && <TableHead />}
+                    {canIssue && <TableHead aria-label="Действия" />}
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -66,7 +67,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                     const disabled = busy === order.id;
                     return (
                         <TableRow key={order.id.toString()}>
-                            <TableCell className="whitespace-nowrap">{formatDate("datetime", order.createdAt)}</TableCell>
+                            <TableCell className="tabular-nums">{formatDate("datetime", order.createdAt)}</TableCell>
                             <TableCell>
                                 <div className="flex flex-col">
                                     <span>{order.studentName}</span>
@@ -158,7 +159,10 @@ const CancelDialog: FC<CancelDialogProps> = ({ order, onClose, onSubmit }) => {
                         {order?.studentName}. Причину студент увидит в кабинете — напишите, что ему сделать.
                     </DialogDescription>
                 </DialogHeader>
+                <Label htmlFor="certificate-reason">Причина отклонения</Label>
                 <Textarea
+                    id="certificate-reason"
+                    required
                     autoFocus
                     rows={3}
                     maxLength={500}
@@ -223,24 +227,29 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
                 </DialogHeader>
 
                 {student ? (
-                    <div className="flex items-center justify-between rounded-md border px-3 py-2">
+                    <div className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
                         <span>{fullName(student)}</span>
                         <Button variant="ghost" size="sm" disabled={sending} onClick={() => setStudent(null)}>Другой</Button>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-2">
+                        <Label htmlFor="certificate-student">Студент</Label>
                         <Input
+                            id="certificate-student"
                             autoFocus
                             placeholder={loading ? "Загрузка списка…" : "ФИО или email (от 2 букв)"}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                         />
-                        <div className="max-h-60 overflow-y-auto">
+                        {!loading && users.length > 0 && query.trim().length >= 2 && !matches.length && (
+                            <p role="status" className="text-muted-foreground">Ничего не найдено</p>
+                        )}
+                        <div className="max-h-60 overflow-y-auto p-1" aria-busy={loading}>
                             {matches.map((u) => (
                                 <button
                                     key={u.id.toString()}
                                     type="button"
-                                    className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                                    className="portal-action-row block min-h-11 w-full rounded-xl px-2 py-2 text-left text-sm wrap-anywhere"
                                     onClick={() => setStudent(u)}
                                 >
                                     {fullName(u)} <span className="text-muted-foreground">{u.email}</span>
@@ -250,17 +259,20 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
                     </div>
                 )}
 
-                <div className="flex gap-2">
+                <div className="grid min-w-0 grid-cols-1 gap-2">
+                    <Label htmlFor="certificate-type">Тип справки</Label>
                     <Select disabled={sending} value={String(type)} onValueChange={(v) => setType(Number(v) as FileGenerateType)}>
-                        <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="certificate-type" className="w-full text-left"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             {catalog.active.map((t) => (
                                 <SelectItem key={t.type} value={String(t.type)}>{t.label}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
+                    <Label htmlFor="certificate-count">Количество экземпляров</Label>
                     <Input
-                        className="w-24"
+                        id="certificate-count"
+                        className="w-24 max-w-full"
                         type="number"
                         min={1}
                         max={10}
@@ -321,7 +333,7 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
                     loading={<p role="status">Загружаем поля справки…</p>}
                     error={<CommonServiceError service="шаблонов" onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} />}>
                     {form && (form.fields.length ? (
-                        <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
+                        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-3">
                             {form.fields.map(field => (
                                 <div key={field.name} className="grid min-w-0 content-start gap-1.5">
                                     <span className="font-medium wrap-anywhere">{field.label}{field.required && " *"}</span>

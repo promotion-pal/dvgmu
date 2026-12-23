@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { useEffect, useState } from "react";
 import type { FC, ReactNode } from "react";
 import { ArrowRightIcon, CalendarIcon, TriangleAlertIcon, CheckCircle2Icon, CircleIcon, DownloadIcon, HourglassIcon, PaperclipIcon, PlusIcon, TrashIcon, Undo2Icon, UploadIcon, XIcon } from "lucide-react";
@@ -176,7 +177,7 @@ const PriceCalc: FC<{ l: PurchaseLot }> = ({ l }) => {
                 <span className="tabular-nums">{rub(l.calcAmount)}</span>
             </div>
             {l.quotations.length > 1 && (
-                <p className={l.priceVariation > 33 ? "text-xs text-red-600" : "text-xs text-muted-foreground"}>
+                <p className={l.priceVariation > 33 ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                     Разброс цен: {l.priceVariation.toLocaleString("ru-RU")} %
                     {l.priceVariation > 33 && " — больше 33 %: запросите ещё КП или обоснуйте цену (п. 5.3 регламента)"}
                 </p>
@@ -299,7 +300,7 @@ const LawForm: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) =
 
 const DateField: FC<{ label: string; value: string; onChange: (v: string) => void }> = ({ label, value, onChange }) => (
     <Field label={label}>
-        <input type="date" className={FIELD_CLASS} value={value} onChange={(e) => onChange(e.target.value)} />
+        <DateTimeInput type="date" className={FIELD_CLASS} value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
 );
 
@@ -342,7 +343,7 @@ const ExecutionForm: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, 
                 </div>
             )}
             {reached(l, PurchaseLotStatus.CONTRACTING) && (
-                <div className="grid gap-3 sm:grid-cols-4">
+                <div className="grid gap-3 sm:grid-cols-2 @min-[66rem]/page:grid-cols-4">
                     <Field label="№ контракта">
                         <input className={FIELD_CLASS} value={number} onChange={(e) => setNumber(e.target.value)} />
                     </Field>
@@ -471,24 +472,24 @@ const FullEditPanel: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, 
     const [itemType, setItemType] = useState(l.itemType);
     useEffect(() => { void state.loadEmployees(implementingDepartment); /* eslint-disable-line react-hooks/exhaustive-deps */ }, [implementingDepartment]);
     return (
-        <Card className="gap-4 border-amber-500/50 p-4">
+        <Card className="gap-4 border-warning/40 p-4">
             <p className="text-sm font-semibold">Полное редактирование закупки</p>
             <p className="text-xs text-muted-foreground">Сохраняйте каждый блок отдельно. Поля доступны независимо от текущего этапа.</p>
             <Section title="Статус закупки">
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                    <select className={FIELD_CLASS} value={status} onChange={(e) => {
+                    <select className={FIELD_CLASS} aria-label="Новый этап" value={status} onChange={(e) => {
                         const next = Number(e.target.value) as PurchaseLotStatus;
                         setStatus(next);
                         if (next !== PurchaseLotStatus.RESERVED) setStatusBeforeReserve(next);
                     }}>
                         {statuses.map((s) => <option key={s} value={s}>{LOT_STATUS(s).label}</option>)}
                     </select>
-                    <input className={FIELD_CLASS} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Комментарий к ручному переходу" maxLength={2048} />
+                    <input className={FIELD_CLASS} value={comment} onChange={(e) => setComment(e.target.value)} aria-label="Комментарий к ручному переходу" placeholder="Комментарий к ручному переходу" maxLength={2048} />
                     <Button size="sm" disabled={state.busy || (status === l.status && !comment.trim() && planType === l.planType && Number(planYear || 0) === l.planYear && assigneeUuid === l.assigneeUuid && implementingDepartment === l.implementingDepartment && curatorId === l.curatorId.toString() && commissionComment === l.commissionComment && itemType === l.itemType)} onClick={async () => {
                         if (await state.setLotStatus(l, status, comment.trim(), { planType, planYear: Number(planYear) || 0, assigneeUuid, implementingDepartment, curatorId: BigInt(curatorId || "0"), commissionComment, itemType })) setComment("");
                     }}>Установить статус</Button>
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-2 text-sm">
                     <Checkbox checked={status === PurchaseLotStatus.RESERVED} onCheckedChange={(checked) => {
                         if (checked) {
                             if (status !== PurchaseLotStatus.RESERVED) setStatusBeforeReserve(status);
@@ -541,11 +542,11 @@ const FullEditPanel: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, 
 
 /** A file input that looks like a button and names the chosen file. */
 const FilePicker: FC<{ file: File | null; onChange: (f: File | null) => void; label?: string }> = ({ file, onChange, label = "Выбрать файл" }) => (
-    <label className="flex min-w-0 cursor-pointer items-center gap-2 text-sm">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">
+    <label className="portal-action-row flex min-w-0 flex-wrap cursor-pointer items-center gap-2 rounded-xl p-1 text-sm">
+        <span className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-control border border-input px-3 py-2 text-sm font-medium">
             <UploadIcon className="size-3.5" /> {label}
         </span>
-        <span className="truncate text-xs text-muted-foreground">{file ? `${file.name} · ${fileSize(file.size)}` : "файл не выбран"}</span>
+        <span className="wrap-anywhere text-xs text-muted-foreground">{file ? `${file.name} · ${fileSize(file.size)}` : "файл не выбран"}</span>
         <input type="file" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
     </label>
 );
@@ -562,19 +563,19 @@ const Quotations: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }
     return (
         <Section title={`Коммерческие предложения (${l.quotations.length})`}>
             {l.quotations.length > 0 && (
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                <div role="region" aria-label="Коммерческие предложения" tabIndex={0} data-slot="table-container" className="overflow-x-auto">
+                    <table className="w-full min-w-112 text-sm">
                         <thead className="text-left text-xs text-muted-foreground">
                             <tr>
-                                <th className="py-1 pr-2 font-medium">Поставщик</th>
-                                <th className="py-1 pr-2 text-right font-medium">За ед.</th>
-                                <th className="py-1 pr-2 text-right font-medium">× {qty(l.quantity)}</th>
-                                <th />
+                                <th scope="col" className="py-1 pr-2 font-medium">Поставщик</th>
+                                <th scope="col" className="py-1 pr-2 text-right font-medium">За ед.</th>
+                                <th scope="col" className="py-1 pr-2 text-right font-medium">× {qty(l.quantity)}</th>
+                                <th scope="col" aria-label="Действия" />
                             </tr>
                         </thead>
                         <tbody>
                             {l.quotations.map((q) => (
-                                <tr key={q.id.toString()} className="border-t">
+                                <tr key={q.id.toString()} className={cn("border-t", (editable || q.fileSize > 0n) && "portal-action-row")}>
                                     <td className="py-1.5 pr-2">
                                         {q.supplier}
                                         {q.supplierInn && <span className="text-xs text-muted-foreground"> · ИНН {q.supplierInn}</span>}
@@ -601,11 +602,19 @@ const Quotations: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }
                 </div>
             )}
             {editable && (
-                <div className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[1fr_130px_140px]">
-                    <input className={FIELD_CLASS} placeholder="Поставщик *" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
-                    <input className={FIELD_CLASS} placeholder="ИНН" value={inn} onChange={(e) => setInn(e.target.value)} inputMode="numeric" />
-                    <input className={FIELD_CLASS} placeholder="Цена за ед., ₽ *" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
-                    <input className={`${FIELD_CLASS} sm:col-span-2`} placeholder="Примечание" value={note} onChange={(e) => setNote(e.target.value)} />
+                <div className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[1fr_8rem_9rem] sm:items-end">
+                    <Field label="Поставщик *">
+                        <input className={FIELD_CLASS} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+                    </Field>
+                    <Field label="ИНН">
+                        <input className={FIELD_CLASS} value={inn} onChange={(e) => setInn(e.target.value)} inputMode="numeric" />
+                    </Field>
+                    <Field label="Цена за ед., ₽ *">
+                        <input className={FIELD_CLASS} value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
+                    </Field>
+                    <Field label="Примечание" className="sm:col-span-2">
+                        <input className={FIELD_CLASS} value={note} onChange={(e) => setNote(e.target.value)} />
+                    </Field>
                     <FilePicker file={file} onChange={setFile} label="Файл КП" />
                     <Button
                         size="sm"
@@ -643,7 +652,7 @@ const Documents: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l })
     return (
         <Section title={`Документы (${l.documents.length})`}>
             {l.documents.map((d) => (
-                <div key={d.id.toString()} className="flex items-center gap-2 text-sm">
+                <div key={d.id.toString()} className="portal-action-row flex items-center gap-2 rounded-xl px-2 text-sm wrap-anywhere">
                     <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                         <span className="text-muted-foreground">{DOCUMENT_LABEL[d.kind]}:</span> {d.fileName}{" "}
@@ -664,7 +673,7 @@ const Documents: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l })
             ))}
             {expects && (
                 <div className="grid items-center gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[200px_1fr]">
-                    <select className={FIELD_CLASS} value={kind} onChange={(e) => setKind(Number(e.target.value))}>
+                    <select className={FIELD_CLASS} aria-label="Тип документа" value={kind} onChange={(e) => setKind(Number(e.target.value))}>
                         {kinds.map((k) => (
                             <option key={k} value={k}>
                                 {DOCUMENT_LABEL[k]}
@@ -672,7 +681,9 @@ const Documents: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l })
                         ))}
                     </select>
                     <FilePicker file={file} onChange={setFile} />
-                    <input className={`${FIELD_CLASS} sm:col-span-2`} placeholder="Примечание" value={note} onChange={(e) => setNote(e.target.value)} />
+                    <Field label="Примечание" className="sm:col-span-2">
+                        <input className={FIELD_CLASS} value={note} onChange={(e) => setNote(e.target.value)} />
+                    </Field>
                     <Button
                         size="sm"
                         className="sm:col-span-2 sm:justify-self-end"
@@ -712,15 +723,15 @@ const Composition: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l 
             title={`Заявки в закупке (${l.requestIds.length})`}
             action={
                 forming && (
-                    <Button size="sm" variant="ghost" className="text-red-600" onClick={() => state.disbandLot(l)}>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => state.disbandLot(l)}>
                         Расформировать
                     </Button>
                 )
             }
         >
             {inside.map((r) => (
-                <div key={r.id.toString()} className="flex items-center gap-2 text-sm">
-                    <button type="button" className="min-w-0 flex-1 text-left hover:underline" onClick={() => state.select(requestKey(r))}>
+                <div key={r.id.toString()} className="portal-action-row flex min-h-11 flex-wrap items-center gap-2 rounded-xl px-2 py-1 text-sm wrap-anywhere">
+                    <button type="button" className="min-w-0 flex-[1_1_10rem] text-left text-brand" onClick={() => state.select(requestKey(r))}>
                         №{r.id.toString()} {r.title} — {qty(r.quantity)} {r.unit} <span className="text-xs text-muted-foreground">({state.departmentName(r.department)}, {r.authorName})</span>
                     </button>
                     <RequestBadge r={r} />
@@ -735,7 +746,7 @@ const Composition: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l 
                 <div className="flex flex-col gap-1 rounded-lg bg-muted/50 p-2">
                     <p className="text-xs font-medium text-muted-foreground">Ждут объединения в вашем отделе — добавить в эту закупку:</p>
                     {queue.map((r) => (
-                        <div key={r.id.toString()} className="flex items-center gap-2 text-sm">
+                        <div key={r.id.toString()} className="portal-action-row flex min-h-11 flex-wrap items-center gap-2 rounded-xl px-2 py-1 text-sm wrap-anywhere">
                             <span className="min-w-0 flex-1">
                                 №{r.id.toString()} {r.title} — {qty(r.quantity)} {r.unit}
                             </span>
@@ -774,8 +785,8 @@ const Deadline: FC<{ state: PurchaseV3State; l: PurchaseLot; mayEdit: boolean }>
     }
     return (
         <span className="flex flex-wrap items-center gap-2">
-            <input type="date" className={`${FIELD_CLASS} w-auto`} value={due} onChange={(e) => setDue(e.target.value)} />
-            <input className={`${FIELD_CLASS} w-auto min-w-48 flex-1`} placeholder="Почему такой срок" value={comment} onChange={(e) => setComment(e.target.value)} />
+            <DateTimeInput type="date" aria-label="Срок" className={`${FIELD_CLASS} w-auto`} value={due} onChange={(e) => setDue(e.target.value)} />
+            <input className={`${FIELD_CLASS} w-auto flex-[1_1_12rem]`} aria-label="Почему такой срок" placeholder="Почему такой срок" value={comment} onChange={(e) => setComment(e.target.value)} />
             <Button
                 size="sm"
                 disabled={state.busy}
@@ -800,7 +811,7 @@ const ReviewNote: FC<{ state: PurchaseV3State; l: PurchaseLot; mayEdit: boolean 
     if (!l.reviewNote) return null;
     const lines = l.reviewNote.split("\n").filter(Boolean);
     return (
-        <div className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+        <div className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-warning">
             <p className="flex items-center gap-2 font-medium">
                 <TriangleAlertIcon className="size-4" /> Проверьте после переноса ({lines.length})
             </p>
@@ -876,7 +887,7 @@ const YourStep: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) 
     const decisionStep = formStep + (hasForm ? 1 : 0);
 
     return (
-        <Card className="gap-4 border-primary/50 p-4">
+        <Card className="gap-4 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-heading text-sm font-semibold">Ваш шаг: {stage?.label}</p>
                 <TermChip label="срок этапа" due={l.stageDue} />
@@ -892,7 +903,7 @@ const YourStep: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ state, l }) 
                         <p className="text-xs font-medium text-muted-foreground">1. Что нужно сделать</p>
                         {checklist.map((c) => (
                             <span key={c.label} className={cn("flex items-start gap-2 text-sm", c.done && "text-muted-foreground")}>
-                                {c.done ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <CircleIcon className="mt-0.5 size-4 shrink-0" />}
+                                {c.done ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" /> : <CircleIcon className="mt-0.5 size-4 shrink-0" />}
                                 {c.label}
                             </span>
                         ))}
@@ -996,7 +1007,7 @@ export const LotDetail: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ stat
 
     return (
         <div className="flex flex-col gap-4">
-            <Section title={`Закупка №${l.id}`} action={<div className="flex items-center gap-2"><LotBadge l={l} />{fullEdit && <Button size="sm" variant={editing ? "secondary" : "outline"} onClick={() => setEditing((v) => !v)}>{editing ? "Закрыть редактор" : "Редактировать"}</Button>}</div>}>
+            <Section title={`Закупка №${l.id}`} action={<div className="flex flex-wrap items-center gap-2"><LotBadge l={l} />{fullEdit && <Button size="sm" variant={editing ? "secondary" : "outline"} onClick={() => setEditing((v) => !v)}>{editing ? "Закрыть редактор" : "Редактировать"}</Button>}</div>}>
                 <p className="text-base font-medium break-words">{l.title}</p>
                 <Facts
                     items={[
@@ -1009,9 +1020,9 @@ export const LotDetail: FC<{ state: PurchaseV3State; l: PurchaseLot }> = ({ stat
                         ["Срок закупки", <Deadline key="due" state={state} l={l} mayEdit={mayEditDeadline} />],
                     ]}
                 />
-                {l.lastComment && <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">💬 {l.lastComment}</p>}
+                {l.lastComment && <p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">💬 {l.lastComment}</p>}
                 {l.status !== PurchaseLotStatus.RESERVED && <details className="text-sm">
-                    <summary className="cursor-pointer text-xs text-muted-foreground">Весь маршрут закупки</summary>
+                    <summary className="portal-action-row min-h-11 cursor-pointer rounded-xl px-2 py-3 text-xs text-muted-foreground">Весь маршрут закупки</summary>
                     <div className="mt-3">
                         <LotRoute status={l.status} />
                     </div>

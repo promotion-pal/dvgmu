@@ -22,6 +22,11 @@ export function useRoomFilter(types?: RoomType[]) {
         /^[0-5]$/u.test(code) ? savedTypeCodes[Number(code)] : code) ?? [], [type]);
     const typeCodes = useMemo(() => values.map(code => code === "-" ? "" : code), [values]);
     return {
+        reset: () => setParams(current => {
+            const next = new URLSearchParams(current);
+            for (const key of ["q", "floor", "type"]) next.delete(key);
+            return next;
+        }, { replace: true }),
         search: params.get("q") ?? "",
         setSearch: (search: string) => update("q", search),
         floors,

@@ -1,3 +1,4 @@
+import { DateTimeInput } from "@/shared/ui/date-time-input";
 import { Fragment, useMemo, useState } from "react";
 import type { FC } from "react";
 import { FileDownIcon } from "lucide-react";
@@ -151,7 +152,7 @@ export const PurchaseCommissionBoard: FC<{ state: PurchaseV2State }> = ({ state 
                         </Button>
                     )}
                     <Field label="Заседание от">
-                        <input type="date" className={FIELD_CLASS} value={protocolDate} onChange={(e) => setProtocolDate(e.target.value)} />
+                        <DateTimeInput type="date" className={FIELD_CLASS} value={protocolDate} onChange={(e) => setProtocolDate(e.target.value)} />
                     </Field>
                     <Button size="sm" variant="outline" onClick={exportProtocol}>
                         <FileDownIcon className="size-4" /> Протокол (Word)
@@ -169,7 +170,7 @@ export const PurchaseCommissionBoard: FC<{ state: PurchaseV2State }> = ({ state 
                     />
                     {picked.length > 0 && (
                         <Can section={PermissionSection.PURCHASE_COMMISSION}>
-                        <div className="flex flex-col gap-2 rounded-lg border border-primary/40 p-3">
+                        <div className="flex flex-col gap-2 rounded-lg border p-3">
                             <p className="text-sm">
                                 Выбрано: <b>{picked.length}</b> на <b className="tabular-nums">{rub(pickedSum)}</b>
                             </p>
@@ -287,7 +288,7 @@ const LotTable: FC<{
                                         </TableCell>
                                     )}
                                     <TableCell className="max-w-64">
-                                        <p className="truncate font-medium">
+                                        <p className="wrap-anywhere font-medium">
                                             #{l.id} {l.title}
                                         </p>
                                         <p className="text-xs text-muted-foreground">{ITEM_TYPE_LABEL[l.itemType]} · заявок: {l.requestIds.length} · КП: {l.quotations.length}</p>

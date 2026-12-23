@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "./task-toggle-row";
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -59,7 +60,7 @@ export function TaskRequestDialog(props: TaskRequestDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" aria-label={`${action} на услугу «${service.name}»`}>
+        <Button aria-label={`${action} на услугу «${service.name}»`}>
           {action}
         </Button>
       </DialogTrigger>
@@ -89,6 +90,8 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
   const privateRetry = useRef<TaskSubmission | undefined>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
   const titleErrorId = useId();
+  const titleHintId = useId();
+  const descriptionErrorId = useId();
   const fieldError = submission.status === "error" && submission.fieldName ? submission : undefined;
 
   useEffect(() => {
@@ -204,9 +207,16 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
       const applicantUuid = String(data.get("applicantUuid") ?? "");
       const channel = String(data.get("intakeChannel") ?? "").trim();
       const receivedAt = new Date(String(data.get("intakeReceivedAt") ?? ""));
-      if (!applicantUuid || !channel || Array.from(channel).length > 64 || channel.includes("\0") ||
-          Number.isNaN(receivedAt.getTime()) || receivedAt.getTime() > Date.now()) {
-        setSubmission({ status: "error", message: "Выберите сотрудника и укажите канал и время приёма. Время приёма не может быть в будущем." });
+      if (!applicantUuid) {
+        setSubmission({ status: "error", fieldName: "applicantUuid", message: "Выберите сотрудника." });
+        return;
+      }
+      if (!channel || Array.from(channel).length > 64 || channel.includes("\0")) {
+        setSubmission({ status: "error", fieldName: "intakeChannel", message: "Укажите канал приёма от 1 до 64 символов." });
+        return;
+      }
+      if (Number.isNaN(receivedAt.getTime()) || receivedAt.getTime() > Date.now()) {
+        setSubmission({ status: "error", fieldName: "intakeReceivedAt", message: "Укажите дату и время приёма. Время приёма не может быть в будущем." });
         return;
       }
       intake = { applicantUuid, channel, receivedAt: timestampFromDate(receivedAt) };
@@ -243,6 +253,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
 
   return (
     <DialogContent
+      className="sm:max-w-xl"
       showCloseButton={false}
       onInteractOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => {
@@ -258,10 +269,12 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
 
       {submission.status === "success" ? (
         <>
-          <div role="status" className="grid gap-1">
-            <p>Номер заявки <strong>{submission.number}</strong></p>
-            {submission.date && <p>Дата регистрации · {submission.date}</p>}
-            {submission.statusName && <p>Статус · {submission.statusName}</p>}
+          <div role="status" className="rounded-xl bg-muted p-4">
+            <dl className="grid gap-3">
+              <div><dt>Номер заявки</dt><dd className="text-lg font-semibold text-success">{submission.number}</dd></div>
+              {submission.date && <div><dt>Дата регистрации</dt><dd className="tabular-nums">{submission.date}</dd></div>}
+              {submission.statusName && <div><dt>Статус</dt><dd className="font-medium">{submission.statusName}</dd></div>}
+            </dl>
           </div>
           <DialogFooter>
             {submission.uuid && !submission.delegated && (
@@ -275,7 +288,8 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
       ) : (
         <form
           ref={formRef}
-          className="grid gap-4"
+          aria-busy={sending || form.status === "loading"}
+          className="grid min-w-0 gap-4"
           noValidate
           onSubmit={submit}
           onChange={(event) => {
@@ -291,15 +305,20 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
         >
           {form.current && (
             <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
+              <p className="text-sm text-muted-foreground">Звёздочкой отмечены обязательные поля.</p>
               {!service.confidential && (intakeAccess === "allowed" || delegated) && (
-                <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => setDelegated(target.checked)} />
+                <TaskToggleRow className="font-medium">
+                  <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => {
+                    setDelegated(target.checked);
+                    if (fieldError) setSubmission({ status: "idle" });
+                  }} />
                   Зарегистрировать за сотрудника
-                </label>
+                </TaskToggleRow>
               )}
               {delegated && intakeAccess === "allowed" && (
                 <TaskIntakeFields
                   serviceId={serviceId}
+                  fieldError={fieldError}
                   selected={applicant}
                   setSelected={setApplicant}
                   initialChannel={restored?.intake?.channel}
@@ -309,7 +328,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
               {!service.confidential && intakeAccess === "error" && (
                 <p className="text-sm text-muted-foreground">
                   Не удалось проверить доступ регистратора.{" "}
-                  <button type="button" className="text-primary underline" onClick={retryIntake}>Повторить</button>
+                  <Button type="button" variant="link" onClick={retryIntake}>Повторить</Button>
                 </p>
               )}
               {!waitingForApplicant && (
@@ -322,7 +341,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                   {recipient?.status === "error" && (
                     <p role="alert" className="text-destructive">
                       {recipient.message}{" "}
-                      <button type="button" className="underline" onClick={refreshRecipient}>Проверить ещё раз</button>
+                      <Button type="button" variant="link" onClick={refreshRecipient}>Проверить ещё раз</Button>
                     </p>
                   )}
                 </div>
@@ -334,15 +353,16 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                 </p>
               )}
               <div className="grid gap-1.5">
-                <label className="grid gap-1.5 font-medium">
+                <label className="grid min-w-0 gap-1.5 font-medium">
                   {service.confidential ? "Заголовок" : "Заголовок *"}
+                  {!service.confidential && <span id={titleHintId} className="text-sm font-normal text-muted-foreground">От 1 до 150 символов</span>}
                   <Input
                     name="title"
                     readOnly={service.confidential}
                     defaultValue={service.confidential ? "Конфиденциальное обращение" : restored?.task.title}
                     required
                     aria-invalid={fieldError?.fieldName === "title" || undefined}
-                    aria-describedby={fieldError?.fieldName === "title" ? titleErrorId : undefined}
+                    aria-describedby={[!service.confidential && titleHintId, fieldError?.fieldName === "title" && titleErrorId].filter(Boolean).join(" ") || undefined}
                   />
                 </label>
                 {fieldError?.fieldName === "title" && (
@@ -353,10 +373,11 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                 {service.descriptionRequired ? "Описание *" : "Описание"}
                 <Textarea name="description" rows={3} required={service.descriptionRequired}
                   aria-invalid={fieldError?.fieldName === "description" || undefined}
+                  aria-describedby={fieldError?.fieldName === "description" ? descriptionErrorId : undefined}
                   defaultValue={restored?.task.description ?? draft?.description}
                   onChange={draft && ((event) => draft.setDescription(event.currentTarget.value))} />
                 {fieldError?.fieldName === "description" && (
-                  <span role="alert" className="text-sm text-destructive">{fieldError.message}</span>
+                  <span id={descriptionErrorId} role="alert" className="text-sm text-destructive">{fieldError.message}</span>
                 )}
               </label>
               <div key={String(form.current.version)} className="contents">

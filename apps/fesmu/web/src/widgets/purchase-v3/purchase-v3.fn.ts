@@ -267,9 +267,7 @@ export const usePurchaseV3 = () => {
         updateRequest: (r: PurchaseRequest, v: RequestFormValue) =>
             run(() => client.purchaseRequestUpdate({ id: r.id, ...v, unit: r.unit }), "Заявка сохранена", "Не удалось сохранить заявку"),
         deleteRequest: (r: PurchaseRequest) =>
-            confirm(`Удалить заявку №${r.id} «${r.title}»?`)
-                ? run(() => client.purchaseRequestDelete({ id: r.id }), "Заявка удалена", "Не удалось удалить заявку").then((ok) => ok && select(undefined))
-                : Promise.resolve(),
+            run(() => client.purchaseRequestDelete({ id: r.id }), "Заявка удалена", "Не удалось удалить заявку").then((ok) => ok && select(undefined)),
         moveRequest: (r: PurchaseRequest, move: PurchaseMove, comment: string, implementingDepartment = 0, curatorId = 0n) =>
             run(
                 () => client.purchaseRequestMove({ id: r.id, move, comment, implementingDepartment, curatorId }),

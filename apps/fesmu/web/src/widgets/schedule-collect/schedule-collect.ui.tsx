@@ -11,16 +11,18 @@ import { DAY_OPTIONS, SUBJ_TYPE_OPTIONS } from "./schedule-collect.schema";
 import type { ScheduleCollectEntry } from "./schedule-collect.schema";
 import { useScheduleCollect } from "./schedule-collect.fn";
 
-const FIELD_CLASS = "border rounded-lg p-2 w-full bg-background text-sm";
-
 const Section: FC<{ title: string; description?: string; children: ReactNode }> = ({ title, description, children }) => (
-    <Card className="p-5">
+    <Card className="@container p-4 wrap-anywhere">
         <CardHeader className="px-0 pt-0">
             <CardTitle>{title}</CardTitle>
             {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         <CardContent className="px-0">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+            <div className="grid grid-cols-1 gap-4 @min-[45rem]:grid-cols-2 @min-[66rem]:grid-cols-3
+                [&>div:has(textarea)]:col-span-full [&>[data-slot=field]]:gap-1 [&_[data-slot=field-label]]:mb-0
+                [&_input]:placeholder:text-muted-foreground [&_textarea]:placeholder:text-muted-foreground">
+                {children}
+            </div>
         </CardContent>
     </Card>
 );
@@ -34,35 +36,34 @@ const ScheduleCollectForm: FC<{ collect: Collect }> = ({ collect }) => {
         <FormProvider {...form}>
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <Section title="Занятие" description="Время и место проведения — день недели определится по дате.">
-                    <PromFieldInput name="les" label="Номер занятия (пары)" placeholder="1" allowedPattern={/^\d*$/} className={FIELD_CLASS} />
-                    <PromFieldInput name="aud" label="Аудитория" placeholder="312" className={FIELD_CLASS} />
+                    <PromFieldInput required name="les" label="Номер занятия (пары)" placeholder="1" allowedPattern={/^\d*$/} />
+                    <PromFieldInput required name="aud" label="Аудитория" placeholder="312" />
                     <PromDateField name="date" label="Дата занятия" />
                 </Section>
 
                 <Section title="Преподаватель и дисциплина" description="Кто ведёт занятие и по какому предмету.">
-                    <PromFieldInput name="namePosition" label="Должность преподавателя" placeholder="доцент" className={FIELD_CLASS} />
-                    <PromFieldInput name="nameLastName" label="Фамилия преподавателя" placeholder="Иванов" className={FIELD_CLASS} />
-                    <PromFieldInput name="nameFirstName" label="Имя преподавателя" placeholder="Иван" className={FIELD_CLASS} />
-                    <PromFieldInput name="nameMiddleName" label="Отчество преподавателя" placeholder="Иванович" className={FIELD_CLASS} />
-                    <PromFieldInput name="subject" label="Дисциплина" placeholder="Анатомия" className={FIELD_CLASS} />
-                    <PromFieldSelect name="subjType" label="Вид занятия" options={SUBJ_TYPE_OPTIONS} placeholder="" className={FIELD_CLASS} />
-                    <PromFieldTextArea name="themas" label="Тема занятия" placeholder="Необязательно" className="sm:col-span-2 lg:col-span-3 border rounded-lg p-2 w-full resize-y text-sm" rows={2} />
+                    <PromFieldInput required name="namePosition" label="Должность преподавателя" placeholder="доцент" />
+                    <PromFieldInput required name="nameLastName" label="Фамилия преподавателя" placeholder="Иванов" />
+                    <PromFieldInput required name="nameFirstName" label="Имя преподавателя" placeholder="Иван" />
+                    <PromFieldInput name="nameMiddleName" label="Отчество преподавателя" placeholder="Иванович" />
+                    <PromFieldInput required name="subject" label="Дисциплина" placeholder="Анатомия" />
+                    <PromFieldSelect name="subjType" label="Вид занятия *" options={SUBJ_TYPE_OPTIONS} placeholder="Выберите вид занятия" />
+                    <PromFieldTextArea name="themas" label="Тема занятия" placeholder="Необязательно" rows={2} />
                 </Section>
 
                 <Section title="Замена преподавателя" description="Заполняйте только если занятие проводит замещающий преподаватель.">
-                    <PromFieldInput name="substitutionPosition" label="Должность замещающего" placeholder="Необязательно" className={FIELD_CLASS} />
-                    <PromFieldInput name="substitutionLastName" label="Фамилия замещающего" placeholder="Необязательно" className={FIELD_CLASS} />
-                    <PromFieldInput name="substitutionFirstName" label="Имя замещающего" placeholder="Необязательно" className={FIELD_CLASS} />
-                    <PromFieldInput name="substitutionMiddleName" label="Отчество замещающего" placeholder="Необязательно" className={FIELD_CLASS} />
-                    <PromFieldInput name="substitutionSubject" label="Дисциплина замены" placeholder="Необязательно" className={FIELD_CLASS} />
+                    <PromFieldInput name="substitutionPosition" label="Должность замещающего" placeholder="Необязательно" />
+                    <PromFieldInput name="substitutionLastName" label="Фамилия замещающего" placeholder="Необязательно" />
+                    <PromFieldInput name="substitutionFirstName" label="Имя замещающего" placeholder="Необязательно" />
+                    <PromFieldInput name="substitutionMiddleName" label="Отчество замещающего" placeholder="Необязательно" />
+                    <PromFieldInput name="substitutionSubject" label="Дисциплина замены" placeholder="Необязательно" />
                     <PromFieldSelect
                         name="substitutionSubjType"
                         label="Вид занятия замены"
                         options={SUBJ_TYPE_OPTIONS}
                         placeholder="Необязательно"
-                        className={FIELD_CLASS}
                     />
-                    <PromFieldTextArea name="substitutionThemas" label="Тема занятия замены" placeholder="Необязательно" className="sm:col-span-2 lg:col-span-3 border rounded-lg p-2 w-full resize-y text-sm" rows={2} />
+                    <PromFieldTextArea name="substitutionThemas" label="Тема занятия замены" placeholder="Необязательно" rows={2} />
                 </Section>
 
                 <div className="flex justify-end">
@@ -92,9 +93,10 @@ const SubmittedRow: FC<{ entry: ScheduleCollectEntry; onRemove: () => void }> = 
         <TableCell>
             <button
                 type="button"
+                aria-label={`Убрать из списка · ${entry.subject}, ${entry.date}`}
                 title="Убрать из списка (запись в расписании останется)"
                 onClick={onRemove}
-                className="icon-inline size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
                 <Trash2Icon className="size-4" />
             </button>
@@ -106,13 +108,13 @@ const ScheduleCollectSubmissions: FC<{ collect: Collect }> = ({ collect }) => {
     const { submitted, removeSubmitted, clearSubmitted } = collect;
 
     return (
-        <Card className="p-5">
-            <CardHeader className="px-0 pt-0 flex-row items-center justify-between gap-3">
+        <Card className="@container p-4 wrap-anywhere">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-0 pt-0">
                 <div>
                     <CardTitle>Заполнено в этом сеансе</CardTitle>
                     <CardDescription>Список того, что вы уже отправили — для проверки перед закрытием страницы.</CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary">{submitted.length}</Badge>
                     {submitted.length > 0 && (
                         <Button type="button" variant="outline" size="sm" onClick={clearSubmitted}>
@@ -133,7 +135,7 @@ const ScheduleCollectSubmissions: FC<{ collect: Collect }> = ({ collect }) => {
                         </EmptyHeader>
                     </Empty>
                 ) : (
-                    <Table>
+                    <Table aria-label="Заполнено в этом сеансе">
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Дата</TableHead>
@@ -144,7 +146,7 @@ const ScheduleCollectSubmissions: FC<{ collect: Collect }> = ({ collect }) => {
                                 <TableHead>Вид</TableHead>
                                 <TableHead>Преподаватель</TableHead>
                                 <TableHead>Замена</TableHead>
-                                <TableHead />
+                                <TableHead aria-label="Действия" />
                             </TableRow>
                         </TableHeader>
                         <TableBody>

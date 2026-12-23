@@ -6,6 +6,7 @@ import { PermissionSection } from "@/shared/config/permissions";
 import { CommonSearchInput } from "@/shared/components/filter";
 import { CommonModal } from "@/shared/components/modal";
 import { cn } from "@/shared/lib/utils";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -32,19 +33,19 @@ import {
 } from "./purchase-v2.schema";
 import type { PurchaseApproval, PurchaseLog, PurchaseLot, PurchaseRequest, PurchaseRequestForm } from "./purchase-v2.schema";
 
-export const FIELD_CLASS = "border rounded-lg px-2 py-1.5 w-full bg-background text-sm disabled:opacity-60";
+export const FIELD_CLASS = "min-h-11 w-full min-w-0 max-w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground disabled:opacity-60";
 
 export const StatusBadge: FC<{ label: string; tone: keyof typeof TONE_CLASS }> = ({ label, tone }) => (
-    <span className={cn("inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", TONE_CLASS[tone])}>
+    <Badge variant="outline" className={cn("wrap-break-word text-left", TONE_CLASS[tone])}>
         {label}
-    </span>
+    </Badge>
 );
 
 export const RequestBadge: FC<{ r: PurchaseRequest }> = ({ r }) => <StatusBadge {...REQUEST_STATUS[r.status]} />;
 export const LotBadge: FC<{ l: PurchaseLot }> = ({ l }) => <StatusBadge {...LOT_STATUS[l.status]} />;
 
 export const Field: FC<{ label: string; hint?: ReactNode; children: ReactNode; className?: string }> = ({ label, hint, children, className }) => (
-    <label className={cn("flex flex-col gap-1 text-xs font-medium text-muted-foreground", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1 text-sm font-medium text-muted-foreground", className)}>
         {label}
         {children}
         {hint && <span className="font-normal">{hint}</span>}
@@ -53,8 +54,8 @@ export const Field: FC<{ label: string; hint?: ReactNode; children: ReactNode; c
 
 export const Section: FC<{ title: string; action?: ReactNode; children: ReactNode; className?: string }> = ({ title, action, children, className }) => (
     <Card className={cn("gap-3 p-4", className)}>
-        <div className="flex items-center justify-between gap-2">
-            <p className="font-heading text-sm font-semibold">{title}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-lg font-semibold">{title}</h2>
             {action}
         </div>
         {children}
@@ -70,7 +71,7 @@ export const PurchaseActorBar: FC<{ state: PurchaseV2State }> = ({ state }) => {
     const { actor, setActor, overview, roles, viewOnly, me } = state;
     const myCurator = overview.curators.find((c) => c.id === me.curatorId);
     return (
-        <Card className="flex flex-col gap-3 border-dashed p-4 sm:flex-row sm:items-end">
+        <Card className="portal-filters flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end">
             <Field label="Просмотр от лица" className="sm:max-w-60">
                 <select
                     className={FIELD_CLASS}
@@ -93,7 +94,7 @@ export const PurchaseActorBar: FC<{ state: PurchaseV2State }> = ({ state }) => {
                 </span>
             </div>
             {actor.role === PurchaseActorRole.VICE_RECTOR && !me.admin && !myCurator && (
-                <p className="text-xs text-amber-700 sm:max-w-60">Вы не привязаны к проректору в справочнике — обратитесь к администратору.</p>
+                <p className="text-xs text-warning sm:max-w-60">Вы не привязаны к проректору в справочнике — обратитесь к администратору.</p>
             )}
             {me.admin && actor.role === PurchaseActorRole.VICE_RECTOR && (
                 <Field label="Какой проректор (администратор)" className="sm:max-w-80">
@@ -131,13 +132,13 @@ export const PurchaseTimeline: FC<{ current: number }> = ({ current }) => (
             const Icon = done ? CheckCircle2Icon : active ? CircleDotIcon : CircleIcon;
             return (
                 <li key={step.key} className={cn("flex items-center gap-2 text-xs", active ? "font-semibold" : done ? "" : "text-muted-foreground")}>
-                    <Icon className={cn("size-4 shrink-0", done ? "text-emerald-600" : active ? "text-primary" : "")} />
+                    <Icon className={cn("size-4 shrink-0", done ? "text-success" : active ? "text-brand" : "")} />
                     {step.label}
                 </li>
             );
         })}
-        {current === FLOW_STEPS.length && <li className="text-xs font-semibold text-emerald-600">Включена в ПФХД</li>}
-        {current < 0 && <li className="text-xs font-semibold text-red-600">Процесс остановлен</li>}
+        {current === FLOW_STEPS.length && <li className="text-xs font-semibold text-success">Включена в ПФХД</li>}
+        {current < 0 && <li className="text-xs font-semibold text-destructive">Процесс остановлен</li>}
     </ol>
 );
 
@@ -149,7 +150,7 @@ export const PurchaseApprovals: FC<{ approvals: PurchaseApproval[]; title?: stri
             <p className="text-xs font-medium text-muted-foreground">{title}</p>
             {approvals.map((a) => (
                 <div key={a.role} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    <UserCheckIcon className="size-4 text-emerald-600" />
+                    <UserCheckIcon className="size-4 text-success" />
                     <span className="text-muted-foreground">{ACTOR_LABEL[a.role]}:</span>
                     <span className="font-medium">{a.name}</span>
                     <span className="text-xs text-muted-foreground">{formatDateTime(a.at)}</span>
@@ -204,7 +205,7 @@ export const StageActions: FC<{ title: string; hint?: ReactNode; buttons: StageB
     if (buttons.length === 0) return null;
     const needsComment = buttons.some((b) => b.needComment);
     return (
-        <Section title={title} className="border-primary/40">
+        <Section title={title}>
             {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
             {children}
             <textarea
@@ -251,13 +252,13 @@ export const PurchaseList: FC<{ state: PurchaseV2State; onNewRequest: () => void
         <Card className="gap-3 p-4">
             <div className="flex flex-col gap-2">
                 <CommonSearchInput value={state.search} onChange={state.setSearch} placeholder="Поиск: название, отдел, №" />
-                <label className="flex cursor-pointer items-center gap-2 text-xs">
+                <label className="portal-action-row flex min-h-11 cursor-pointer items-center rounded-xl px-2 gap-2 text-xs">
                     <Checkbox checked={onlyTasks} onCheckedChange={(v) => setOnlyTasks(Boolean(v))} />
                     {actor.role === PurchaseActorRole.EMPLOYEE ? "Только мои заявки" : "Только ждущие моего решения"}
                 </label>
                 {actor.role === PurchaseActorRole.EMPLOYEE && (
                     <Can section={PermissionSection.PURCHASE_REQUEST}>
-                        <Button size="sm" onClick={onNewRequest}>
+                        <Button onClick={onNewRequest}>
                             <PlusIcon className="size-4" /> Новая заявка
                         </Button>
                     </Can>
@@ -334,14 +335,14 @@ const ListRow: FC<{
     badge: ReactNode;
     check?: { checked: boolean; toggle: () => void };
 }> = ({ active, onClick, title, sub, badge, check }) => (
-    <div className={cn("flex items-start gap-2 rounded-md px-2 py-1.5 hover:bg-muted", active && "bg-muted")}>
+    <div className={cn("flex items-start gap-2 rounded-xl px-2 py-2", active ? "bg-muted ring-1 ring-inset ring-brand" : "portal-action-row")}>
         {check && <Checkbox className="mt-0.5" checked={check.checked} onCheckedChange={check.toggle} aria-label="Выбрать для объединения" />}
         <button type="button" onClick={onClick} className="flex min-w-0 flex-1 flex-col gap-1 text-left">
             <span className="flex items-start justify-between gap-2">
-                <span className="min-w-0 truncate text-xs font-medium">{title}</span>
+                <span className="min-w-0 wrap-anywhere text-xs font-medium">{title}</span>
                 {badge}
             </span>
-            <span className="truncate text-xs text-muted-foreground">{sub}</span>
+            <span className="wrap-anywhere text-xs text-muted-foreground">{sub}</span>
         </button>
     </div>
 );
@@ -412,13 +413,13 @@ export const PurchaseRequestFormModal: FC<{
                 ) : (
                     <p className="text-sm">
                         <span className="text-muted-foreground">Отдел: </span>
-                        {department ? state.departmentName(department) : <span className="text-amber-700">в вашем профиле не указан — обратитесь к администратору</span>}
+                        {department ? state.departmentName(department) : <span className="text-warning">в вашем профиле не указан — обратитесь к администратору</span>}
                     </p>
                 )}
                 <Field label="Описание (необязательно)">
                     <textarea className={cn(FIELD_CLASS, "min-h-20")} value={form.description} onChange={(e) => set({ description: e.target.value })} placeholder="Характеристики, для чего нужно" />
                 </Field>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Отмена
                     </Button>
@@ -491,10 +492,10 @@ export const PurchaseMergeModal: FC<{ state: PurchaseV2State; mode: MergeMode; o
                 <ul className="flex flex-col gap-1 rounded-lg bg-muted/50 p-3 text-sm">
                     {chosen.map((r) => (
                         <li key={r.id} className="flex justify-between gap-2">
-                            <span className="truncate">
+                            <span className="wrap-anywhere">
                                 #{r.id} {r.title} <span className="text-muted-foreground">({r.department})</span>
                             </span>
-                            <span className="shrink-0 tabular-nums">
+                            <span className="tabular-nums">
                                 {qty(r.quantity)} {r.unit}
                             </span>
                         </li>
@@ -504,12 +505,12 @@ export const PurchaseMergeModal: FC<{ state: PurchaseV2State; mode: MergeMode; o
                         <span className="tabular-nums">{qty(total)} {chosen[0]?.unit}</span>
                     </li>
                 </ul>
-                {types.size > 1 && <p className="text-xs text-red-600">Товары и услуги объединить нельзя — снимите лишние галочки.</p>}
-                {units.size > 1 && <p className="text-xs text-amber-700">У заявок разные единицы измерения — проверьте количество после объединения.</p>}
+                {types.size > 1 && <p className="text-xs text-destructive">Товары и услуги объединить нельзя — снимите лишние галочки.</p>}
+                {units.size > 1 && <p className="text-xs text-warning">У заявок разные единицы измерения — проверьте количество после объединения.</p>}
                 <Field label={mode === "lot" ? "Название закупки" : "Название заявки"} hint="Пусто — возьмём название первой заявки.">
                     <input className={FIELD_CLASS} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={chosen[0]?.title} />
                 </Field>
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-wrap justify-end gap-2">
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Отмена
                     </Button>
@@ -622,7 +623,7 @@ export const PurchaseRequestDetail: FC<{ state: PurchaseV2State; r: PurchaseRequ
                     <dd className="whitespace-pre-wrap">{r.description || "—"}</dd>
                 </dl>
                 {r.lastComment && (
-                    <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                         Причина: {r.lastComment}
                     </p>
                 )}
@@ -630,7 +631,7 @@ export const PurchaseRequestDetail: FC<{ state: PurchaseV2State; r: PurchaseRequ
                 {r.mergedIntoId && (
                     <p className="text-sm">
                         Объединена в заявку{" "}
-                        <button className="font-medium text-primary underline" onClick={() => state.setTarget({ kind: "request", id: r.mergedIntoId! })}>
+                        <button className="font-medium text-brand underline" onClick={() => state.setTarget({ kind: "request", id: r.mergedIntoId! })}>
                             #{r.mergedIntoId} {mergedInto?.title}
                         </button>
                         {mergedInto && (
@@ -644,7 +645,7 @@ export const PurchaseRequestDetail: FC<{ state: PurchaseV2State; r: PurchaseRequ
                 {lot && (
                     <p className="text-sm">
                         В закупке{" "}
-                        <button className="font-medium text-primary underline" onClick={() => state.setTarget({ kind: "lot", id: lot.id })}>
+                        <button className="font-medium text-brand underline" onClick={() => state.setTarget({ kind: "lot", id: lot.id })}>
                             #{lot.id} {lot.title}
                         </button>{" "}
                         — <LotBadge l={lot} />

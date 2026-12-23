@@ -24,11 +24,12 @@ const DeaneryGroupCard: FC<GroupCardProps> = ({ group, selected, canIssue, busy,
     const picked = ids.filter((id) => selected.has(id)).length;
     const all = picked > 0 && picked === ids.length;
     return (
-        <div className="rounded-xl border">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3">
+        <div className="min-w-0 rounded-xl border wrap-anywhere">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b bg-muted px-4 py-3">
                 <div className="flex items-center gap-3">
                     {canIssue && (
                         <Checkbox
+                            className="size-6"
                             aria-label={`Выбрать группу ${group.group}`}
                             disabled={ids.length === 0}
                             checked={all ? true : picked > 0 ? "indeterminate" : false}
@@ -51,10 +52,10 @@ const DeaneryGroupCard: FC<GroupCardProps> = ({ group, selected, canIssue, busy,
                     </Button>
                 )}
             </div>
-            <Table>
+            <Table aria-label={`Студенты группы ${group.group}`}>
                 <TableHeader>
                     <TableRow>
-                        {canIssue && <TableHead className="w-10" />}
+                        {canIssue && <TableHead className="w-10" aria-label="Выбор" />}
                         <TableHead>ФИО</TableHead>
                         <TableHead>Зачётка</TableHead>
                         <TableHead>Логин</TableHead>
@@ -67,6 +68,7 @@ const DeaneryGroupCard: FC<GroupCardProps> = ({ group, selected, canIssue, busy,
                             {canIssue && (
                                 <TableCell>
                                     <Checkbox
+                                        className="size-6"
                                         aria-label={`Выбрать ${s.fullName}`}
                                         disabled={!s.canIssue}
                                         checked={selected.has(s.userId)}

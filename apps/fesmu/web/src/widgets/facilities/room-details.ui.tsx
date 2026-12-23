@@ -19,7 +19,7 @@ export function RoomDetails({ room, titleId, site, siteLabel, types }: {
     const addressInTitle = building === address || (site && building.startsWith(`${site.name} · ${address}`));
     const place = [!addressInTitle && address, site?.archived && !siteLabel && "Площадка в архиве",
         room.floor !== undefined && `${room.floor} этаж`].filter(Boolean).join(" · ");
-    return <div className="min-w-0 space-y-1 wrap-anywhere"><h2 id={titleId} className="font-semibold">{roomTitle(room.name, room.roomNumber, building)}</h2>
+    return <div className="min-w-0 space-y-1 wrap-anywhere"><h2 id={titleId} className="text-lg font-semibold leading-snug">{roomTitle(room.name, room.roomNumber, building)}</h2>
         <p className="text-sm">{typeName && `${typeName} · `}{purpose} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}
             {room.purpose === RoomPurpose.TEACHING && (room.capacity === undefined ? " · Вместимость не указана" : ` · Мест: ${room.capacity}`)}</p>
         {labels.length > 0 ? <p className="text-sm text-muted-foreground">{labels.join(" · ")}</p> :

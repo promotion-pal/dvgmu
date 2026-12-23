@@ -1,0 +1,35 @@
+.portal-date-input {
+  display: inline-grid;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.portal-date-input:has(> input.w-full) {
+  width: 100%;
+}
+
+.portal-date-input:has(> input.flex-auto) {
+  flex: auto;
+}
+
+.portal-date-input > input,
+.portal-date-input > button {
+  grid-area: 1 / 1;
+}
+
+.portal-date-input > input:is([type="date"], [type="time"], [type="datetime-local"]) {
+  padding-inline-end: 2.75rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-date-input > input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.portal-date-input > button {
+  position: relative;
+  place-self: center end;
+  margin-inline-end: 0.25rem;
+}

@@ -24,7 +24,7 @@ export default function PublicScheduleHallPage() {
             title="Расписание (лекционные залы)"
             description="Занятость лекционных залов и аудиторий по дням месяца"
             action={
-                <Button asChild size="sm">
+                <Button asChild>
                     <Link to={ROUTE.PUBLIC.HALL_BOOKING}>
                         <CalendarPlusIcon className="size-4" />
                         Подать заявку

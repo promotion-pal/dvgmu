@@ -1,5 +1,6 @@
-import { useRef, useState, type FC, type ReactNode } from "react";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
+import { handleOptionKeys } from "./option-keys";
+import { useId, useRef, useState, type FC, type ReactNode } from "react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -14,7 +15,7 @@ interface FieldProps {
 
 /** Small caption-over-control wrapper shared by the filter controls. */
 const CommonFilterField: FC<FieldProps> = ({ label, className, children }) => (
-    <div className={cn("flex flex-col gap-1", className)}>
+    <div className={cn("flex min-w-0 max-w-full flex-col gap-1", className)}>
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {children}
     </div>
@@ -41,7 +42,7 @@ export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, 
     <CommonFilterField label={label} className={className}>
         {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, wrap, compact, disabled }}
             values={value === undefined ? [] : [value]} onChange={([next]) => onChange(next)} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
-            <SelectTrigger size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "h-9 min-w-40")}>
+            <SelectTrigger aria-label={label} size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "max-w-full min-w-[min(100%,10rem)]")}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -74,6 +75,7 @@ export function SearchableFilterSelect({
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [invalid, setInvalid] = useState(false);
+    const errorId = useId();
     const searchRef = useRef<HTMLInputElement>(null);
     const query = search.trim().toLocaleLowerCase("ru");
     const matches = options.filter((option) => option.label.toLocaleLowerCase("ru").includes(query));
@@ -83,7 +85,7 @@ export function SearchableFilterSelect({
     }).join(", ") : emptyLabel ?? allLabel ?? "Выбрать";
     const renderOption = (text: string, next?: string) => {
         const selected = next === undefined ? values.length === 0 : values.includes(next);
-        return <Button key={next} type="button" variant="ghost" size="sm" className="h-auto min-h-8 w-full justify-between py-1.5 text-left font-normal"
+        return <Button data-option key={next ?? "__all__"} type="button" variant="ghost" size="sm" className="h-auto min-h-11 w-full justify-between rounded-md py-1.5 text-left font-normal"
             aria-pressed={selected} onClick={() => {
                 setInvalid(false);
                 if (next === undefined) onChange([]);
@@ -112,22 +114,23 @@ export function SearchableFilterSelect({
         }}>
             <PopoverTrigger asChild>
                 <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
-                    className={cn("justify-between font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-40 max-w-64",
-                        wrap && "h-auto min-h-9 w-full min-w-0 max-w-none py-1.5 text-left", triggerClassName)}
-                    aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined}>
-                    <span className={wrap ? "min-w-0 wrap-anywhere whitespace-normal" : "truncate"}>{inputLabel}</span>
-                    <ChevronsUpDownIcon className="text-muted-foreground" />
+                    className={cn("justify-between gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]",
+                        wrap && "h-auto w-full min-w-0 max-w-none whitespace-normal", triggerClassName)}
+                    aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined} aria-describedby={invalid && !values[0] && open ? errorId : undefined}>
+                    <span className="min-w-0 text-start wrap-anywhere">{inputLabel}</span>
+                    <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[max(18rem,var(--radix-popover-trigger-width))] max-w-[calc(100vw-2rem)] gap-2 p-2" aria-label={label}
+            <PopoverContent align="start" className="portal-picker" aria-label={label}
+                onKeyDown={handleOptionKeys}
                 onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}>
                 <Input ref={searchRef} type="search" aria-label={`Поиск: ${label}`} placeholder="Поиск…" value={search} onChange={(event) => setSearch(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
-                {invalid && !values[0] && <p role="alert" className="px-2 text-sm text-destructive">Выберите значение</p>}
-                <div className="max-h-56 overflow-y-auto">
-                    {allLabel && renderOption(allLabel)}
+                    aria-describedby={invalid && !values[0] ? errorId : undefined} />
+                {invalid && !values[0] && <p id={errorId} role="alert" className="px-2 text-sm text-destructive">Выберите значение</p>}
+                <div className="max-h-56 overflow-y-auto p-1">
+                    {allLabel && !query && renderOption(allLabel)}
                     {matches.map((option) => renderOption(option.label, option.value))}
-                    {!matches.length && <p className="p-2 text-sm text-muted-foreground">Ничего не найдено</p>}
+                    {!matches.length && <p role="status" className="p-2 text-sm text-muted-foreground">Ничего не найдено</p>}
                 </div>
             </PopoverContent>
         </Popover>
@@ -154,20 +157,16 @@ export function CommonFilterChips<T extends string | number>({ label, options, v
                 {options.map((option) => {
                     const active = value.includes(option.value);
                     return (
-                        <button
+                        <Button
                             key={option.value}
                             type="button"
                             aria-pressed={active}
+                            variant={active ? "default" : "outline"}
+                            className="min-w-11 px-3"
                             onClick={() => toggle(option.value)}
-                            className={cn(
-                                "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                                active
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-                            )}
                         >
                             {option.label}
-                        </button>
+                        </Button>
                     );
                 })}
             </div>
@@ -188,7 +187,7 @@ interface CommonFilterDateRangeProps {
 /** Two native date inputs (ISO `YYYY-MM-DD`). A `from` without a `to` is a single day. */
 export const CommonFilterDateRange: FC<CommonFilterDateRangeProps> = ({ label, from, to, min, max, onChange, className }) => (
     <CommonFilterField label={label} className={className}>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
             <Input
                 type="date"
                 aria-label={`${label}: с`}
@@ -196,9 +195,8 @@ export const CommonFilterDateRange: FC<CommonFilterDateRangeProps> = ({ label, f
                 min={min}
                 max={max}
                 onChange={(event) => onChange({ from: event.target.value || undefined, to })}
-                className="h-9 w-auto bg-background"
+                className="w-auto max-w-full flex-auto bg-background"
             />
-            <span className="text-muted-foreground">–</span>
             <Input
                 type="date"
                 aria-label={`${label}: по`}
@@ -206,7 +204,7 @@ export const CommonFilterDateRange: FC<CommonFilterDateRangeProps> = ({ label, f
                 min={from ?? min}
                 max={max}
                 onChange={(event) => onChange({ from, to: event.target.value || undefined })}
-                className="h-9 w-auto bg-background"
+                className="w-auto max-w-full flex-auto bg-background"
             />
         </div>
     </CommonFilterField>

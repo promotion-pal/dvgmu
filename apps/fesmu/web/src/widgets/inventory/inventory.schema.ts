@@ -7,7 +7,11 @@ export const inventorySchema = z.object({
     inventoryNumber: z.string().regex(/\S/, "Инвентарный номер обязателен для заполнения").max(64),
     serialNumber: z.string().max(64).optional(),
 
-    purchasePrice: z.coerce.number().nonnegative("Цена не может быть отрицательной").optional(),
+    purchasePrice: z.union([
+        z.number(),
+        z.string().trim().regex(/^(?:\d+(?:[.,]\d*)?|[.,]\d+)?$/, "Укажите цену числом")
+            .transform(value => Number(value.replace(",", "."))),
+    ]).pipe(z.number().nonnegative("Цена не может быть отрицательной")).optional(),
     purchaseDate: z.union([z.iso.date(), z.literal("")]).optional(),
 
     roomId: z.string().min(1, "Выберите помещение").optional(),

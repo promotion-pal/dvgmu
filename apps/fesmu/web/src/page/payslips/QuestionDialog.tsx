@@ -34,6 +34,7 @@ export function QuestionDialog({ question, draft, edit, submit, server, sending,
         </label>
         <Textarea
           id="payslip-question"
+          aria-describedby={error ? "payslip-question-error" : undefined}
           className="min-h-26"
           value={draft}
           onChange={(e) => edit(e.target.value)}
@@ -47,8 +48,8 @@ export function QuestionDialog({ question, draft, edit, submit, server, sending,
             ? "Вопрос поступит в закрытую очередь бухгалтерии. Ответ появится в «Моих обращениях»."
             : "Учебная отправка. Вопрос не поступит в бухгалтерию и сохранится только до выхода из раздела или перезагрузки страницы."}
         </DialogDescription>
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-        <div className="grid grid-cols-2 gap-2">
+        {error && <p id="payslip-question-error" className="text-sm text-destructive" role="alert">{error}</p>}
+        <div className="grid gap-2 sm:grid-cols-2">
           <DialogClose asChild>
             <Button type="button" variant="outline" className="h-11" disabled={sending}>
               Отмена

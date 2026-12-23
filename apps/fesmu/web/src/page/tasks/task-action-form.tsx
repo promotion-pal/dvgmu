@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 
@@ -12,17 +12,19 @@ export function TaskActionForm({ label, submitLabel, pending, onSubmit, onCancel
   onCancel?: () => void;
 }) {
   const [text, setText] = useState("");
+  const hintId = useId();
   const valid = validTaskText(text.trim());
 
   return (
-    <form className="space-y-3" onSubmit={(event) => {
+    <form aria-busy={pending} className="space-y-3" onSubmit={(event) => {
       event.preventDefault();
       if (valid && !pending) onSubmit(text.trim());
     }}>
       <label className="grid gap-1.5 text-sm font-medium">
         {label}
-        <Textarea rows={3} value={text} onChange={({ target }) => setText(target.value)} required disabled={pending} />
-        <span className="text-muted-foreground">До 4000 символов</span>
+        <span id={hintId} className="font-normal text-muted-foreground">До 4000 символов</span>
+        <Textarea rows={3} value={text} onChange={({ target }) => setText(target.value)} required disabled={pending}
+          aria-describedby={hintId} aria-invalid={text.trim() && !valid ? true : undefined} />
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={!valid || pending}>{submitLabel}</Button>

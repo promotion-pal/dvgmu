@@ -13,7 +13,8 @@ export function MonthGrid<T extends string | number>({ options, selected, onSele
         <Button
           key={value}
           type="button"
-          variant="ghost"
+          variant={value === selected ? "default" : "ghost"}
+          className="min-w-0 px-1 text-sm"
           aria-pressed={value === selected}
           onClick={() => onSelect(value)}
         >

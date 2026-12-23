@@ -37,10 +37,10 @@ export function DirectionAccess({ directionId }: { directionId: bigint }) {
     <Accordion type="single" collapsible defaultValue="assigner">
       {lists.map(({ role, title, description }) => (
         <AccordionItem key={role} value={role} className="min-w-0">
-          <AccordionTrigger className="items-center gap-3 px-3 font-semibold hover:bg-muted/50 hover:no-underline aria-expanded:bg-muted">
+          <AccordionTrigger className="items-center gap-3 rounded-xl px-3 text-lg font-semibold wrap-anywhere hover:bg-muted hover:no-underline aria-expanded:bg-muted">
             {title}
           </AccordionTrigger>
-          <AccordionContent className="space-y-3 px-3 pt-3">
+          <AccordionContent className="flex min-w-0 flex-col gap-4 px-1 pt-3 [&_p:not(:last-child)]:mb-0">
             <p className="text-muted-foreground">{description}</p>
             <GroupAccess scope={String(directionId)} role={role} directoryState={directoryState} />
           </AccordionContent>

@@ -113,8 +113,8 @@ export const BlocksReader: FC<BlocksReaderProps> = ({ refId, title, subtitle, ba
             notice={notice}
             tools={
                 <>
-                    <Button variant="ghost" size="icon-sm" aria-label="Мельче" disabled={!font.canSmaller} onClick={font.smaller}><AArrowDownIcon /></Button>
-                    <Button variant="ghost" size="icon-sm" aria-label="Крупнее" disabled={!font.canLarger} onClick={font.larger}><AArrowUpIcon /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Мельче" disabled={!font.canSmaller} onClick={font.smaller}><AArrowDownIcon /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Крупнее" disabled={!font.canLarger} onClick={font.larger}><AArrowUpIcon /></Button>
                     {tools}
                 </>
             }

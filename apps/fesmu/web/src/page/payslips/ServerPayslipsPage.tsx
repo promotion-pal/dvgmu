@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
@@ -7,7 +8,6 @@ import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
-import { useHeader } from "@/widgets/layout/header";
 import { History } from "../salaria-monitor/History";
 import { PayslipCard } from "./PayslipCard";
 import { MonthSummary } from "./MonthSummary";
@@ -194,29 +194,29 @@ function Workspace({ reload, drafts, setDrafts }: {
     if (id && period === p && view === "docs") focusSlip(id);
   };
   const nav = (info.canMonitor || info.canAudit) && (
-    <nav className={s.bar} aria-label="Разделы">
+    <SectionNav label="Разделы расчётных листков" className="mb-4">
       {!info.canAnswerQuestions && info.periods.length > 0 && (
-        <Button variant="ghost" onClick={() => setParams({})}>
+        <SectionButton active={view === "docs"} onClick={() => setParams({})}>
           Мои листки
-        </Button>
+        </SectionButton>
       )}
       {info.canMonitor && (
-        <Button
-          variant={view === "monitor" ? "secondary" : "ghost"}
+        <SectionButton
+          active={view === "monitor"}
           onClick={() => setParams({ view: "monitor" })}
         >
           Контроль обмена
-        </Button>
+        </SectionButton>
       )}
       {info.canAudit && (
-        <Button
-          variant={view === "audit" ? "secondary" : "ghost"}
+        <SectionButton
+          active={view === "audit"}
           onClick={() => setParams({ view: "audit" })}
         >
           Аудит доступа
-        </Button>
+        </SectionButton>
       )}
-    </nav>
+    </SectionNav>
   );
   const myQuestions = (
     <Button variant="ghost" onClick={() => setParams({ view: "questions", ...(period ? { period } : {}) })}>
@@ -412,12 +412,6 @@ function Workspace({ reload, drafts, setDrafts }: {
 }
 
 export default function ServerPayslipsPage() {
-  const { setHeader } = useHeader();
-  const title = useEffectEvent((text: string) => setHeader(text));
-  useLayoutEffect(() => {
-    title("Расчётные листки");
-    return () => title("ДВГМУ");
-  }, []);
   const [params] = useSearchParams();
   const [drafts, setDrafts] = useState<QuestionDrafts>({});
   const [refresh, setRefresh] = useState({ generation: 0, message: "", url: "" });
@@ -433,6 +427,7 @@ export default function ServerPayslipsPage() {
   return (
     <section className={s.page} aria-label="Расчётные листки">
       <div className={s.bar}>
+        <h1 className="h1">Расчётные листки</h1>
         <Button className="ml-auto" variant="ghost" size="icon" aria-label="Обновить данные" onClick={() => reload()}>
           <RefreshCw />
         </Button>

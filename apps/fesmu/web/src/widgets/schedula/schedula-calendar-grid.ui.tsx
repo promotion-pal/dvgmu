@@ -1,15 +1,19 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type { Event, PublicEvent } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { cn } from "@/shared/lib/utils";
+import { SectionButton } from "@/shared/components/section-nav";
 import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { addDays, calendarEventTiming, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
+
+import { RoomChange } from "./room-change.ui";
+import { TimelineTime } from "./timeline-time.ui";
 
 export type CalendarEvent = Event | PublicEvent;
 const lessonCountRules = new Intl.PluralRules("ru");
@@ -39,16 +43,16 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
     };
     const previous = paging ? paging.previous : adjacentDay(-7);
     const next = paging ? paging.next : adjacentDay(7);
-    return <div className="min-w-0 space-y-2">
+    return <div className="min-w-0 space-y-3 @container/mobile-nav">
         <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Вид расписания" className="flex rounded-lg bg-muted p-0.5">
-                <Button size="sm" variant={list ? "ghost" : "outline"} aria-pressed={!list} onClick={() => onList(false)}>День</Button>
-                <Button size="sm" variant={list ? "outline" : "ghost"} aria-pressed={list} onClick={() => onList(true)}>Список</Button>
+            <div role="group" aria-label="Вид расписания" className="schedule-controls">
+                <SectionButton active={!list} onClick={() => onList(false)}>День</SectionButton>
+                <SectionButton active={list} onClick={() => onList(true)}>Список</SectionButton>
             </div>
-            <Button size="sm" variant="ghost" disabled={isSunday(today)} onClick={onToday}>Сегодня</Button>
-            <CollapsibleTrigger asChild><Button size="sm" variant="outline"><SlidersHorizontalIcon />Фильтры</Button></CollapsibleTrigger>
+            <Button variant="ghost" disabled={isSunday(today)} onClick={onToday}>Сегодня</Button>
+            <CollapsibleTrigger asChild><Button variant="outline"><SlidersHorizontalIcon />Фильтры</Button></CollapsibleTrigger>
         </div>
-        {!list && <div role="group" aria-label="Выбор дня" className="grid grid-cols-6 gap-1">
+        {!list && <div role="group" aria-label="Выбор дня" className="grid grid-cols-3 gap-1 @[18rem]/mobile-nav:grid-cols-6">
             {Array.from({ length: 6 }, (_, index) => {
                 const date = scheduleDate(addDays(monday, index));
                 if (!date) return null;
@@ -64,11 +68,11 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
                 </Button>;
             })}
         </div>}
-        <div className="flex items-center justify-between gap-2">
-            <Button size="icon-sm" variant="ghost" aria-label="Предыдущая неделя" disabled={!previous}
+        <div className="schedule-period">
+            <Button size="icon" aria-label="Предыдущая неделя" disabled={!previous}
                 onClick={() => previous && onDay(previous)}><ChevronLeftIcon /></Button>
-            <span className="text-sm text-muted-foreground">{mobileWeekLabel.formatRange(new Date(monday), new Date(saturday))}</span>
-            <Button size="icon-sm" variant="ghost" aria-label="Следующая неделя" disabled={!next}
+            <span aria-live="polite">{mobileWeekLabel.formatRange(new Date(monday), new Date(saturday))}</span>
+            <Button size="icon" aria-label="Следующая неделя" disabled={!next}
                 onClick={() => next && onDay(next)}><ChevronRightIcon /></Button>
         </div>
     </div>;
@@ -96,8 +100,18 @@ const calendarHeight = (minutes: number) => `${minutes / 10}rem`;
 
 export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, renderEvent }: {
     from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; desktop: boolean; eventOpen: boolean;
-    onDay: (date: string) => void; renderEvent: (event: CalendarEvent) => ReactNode;
+    onDay: (date: string) => void; renderEvent: (event: CalendarEvent, inGroup?: boolean) => ReactNode;
 }) {
+    const region = useRef<HTMLDivElement>(null);
+    const [overflowing, setOverflowing] = useState(false);
+    useEffect(() => {
+        const node = region.current;
+        if (!node) return;
+        const observer = new ResizeObserver(() => setOverflowing(node.scrollWidth > node.clientWidth));
+        observer.observe(node);
+        if (node.firstElementChild) observer.observe(node.firstElementChild);
+        return () => observer.disconnect();
+    }, []);
     const columns = [];
     let dayStart = 8 * 60 + 30;
     let dayEnd = dayStart + 60;
@@ -115,7 +129,8 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
     const unscheduled = days.get("") ?? [];
 
     return <>
-        <div className="scroll-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-ring" role="region" aria-label="Недельная сетка" tabIndex={0}>
+        {overflowing && <p className="mb-2 text-sm text-muted-foreground">Прокрутите сетку по горизонтали или выберите «Список».</p>}
+        <div ref={region} className="overflow-x-auto rounded-2xl border" role="region" aria-label="Недельная сетка" tabIndex={0}>
             <table className="w-full table-fixed text-left text-sm" style={{ minWidth: columns.reduce((sum, column) => sum + column.width, 96) }}>
                 <colgroup>
                     <col className="w-24" />
@@ -131,7 +146,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                 </thead>
                 <tbody>
                     <tr>
-                        <th scope="row" className="sticky left-0 z-10 bg-card p-0 align-top text-xs">
+                        <th scope="row" className="sticky left-0 z-10 bg-card p-0 align-top font-mono text-sm">
                             {hours.map(hour => <div key={hour} className="border-b px-3 pt-1 last:border-0" style={{ height: hourHeight }}>
                                 {timeLabel(hour)}
                             </div>)}
@@ -145,7 +160,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                                         left: `${lane * 100 / lanes.length}%`, width: `${100 / lanes.length}%`,
                                     }}>
                                         <CalendarEventGroup date={date} start={start} events={events} desktop={desktop} eventOpen={eventOpen}>
-                                            {events.map(renderEvent)}
+                                            {events.map(event => renderEvent(event, events.length > 1))}
                                         </CalendarEventGroup>
                                     </div>)}
                             </div>
@@ -154,7 +169,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                     {columns.some(column => column.untimed) && <tr className="border-t">
                         <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 align-top text-xs">Без времени</th>
                         {columns.map(({ date, untimed }) => <td key={date} className="border-l p-1 align-top">
-                            <div className="space-y-1">{untimed?.map(renderEvent)}</div>
+                            <div className="space-y-1">{untimed?.map(event => renderEvent(event))}</div>
                         </td>)}
                     </tr>}
                 </tbody>
@@ -162,21 +177,30 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
         </div>
         {unscheduled.length > 0 && <section className="mt-4 max-w-4xl space-y-2">
             <h2 className="text-sm font-semibold">Дата не назначена</h2>
-            {unscheduled.map(renderEvent)}
+            <div className="schedule-timeline">{unscheduled.map(event => renderEvent(event, true))}</div>
         </section>}
     </>;
 }
 
-export function CalendarEventGroup({ date, start, events, desktop, eventOpen, children }: {
-    date: string; start?: number; events: CalendarEvent[]; desktop: boolean; eventOpen: boolean; children: ReactNode;
+export function CalendarEventGroup({ date, start, events, desktop, eventOpen, children, timeline }: {
+    date: string; start?: number; events: CalendarEvent[]; desktop: boolean; eventOpen: boolean; children: ReactNode; timeline?: boolean;
 }) {
     const count = events.length;
     if (start === undefined || count < 2) return children;
     const subjects = [...new Set(events.map((event) => event.subject?.name).filter(Boolean))].join(" · ");
     const time = timeLabel(start);
     const title = `${dateLabel(date)} · ${time}`;
-    const triggerClass = cn(calendarCardStyle, "hover:border-primary/50 data-open:bg-primary/10");
-    const trigger = <>
+    const triggerClass = timeline ? "schedule-entry" : cn(calendarCardStyle, "hover:border-primary/50 data-open:bg-primary/10");
+    const duration = calendarEventTiming(events[0])?.durationMinutes;
+    const sameDuration = timeline && events.every(event => calendarEventTiming(event)?.durationMinutes === duration);
+    const trigger = timeline ? <>
+        <TimelineTime start={start} duration={sameDuration ? duration : undefined} />
+        <span className="grid min-w-0 gap-1">
+            <strong>На это время — {lessonCountLabel(count)}</strong>
+            {subjects && <span className="text-muted-foreground">{subjects}</span>}
+        </span>
+        <ChevronDownIcon className="size-4 text-brand" aria-hidden />
+    </> : <>
         <span className={calendarTimeStyle}>{time}</span>
         <span className="flex w-full min-w-0 items-start justify-between gap-1">
             <span className="min-w-0">
@@ -186,40 +210,40 @@ export function CalendarEventGroup({ date, start, events, desktop, eventOpen, ch
             <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         </span>
     </>;
-    const listClass = "grid min-h-0 content-start gap-1 overflow-y-auto overscroll-contain p-0.5";
-    const closeButton = <Button type="button" variant="ghost" size={desktop ? "icon-sm" : "icon-lg"} aria-label="Закрыть список пар">
+    const listClass = "schedule-timeline grid min-h-0 grid-cols-1 content-start overflow-y-auto overscroll-contain p-1";
+    const closeButton = <Button type="button" variant="ghost" size="icon" aria-label="Закрыть список пар">
         <XIcon aria-hidden />
     </Button>;
 
     if (!desktop) return <Dialog>
         <DialogTrigger className={triggerClass}>{trigger}</DialogTrigger>
         <DialogContent data-schedula aria-describedby={undefined} showCloseButton={false}
-            className="inset-0 flex h-dvh max-h-none max-w-none translate-x-0 translate-y-0 flex-col gap-3 overflow-hidden rounded-none ring-0 sm:max-w-none [html:has(&)]:[scrollbar-gutter:auto]">
+            className="flex flex-col gap-3 sm:max-w-2xl">
             <DialogHeader className="flex-row items-center justify-between">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogClose asChild>{closeButton}</DialogClose>
             </DialogHeader>
-            <div className={cn(listClass, "flex-1")}>{children}</div>
+            <div className={listClass}>{children}</div>
         </DialogContent>
     </Dialog>;
 
-    const columnCount = Math.min(3, Math.ceil(count / 4));
     return <Popover>
         <PopoverTrigger className={triggerClass}>{trigger}</PopoverTrigger>
         <PopoverContent align="start" collisionPadding={8} aria-label={title}
-            className={cn("max-h-[min(32rem,var(--radix-popover-content-available-height))] max-w-(--radix-popover-content-available-width) gap-1 p-2",
-                columnCount === 3 ? "w-[48rem]" : columnCount === 2 ? "w-[34rem]" : "w-80")}
+            className="max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[32rem] max-w-(--radix-popover-content-available-width) gap-1 p-2"
             onInteractOutside={(event) => { if (eventOpen) event.preventDefault(); }}>
             <div className="flex shrink-0 items-center justify-between gap-2 pl-2">
                 <p className="font-medium">{title}</p>
                 <PopoverPrimitive.Close asChild>{closeButton}</PopoverPrimitive.Close>
             </div>
-            <div className={cn(listClass, columnCount === 3 ? "grid-cols-3" : columnCount === 2 ? "grid-cols-2" : "grid-cols-1")}>{children}</div>
+            <div className={listClass}>{children}</div>
         </PopoverContent>
     </Popover>;
 }
 
-export function EventCard({ event, to, onOpen, hideAudience }: {
+export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHistory }: {
+    timeline?: boolean;
+    canReadHistory?: boolean;
     event: CalendarEvent;
     to: { search: string; hash: string };
     onOpen?: (trigger: HTMLAnchorElement) => void;
@@ -244,10 +268,26 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
     const warning = makeup && item.assignmentWarnings.join(" · ");
     const change = event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && changeTypes[event.change];
     const transfer = event.status === EventStatus.TRANSFER && date && dateLabel(date);
-    const note = [transfer, change].filter(Boolean).join(" · ");
+    const roomChanged = event.change === ChangeType.ROOM && event.status !== EventStatus.CANCELLED;
+    const note = [transfer, roomChanged ? "Смена аудитории" : change].filter(Boolean).join(" · ");
+    if (timeline) return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
+        onClick={(click) => onOpen?.(click.currentTarget)} className="schedule-entry" data-change={roomChanged}>
+        <TimelineTime start={start} duration={duration} />
+        <span className="grid min-w-0 gap-1">
+            <strong className="text-base font-semibold">{title || eventTypes[kind]}</strong>
+            <span className="text-muted-foreground">
+                {[title && eventTypes[kind], audience, instructor, !roomChanged && venue].filter(Boolean).join(" · ")}
+            </span>
+            {roomChanged && <RoomChange key={item?.revision} event={canReadHistory ? item : undefined} location={venue} />}
+            {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
+            {(roomChanged ? transfer : note) && <span className="text-brand">{roomChanged ? transfer : note}</span>}
+            {warning && <span className="text-destructive">{warning}</span>}
+        </span>
+        <ChevronRightIcon className="size-4 text-muted-foreground" aria-hidden />
+    </Link>;
     return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
         onClick={(click) => onOpen?.(click.currentTarget)}
-        className={cn(calendarCardStyle, subjectBorder || "hover:border-primary/50", remote && "bg-primary/5")}>
+        className={cn(calendarCardStyle, roomChanged ? "border-s-transfer bg-muted" : subjectBorder || "hover:border-primary/50", remote && "bg-primary/5")}>
         <span className={calendarTimeStyle}>{eventTime(start, duration)}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             <h3 className="line-clamp-2 font-semibold @sm/list:line-clamp-1 @sm/list:text-sm">{title || eventTypes[kind]}</h3>
@@ -265,7 +305,7 @@ export function EventCard({ event, to, onOpen, hideAudience }: {
                     </span>
                 </p>}
             </div>
-            {(warning || note) && <p className={cn("truncate", warning ? "text-destructive" : "text-primary")}>{warning || note}</p>}
+            {(warning || note) && <p className={cn("truncate", warning ? "text-destructive" : roomChanged ? "text-transfer" : "text-brand")}>{warning || note}</p>}
         </div>
     </Link>;
 }

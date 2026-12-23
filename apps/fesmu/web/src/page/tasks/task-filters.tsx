@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { listTaskDirections, listTaskPriorities, listTaskServices, listTaskStatuses } from "@/features/tasks/api";
 import type { UserEmployeeDepartment } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { CommonFilterSelect } from "@/shared/components/filter";
 import { DepartmentFilter } from "@/shared/components/department/department-picker";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -70,20 +71,21 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
   return (
     <section
       aria-label={forSlaReport ? "Фильтры аналитики заявок" : "Фильтры заявок"}
-      className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs"
+      className="portal-filters space-y-3 rounded-2xl bg-muted p-4"
     >
-      <div className={`grid gap-3 sm:grid-cols-2 ${forSlaReport ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}>
+      <div className={`grid gap-3 @min-[30rem]/page:grid-cols-2 ${forSlaReport || queueCode
+        ? "@min-[45rem]/page:grid-cols-3 @min-[56rem]/page:grid-cols-4"
+        : "@min-[45rem]/page:grid-cols-3"}`}>
         {dictionaryFilters.filter(({ name }) => name !== "directionId" || forSlaReport || !!queueCode).map(({ name, ...filter }) => (
           <DictionaryFilter
             key={name}
-            name={name}
             value={params.get(name) ?? ""}
             onChange={(value) => apply({ [name]: value })}
             {...filter}
           />
         ))}
         {queueCode && (
-          <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
+          <label className="grid min-w-0 content-start gap-1 text-sm font-medium text-muted-foreground">
             Состояние очереди
             <select className={selectClass} value={params.get("scope") ?? ""} onChange={(event) => apply({ scope: event.currentTarget.value })}>
               <option value="">Все заявки</option>
@@ -95,11 +97,11 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
           const department = readDepartment(params, name);
           const id = `${departmentId}-${name}`;
           return (
-            <div key={name} className="grid min-w-0 content-start gap-1.5 text-sm">
-              <label htmlFor={id} className="font-medium">{label}</label>
+            <div key={name} className="grid min-w-0 content-start gap-1 text-sm">
+              <label htmlFor={id} className="font-medium text-muted-foreground">{label}</label>
               <DepartmentFilter
                 id={id}
-                className="h-9 w-full min-w-0 max-w-none"
+                className="h-auto w-full min-w-0 max-w-none text-left [&>span]:whitespace-normal"
                 value={department === undefined ? "all" : department === 0 ? "none" : department as UserEmployeeDepartment}
                 onChange={(value) => apply({ [name]: value === "all" ? "" : value === "none" ? "0" : String(value) })}
               />
@@ -107,10 +109,11 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
           );
         })}
         {dateFilters.map(({ name, label }) => (
-          <label key={name} className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
+          <label key={name} className="grid min-w-0 content-start gap-1 text-sm font-medium text-muted-foreground">
             {forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
             <Input
               type="date"
+              className="bg-background font-normal text-foreground"
               name={name}
               value={dates[name]}
               max="9999-12-31"
@@ -122,15 +125,8 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             />
           </label>
         ))}
-      </div>
-      {invalidRange && (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
-          Начало периода должно быть не позже его окончания.
-        </p>
-      )}
-      <div className="flex flex-wrap items-end gap-2">
         {queueCode && (
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className="grid gap-1 text-sm font-medium text-muted-foreground">
             Сортировка
             <select className={selectClass} value={params.get("sort") ?? ""} onChange={(event) => apply({ sort: event.currentTarget.value })}>
               <option value="">Сначала новые</option>
@@ -138,16 +134,20 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             </select>
           </label>
         )}
-        <Button type="button" variant="ghost" size="sm" onClick={reset}>Сбросить</Button>
+        <Button type="button" variant="outline" className="self-end justify-self-start" onClick={reset}>Сбросить</Button>
       </div>
+      {invalidRange && (
+        <p id={errorId} role="alert" className="text-sm text-destructive">
+          Начало периода должно быть не позже его окончания.
+        </p>
+      )}
     </section>
   );
 }
 
 type Option = { id: bigint; name: string };
 
-function DictionaryFilter({ name, label, all, load, value, onChange }: {
-  name: string;
+function DictionaryFilter({ label, all, load, value, onChange }: {
   label: string;
   all: string;
   load: (signal: AbortSignal) => Promise<Option[]>;
@@ -157,7 +157,6 @@ function DictionaryFilter({ name, label, all, load, value, onChange }: {
   const [options, setOptions] = useState<Option[]>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const id = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,35 +174,34 @@ function DictionaryFilter({ name, label, all, load, value, onChange }: {
     return () => controller.abort();
   }, [load, attempt]);
 
+  const choices = options?.map(({ id, name }) => ({ value: String(id), label: name })) ?? [];
+  if (value && !choices.some(option => option.value === value)) {
+    choices.unshift({ value, label: `${label} № ${value}` });
+  }
+
   return (
-    <div className="grid min-w-0 content-start gap-1.5 text-sm">
-      <label htmlFor={id} className="font-medium">{label}</label>
-      <select
-        id={id}
-        name={name}
-        value={value}
-        onChange={({ currentTarget }) => onChange(currentTarget.value)}
-        className="h-9 w-full min-w-0 rounded-md border border-input bg-background px-2.5 focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <option value="">{all}</option>
-        {value && !options?.some(({ id }) => String(id) === value) && (
-          <option value={value}>{label} № {value}</option>
-        )}
-        {options?.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
-      </select>
+    <div className="min-w-0 space-y-1" aria-busy={!options && !error}>
+      <CommonFilterSelect
+        label={label}
+        allLabel={all}
+        options={choices}
+        className="[&_button]:h-auto [&_button]:w-full [&_button]:min-w-0"
+        value={value || undefined}
+        onChange={next => onChange(next ?? "")}
+      />
       {error && (
         <div role="alert" className="text-xs text-muted-foreground">
           Справочник недоступен.{" "}
-          <button
+          <Button
             type="button"
-            className="text-primary underline"
+            variant="link"
             onClick={() => {
               setError(false);
               setAttempt((count) => count + 1);
             }}
           >
             Повторить
-          </button>
+          </Button>
         </div>
       )}
     </div>

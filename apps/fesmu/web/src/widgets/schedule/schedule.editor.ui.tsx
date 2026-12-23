@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import { CopyIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
+import { SectionButton, SectionNav } from "@/shared/components/section-nav";
 import { CommonFilterChips } from "@/shared/components/filter";
 import { LESSON_TONE_STYLES } from "@/shared/components/schedule";
 import { useCommonWrapperViewMode } from "@/shared/components/wrapper";
@@ -19,7 +20,7 @@ import { formatDate, formatGroups } from "./schedule.utils";
 /* ───────────── small pieces ───────────── */
 
 const Field: FC<{ label: string; hint?: string; className?: string; children: ReactNode }> = ({ label, hint, className, children }) => (
-    <label className={cn("flex flex-col gap-1", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1", className)}>
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {children}
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
@@ -35,7 +36,7 @@ const NativeSelect: FC<{ value: string | number; onChange: (value: string) => vo
     <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="min-h-11 w-full rounded-md border border-input bg-background px-2.5 py-1 text-base dark:bg-muted"
     >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((option) => (
@@ -50,7 +51,7 @@ const Section: FC<{ title: string; description?: string; action?: ReactNode; chi
     <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h3 className="text-base font-semibold">{title}</h3>
+                <h3 className="text-lg font-semibold">{title}</h3>
                 {description && <p className="text-sm text-muted-foreground">{description}</p>}
             </div>
             {action}
@@ -60,7 +61,7 @@ const Section: FC<{ title: string; description?: string; action?: ReactNode; chi
 );
 
 const AddButton: FC<{ onClick: () => void; children: ReactNode }> = ({ onClick, children }) => (
-    <Button type="button" variant="outline" size="sm" onClick={onClick}>
+    <Button type="button" variant="outline" onClick={onClick}>
         <PlusIcon className="size-4" />
         {children}
     </Button>
@@ -70,17 +71,18 @@ const RemoveButton: FC<{ onClick: () => void; title: string }> = ({ onClick, tit
     <button
         type="button"
         title={title}
+        aria-label={title}
         onClick={onClick}
-        className="icon-inline size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
     >
         <Trash2Icon className="size-4" />
     </button>
 );
 
-const Chip: FC<{ onRemove: () => void; children: ReactNode }> = ({ onRemove, children }) => (
-    <span className="inline-flex items-center gap-1 rounded-full border bg-muted/40 py-0.5 pl-2.5 pr-1 text-xs font-medium">
+const Chip: FC<{ onRemove: () => void; children: string }> = ({ onRemove, children }) => (
+    <span className="portal-action-row inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/40 py-0.5 pl-2.5 pr-1 text-xs font-medium wrap-anywhere">
         {children}
-        <button type="button" onClick={onRemove} className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" onClick={onRemove} aria-label={`Убрать ${children}`} className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-destructive focus-visible:text-destructive">
             <XIcon className="size-3" />
         </button>
     </span>
@@ -114,8 +116,9 @@ const ChipInput: FC<{ placeholder: string; type?: string; onAdd: (value: string)
     };
 
     return (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
             <Input
+                aria-label={type === "date" ? "Дата занятия" : "Группы"}
                 type={type}
                 value={value}
                 placeholder={placeholder}
@@ -144,8 +147,8 @@ const GeneralSection: FC<EditorProps> = ({ editor }) => {
 
     return (
         <Section title="Основное" description="Что это за расписание и на какой семестр оно составлено.">
-            <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Название" className="md:col-span-2">
+            <div className="portal-pair">
+                <Field label="Название" className="col-span-full">
                     <Input value={draft.title} placeholder="Лечебное дело, 1 курс" onChange={(event) => patch({ title: event.target.value })} />
                 </Field>
                 <Field label="Факультет">
@@ -201,11 +204,10 @@ const SlotsSection: FC<EditorProps> = ({ editor }) => {
         >
             <div className="flex flex-col gap-2">
                 {draft.slots.map((slot, index) => (
-                    <div key={slot.id} className="flex items-center gap-3">
+                    <div key={slot.id} className="flex flex-wrap items-center gap-2 border-b pb-2">
                         <span className="w-16 shrink-0 text-sm text-muted-foreground">{index + 1} пара</span>
-                        <Input type="time" className="w-32" value={slot.start} onChange={(event) => updateItem("slots", slot.id, { start: event.target.value })} />
-                        <span className="text-muted-foreground">–</span>
-                        <Input type="time" className="w-32" value={slot.end} onChange={(event) => updateItem("slots", slot.id, { end: event.target.value })} />
+                        <Input type="time" aria-label={`Начало ${index + 1}-й пары`} className="w-36 max-w-full font-mono" value={slot.start} onChange={(event) => updateItem("slots", slot.id, { start: event.target.value })} />
+                        <Input type="time" aria-label={`Конец ${index + 1}-й пары`} className="w-36 max-w-full font-mono" value={slot.end} onChange={(event) => updateItem("slots", slot.id, { end: event.target.value })} />
                         <RemoveButton title="Удалить пару" onClick={() => removeSlot(slot.id)} />
                     </div>
                 ))}
@@ -228,7 +230,7 @@ const SubjectsSection: FC<EditorProps> = ({ editor }) => {
                 {draft.subjects.map((subject) => (
                     <div key={subject.id} className="flex flex-wrap items-center gap-3">
                         <Input
-                            className="min-w-60 flex-1"
+                            className="flex-[1_1_15rem]" aria-label="Название предмета"
                             placeholder="Анатомия"
                             value={subject.name}
                             onChange={(event) => updateItem("subjects", subject.id, { name: event.target.value })}
@@ -243,9 +245,9 @@ const SubjectsSection: FC<EditorProps> = ({ editor }) => {
                                     title={tone}
                                     onClick={() => updateItem("subjects", subject.id, { tone })}
                                     className={cn(
-                                        "size-5 rounded-full ring-offset-2 ring-offset-background transition",
+                                        "size-8 rounded-full ring-offset-2 ring-offset-background transition",
                                         LESSON_TONE_STYLES[tone].accent,
-                                        subject.tone === tone ? "ring-2 ring-foreground" : "opacity-60 hover:opacity-100",
+                                        subject.tone === tone ? "ring-2 ring-foreground" : "hover:ring-2 hover:ring-input",
                                     )}
                                 />
                             ))}
@@ -285,14 +287,14 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
 
     return (
         <details open={defaultOpen || undefined} className="group rounded-xl border bg-card">
-            <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-2.5">
+            <summary className="portal-action-row flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 group-open:rounded-b-none">
                 <span className={cn("h-8 w-1.5 shrink-0 rounded-full", tone.accent)} />
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
+                    <p className="wrap-anywhere text-sm font-medium">
                         <span className="text-muted-foreground">№{number} · </span>
                         {subject?.name || "Предмет не выбран"}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="wrap-anywhere text-xs text-muted-foreground">
                         {WEEKDAY_SHORT_LABEL[entry.weekday]} · {slotIndex >= 0 ? slotLabel(draft.slots[slotIndex], slotIndex) : "пара не выбрана"}
                         {entry.span > 1 && ` (+${entry.span - 1})`} · {entry.groupIds.length > 0 ? `группы ${formatGroups(entry.groupIds)}` : "группы не выбраны"}
                         {entry.kind === "lecture" && " · лекция"}
@@ -302,7 +304,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
             </summary>
 
             <div className="flex flex-col gap-4 border-t p-3">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 @min-[34rem]/page:grid-cols-2 @min-[62rem]/page:grid-cols-4">
                     <Field label="День недели">
                         <NativeSelect
                             value={entry.weekday}
@@ -324,7 +326,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                     <Field label="Начало (если не с начала пары)">
                         <Input type="time" value={entry.startsAt ?? ""} onChange={(event) => update({ startsAt: event.target.value || undefined })} />
                     </Field>
-                    <Field label="Предмет" className="lg:col-span-2">
+                    <Field label="Предмет" className="@min-[62rem]/page:col-span-2">
                         <NativeSelect
                             value={entry.subjectId}
                             onChange={(value) => update({ subjectId: value })}
@@ -347,7 +349,7 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                     <Field label="Аудитория">
                         <Input value={entry.room ?? ""} onChange={(event) => update({ room: event.target.value || undefined })} />
                     </Field>
-                    <Field label="Примечание" className="sm:col-span-2 lg:col-span-1">
+                    <Field label="Примечание" className="@min-[34rem]/page:col-span-2 @min-[62rem]/page:col-span-1">
                         <Input value={entry.note ?? ""} onChange={(event) => update({ note: event.target.value || undefined })} />
                     </Field>
                 </div>
@@ -359,11 +361,11 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                     onChange={(groupIds) => update({ groupIds })}
                 />
                 {draft.groups.length > 0 && (
-                    <div className="-mt-2 flex gap-3 text-xs">
-                        <button type="button" className="text-primary hover:underline" onClick={() => update({ groupIds: draft.groups })}>
+                    <div className="-mt-2 flex flex-wrap gap-3 text-sm">
+                        <button type="button" className="min-h-11 text-brand hover:underline" onClick={() => update({ groupIds: draft.groups })}>
                             Все группы
                         </button>
-                        <button type="button" className="text-muted-foreground hover:underline" onClick={() => update({ groupIds: [] })}>
+                        <button type="button" className="min-h-11 text-brand hover:underline" onClick={() => update({ groupIds: [] })}>
                             Снять все
                         </button>
                     </div>
@@ -386,12 +388,12 @@ const EntryEditor: FC<EditorProps & { entry: ScheduleEntry; number: number; defa
                     />
                 </div>
 
-                <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => duplicateEntry(entry)}>
+                <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => duplicateEntry(entry)}>
                         <CopyIcon className="size-4" />
                         Дублировать
                     </Button>
-                    <Button type="button" variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={() => removeItem("entries", entry.id)}>
+                    <Button type="button" variant="outline" className="text-destructive hover:text-destructive" onClick={() => removeItem("entries", entry.id)}>
                         <Trash2Icon className="size-4" />
                         Удалить
                     </Button>
@@ -467,10 +469,10 @@ const PeriodsSection: FC<EditorProps> = ({ editor }) => {
             <div className="flex flex-col gap-3">
                 {draft.periods.map((period) => (
                     <div key={period.id} className="flex flex-wrap items-end gap-3">
-                        <Field label="Тип" className="w-40">
+                        <Field label="Тип" className="w-40 max-w-full">
                             <NativeSelect value={period.kind} onChange={(value) => updateItem("periods", period.id, { kind: value as SchedulePeriod["kind"] })} options={PERIOD_KIND_OPTIONS} />
                         </Field>
-                        <Field label="Название" className="min-w-52 flex-1">
+                        <Field label="Название" className="flex-[1_1_13rem]">
                             <Input value={period.label} placeholder="Учебные занятия" onChange={(event) => updateItem("periods", period.id, { label: event.target.value })} />
                         </Field>
                         <Field label="С">
@@ -492,10 +494,10 @@ const NotesSection: FC<EditorProps> = ({ editor }) => {
 
     return (
         <Section title="Экзамены и утверждение" description="Строки, которые печатаются под расписанием. По одному пункту на строку.">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="portal-pair">
                 <LinesField label="Экзамены" lines={draft.exams} onChange={(lines) => setLines("exams", lines)} />
                 <LinesField label="Зачёты" lines={draft.credits} onChange={(lines) => setLines("credits", lines)} />
-                <Field label="Примечание" className="md:col-span-2">
+                <Field label="Примечание" className="col-span-full">
                     <Textarea rows={3} value={draft.note ?? ""} onChange={(event) => patch({ note: event.target.value || undefined })} />
                 </Field>
                 <Field label="Утверждает (должность)">
@@ -531,7 +533,7 @@ const PreviewSection: FC<EditorProps> = ({ editor }) => {
 };
 
 const ConflictsNotice: FC<{ conflicts: string[] }> = ({ conflicts }) => (
-    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+    <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
         <p className="font-medium">Возможные пересечения ({conflicts.length})</p>
         <ul className="mt-1 list-disc pl-5">
             {conflicts.slice(0, 8).map((conflict) => (
@@ -572,28 +574,19 @@ const ScheduleEditorPanel: FC<EditorProps> = ({ editor }) => {
     const counts: Partial<Record<EditorTab, number>> = { entries: draft.entries.length, subjects: draft.subjects.length };
 
     return (
-        <div className="flex flex-col gap-5">
-            <nav className="flex flex-wrap gap-1 border-b" aria-label="Разделы расписания">
+        <div className="flex min-w-0 flex-col gap-5 wrap-anywhere">
+            <SectionNav label="Разделы расписания">
                 {TABS.map(({ key, label }) => {
                     const errors = issuesIn(key);
                     return (
-                        <button
-                            key={key}
-                            type="button"
-                            onClick={() => setTab(key)}
-                            aria-current={tab === key}
-                            className={cn(
-                                "-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm transition-colors",
-                                tab === key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-                            )}
-                        >
+                        <SectionButton key={key} active={tab === key} onClick={() => setTab(key)}>
                             {label}
-                            {counts[key] ? <span className="text-xs text-muted-foreground">{counts[key]}</span> : null}
-                            {errors > 0 && <span className="rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-white">{errors}</span>}
-                        </button>
+                            {counts[key] ? <span className="text-sm tabular-nums">{counts[key]}</span> : null}
+                            {errors > 0 && <span className="rounded-md bg-background px-1.5 text-sm font-semibold text-destructive">{errors}</span>}
+                        </SectionButton>
                     );
                 })}
-            </nav>
+            </SectionNav>
 
             {tab !== "preview" && issuesIn(tab) > 0 && (
                 <ul className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">

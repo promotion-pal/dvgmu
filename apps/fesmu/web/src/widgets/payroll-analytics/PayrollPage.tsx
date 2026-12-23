@@ -1,5 +1,4 @@
-import { useEffectEvent, useLayoutEffect, type ReactNode } from "react";
-import { useHeader } from "@/widgets/layout/header";
+import type { ReactNode } from "react";
 import c from "./analytics.module.css";
 
 export function PayrollPage({ title, profile, children }: {
@@ -7,14 +6,9 @@ export function PayrollPage({ title, profile, children }: {
   profile?: string;
   children: ReactNode;
 }) {
-  const { setHeader } = useHeader();
-  const updateHeader = useEffectEvent((text: string) => setHeader(text));
-  useLayoutEffect(() => {
-    updateHeader(title);
-    return () => updateHeader("ДВГМУ");
-  }, [title]);
   return (
     <section className={c.root} aria-label={title}>
+      <h1 className="h1">{title}</h1>
       {profile && <p className={c.profile}>{profile}</p>}
       {children}
     </section>

@@ -1,5 +1,5 @@
 import { CommonWrapper } from "@/shared/components/wrapper";
-import { CommonSearchInput, SearchableFilterSelect } from "@/shared/components/filter";
+import { CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Can } from "@/features/access";
@@ -11,12 +11,13 @@ import { useSearchParams } from "react-router-dom";
 
 export default function InventoryPage() {
     const [params, setParams] = useSearchParams();
-    const roomId = params.get("room") ?? undefined;
-    const unmapped = params.has("unmapped");
+    const roomId = params.get("room")?.trim() || undefined;
+    const unmapped = !roomId && ["", "1", "true"].includes(params.get("unmapped") ?? "0");
     const state = useInventory({ roomId, unmapped });
     const { list, loading, error, options, labels, rooms, modal } = state;
     const [search, setSearch] = useState("");
     const filteredList = searchInventory(list, search);
+    const filtered = !!search.trim() || !!roomId || unmapped;
 
     return (
         <CommonWrapper
@@ -25,29 +26,34 @@ export default function InventoryPage() {
             action={
                 <Can section={PermissionSection.INVENTORY}>
                     <Button disabled={!options.length} onClick={() => modal.openModal("create")}>
-                        <PlusIcon /> Добавить
+                        <PlusIcon />Добавить объект
                     </Button>
                 </Can>
             }
             filter={{
                 render: {
                     count: loading || error ? undefined : filteredList.length,
+                    search: (
+                        <CommonSearchInput
+                            value={search}
+                            onChange={setSearch}
+                            placeholder="Поиск по ШК, серийному номеру или названию"
+                        />
+                    ),
+                    collapsedSummary: unmapped ? unmappedLabel : roomId ? labels.get(roomId) ?? roomId : undefined,
+                    onReset: filtered ? () => {
+                        setSearch("");
+                        setParams({});
+                    } : undefined,
                     children: (
-                        <>
-                            <CommonSearchInput
-                                value={search}
-                                onChange={setSearch}
-                                placeholder="Номер или название"
-                                className="[&_input]:max-w-[calc(100vw-5rem)]"
-                            />
-                            <SearchableFilterSelect
-                                label="Помещение"
-                                allLabel="Все помещения"
-                                options={[{ value: "", label: unmappedLabel }, ...options]}
-                                values={unmapped ? [""] : roomId !== undefined ? [roomId] : []}
-                                onChange={([value]) => setParams(value === "" ? { unmapped: "1" } : value ? { room: value } : {})}
-                            />
-                        </>
+                        <CommonFilterSelect
+                            searchable
+                            label="Помещение"
+                            allLabel="Все помещения"
+                            options={[{ value: "", label: unmappedLabel }, ...options]}
+                            value={unmapped ? "" : roomId}
+                            onChange={value => setParams(value === "" ? { unmapped: "1" } : value ? { room: value } : {})}
+                        />
                     ),
                 },
             }}
@@ -62,7 +68,7 @@ export default function InventoryPage() {
                 isError={error}
                 error={<CommonServiceError service="инвентаря" onRetry={state.refresh} />}
                 isEmpty={!filteredList.length}
-                empty={<p className="text-sm text-muted-foreground">{search.trim() ? "Ничего не найдено" : "Инвентаря нет"}</p>}
+                filtered={filtered}
             />
         </CommonWrapper>
     );

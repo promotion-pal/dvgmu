@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- перенесено из старого dvgmu (shared/models_v2) как есть, в проде работает */
-import type { FC} from "react";
+import type { FC } from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { create } from "@bufbuild/protobuf";
 import { ArrowLeftIcon, QrCodeIcon } from "lucide-react";
 
@@ -22,7 +22,6 @@ import { resolveDate } from "@/widgets/analytic/analytic.lib";
 
 export const AnalyticReportDetail: FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const [entity, setEntity] = useState<Analytic | undefined>(undefined);
@@ -76,29 +75,30 @@ export const AnalyticReportDetail: FC = () => {
     <CommonWrapper
       title={entity ? analyticShortName(entity) : "Объект аналитики"}
       description={
-        entity ? `${entity.name} · ${analyticTypeLabel(entity.type)} · QR ${entity.qr.toString()}` : undefined
+        entity
+          ? `${entity.name} · ${analyticTypeLabel(entity.type)} · QR ${entity.qr.toString()}`
+          : undefined
       }
       action={
         <div className="flex flex-wrap gap-2">
           {entity && (
-            <Button variant="outline" size="sm" onClick={() => setQrModalOpen(true)}>
+            <Button variant="outline" onClick={() => setQrModalOpen(true)}>
               <QrCodeIcon className="size-3.5" />
               QR на печать
             </Button>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              navigate(
+          <Button asChild variant="outline">
+            <Link
+              to={
                 entity
-                  ? withPeriod(ROUTE.ANALYTICS.REPORT_CATEGORY.replace(":type", String(entity.type)))
-                  : withPeriod(ROUTE.ANALYTICS.REPORT),
-              )
-            }
-          >
-            <ArrowLeftIcon className="size-3.5" />
-            К категории
+                  ? withPeriod(
+                      ROUTE.ANALYTICS.REPORT_CATEGORY.replace(":type", String(entity.type)),
+                    )
+                  : withPeriod(ROUTE.ANALYTICS.REPORT)
+              }
+            >
+              <ArrowLeftIcon />К категории
+            </Link>
           </Button>
         </div>
       }

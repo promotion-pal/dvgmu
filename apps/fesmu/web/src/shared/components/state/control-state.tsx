@@ -13,6 +13,7 @@ export interface CommonControlState {
 interface CommonControlStateProps extends CommonControlState {
   error?: ReactNode;
   empty?: ReactNode;
+  filtered?: boolean;
   loading?: ReactNode;
   children?: ReactNode;
   styleWrapper?: string;
@@ -23,7 +24,8 @@ const CommonControlState: FC<CommonControlStateProps> = ({
   isError,
   loading = <CommonSkeleton />,
   isLoading,
-  empty = <CommonEmpty />,
+  filtered,
+  empty = <CommonEmpty filtered={filtered} />,
   isEmpty,
   children,
   styleWrapper,
@@ -31,8 +33,18 @@ const CommonControlState: FC<CommonControlStateProps> = ({
   return (
     // min-height keeps the page from jolting when a live filter shrinks the
     // list down to empty/error content that's much shorter than the grid.
-    <section className={cn("min-h-40", styleWrapper)}>
-      {isError ? error : isLoading ? loading : isEmpty ? empty : children}
+    <section aria-busy={isLoading} className={cn("min-h-40 min-w-0", styleWrapper)}>
+      {isError ? (
+        error
+      ) : isLoading ? (
+        <div role="status" aria-label="Загрузка">
+          {loading}
+        </div>
+      ) : isEmpty ? (
+        <div role="status">{empty}</div>
+      ) : (
+        children
+      )}
     </section>
   );
 };

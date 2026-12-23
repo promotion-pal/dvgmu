@@ -159,6 +159,21 @@ test("Facilities cards on the first building plan", async t => {
         assert.equal(filterInfrastructureMap(plan.floors, rooms, { ...filter, floors: [0, 3] }).highlighted.size, 0);
     });
 
+    await t.test("the keyboard picker and the selected card follow floor, type and search filters", async () => {
+        const { filterInfrastructureMap } =
+            await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;
+        const rooms = mapRooms([record("a", "205", 2), record("b", "210А", 2, "Лаборатория")], site, plan.floors);
+        const filter = { floors: [2], typeCodes: [] as string[], search: "" };
+        const result = filterInfrastructureMap(plan.floors, rooms, filter, "b");
+        assert.deepEqual(result.options.map(option => option.value), ["a", "b"]);
+        assert.equal(result.highlighted.size, result.options.length);
+        assert.equal(result.visibleSelection, true);
+        assert.match(result.options[1].label, /Лаборатория/);
+        for (const change of [{ floors: [1] }, { search: "205" }, { typeCodes: ["office"] }]) {
+            assert.equal(filterInfrastructureMap(plan.floors, rooms, { ...filter, ...change }, "b").visibleSelection, false);
+        }
+    });
+
     await t.test("clicking the unnamed fifth-floor hall cannot select the assembly hall beneath it", async () => {
         const { pickMapRoom } =
             await vite.ssrLoadModule("/src/widgets/infrastructure/infrastructure-map.model.ts") as typeof InfrastructureMap;

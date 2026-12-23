@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { create } from "@bufbuild/protobuf";
 import {
   FormAttachmentSettingsSchema,
@@ -124,7 +125,7 @@ function FieldEditor({
 
   return (
     <div className={itemClass} role="group" aria-label={`Поле ${index + 1}`}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
         <label className={labelClass}>
           Название поля
           <Input
@@ -191,7 +192,7 @@ function FieldEditor({
         </label>
       )}
       {field.type === FormFieldType.NUMBER && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
           {([['min', 'Минимум'], ['max', 'Максимум']] as const).map(([bound, label]) => (
             <label key={bound} className={labelClass}>
               {label}
@@ -220,14 +221,14 @@ function FieldEditor({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex w-fit items-center gap-2 text-sm">
+        <TaskToggleRow>
           <input
             type="checkbox"
             checked={field.required ?? false}
             onChange={(event) => onChange({ ...field, required: event.target.checked })}
           />
           Обязательное поле
-        </label>
+        </TaskToggleRow>
         <Button type="button" variant="ghost" className="text-destructive" onClick={onRemove}>
           Удалить поле
         </Button>
@@ -263,7 +264,7 @@ function AttachmentEditor({
           }}
         />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
         <label className={labelClass}>
           Максимум файлов
           <Input
@@ -378,10 +379,10 @@ export function ServiceRouteFields({
       <h2 id="task-service-routing" className="text-lg font-semibold">
         Маршрутизация
       </h2>
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <TaskToggleRow className="font-medium">
         <Switch checked={confidential || requiredRoute} disabled={confidential} onCheckedChange={onRequiredRouteChange} />
         Обязательный маршрут
-      </label>
+      </TaskToggleRow>
       <p className="text-sm text-muted-foreground">
         {confidential && "Для конфиденциальных обращений маршрут всегда обязателен. "}
         {confidential || requiredRoute
@@ -398,7 +399,7 @@ export function ServiceRouteFields({
         const errorId = `route-queue-error-${route.key}`;
         return (
           <div key={route.key} className={itemClass} role="group" aria-label={`Маршрут ${index + 1}`}>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
               <label className={labelClass}>
                 ID подразделения заявителя
                 <Input
@@ -436,13 +437,13 @@ export function ServiceRouteFields({
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex w-fit items-center gap-2 text-sm">
+              <TaskToggleRow>
                 <Switch
                   checked={route.active}
                   onCheckedChange={(active) => updateRoute(route.key, { active })}
                 />
                 Маршрут активен
-              </label>
+              </TaskToggleRow>
               <Button
                 variant="ghost"
                 type="button"

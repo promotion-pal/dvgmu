@@ -1,3 +1,7 @@
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { CommonWrapper } from "@/shared/components/wrapper";
 import { useState } from "react";
 import { CommonServiceError } from "@/shared/components/state";
 import { useRemoteList } from "./shared/lib/remote-list.fn";
@@ -49,41 +53,41 @@ export default function Clinic() {
     });
   };
   return (
-    <main className="mx-auto grid max-w-5xl gap-5 p-6">
-      <h1 className="text-2xl font-semibold">Контент клиники</h1>
+    <CommonWrapper title="Контент клиники" styleChildren="space-y-4">
       <form
         key={String(edit?.id)}
         onSubmit={(e) => {
           e.preventDefault();
           save(e.currentTarget);
         }}
-        className="grid gap-3 rounded-xl border p-5 sm:grid-cols-2 [&_input]:rounded [&_input]:border [&_input]:p-2"
+        className="portal-pair rounded-2xl border p-4 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1 [&_label]:text-sm [&_label]:font-medium"
       >
-        <input required defaultValue={edit?.title} placeholder="Заголовок" name="title" />
-        <input required defaultValue={edit?.collection} placeholder="Коллекция" name="collection" />
-        <input
-          required
-          defaultValue={edit?.slug}
-          placeholder="Адрес записи латиницей"
-          pattern="[a-z0-9][a-z0-9\-]*"
-          name="slug"
-        />
-        <input type="number" aria-label="Порядок" defaultValue={edit?.sortOrder ?? 0} name="sort" />
-        <textarea
-          className="rounded border p-2 font-mono sm:col-span-2"
-          rows={6}
-          aria-label="Содержимое JSON"
-          name="json"
-          defaultValue={edit?.dataJson ?? "{}"}
-        />
-        <button className="rounded bg-primary p-2 text-primary-foreground" disabled={busy}>
-          {edit ? "Сохранить изменения" : "Создать черновик"}
-        </button>
-        {edit && (
-          <button type="button" disabled={busy} onClick={() => setEdit(undefined)}>
-            Отмена
-          </button>
-        )}
+        <label>Заголовок *
+          <Input required defaultValue={edit?.title} name="title" />
+        </label>
+        <label>Коллекция *
+          <Input required defaultValue={edit?.collection} name="collection" />
+        </label>
+        <label>Адрес записи латиницей *
+          <Input required defaultValue={edit?.slug} pattern="[a-z0-9][a-z0-9\-]*" name="slug" />
+        </label>
+        <label>Порядок
+          <Input type="number" defaultValue={edit?.sortOrder ?? 0} name="sort" />
+        </label>
+        <label className="col-span-full">Содержимое JSON
+          <Textarea className="min-h-40 font-mono" rows={6} name="json" defaultValue={edit?.dataJson ?? "{}"} />
+        </label>
+        <div className="col-span-full flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={busy}>
+            {edit ? "Сохранить изменения" : "Создать черновик"}
+          </Button>
+          {edit && (
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setEdit(undefined)}>
+              Отмена
+            </Button>
+          )}
+          <span className="text-sm text-muted-foreground">* Обязательные поля</span>
+        </div>
       </form>
       <p role="status">{message}</p>
       {loading && <p role="status">Загружаем записи…</p>}
@@ -95,19 +99,19 @@ export default function Clinic() {
             <span className="mr-auto">
               <strong>{entry.title}</strong> · {entry.collection}/{entry.slug}
             </span>
-            <button disabled={busy} onClick={() => setEdit(entry)}>
+            <Button variant="outline" disabled={busy} onClick={() => setEdit(entry)}>
               Изменить
-            </button>
-            <button
+            </Button>
+            <Button variant="outline"
               disabled={busy}
               onClick={() =>
                 void apply(() => client.contentPublish({ id: entry.id, published: !published }))
               }
             >
               {published ? "Снять с публикации" : "Опубликовать"}
-            </button>
-            <button
-              className="text-red-700 dark:text-red-300"
+            </Button>
+            <Button
+              variant="destructive"
               disabled={busy}
               onClick={() => {
                 if (window.confirm("Удалить запись?"))
@@ -118,10 +122,10 @@ export default function Clinic() {
               }}
             >
               Удалить
-            </button>
+            </Button>
           </div>
         );
       })}
-    </main>
+    </CommonWrapper>
   );
 }

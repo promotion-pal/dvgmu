@@ -1,3 +1,4 @@
+import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import type { DocumentDraft, DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import { CommonServiceError } from "@/shared/components/state";
@@ -19,10 +20,10 @@ export function ServicePDF({ service, certificate, checked, busy, change }: {
     {checked && <Button variant="outline" type="button" size="sm" className="mt-1 block" disabled={busy}
       onClick={() => change(false)}>Отключить автовыдачу PDF<span className="sr-only"> · {documentServiceName(service)}</span></Button>}
   </div>;
-  return <label className="ml-6 flex items-start gap-2">
+  return <TaskToggleRow className="ml-6">
     <Checkbox disabled={busy} checked={checked} onCheckedChange={value => change(value === true)} />
     <span>Выдавать PDF при завершении<span className="sr-only"> · {documentServiceName(service)}</span></span>
-  </label>;
+  </TaskToggleRow>;
 }
 
 function linkedServices(fields: DocumentField[]) {
@@ -76,7 +77,7 @@ export function DocumentTaskFields({ fields, serviceNames, serviceIds, forms, ch
       return <fieldset key={id} disabled={!serviceIds} className="grid min-w-0 gap-2 rounded-lg border p-3">
         <legend className="max-w-full px-1 font-medium wrap-anywhere">{name}</legend>
         {form === undefined && <p className="text-xs text-muted-foreground">Загружаем форму…</p>}
-        <div aria-hidden="true" className="hidden gap-3 text-xs text-muted-foreground sm:grid sm:grid-cols-2">
+        <div aria-hidden="true" className="hidden gap-3 text-xs text-muted-foreground @min-[45rem]/page:grid @min-[45rem]/page:grid-cols-2">
           <span>Поле шаблона</span><span>Поле заявки</span>
         </div>
         {bindings.map(({ field, index }) => {
@@ -84,7 +85,7 @@ export function DocumentTaskFields({ fields, serviceNames, serviceIds, forms, ch
           const code = field.taskFields[id] ?? "";
           const missing = code && ![...properties, ...answers].some(item => item.code === code);
           const title = field.label.trim() || field.name;
-          return <label key={field.name} className="grid min-w-0 items-center gap-1.5 sm:grid-cols-2 sm:gap-3">
+          return <label key={field.name} className="grid min-w-0 items-center gap-1.5 @min-[45rem]/page:grid-cols-2 @min-[45rem]/page:gap-3">
             <span className="wrap-anywhere">{title}
               {title !== field.name && <span className="ml-2 font-mono text-xs text-muted-foreground">{field.name}</span>}
             </span>
