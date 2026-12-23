@@ -1,10 +1,11 @@
 import { Children, isValidElement, type ReactNode } from "react";
-import { BriefcaseBusiness, ExternalLink as ExternalLinkIcon, LifeBuoy as LifeBuoyIcon } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ExternalLink as ExternalLinkIcon, LifeBuoy as LifeBuoyIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { DocImage } from "./doc-image.ui";
 import { TestingGuide } from "./testing-guide.ui";
+import { PortalLoginGuide } from "./portal-login-guide.ui";
 
 export interface DocEntry {
   id: string;
@@ -47,6 +48,24 @@ function TableCell({ children, className }: TableProps) {
 }
 
 export const DOCS: DocCategory[] = [
+  {
+    id: "portal",
+    title: "Личный кабинет",
+    icon: BookOpen,
+    groups: [
+      {
+        title: "Авторизация на портале",
+        items: [
+          {
+            id: "portal-login-guide",
+            title: "Как войти в личный кабинет ДВГМУ",
+            summary: "Студентам — по номеру зачётной книжки, сотрудникам — по корпоративной почте через SSO. Смена пароля и помощь со входом.",
+            content: <PortalLoginGuide />,
+          },
+        ],
+      },
+    ],
+  },
   {
     id: "staff",
     title: "Сотрудникам",
