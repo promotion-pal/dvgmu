@@ -12,7 +12,7 @@ import { CommonControlState, CommonServiceError } from "@/shared/components/stat
 import { CommonFilterSelect, CommonPagination, usePagination } from "@/shared/components/filter";
 import { ROUTE } from "@/shared/config/path";
 import { departments, plannerPeriod } from "./schedula-planner.utils";
-import { usePlanningDesktop, useSchedulaWorkload } from "./schedula.fn";
+import { useCanOpenPlanner, usePlanningDesktop, useSchedulaWorkload } from "./schedula.fn";
 import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { SchedulaSubjects } from "./schedula-subjects.ui";
@@ -43,6 +43,7 @@ function classCount(hours: number, perClass: number) {
 
 export function SchedulaWorkload() {
     const planningDesktop = usePlanningDesktop();
+    const canOpenPlanner = useCanOpenPlanner();
     const { search } = useLocation();
     const subjectsPage = !!useMatch(ROUTE.SCHEDULA_SUBJECTS);
     const projection = subjectsPage ? CatalogProjection.SUBJECTS : CatalogProjection.WORKLOAD;
@@ -71,9 +72,11 @@ export function SchedulaWorkload() {
     return <div data-schedula className="min-w-0 space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{subjectsPage ? "Дисциплины кафедр" : "Реестр нагрузки"}</h1>
-            <Button variant="outline" asChild>
-                <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(params.toString(), termId, selectedRowId ?? undefined) }}><ArrowLeftIcon />К шахматке</Link>
-            </Button>
+            {canOpenPlanner && (
+                <Button variant="outline" asChild>
+                    <Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(params.toString(), termId, selectedRowId ?? undefined) }}><ArrowLeftIcon />К шахматке</Link>
+                </Button>
+            )}
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : <CommonControlState isLoading={!result} isError={!!error} isEmpty={!subjectsPage && !term}
             error={<CommonServiceError service="schedula" hint={error} onRetry={() => { setResult(undefined); refreshCatalog(); }} />}

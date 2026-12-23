@@ -26,11 +26,12 @@ const todayIso = () => {
 interface UseVaccinationProps {
     /** Staff add/remove days and remove sign-ups; everyone signs up. */
     editable?: boolean;
+    includePast?: boolean;
 }
 
 /** State of the vaccination sign-up page: the upcoming days with their slots
  * and names, the open day (kept in the URL), and signing up. */
-const useVaccination = ({ editable = false }: UseVaccinationProps = {}) => {
+const useVaccination = ({ editable = false, includePast = false }: UseVaccinationProps = {}) => {
     const [days, setDays] = useState<VaccinationDay[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(false);
@@ -38,7 +39,7 @@ const useVaccination = ({ editable = false }: UseVaccinationProps = {}) => {
     const [filters, setFilters] = useVaccinationUrlFilters();
 
     const load = async () => {
-        const list = await vaccinationApi.fetch(editable ? undefined : today);
+        const list = await vaccinationApi.fetch(includePast ? undefined : today);
         setDays(list);
         return list;
     };

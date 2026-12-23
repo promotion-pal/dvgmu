@@ -4,6 +4,8 @@ import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { QuickTaskRequest } from "@/features/tasks/quick-task-request";
 import { useTaskAccess } from "@/features/tasks/task-access";
+import { ROUTE } from "@/shared/config/path";
+import { Button } from "@/shared/ui/button";
 import { roleNames, useNavigation } from "@/widgets/layout/navigation";
 import { DaySchedule } from "@/widgets/overview/day-schedule";
 import { campusTime } from "@/widgets/overview/campus-time";
@@ -87,12 +89,41 @@ function Favorites() {
   );
 }
 
+function QuickActions() {
+  const { actions } = useNavigation();
+  const tasks = useTaskAccess();
+  return (
+    <nav aria-label="Быстрые действия" className="mt-4 flex flex-wrap justify-center gap-2">
+      {actions.map(({ url, title, icon: Icon }) =>
+        url === ROUTE.TASKS ? (
+          <QuickTaskRequest key={url} />
+        ) : (
+          <Button key={url} variant="outline" className="rounded-full text-brand" asChild>
+            <Link to={url}>
+              <Icon />
+              {title}
+            </Link>
+          </Button>
+        ),
+      )}
+      {tasks?.failed && (
+        <div role="status">
+          Не удалось проверить доступ к очередям заявок.{" "}
+          <button className="portal-link" onClick={tasks.retry}>
+            Повторить
+          </button>
+        </div>
+      )}
+    </nav>
+  );
+}
+
 export default function HomePage() {
   const { recent } = useNavigation();
-  const tasks = useTaskAccess();
   return (
     <div className="overview">
       <Welcome />
+      <QuickActions />
       <div className="overview-columns">
         <DaySchedule />
         <Favorites />
@@ -115,19 +146,6 @@ export default function HomePage() {
           <p className="text-muted-foreground">Здесь появятся разделы, которые вы открывали.</p>
         )}
       </section>
-      {tasks && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <QuickTaskRequest />
-          {tasks.failed && (
-            <div role="status">
-              Не удалось проверить доступ к очередям заявок.{" "}
-              <button className="portal-link" onClick={tasks.retry}>
-                Повторить
-              </button>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

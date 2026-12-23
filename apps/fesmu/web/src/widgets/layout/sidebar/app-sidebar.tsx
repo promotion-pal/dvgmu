@@ -15,11 +15,29 @@ import {
 import { PortalDialogs } from "../portal-dialogs";
 import "../portal.css";
 
-function SectionGroup({ group }: { group: ReturnType<typeof useNavigation>["groups"][number] }) {
+function SectionLink({ item }: { item: Section }) {
   const { active } = useNavigation();
   const { setOpenMobile } = useSidebar();
+  return (
+    <Link
+      className="nav-row"
+      to={item.url}
+      data-active={item.url === active}
+      aria-current={item.url === active ? "page" : undefined}
+      onClick={() => setOpenMobile(false)}
+    >
+      <item.icon />
+      <span>{item.title}</span>
+    </Link>
+  );
+}
+
+function SectionGroup({ group }: { group: ReturnType<typeof useNavigation>["groups"][number] }) {
+  const { active } = useNavigation();
   const selected = group.items.some((item) => item.url === active);
   const [expanded, setExpanded] = useState(selected);
+  const links = group.items.map((item) => <SectionLink key={item.url} item={item} />);
+  if ("direct" in group || group.items.length === 1) return links;
   return (
     <div>
       <button className="nav-row" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
@@ -27,23 +45,7 @@ function SectionGroup({ group }: { group: ReturnType<typeof useNavigation>["grou
         <span>{group.label}</span>
         <ChevronRight className={expanded ? "rotate-90" : ""} />
       </button>
-      {expanded && (
-        <div className="ms-3 border-s ps-1">
-          {group.items.map((item) => (
-            <Link
-              className="nav-row"
-              key={item.url}
-              to={item.url}
-              data-active={item.url === active}
-              aria-current={item.url === active ? "page" : undefined}
-              onClick={() => setOpenMobile(false)}
-            >
-              <item.icon />
-              <span>{item.title}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      {expanded && <div className="ms-3 border-s ps-1">{links}</div>}
     </div>
   );
 }
@@ -112,7 +114,7 @@ function MainNavigation() {
             <FavoriteRow key={item.url} item={item} />
           ))}
           <h2 className="mx-2 mt-4 border-t pt-3 pb-1">Разделы</h2>
-          <div key={active}>
+          <div key={role + ":" + active}>
             {groups.map((group) => (
               <SectionGroup key={group.label} group={group} />
             ))}

@@ -12,7 +12,7 @@ import { PermissionGate, RoleGate, UserGate } from "./widgets/user-gate";
 import { PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "./shared/config/permissions";
 import CertificatesPage from "./page/admin/certificates/Certificates";
 import DeaneryStudentsPage from "./page/deanery/DeaneryStudents";
-import { ACCESS, isLocalStaff } from "./shared/config/access";
+import { ACCESS, HALL_ACCESS, PURCHASE_ACCESS, isLocalStaff } from "./shared/config/access";
 import { legacyCampusLocation, LEGACY_LK_PREFIXES, LK, payrollDemo, payrollServer, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import FacilitiesPage from "./page/Facilities";
@@ -281,7 +281,7 @@ function App() {
             <Route path={ROUTE.STUDY.SCHEDULE_NEW} element={<ScheduleEditorPage />} />
             <Route path={ROUTE.STUDY.SCHEDULE_EDIT} element={<ScheduleEditorPage />} />
           </Route>
-          <Route path={ROUTE.STUDY.SCHEDULE_HALL} element={<ScheduleHallPage />} />
+          <Route path={ROUTE.STUDY.SCHEDULE_HALL} element={<PermissionGate {...HALL_ACCESS}><ScheduleHallPage /></PermissionGate>} />
           <Route element={<AllowSection section={PermissionSection.COMPUTER_CLASSES} />}>
             <Route path={ROUTE.STUDY.COMPUTER_CLASS} element={<ComputerClassPage />} />
           </Route>
@@ -317,8 +317,7 @@ function App() {
           <Route element={<PermissionGate permissions={permsForAny(PURCHASE_SECTIONS)}><Outlet /></PermissionGate>}>
             <Route path={ROUTE.PURCHASE.V2} element={<PurchaseV2Page />} />
           </Route>
-          {/* Закупки v3: доступно любому вошедшему пользователю */}
-          <Route path={ROUTE.PURCHASE.V3} element={<PurchaseV3Page />} />
+          <Route path={ROUTE.PURCHASE.V3} element={<PermissionGate {...PURCHASE_ACCESS}><PurchaseV3Page /></PermissionGate>} />
         </Route>
 
         {/* Vaccination sign-up stands apart from the app: no sidebar or header, still behind the sign-in. */}

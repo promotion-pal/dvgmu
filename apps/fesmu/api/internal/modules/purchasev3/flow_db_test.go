@@ -193,7 +193,26 @@ func TestFlowAgainstDatabase(t *testing.T) {
 	if len(ov.Requests[0].GetAllowed().GetMoves()) != 0 {
 		t.Error("vice-rector may still move the request")
 	}
-	for _, ctx := range []context.Context{other, as("nobody")} {
+	student := &auth.User{UUID: "student", Roles: []string{auth.RoleStudent}}
+	studentCtx := auth.WithUser(context.Background(), student)
+	if _, err := s.Overview(studentCtx, 0, false); !errors.Is(err, ErrForbidden) {
+		t.Errorf("student opened purchases without a grant: %v", err)
+	}
+	if _, err := s.EmployeeFetch(studentCtx, 0); !errors.Is(err, ErrForbidden) {
+		t.Errorf("student opened the employee list without a grant: %v", err)
+	}
+	if _, err := s.CodeSuggest(studentCtx, "Ноутбуки"); !errors.Is(err, ErrForbidden) {
+		t.Errorf("student opened code suggestions without a grant: %v", err)
+	}
+	student.Permissions = []string{permCode(permViewAll)}
+	studentView, err := s.Overview(studentCtx, 0, false)
+	must(err)
+	if len(studentView.Lots) != 1 || studentView.Lots[0].GetAllowed().GetEdit() || !slices.Equal(studentView.Me.Permissions, []enum.PurchasePermission{permViewAll}) {
+		t.Error("student's view grant must not include full editing")
+	}
+	student.Permissions = nil
+	student.Roles = append(student.Roles, auth.RoleStaff)
+	for _, ctx := range []context.Context{other, as("nobody"), studentCtx} {
 		view, err := s.Overview(ctx, 0, false)
 		must(err)
 		if len(view.Lots) != 1 || view.Lots[0].Id != lotID || len(view.Requests) != 1 || view.Requests[0].Id != id ||

@@ -2,8 +2,8 @@ import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/perm
 import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
-import { ACCESS, isLocalStaff } from "@/shared/config/access";
+import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { ACCESS, HALL_ACCESS, PURCHASE_ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
 import { FACILITIES_PERMISSIONS, PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
 import { payrollDemo, payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
@@ -17,9 +17,12 @@ interface NavItem {
     roles?: UserRole[];
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
+    orRoles?: UserRole[];
     taskCapability?: TaskCapability;
     end?: boolean;
 }
+
+export const userPermissionsUrl = `${ROUTE.USER.USERS}?tab=permissions`;
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
@@ -36,6 +39,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Инвентарь", url: ROUTE.USER.INVENTORY, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.INVENTORY) },
             // Люди — персональные данные: только администратор.
             { title: "Пользователи", url: ROUTE.USER.USERS, icon: UsersIcon, roles: [...ACCESS.ADMIN] },
+            { title: "Права по функциям", url: userPermissionsUrl, icon: ShieldCheckIcon, roles: [...ACCESS.ADMIN] },
             { title: "Студенты", url: ROUTE.USER.STUDENTS, icon: GraduationCapIcon, roles: [...ACCESS.ADMIN] },
             { title: "Сотрудники", url: ROUTE.USER.EMPLOYEES, icon: BriefcaseIcon, roles: [...ACCESS.ADMIN] },
             { title: "Дежурства в общежитии", url: ROUTE.DORMITORY, icon: Building2Icon, permissions: DORMITORY_PERMISSIONS },
@@ -57,11 +61,10 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
             { title: "Календарь занятий", url: ROUTE.SCHEDULA, icon: CalendarDaysIcon, end: true },
             { title: "Отзывы о занятиях", url: ROUTE.SCHEDULA_FEEDBACK, icon: FileTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_FEEDBACK) },
             { title: "Шахматка", url: ROUTE.SCHEDULA_PLANNER, icon: CalendarRangeIcon, permissions: [...permsFor(PermissionSection.SCHEDULE_DRAFTS), ...permsFor(PermissionSection.SCHEDULE_ASSIGNMENTS)] },
+            { title: "Учебные годы и праздники", url: ROUTE.SCHEDULA_TERMS, icon: CalendarDaysIcon, permissions: permsFor(PermissionSection.SCHEDULE_CATALOG) },
             { title: "Реестр нагрузки", url: ROUTE.SCHEDULA_WORKLOAD, icon: ClipboardListIcon, permissions: permsFor(PermissionSection.SCHEDULE_DRAFTS), end: true },
-            { title: "Дисциплины кафедр", url: ROUTE.SCHEDULA_SUBJECTS, icon: BookOpenTextIcon, permissions: permsFor(PermissionSection.SCHEDULE_CATALOG, PermissionAction.POST) },
-            // Страница доступна всем вошедшим: halls.post открывает общее
-            // расписание и модерацию, остальные видят форму личной заявки.
-            { title: "Заявка / расписание лекционных залов", url: ROUTE.STUDY.SCHEDULE_HALL, icon: CalendarRangeIcon },
+            { title: "Дисциплины кафедр", url: ROUTE.SCHEDULA_SUBJECTS, icon: BookOpenTextIcon, permissions: permsForAny([PermissionSection.SCHEDULE_CATALOG, PermissionSection.SCHEDULE_DRAFTS], PermissionAction.POST) },
+            { title: "Заявка / расписание лекционных залов", url: ROUTE.STUDY.SCHEDULE_HALL, icon: CalendarRangeIcon, ...HALL_ACCESS },
             { title: "Расписание (компьютерные классы)", url: ROUTE.STUDY.COMPUTER_CLASS, icon: MonitorIcon, permissions: permsFor(PermissionSection.COMPUTER_CLASSES) },
         ],
     },
@@ -82,8 +85,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     {
         label: "Закупки",
         items: [
-            // Раздел доступен любому вошедшему пользователю.
-            { title: "Закупки", url: ROUTE.PURCHASE.V3, icon: ShoppingBagIcon },
+            { title: "Закупки", url: ROUTE.PURCHASE.V3, icon: ShoppingBagIcon, end: true, ...PURCHASE_ACCESS },
         ],
     },
     {
@@ -119,6 +121,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Администрирование",
         items: [
             { title: "Справки", url: ROUTE.ADMIN.CERTIFICATES, icon: FileCheckIcon, permissions: permsFor(PermissionSection.CERTIFICATE) },
+            { title: "Вакцинация", url: ROUTE.ADMIN.VACCINATION, icon: SyringeIcon, permissions: permsFor(PermissionSection.VACCINATION) },
             { title: "Авторизация", url: ROUTE.ADMIN.AUTH, icon: ShieldCheckIcon, roles: [...ACCESS.ADMIN] },
             { title: "Задолженность студентов", url: ROUTE.ADMIN.DEBTORS, icon: ReceiptTextIcon, roles: [...ACCESS.ADMIN] },
         ],
@@ -158,7 +161,7 @@ export const visibleGroups = (
                     (item.url !== ROUTE.EXAM_TEST || !roles || roles.includes(UserRole.STUDENT)) &&
                     (!item.taskCapability || tasks?.[item.taskCapability]) &&
                     (!item.roles || hasRole(...item.roles)) &&
-                    (!item.permissions || hasPermission(...item.permissions)),
+                    (!item.permissions || hasPermission(...item.permissions) || (item.orRoles && hasRole(...item.orRoles))),
             ),
         }))
         .filter((group) => group.items.length > 0);

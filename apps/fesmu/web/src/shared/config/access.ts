@@ -1,3 +1,4 @@
+import { PermissionSection, PURCHASE_V3_PERMS, permsFor } from "./permissions";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 
 // Personal demo: ADMIN alone must not grant access through hasRole().
@@ -19,3 +20,7 @@ export const ACCESS = {
     /** Роли, связи AD↔MDM, люди (перс. данные), задолженность, закупки. */
     ADMIN: [UserRole.ADMIN],
 } as const;
+
+const employeeRoles = [UserRole.STAFF, UserRole.TEACHER];
+export const HALL_ACCESS = { orRoles: employeeRoles, permissions: permsFor(PermissionSection.HALLS) };
+export const PURCHASE_ACCESS = { orRoles: employeeRoles, permissions: PURCHASE_V3_PERMS };

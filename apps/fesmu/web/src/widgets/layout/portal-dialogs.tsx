@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { LogOut, Star } from "lucide-react";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/di
 import { handleOptionKeys } from "@/shared/components/filter/option-keys";
 import { Input } from "@/shared/ui/input";
 import { useSidebar } from "@/shared/ui/sidebar-context";
-import { roleNames, useNavigation } from "./navigation";
+import { roleNames, searchSections, useNavigation } from "./navigation";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 
 const titles = {
@@ -55,17 +55,14 @@ function Account({ close }: { close: () => void }) {
 }
 
 function Directory({ close }: { close: () => void }) {
-  const { groups, favorites, toggleFavorite, panel, active } = useNavigation();
-  const [query, setQuery] = useState("");
-  const term = query.toLocaleLowerCase("ru").trim();
-  const matches = groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) =>
-        [group.label, item.title].join(" ").toLocaleLowerCase("ru").includes(term),
-      ),
-    }))
-    .filter((group) => group.items.length);
+  const { groups, favorites, recent, toggleFavorite, panel, active, query, setQuery } = useNavigation();
+  const suggestions = [
+    { label: "Недавние разделы", items: recent },
+    { label: "Избранное", items: favorites.filter((item) => !recent.includes(item)) },
+  ].filter((group) => group.items.length);
+  const matches = panel === "search" && !query.trim() && suggestions.length
+    ? suggestions
+    : searchSections(groups, query);
   const edit = panel === "favorites";
   return (
     <div className="grid min-w-0 gap-3" onKeyDown={handleOptionKeys}>
@@ -121,7 +118,7 @@ function Directory({ close }: { close: () => void }) {
 }
 
 export function PortalDialogs() {
-  const { panel, setPanel } = useNavigation();
+  const { panel, setPanel, setQuery } = useNavigation();
   const { setOpenMobile } = useSidebar();
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -133,15 +130,19 @@ export function PortalDialogs() {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, [panel, setPanel]);
-  function followLink() {
+  function closePanel() {
     setPanel(undefined);
+    setQuery("");
+  }
+  function followLink() {
+    closePanel();
     setOpenMobile(false);
   }
   return (
     <Dialog
       open={!!panel}
       onOpenChange={(open) => {
-        if (!open) setPanel(undefined);
+        if (!open) closePanel();
       }}
     >
       <DialogContent aria-describedby={undefined} className="sm:max-w-xl">

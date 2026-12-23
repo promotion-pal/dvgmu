@@ -38,6 +38,8 @@ test("non-desktop planning routes keep navigation and selected workload without 
     }
     const { SchedulaWorkload } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-workload.ui.tsx");
     const { SchedulaTerms } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-terms.ui.tsx");
+    const { useUserProvider } = await vite.ssrLoadModule("/src/features/provider/user.provider.ts");
+    useUserProvider.setState({ user: { roles: [], permissions: ["schedule_drafts.post", "schedule_catalog.post"] } });
     for (const path of ["workload", "workload/subjects", "terms"]) {
         const html = renderToStaticMarkup(createElement(MemoryRouter, {
             initialEntries: [`/lk/schedula/${path}?workload=term`],
