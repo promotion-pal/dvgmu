@@ -41,6 +41,7 @@ service SchedulaService {
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
   rpc WorkloadPlace(WorkloadPlaceRequest) returns (WorkloadPlaceResponse);
   rpc LectureHallsFetch(LectureHallsFetchRequest) returns (LectureHallsFetchResponse);
+  rpc LectureHallAssign(LectureHallAssignRequest) returns (LectureHallAssignResponse);
   rpc WorkloadUnplace(WorkloadUnplaceRequest) returns (WorkloadUnplaceResponse);
   rpc EventMove(EventMoveRequest) returns (EventMoveResponse);
   rpc EventCancel(EventCancelRequest) returns (EventCancelResponse);
@@ -630,6 +631,7 @@ message LectureHallsFetchRequest {
   WorkloadDay day = 1;
   int32 start_minute = 2;
   repeated string selected_dates = 3;
+  repeated WorkloadRef members = 4;
 }
 
 message LectureHallOption {
@@ -1046,3 +1048,10 @@ message PlxDepartmentSaveRequest {
 message PlxDepartmentSaveResponse {
   PlxDepartmentMapping mapping = 1;
 }
+
+message LectureHallAssignRequest {
+  repeated WorkloadRef members = 1;
+  string room_id = 2;
+}
+
+message LectureHallAssignResponse {}

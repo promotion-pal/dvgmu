@@ -22,12 +22,13 @@ import { schedulaClient } from "./schedula.api";
 import { useSchedulaWorkload } from "./schedula.fn";
 import { usePlannerQuery } from "./schedula-planner.fn";
 import { audienceName, changePlannerPeriod, departments, eventTime, plannerPeriod, plannerSemesters, placementDateLabel, placementGapRows, readRhythm, removalAssignmentWarning, roomCapacityLabel, weekdays, weekName, weeks, weekMatches, windowLength } from "./schedula-planner.utils";
-import { addDays, dateLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadSearch } from "./schedula.utils";
+import { addDays, dateLabel, eventRoomsLabel, eventTypes, readTime, roomLabel, scheduleDate, timeLabel, today, workloadDragType, workloadSearch } from "./schedula.utils";
 import { SchedulaLecture } from "./schedula-lecture.ui";
 import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils";
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
+import { SchedulaHallIssues } from "./schedula-issues.ui";
 import { SchedulaRemote } from "./schedula-remote.ui";
-import { seriesDates, type EducationBlock } from "./schedula-education-blocks.utils";
+import { lectureHallSelection, seriesDates, workloadTypeFilter, type EducationBlock } from "./schedula-education-blocks.utils";
 import { isCycleType } from "./schedula-cycles.utils";
 import { EducationGrid, type FlowBoard } from "./schedula-education-grid.ui";
 import { educationFlows, inFlow, subjectColor, visibleFlows, type EducationFlow } from "./schedula-education-grid.utils";
@@ -67,6 +68,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const terms = catalog?.data?.catalog?.terms ?? [];
     const { term, semester, workload } = plannerPeriod(terms, params);
     const { state, loading, version: workloadVersion, reload } = useSchedulaWorkload(term?.id);
+    const [type, setType] = useState<string>();
     const [subject, setSubject] = useState("");
     const [collapsed, setCollapsed] = useState("");
     const groupsId = useId();
@@ -93,8 +95,10 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const groups = [...new Set(scope.flatMap(f => f.groups))].map(value => ({ value, label: value }));
     const groupRows = scope === flows && !groupFilter ? items : items.filter(item =>
         item.audiences.some(a => (overview || !groupFilter || a.group === groupFilter) && scope.some(f => inFlow(f, a))));
+    const { options: types, rows: typeRows } = workloadTypeFilter(groupRows, overview ? undefined : type);
+    const overviewType = overview ? types.find(t => t.value === params.get("gridType"))?.value : undefined;
     const remainingOnly = !overview && params.get("remainingOnly") === "1";
-    const rows = groupRows.filter(i => (overview || !subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
+    const rows = typeRows.filter(i => (overview || !subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
     const palette = new Map<string, WorkloadItem>();
     for (const row of rows) {
         const key = workloadKey(row);
@@ -122,8 +126,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     } : undefined, workloadVersion);
     const boardEvents = schedule?.version === workloadVersion ? schedule.data ?? [] : [];
     const filter = (gridFaculty = "", gridCourse = "", gridFlow = "", board = overview ? "all" : "") => {
-        setSubject(""); setGroupFilter(""); setDrop(undefined);
-        update({ gridFaculty, gridCourse, gridFlow, board });
+        setType(undefined); setSubject(""); setGroupFilter(""); setDrop(undefined);
+        update({ gridFaculty, gridCourse, gridFlow, board, gridType: "" });
     };
     const openFlow = (f: EducationFlow) => filter(f.faculty, String(f.course), f.id, "");
     const lower = members.map(i => i.dateFrom).sort().at(-1) ?? "";
@@ -136,8 +140,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     };
     const selectTerm = (id?: string, value?: string) => {
         if (!id) return;
-        setSubject(""); setGroupFilter(""); setDrop(undefined);
-        update({ ...changePlannerPeriod(id, value), gridFaculty: "", gridCourse: "", gridFlow: "" });
+        setType(undefined); setSubject(""); setGroupFilter(""); setDrop(undefined);
+        update({ ...changePlannerPeriod(id, value), gridFaculty: "", gridCourse: "", gridFlow: "", gridType: "" });
     };
     const onDrop = (id: string, targets: string[], weekday: number, start: number) => {
         const row = rows.find(i => i.id === id);
@@ -167,19 +171,27 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                     options={faculties} onChange={value => filter(value)} />
                 <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
                     options={courses} onChange={value => filter(faculty, value)} />
-                {!overview && <CommonFilterSelect compact searchable label="Поток" value={flow?.id}
+                {overview ? <CommonFilterSelect compact searchable label="Вид занятия" value={overviewType} allLabel="Все виды занятий"
+                    options={types} onChange={value => update({ gridType: value ?? "" })} /> :
+                    <CommonFilterSelect compact searchable label="Поток" value={flow?.id}
                     allLabel={faculty && course && available.length === 2 ? "Оба потока" : "Все потоки"}
                     options={available.map(f => ({ value: f.id, label: [!faculty && f.faculty, !course && f.course + " курс", f.number + " поток"].filter(Boolean).join(" · ") }))}
                     onChange={value => filter(faculty, course, value)} />}
-                <nav aria-label="Вид шахматки">
-                    <button aria-current={!overview} onClick={() => update({ board: "" })}><Grid2X2Icon />Поток</button>
-                    <button aria-current={overview} onClick={() => { setDrop(undefined); update({ board: "all" }); }}><Grid3X3Icon />Общая сетка</button>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <nav className="flex max-w-full flex-wrap gap-1 rounded-control bg-muted p-1" aria-label="Вид шахматки">
+                    <Button className="dark:aria-[current=true]:border-brand" variant={overview ? "ghost" : "default"} aria-current={!overview} onClick={() => update({ board: "" })}><Grid2X2Icon />Поток</Button>
+                    <Button className="dark:aria-[current=true]:border-brand" variant={overview ? "default" : "ghost"} aria-current={overview} onClick={() => { setDrop(undefined); update({ board: "all" }); }}><Grid3X3Icon />Общая сетка</Button>
                 </nav>
-                <div className="flex items-center">
-                    {overview && <Button size="sm" variant={fit ? "secondary" : "outline"} aria-pressed={fit} onClick={() => setFit(!fit)}>Вместить</Button>}
-                    <Button size="icon-sm" variant="ghost" aria-label="Уменьшить" disabled={scale <= 60 || overview && fit} onClick={() => setScale(scale - 10)}><MinusIcon /></Button>
-                    <button className="w-12 text-xs" onClick={() => { setFit(false); setScale(100); }} title="Исходный масштаб">{overview && fit ? "Авто" : scale + "%"}</button>
-                    <Button size="icon-sm" variant="ghost" aria-label="Увеличить" disabled={scale >= 140 || overview && fit} onClick={() => setScale(scale + 10)}><PlusIcon /></Button>
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Масштаб сетки">
+                    {overview && <Button className="dark:aria-pressed:border-brand" variant={fit ? "default" : "outline"} aria-pressed={fit} onClick={() => setFit(!fit)}>Вместить</Button>}
+                    <div className="flex max-w-full flex-wrap items-center rounded-control bg-muted">
+                        <Button size="icon" variant="ghost" aria-label="Уменьшить" disabled={scale <= 60 || overview && fit} onClick={() => setScale(scale - 10)}><MinusIcon /></Button>
+                        <Button variant="ghost" className="px-2 tabular-nums" onClick={() => { setFit(false); setScale(100); }} title="Исходный масштаб">
+                            {overview && fit ? "Авто" : scale + "%"}<span className="sr-only"> · Исходный масштаб</span>
+                        </Button>
+                        <Button size="icon" variant="ghost" aria-label="Увеличить" disabled={scale >= 140 || overview && fit} onClick={() => setScale(scale + 10)}><PlusIcon /></Button>
+                    </div>
                 </div>
             </div>
             {schedule?.error && <CommonError title="Не удалось загрузить занятия потока" description={schedule.error} onRetry={reload} />}
@@ -188,9 +200,11 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 <div className="portal-filters mt-2 grid gap-2">
                     <CommonFilterSelect compact searchable label="Группа" value={groupFilter || undefined} allLabel="Все группы"
                         options={groups}
-                        onChange={value => { setGroupFilter(value ?? ""); setSubject(""); }} />
+                        onChange={value => { setGroupFilter(value ?? ""); setType(undefined); setSubject(""); }} />
+                    <CommonFilterSelect compact searchable label="Вид занятия" value={type} allLabel="Все виды занятий"
+                        options={types} onChange={value => { setType(value); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Дисциплина" value={subject || undefined} allLabel="Все дисциплины"
-                        options={[...new Map(groupRows.map(i => [i.subjectId, { value: i.subjectId, label: label(i) }])).values()].sort((a, b) => a.label.localeCompare(b.label, "ru"))}
+                        options={[...new Map(typeRows.map(i => [i.subjectId, { value: i.subjectId, label: label(i) }])).values()].sort((a, b) => a.label.localeCompare(b.label, "ru"))}
                         onChange={value => setSubject(value ?? "")} />
                     <WorkloadRemainingFilter checked={remainingOnly} onChange={checked => update({ remainingOnly: checked ? "1" : "" })} />
                 </div>
@@ -214,7 +228,8 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         }} /></div>}</div>;
                 })}</div>
             </aside>}{gridItem && selected ? <GroupGrid key={[overview, semester, gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
-                board={{ flows: shown, overview, scale: overview && fit ? 0 : scale, openFlow, events: boardEvents }} loadingBoard={schedule?.version !== workloadVersion}
+                board={{ flows: shown, overview, scale: overview && fit ? 0 : scale, openFlow, events: overviewType
+                    ? boardEvents.filter(e => e.details?.type === Number(overviewType)) : boardEvents }} loadingBoard={schedule?.version !== workloadVersion}
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} lower={lower} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}
                 drop={!overview && drop?.id === gridItem.id ? drop : undefined} onDrop={onDrop}
@@ -250,9 +265,13 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
     const { min: earliestStart, max: latestStart, start: customStart } = customPlacementStart(custom ? readTime(custom) : undefined, item.durationMinutes);
     const invalidStart = !!custom && customStart === undefined;
     const startErrorId = useId();
+    const attendanceErrorId = useId();
     const [preview, setPreview] = useState<{ weekday: number; start: number; id: string; dates?: string[]; roomId?: string } | undefined>(canPlace && drop ? { weekday: drop.weekday, start: drop.start, id: drop.token } : undefined);
     const [opened, setOpened] = useState<{ block: EducationBlock; index: number }>();
     const detail = opened?.block.series[opened.index];
+    const [assignment, setAssignment] = useState<{ ids?: string[]; roomId: string }>();
+    const selection = detail && lectureHallSelection(detail, assignment?.ids);
+    const membersForHall = assignment && selection?.members;
     const [removal, setRemoval] = useState<{ event: Event; requiresReason: boolean }>();
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
@@ -289,12 +308,13 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
     const limit = Math.max(0, Math.floor(remaining / item.hoursPerClass));
     const selectedDates = selectedPlacementDates(previewDates, slot?.dateBlockers ?? {}, limit, preview?.dates);
     const offerLectureHall = item.type === EventType.LECTURE && !!slot && !blocker && selectedDates.length > 0;
-    const hallQuery = usePlannerQuery(schedulaClient.lectureHallsFetch, offerLectureHall && preview && previewInput ? {
-        day: previewInput, startMinute: preview.start, selectedDates,
-    } : undefined, workloadVersion);
+    const hallQuery = usePlannerQuery(schedulaClient.lectureHallsFetch, membersForHall?.length ? { members: membersForHall } :
+        offerLectureHall && preview && previewInput ? {
+            day: previewInput, startMinute: preview.start, selectedDates,
+        } : undefined, workloadVersion);
     const halls = hallQuery?.version === workloadVersion ? hallQuery.data : undefined;
-    const roomId = preview?.roomId ?? "";
-    const canAssignHall = !roomId || !!halls?.options.some(option => option.room?.id === roomId && !option.dates.some(d => d.blockers.length));
+    const roomId = assignment?.roomId ?? preview?.roomId ?? "";
+    const canAssignHall = !roomId ? !assignment : !!halls?.options.some(option => option.room?.id === roomId && !option.dates.some(d => d.blockers.length));
     const hoursLeft = remaining - selectedDates.length * item.hoursPerClass;
     const toggleDate = (date: string, checked: boolean) => {
         if (!preview) return;
@@ -302,25 +322,29 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
         setPreview({ ...preview, id: crypto.randomUUID(), dates: checked ? [...selectedDates, date] : selectedDates.filter(d => d !== date) });
     };
     const selectHall = (id: string) => {
-        if (!preview || id === roomId) return;
+        if (id === roomId) return;
         setError("");
-        setPreview({ ...preview, id: crypto.randomUUID(), roomId: id });
+        if (assignment) setAssignment({ ...assignment, roomId: id });
+        else if (preview) setPreview({ ...preview, id: crypto.randomUUID(), roomId: id });
     };
     const show = (weekday: number, start: number, trigger: HTMLButtonElement | null) => {
         dialogTrigger.current = trigger;
         setError(""); setPreview({ weekday, start, id: crypto.randomUUID() });
     };
     const clearRemoval = () => { setRemoval(undefined); setReason(""); setError(""); };
-    const clearDialog = () => { setPreview(undefined); setOpened(undefined); clearRemoval(); };
+    const clearDialog = () => { setPreview(undefined); setOpened(undefined); setAssignment(undefined); clearRemoval(); };
     const close = () => { if (!busy) clearDialog(); };
     const apply = async () => {
-        if (busy || (cancelling && !reason.trim()) || (preview && !canAssignHall)) return;
+        if (busy || (cancelling && !reason.trim()) || !canAssignHall || (assignment && !membersForHall?.length)) return;
         setBusy(true); setError("");
         try {
             if (preview && previewDay && previewInput) {
                 await schedulaClient.workloadPlace({ day: { ...previewInput, department: department ? teachingDepartmentLabel(department) : undefined },
                     startMinute: preview.start, requestId: preview.id, selectedDates, roomId });
                 toast.success("Пара передана кафедре");
+            } else if (membersForHall) {
+                await schedulaClient.lectureHallAssign({ members: membersForHall, roomId });
+                toast.success("Лекционный зал закреплён");
             } else if (removal) {
                 const { event } = removal;
                 const result = await schedulaClient.groupWeekUnplace({ eventId: event.id, revision: event.revision, reason: reason.trim() });
@@ -347,7 +371,7 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
     };
     const visibleEvents = board.overview || !selectedDate && rhythm === weeks[0].value ? board.events :
         board.events.filter(e => (!selectedDate || e.details!.date >= selectedDate) && weekMatches(e.details!.date, termStart, rhythm));
-    return <section className="stage-panel stage-grid">{!board.overview && <><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
+    return <section className="stage-panel stage-grid" aria-busy={loadingBoard || loadingWorkload}>{!board.overview && <><h2 ref={gridHeading} tabIndex={-1}>{title}</h2><p>{eventTypes[item.type]}{hasSelection && ` · ${audiences.map(audienceName).join(", ")}`} · {item.hoursPerClass} ак. ч. · {item.durationMinutes} мин</p>
         {!hasSelection && <p role="status">Для размещения выберите группы лекции в нагрузке семестра.</p>}
         <div className="stage-tools stage-placement-tools">
             <fieldset className="stage-weeks">
@@ -359,16 +383,16 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
             <label>Своё время начала<Input type="time" min={timeLabel(earliestStart)} max={timeLabel(latestStart)} value={custom}
                 aria-invalid={invalidStart || undefined} aria-describedby={invalidStart ? startErrorId : undefined} onChange={e => setCustom(e.target.value)} /></label>
             <label>Число участников<Input inputMode="numeric" placeholder="Автоматически" value={attendance}
-                aria-invalid={!validAttendance} onChange={e => setAttendance(e.target.value)} /></label>
+                aria-invalid={!validAttendance} aria-describedby={!validAttendance ? attendanceErrorId : undefined} onChange={e => setAttendance(e.target.value)} /></label>
             <SchedulaDateField label="С даты" value={selectedDate} min={lower} max={upper} clearable onChange={seriesFrom => update({ seriesFrom })} />
         </div>
         {invalidStart && <p id={startErrorId} role="alert">Для занятия длительностью {item.durationMinutes} мин выберите начало с {timeLabel(earliestStart)} до {timeLabel(latestStart)}.</p>}
+        {!validAttendance && <p id={attendanceErrorId} role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p>}
         <div className="stage-legend"><strong>{group ? `Простой группы ${group}` : "Простой выбранных групп"}</strong><span className="signal green">Минимум окон</span><span className="signal yellow">Больше окон</span><span className="signal red">Недоступно</span>
             {hasSelection && <span className="signal purple">Выбранная нагрузка уже в расписании</span>}</div>
         {!department ? <p role="status">Закрепите дисциплину за кафедрой в справочнике, чтобы поставить занятие.</p> :
             date > upper ? <p role="status">С выбранной даты занятий по этой нагрузке нет.</p> :
-            !validAttendance ? <p role="alert">Введите целое число от 1 до 2 147 483 647 или очистите поле для автоматического расчёта.</p> :
-            grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data && <p role="status">Рассчитываем сетку…</p>}</>}
+            validAttendance && (grid?.error ? <CommonError title="Не удалось рассчитать сетку" description={grid.error} onRetry={reloadWorkload} /> : !grid?.data && <p role="status">Рассчитываем сетку…</p>)}</>}
         {loadingBoard && <p role="status">Загружаем занятия потока…</p>}
         <EducationGrid {...board} events={visibleEvents} days={days} selected={canPlace ? members : []} remaining={gridRemaining}
             version={workloadVersion} customStart={customStart} onPlace={show}
@@ -397,7 +421,7 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
                 {previewDates.map(date => {
                     const reason = slot.dateBlockers[date];
                     const checked = selectedDates.includes(date) && !blocker;
-                    return <label key={date} className="flex min-h-8 items-start gap-2 rounded-md px-2 py-1.5 has-[:enabled]:cursor-pointer">
+                    return <label key={date} className="flex min-h-11 items-start gap-2 rounded-md px-2 py-2 has-[:enabled]:cursor-pointer">
                         <Checkbox className="mt-0.5" checked={checked} disabled={busy || !!reason || (!checked && selectedDates.length >= limit)}
                             onCheckedChange={next => toggleDate(date, next === true)} />
                         <span>{placementDateLabel(date)}{reason && ` · ${reason}`}</span></label>;
@@ -441,9 +465,38 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
                         Подтвердить снятие
                     </Button>
                 </div>
+            </form> : assignment && selection ? <form className="grid min-w-0 gap-3" onSubmit={event => { event.preventDefault(); void apply(); }}>
+                <p>{eventTime(detail[0])} · {detail[0].details!.audiences.map(audienceName).join(", ")}</p>
+                <fieldset className="grid gap-1">
+                    <legend className="font-medium">Даты лекции в сетке</legend>
+                    {detail.length > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>Отмечено {selection.members.length} из {detail.length}</span>
+                        <Button type="button" size="sm" variant="outline" disabled={busy || !selection.members.length}
+                            onClick={() => { setAssignment({ ids: [], roomId: "" }); setError(""); }}>Снять выбор</Button>
+                    </div>}
+                    {detail.map(event => <label key={event.id} className="flex min-h-11 items-start gap-2 rounded-md px-2 py-2">
+                        <Checkbox className="mt-0.5" disabled={busy} checked={selection.members.some(m => m.id === event.id)}
+                            onCheckedChange={checked => {
+                                const ids = selection.members.map(m => m.id);
+                                setAssignment({ ids: checked ? [...ids, event.id] : ids.filter(id => id !== event.id), roomId: "" });
+                                setError("");
+                            }} />
+                        <span>{dateLabel(event.details!.date)} · {eventRoomsLabel(event) || "Без аудитории"}
+                            {event.lectureHallAssigned && " · зал закреплён отделом"}</span>
+                    </label>)}
+                </fieldset>
+                {selection.members.length ? <LectureHallPicker required halls={halls} error={hallQuery?.error} roomId={roomId}
+                    unavailable={!canAssignHall} busy={busy} onSelect={selectHall} onRetry={() => { clearDialog(); reloadWorkload(); }} /> :
+                    <p role="status">Отметьте даты, на которые нужно закрепить зал.</p>}
+                {selection.replacesRoom && <p role="alert" className="text-sm text-destructive">На отмеченных датах выбранный зал заменит все ранее назначенные аудитории.</p>}
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" disabled={busy} onClick={() => { setAssignment(undefined); setError(""); }}>Назад</Button>
+                    <Button type="submit" disabled={busy || !canAssignHall}>Закрепить зал</Button>
+                </div>
             </form> : <>
                 {opened.block.series.length > 1 && <label className="grid gap-1 text-sm">Серия или отдельное занятие
-                    <select className="h-9 min-w-0 rounded-md border bg-background px-2" value={opened.index}
+                    <select className="min-w-0 rounded-md border bg-background px-2" value={opened.index}
                         onChange={e => setOpened({ block: opened.block, index: Number(e.target.value) })}>
                         {opened.block.series.map((series, index) => <option key={series[0].id} value={index}>
                             {seriesDates(series)} · {weekName(series[0].recurrence) ?? "Разовое"}
@@ -454,10 +507,11 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
                 <ul className="grid gap-2">
                     {detail.map(event => <li key={event.id}>{dateLabel(event.details!.date)}
                         {event.lectureHallAssigned ? ` · ${roomLabel(event.room) || "Лекционный зал"} · зал закреплён отделом расписания`
-                            : event.room && ` · ${roomLabel(event.room)}`}
+                            : (event.room || !!event.roomAllocations.length) && ` · ${eventRoomsLabel(event)}`}
                     </li>)}
                 </ul>
                 {!detail[0].cycleId && <div className="flex flex-wrap gap-2">
+                    {selection && <Button size="sm" onClick={() => setAssignment({ roomId: "" })}>Закрепить зал</Button>}
                     {(detail[0].status === EventStatus.DRAFT || canPublish && detail[0].status === EventStatus.PUBLISHED) &&
                         <Button variant="outline" onClick={() => setRemoval({ event: detail[0], requiresReason: detail[0].status === EventStatus.PUBLISHED })}>
                             {detail[0].seriesId ? "Снять серию с сетки" : "Снять с сетки"}
@@ -473,15 +527,16 @@ function GroupGrid({ board, loadingBoard, item, members, hasSelection, lower, up
     </section>;
 }
 
-function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, onRetry }: {
+function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, onRetry, required }: {
+    required?: boolean;
     halls?: LectureHallsFetchResponse; error?: string; roomId: string; unavailable: boolean; busy: boolean;
     onSelect: (id: string) => void; onRetry: () => void;
 }) {
     const recommended = halls?.options.find(option => option.room?.id === halls.recommendedRoomId)?.room;
     return <RadioGroup className="stage-resource-options min-w-0" disabled={busy} value={roomId} onValueChange={onSelect} aria-label="Лекционный зал">
         <h3>Лекционный зал</h3>
-        <label className="stage-option"><RadioGroupItem value="" />
-            <span><strong>Оставить без аудитории</strong><small>Кафедра назначит аудиторию из своих.</small></span></label>
+        {!required && <label className="stage-option"><RadioGroupItem value="" />
+            <span><strong>Оставить без аудитории</strong><small>Кафедра назначит аудиторию из своих.</small></span></label>}
         {error ? <CommonError title="Не удалось проверить лекционные залы" description={error} onRetry={onRetry} /> :
             !halls ? <p role="status" className="stage-placement-muted">Проверяем лекционные залы…</p> : <>
                 {recommended && <Button type="button" className="mb-1 justify-self-start text-left" variant="outline"
@@ -490,17 +545,15 @@ function LectureHallPicker({ halls, error, roomId, unavailable, busy, onSelect, 
                 {halls.options.map(({ room, dates }) => {
                     if (!room) return null;
                     const blocked = dates.some(date => date.blockers.length);
-                    const warning = dates.some(date => date.warnings.length);
-                    const tone = blocked ? "red" : warning ? "yellow" : "green";
-                    return <label key={room.id} className={"stage-option signal " + tone}>
+                    return <label key={room.id} className={"stage-option signal " + (blocked ? "red" : "green")}>
                         <RadioGroupItem value={room.id} disabled={blocked} />
-                        <span><strong>{roomLabel(room)}</strong><small>{roomCapacityLabel(room.capacity)}</small>
-                            <small>{blocked ? "Недоступен" : warning ? "Свободен с предупреждением" : "Свободен"}</small>
-                            {dates.map(({ date, blockers, warnings }) => !!(blockers.length || warnings.length) && <small key={date}>
-                                {placementDateLabel(date)} · {[...blockers, ...warnings].join(". ")}</small>)}</span>
+                        <span className="min-w-0 flex-1"><strong>{roomLabel(room)}</strong><small>{roomCapacityLabel(room.capacity)}</small>
+                            <small>{blocked ? "Недоступен" : "Свободен"}</small>
+                            {blocked && <SchedulaHallIssues dates={dates} />}
+                        </span>
                     </label>;
                 })}
-                {roomId && unavailable && <p role="alert">Выбранный зал недоступен. Выберите другой или оставьте лекцию без аудитории.</p>}
+                {roomId && unavailable && <p role="alert">Выбранный зал недоступен. {required ? "Выберите другой зал." : "Выберите другой или оставьте лекцию без аудитории."}</p>}
             </>}
     </RadioGroup>;
 }

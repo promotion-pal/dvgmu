@@ -135,6 +135,9 @@ const (
 	// SchedulaServiceLectureHallsFetchProcedure is the fully-qualified name of the SchedulaService's
 	// LectureHallsFetch RPC.
 	SchedulaServiceLectureHallsFetchProcedure = "/contract.schedula.service.SchedulaService/LectureHallsFetch"
+	// SchedulaServiceLectureHallAssignProcedure is the fully-qualified name of the SchedulaService's
+	// LectureHallAssign RPC.
+	SchedulaServiceLectureHallAssignProcedure = "/contract.schedula.service.SchedulaService/LectureHallAssign"
 	// SchedulaServiceWorkloadUnplaceProcedure is the fully-qualified name of the SchedulaService's
 	// WorkloadUnplace RPC.
 	SchedulaServiceWorkloadUnplaceProcedure = "/contract.schedula.service.SchedulaService/WorkloadUnplace"
@@ -230,6 +233,7 @@ type SchedulaServiceClient interface {
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error)
+	LectureHallAssign(context.Context, *connect.Request[service.LectureHallAssignRequest]) (*connect.Response[service.LectureHallAssignResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
@@ -466,6 +470,12 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("LectureHallsFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		lectureHallAssign: connect.NewClient[service.LectureHallAssignRequest, service.LectureHallAssignResponse](
+			httpClient,
+			baseURL+SchedulaServiceLectureHallAssignProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("LectureHallAssign")),
+			connect.WithClientOptions(opts...),
+		),
 		workloadUnplace: connect.NewClient[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse](
 			httpClient,
 			baseURL+SchedulaServiceWorkloadUnplaceProcedure,
@@ -619,6 +629,7 @@ type schedulaServiceClient struct {
 	workloadGridFetch          *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
 	workloadPlace              *connect.Client[service.WorkloadPlaceRequest, service.WorkloadPlaceResponse]
 	lectureHallsFetch          *connect.Client[service.LectureHallsFetchRequest, service.LectureHallsFetchResponse]
+	lectureHallAssign          *connect.Client[service.LectureHallAssignRequest, service.LectureHallAssignResponse]
 	workloadUnplace            *connect.Client[service.WorkloadUnplaceRequest, service.WorkloadUnplaceResponse]
 	eventMove                  *connect.Client[service.EventMoveRequest, service.EventMoveResponse]
 	eventCancel                *connect.Client[service.EventCancelRequest, service.EventCancelResponse]
@@ -811,6 +822,11 @@ func (c *schedulaServiceClient) LectureHallsFetch(ctx context.Context, req *conn
 	return c.lectureHallsFetch.CallUnary(ctx, req)
 }
 
+// LectureHallAssign calls contract.schedula.service.SchedulaService.LectureHallAssign.
+func (c *schedulaServiceClient) LectureHallAssign(ctx context.Context, req *connect.Request[service.LectureHallAssignRequest]) (*connect.Response[service.LectureHallAssignResponse], error) {
+	return c.lectureHallAssign.CallUnary(ctx, req)
+}
+
 // WorkloadUnplace calls contract.schedula.service.SchedulaService.WorkloadUnplace.
 func (c *schedulaServiceClient) WorkloadUnplace(ctx context.Context, req *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {
 	return c.workloadUnplace.CallUnary(ctx, req)
@@ -943,6 +959,7 @@ type SchedulaServiceHandler interface {
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
 	WorkloadPlace(context.Context, *connect.Request[service.WorkloadPlaceRequest]) (*connect.Response[service.WorkloadPlaceResponse], error)
 	LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error)
+	LectureHallAssign(context.Context, *connect.Request[service.LectureHallAssignRequest]) (*connect.Response[service.LectureHallAssignResponse], error)
 	WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error)
 	EventMove(context.Context, *connect.Request[service.EventMoveRequest]) (*connect.Response[service.EventMoveResponse], error)
 	EventCancel(context.Context, *connect.Request[service.EventCancelRequest]) (*connect.Response[service.EventCancelResponse], error)
@@ -1175,6 +1192,12 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("LectureHallsFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceLectureHallAssignHandler := connect.NewUnaryHandler(
+		SchedulaServiceLectureHallAssignProcedure,
+		svc.LectureHallAssign,
+		connect.WithSchema(schedulaServiceMethods.ByName("LectureHallAssign")),
+		connect.WithHandlerOptions(opts...),
+	)
 	schedulaServiceWorkloadUnplaceHandler := connect.NewUnaryHandler(
 		SchedulaServiceWorkloadUnplaceProcedure,
 		svc.WorkloadUnplace,
@@ -1359,6 +1382,8 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceWorkloadPlaceHandler.ServeHTTP(w, r)
 		case SchedulaServiceLectureHallsFetchProcedure:
 			schedulaServiceLectureHallsFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceLectureHallAssignProcedure:
+			schedulaServiceLectureHallAssignHandler.ServeHTTP(w, r)
 		case SchedulaServiceWorkloadUnplaceProcedure:
 			schedulaServiceWorkloadUnplaceHandler.ServeHTTP(w, r)
 		case SchedulaServiceEventMoveProcedure:
@@ -1540,6 +1565,10 @@ func (UnimplementedSchedulaServiceHandler) WorkloadPlace(context.Context, *conne
 
 func (UnimplementedSchedulaServiceHandler) LectureHallsFetch(context.Context, *connect.Request[service.LectureHallsFetchRequest]) (*connect.Response[service.LectureHallsFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.LectureHallsFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) LectureHallAssign(context.Context, *connect.Request[service.LectureHallAssignRequest]) (*connect.Response[service.LectureHallAssignResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.LectureHallAssign is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) WorkloadUnplace(context.Context, *connect.Request[service.WorkloadUnplaceRequest]) (*connect.Response[service.WorkloadUnplaceResponse], error) {

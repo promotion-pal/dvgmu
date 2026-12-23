@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowLeftRightIcon, ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
+import { Button } from "@/shared/ui/button";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { GroupDay, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { schedulaClient } from "./schedula.api";
@@ -70,6 +71,7 @@ function WeekdayNavigation({ grid, courses, expand }: {
 }) {
     const [course, setCourse] = useState(courses[0]);
     const [weekday, setWeekday] = useState(1);
+    const [overflows, setOverflows] = useState(false);
     useEffect(() => {
         const container = grid.current!;
         const tables = Array.from(container.querySelectorAll("table"));
@@ -83,7 +85,10 @@ function WeekdayNavigation({ grid, courses, expand }: {
             setCourse(Number(table.dataset.course));
             setWeekday(Math.max(1, current));
         };
-        const resize = new ResizeObserver(track);
+        const resize = new ResizeObserver(() => {
+            setOverflows(container.scrollWidth > container.clientWidth);
+            track();
+        });
         resize.observe(container);
         for (const table of tables) resize.observe(table);
         container.addEventListener("scroll", track);
@@ -108,10 +113,14 @@ function WeekdayNavigation({ grid, courses, expand }: {
         {courses.length > 1 && <select aria-label="Перейти к курсу" value={course} onChange={e => jump(Number(e.target.value), 1)}>
             {courses.map(c => <option key={c} value={c}>{c} курс</option>)}
         </select>}
-        {weekdays.slice(1).map((name, i) => <button key={name} type="button" title={name} aria-label={name}
+        {weekdays.slice(1).map((name, i) => <Button key={name} type="button" title={name} aria-label={name}
+            className="dark:aria-[current=location]:border-brand" size="icon" variant={weekday === i + 1 ? "default" : "ghost"}
             aria-current={weekday === i + 1 ? "location" : undefined} onClick={() => jump(course, i + 1)}>
             {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][i]}
-        </button>)}
+        </Button>)}
+        {overflows && <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            <ArrowLeftRightIcon className="size-4 shrink-0" aria-hidden />Сетку можно прокручивать по горизонтали
+        </span>}
     </nav>;
 }
 
@@ -128,34 +137,37 @@ export function EducationGrid({ flows, overview, events, days, selected, version
     for (const event of byId.values()) byDay[weekdayOf(event.details!.date)].push(event);
     const minimum = Math.min(...days.flatMap(day => day.slots.filter(s => !s.blocker &&
         (educationStarts.includes(s.start) || day.bestStart === s.start || customStart === s.start)).map(s => s.idle)));
-    const slot = (day: GroupDay, start: number, label: string) => {
+    const slot = (day: GroupDay, start: number, label: string, column?: { group: string; index: number }) => {
         const s = day.slots.find(s => s.start === start);
         const tone = !s ? "" : s.blocker ? "red" : s.idle === minimum ? "green" : "yellow";
         const unplaced = remaining - (s?.availableCount ?? 0) * selected[0].hoursPerClass;
         const detail = s?.blocker || (s && "Окна " + windowLength(s.idle) + (unplaced > 0 ? " · останется " + unplaced + " ак. ч." : ""));
         return <button key={start} data-start={start} className={tone ? "stage-flow-slot signal " + tone : "stage-flow-slot"} title={detail}
-            aria-label={[weekdays[day.weekday], label === "+" ? "Поставить" : label, timeLabel(start), detail].filter(Boolean).join(" · ")}
+            style={column && { gridColumn: column.index + 1 }}
+            aria-label={[weekdays[day.weekday], label === "+" ? "Поставить" : label, column?.group, timeLabel(start), detail].filter(Boolean).join(" · ")}
             onClick={e => onPlace(day.weekday, start, e.currentTarget)}>
-            {label} {timeLabel(start)}
+            <span>{label} <span className="font-mono">{timeLabel(start)}</span></span>
             {s && !s.blocker && <small>Окна {windowLength(s.idle)}{s.availableCount !== undefined && ` · дат ${s.availableCount}/${day.dates.length}`}</small>}
             {s?.blocker && <small>Недоступно</small>}
         </button>;
     };
     return <>
-        <div ref={grid} className={"stage-flow-scroll" + (overview ? " is-overview" : "")} tabIndex={0} aria-label={overview ? "Общая сетка" : "Сетка потока"}>
+        <div ref={grid} role="region" className={"stage-flow-scroll" + (overview ? " is-overview" : "")} tabIndex={0} aria-label={overview ? "Общая сетка" : "Сетка потока"}>
         {courses.map(course => {
             const bands = flows.filter(flow => flow.course === course);
             const groups = bands.flatMap(f => f.groups);
             const edges = new Set(bands.map(f => f.groups[0]));
-            const width = Math.round((overview ? 78 : 82) * scale / 100);
-            return <table key={course} data-course={course} className={scale ? "stage-flow-table" : "stage-flow-table is-fit"} style={{ minWidth: 76 + groups.length * width, fontSize: Math.max(10, Math.round(12 * scale / 100)) }}>
-                <colgroup><col style={{ width: 76 }} /><col span={groups.length} /></colgroup>
-                <thead><tr><th>{course} курс</th>{bands.map(flow => <th key={flow.id} colSpan={flow.groups.length} className="stage-flow-edge">
+            const width = scale ? (overview ? 6.25 : 7) * scale / 100 : 3.5;
+            return <table key={course} data-course={course} className={scale ? "stage-flow-table" : "stage-flow-table is-fit"}
+                aria-label={`${course} курс`} style={{ minWidth: `${4.75 + groups.length * width}rem`, fontSize: `${Math.max(.875, .875 * scale / 100)}rem` }}>
+                <colgroup><col style={{ width: "4.75rem" }} /></colgroup>
+                {bands.map(flow => <colgroup key={flow.id} span={flow.groups.length} />)}
+                <thead><tr><th scope="col">{course} курс</th>{bands.map(flow => <th key={flow.id} scope="colgroup" colSpan={flow.groups.length} className="stage-flow-edge">
                     <button onClick={() => openFlow(flow)} title={`Открыть ${flow.faculty} · ${course} курс · ${flow.number} поток`}>
                         {flow.faculty} · {flow.number} поток {overview && <ArrowUpRightIcon className="inline size-3" />}
                     </button></th>)}</tr>
-                    <tr><th>Время</th>{groups.map(group => <th key={group} scope="col" className={edges.has(group) ? "stage-flow-edge" : ""}
-                        data-selected={active.has(group)} title={group}>{scale || !/^\d{5}$/.test(group) ? group : group.slice(-2)}</th>)}</tr>
+                    <tr><th scope="col">Время</th>{groups.map(group => <th key={group} scope="col" className={edges.has(group) ? "stage-flow-edge" : ""}
+                        data-selected={active.has(group)}>{group}</th>)}</tr>
                 </thead>
                 {weekdays.slice(1).map((name, i) => {
                     const weekday = i + 1;
@@ -178,24 +190,35 @@ export function EducationGrid({ flows, overview, events, days, selected, version
                                 {cells.map(({ col, width, height, lessons }) => {
                                     const group = groups[col];
                                     const targets = groups.slice(col, col + width);
-                                    const target = !overview && targets.some(g => active.has(g));
+                                    const selectedTargets = overview ? [] : targets.filter(g => active.has(g));
+                                    const column = width > 1 && selectedTargets.length === 1
+                                        ? { group: selectedTargets[0], index: targets.indexOf(selectedTargets[0]) } : undefined;
+                                    const slots = day && selectedTargets.length > 0 && Array.from({ length: height }, (_, k) =>
+                                        slot(day, educationStarts[r + k], "+", column));
                                     return <td key={group} colSpan={width} rowSpan={height} className={edges.has(group) ? "stage-flow-edge" : ""}
                                         onDragOver={e => { if (!overview && e.dataTransfer.types.includes(workloadDragType)) e.preventDefault(); }}
                                         onDrop={e => {
                                             e.preventDefault();
                                             const id = e.dataTransfer.getData(workloadDragType);
+                                            if (!id || overview) return;
                                             const button = (e.target as Element).closest<HTMLButtonElement>("button[data-start]");
-                                            if (id && !overview) onDrop(id, targets, weekday, Number(button?.dataset.start ?? start));
+                                            if (button) return onDrop(id, selectedTargets, weekday, Number(button.dataset.start));
+                                            if (width === 1) return onDrop(id, targets, weekday, start);
+                                            const rect = e.currentTarget.getBoundingClientRect();
+                                            const index = Math.floor((e.clientX - rect.left) * width / rect.width);
+                                            onDrop(id, [targets[Math.max(0, Math.min(index, width - 1))]], weekday, start);
                                         }}>
                                         {lessons.map(block => <BookedCell key={block.first.id} block={block} start={start} groups={groups}
                                             selected={selected} version={version} onOpen={trigger => onOpen(block, trigger)} />)}
-                                        {day && target && Array.from({ length: height }, (_, k) => slot(day, educationStarts[r + k], "+"))}
+                                        {slots && column ? <div className="mt-0.5 grid gap-x-[5px]" style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
+                                            {slots}
+                                        </div> : slots}
                                     </td>;
                                 })}</tr>;
                         })}
                     </tbody>;
                 })}
-                {!overview && <tfoot><tr><th>{timeLabel(teachingDayEnd)}</th><td colSpan={groups.length}>Конец учебного дня</td></tr></tfoot>}
+                {!overview && <tfoot><tr><th className="font-mono">{timeLabel(teachingDayEnd)}</th><td colSpan={groups.length}>Конец учебного дня</td></tr></tfoot>}
             </table>;
         })}
         </div>

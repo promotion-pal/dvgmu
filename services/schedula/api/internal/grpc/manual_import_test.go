@@ -27,6 +27,15 @@ func TestManualImportWrites(t *testing.T) {
 	if saved, err := write(&pb.Subject{Id: "alternative-id", Name: strings.ToLower(subject.Name), DepartmentId: subject.DepartmentId}); err != nil || saved.Msg.SubjectsUnchanged != 1 {
 		t.Fatalf("repeat subject by name: %v, %v", saved, err)
 	}
+	if _, err := write(&pb.Subject{Id: "different-chair", Name: strings.ToUpper(subject.Name), DepartmentId: 24}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("case-insensitive department conflict: %v", err)
+	}
+	if saved, err := write(
+		&pb.Subject{Id: "lab", Name: "Лабораторная диагностика", DepartmentId: plannerDepartment},
+		&pb.Subject{Id: "lab-copy", Name: "лабораторная диагностика", DepartmentId: plannerDepartment},
+	); err != nil || saved.Msg.SubjectsCreated != 1 || saved.Msg.SubjectsUnchanged != 1 {
+		t.Fatalf("duplicate subject in batch: %v, %v", saved, err)
+	}
 	if _, err := write(
 		&pb.Subject{Id: "rollback-subject", Name: "Откат импорта", DepartmentId: plannerDepartment},
 		&pb.Subject{Id: subject.Id, Name: "Перезапись", DepartmentId: subject.DepartmentId},

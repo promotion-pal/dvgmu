@@ -251,11 +251,8 @@ func assessMakeups(ctx context.Context, tx *storage.Storage, term models.Term, e
 				day.BusyGroups = append(day.BusyGroups, group)
 			}
 		}
-		for _, issue := range c.checkSlot(event, others, departmentMoveSlots) {
-			if issue.Type != enums.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-				day.Blocker = issue.Message
-				break
-			}
+		if issues := c.checkSlot(event, others, departmentMoveSlots); len(issues) > 0 {
+			day.Blocker = issues[0].Message
 		}
 		if day.Blocker == "" {
 			available = append(available, event)

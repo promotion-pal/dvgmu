@@ -1,13 +1,10 @@
 package seed2026
 
 import (
-	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"maps"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -22,22 +19,20 @@ import (
 )
 
 const (
-	screenStart = "2026-10-01"
-	firstDay    = "2026-09-01"
-	lastDay     = "2027-01-31"
+	octoberStart = "2026-10-01"
+	firstDay     = "2026-09-01"
+	lastDay      = "2027-01-31"
 )
 
 type Report struct {
-	SharedCandidates, SharedEvents, SharedPositions            int
 	PlannedHours, SeptemberHours                               int32
-	SeptemberEvents, Candidates                                int
-	RoomConflicts                                              []string
+	SeptemberEvents                                            int
 	Groups, Subjects, Items, Cycles, Events, NoTeacher, NoRoom int
 	UnplacedHours                                              int32
 	lectureCharges                                             int
 }
 
-func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, facilities Facilities, archives ...string) (Report, error) {
+func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, archives ...string) (Report, error) {
 	var report Report
 	entries, err := readEntries()
 	if err != nil {
@@ -70,19 +65,6 @@ func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, f
 				return err
 			}
 			report.Subjects = len(ids)
-			if facilities.URL == "" || facilities.Token == "" {
-				return errors.New("задайте PACKAGE_FACILITIES и FACILITIES_INTERNAL_TOKEN")
-			}
-			directory := storage.New(tx)
-			directory.ConnectRooms(&http.Client{Timeout: 15 * time.Second}, facilities.URL, facilities.Token)
-			if err := directory.CheckRoomProjection(ctx); err != nil {
-				return err
-			}
-			svc.SetLectureHalls(facilities.LectureHallIDs)
-			shared, err := report.resolveRooms(ctx, store, entries, facilities.LectureHallIDs)
-			if err != nil {
-				return err
-			}
 			loads, indices := report.lectureWorkloads(entries)
 			inputs := make([]*rpc.WorkloadItem, 0, len(loads))
 			for _, e := range loads {
@@ -100,26 +82,18 @@ func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, f
 			for i, item := range items {
 				expected[item.Id] = loads[i]
 			}
-			primary := make([]*rpc.WorkloadItem, len(entries))
-			streams := make(map[int][]*rpc.WorkloadRef)
-			for i, group := range indices {
-				primary[i] = items[group[0]]
-				for _, j := range group[1:] {
-					streams[i] = append(streams[i], &rpc.WorkloadRef{Id: items[j].Id, Revision: items[j].Revision})
-				}
-			}
-			for _, b := range shared {
-				if err := report.placeShared(ctx, svc, primary, entries, b, streams); err != nil {
-					return fmt.Errorf("%s · %w", b.room.sources, err)
-				}
-			}
 			for i, e := range entries {
 				if i > 0 && entries[i-1].kind == enums.EventType_EVENT_TYPE_CYCLE && e.kind != enums.EventType_EVENT_TYPE_CYCLE {
 					if err := analyzePlacements(tx); err != nil {
 						return err
 					}
 				}
-				if err := report.place(ctx, svc, primary[i], e, streams[i]); err != nil {
+				group := indices[i]
+				var others []*rpc.WorkloadRef
+				for _, j := range group[1:] {
+					others = append(others, &rpc.WorkloadRef{Id: items[j].Id, Revision: items[j].Revision})
+				}
+				if err := place(ctx, svc, items[group[0]], e, others); err != nil {
 					return fmt.Errorf("%s · %s: %w", e.source, e.subject, err)
 				}
 			}
@@ -129,14 +103,8 @@ func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, f
 			if err := report.verify(ctx, tx, svc, term, expected, ids); err != nil {
 				return err
 			}
-			if err := directory.CheckRoomProjection(ctx); err != nil {
-				return err
-			}
 			if !apply {
 				return preview
-			}
-			if report.NoRoom == report.Events {
-				return errors.New("ни одно помещение ЭКРАНА не назначено, проверьте отчёт пробного запуска")
 			}
 			return nil
 		})
@@ -236,7 +204,7 @@ type workload struct {
 	parts []entry
 }
 
-// Keep each source row for placement and room fallback, but charge one semester balance per group.
+// Keep each source row for placement, but charge one semester balance per group.
 func (r *Report) lectureWorkloads(entries []entry) ([]workload, [][]int) {
 	type key struct {
 		subject, group, first, last string
@@ -251,7 +219,7 @@ func (r *Report) lectureWorkloads(entries []entry) ([]workload, [][]int) {
 			loads = append(loads, workload{entry: e, parts: []entry{e}})
 			continue
 		}
-		cut, _ := slices.BinarySearch(e.dates, screenStart)
+		cut, _ := slices.BinarySearch(e.dates, octoberStart)
 		for n, group := range e.audiences {
 			k := key{e.subject, group.Group, e.first, e.last, e.department, e.hours}
 			j, ok := lectures[k]
@@ -276,36 +244,18 @@ func (r *Report) lectureWorkloads(entries []entry) ([]workload, [][]int) {
 	return loads, indices
 }
 
-func (w workload) occurrences() (dates, rooms []string) {
-	type slot struct {
-		date  string
-		start int32
-		room  string
-	}
-	var slots []slot
+func (w workload) occurrences() []string {
+	var dates []string
 	for _, part := range w.parts {
 		for i, day := range part.dates {
-			s := slot{date: day, start: part.starts[i]}
-			if part.rooms != nil {
-				s.room = part.rooms[i].id
-				if part.rooms[i].hall {
-					s.room += ":hall"
-				}
-			}
-			slots = append(slots, s)
+			dates = append(dates, fmt.Sprintf("%s@%04d", day, part.starts[i]))
 		}
 	}
-	slices.SortFunc(slots, func(a, b slot) int {
-		return cmp.Or(cmp.Compare(a.date, b.date), cmp.Compare(a.start, b.start))
-	})
-	for _, s := range slots {
-		dates = append(dates, fmt.Sprintf("%s@%d", s.date, s.start))
-		rooms = append(rooms, s.room)
-	}
-	return dates, rooms
+	slices.Sort(dates)
+	return dates
 }
 
-func (r *Report) place(ctx context.Context, svc *service.Service, item *rpc.WorkloadItem, e entry, others []*rpc.WorkloadRef) error {
+func place(ctx context.Context, svc *service.Service, item *rpc.WorkloadItem, e entry, others []*rpc.WorkloadRef) error {
 	if len(e.dates) == 0 {
 		return nil
 	}
@@ -336,19 +286,12 @@ func (r *Report) place(ctx context.Context, svc *service.Service, item *rpc.Work
 	}
 	type slot struct {
 		day, start int32
-		room       string
 	}
 	var order []slot
 	batches := map[slot][]string{}
 	for i, date := range e.dates {
 		d, _ := time.Parse(time.DateOnly, date)
 		k := slot{day: int32(d.Weekday()), start: e.starts[i]}
-		if e.rooms != nil {
-			k.room = e.rooms[i].id
-			if k.room != "" && e.rooms[i].shared {
-				continue
-			}
-		}
 		if len(batches[k]) == 0 {
 			order = append(order, k)
 		}
@@ -356,76 +299,23 @@ func (r *Report) place(ctx context.Context, svc *service.Service, item *rpc.Work
 	}
 	for _, k := range order {
 		dates := batches[k]
-		blocked, err := placeSeries(ctx, svc, item, others, k.room, k.start, dates)
-		if err != nil {
+		var id [16]byte
+		rand.Read(id[:])
+		id[6] = id[6]&0x0f | 0x40
+		id[8] = id[8]&0x3f | 0x80
+		if err := svc.PlaceImportedWorkload(ctx, &rpc.WorkloadPlaceRequest{
+			RequestId:   fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:]),
+			StartMinute: k.start, SelectedDates: dates, Day: &rpc.WorkloadDay{
+				WorkloadId: item.Id, Revision: item.Revision, AdditionalWorkloads: others, Date: dates[0], DepartmentId: item.DepartmentId,
+				Repeat: &rpc.WorkloadRepeat{Recurrence: enums.Recurrence_RECURRENCE_WEEKLY, Weekday: k.day, DateTo: dates[len(dates)-1]},
+			},
+		}, actor); err != nil {
 			return err
 		}
-		if len(others) > 0 && len(blocked) > 0 {
-			if _, err := placeSeries(ctx, svc, item, others, "", k.start, slices.Sorted(maps.Keys(blocked))); err != nil {
-				return err
-			}
-		}
-		for j, day := range e.dates {
-			if reason := blocked[day]; reason != "" && e.starts[j] == k.start {
-				r.roomIssue(e, j, reason)
-				e.rooms[j] = assignment{}
-			}
-		}
 	}
 	return nil
 }
 
-func placeSeries(ctx context.Context, svc *service.Service, item *rpc.WorkloadItem, others []*rpc.WorkloadRef, room string, start int32, dates []string) (map[string]string, error) {
-	var id [16]byte
-	rand.Read(id[:])
-	id[6] = id[6]&0x0f | 0x40
-	id[8] = id[8]&0x3f | 0x80
-	d, _ := time.Parse(time.DateOnly, dates[0])
-	return svc.PlaceImportedWorkload(ctx, &rpc.WorkloadPlaceRequest{
-		RoomId: room, RequestId: fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:]),
-		StartMinute: start, SelectedDates: dates, Day: &rpc.WorkloadDay{
-			WorkloadId: item.Id, Revision: item.Revision, AdditionalWorkloads: others, Date: dates[0], DepartmentId: item.DepartmentId,
-			Repeat: &rpc.WorkloadRepeat{Recurrence: enums.Recurrence_RECURRENCE_WEEKLY, Weekday: int32(d.Weekday()), DateTo: dates[len(dates)-1]},
-		},
-	}, service.Actor{ID: "seed-autumn-2026", CanEdit: true})
-}
-
-func (r *Report) placeShared(ctx context.Context, svc *service.Service, items []*rpc.WorkloadItem, entries []entry, b binding, streams map[int][]*rpc.WorkloadRef) error {
-	lead := b.dates[0][0]
-	e := entries[lead.item]
-	refs := slices.Clone(streams[lead.item])
-	for _, at := range b.dates[0][1:] {
-		item := items[at.item]
-		refs = append(refs, &rpc.WorkloadRef{Id: item.Id, Revision: item.Revision})
-		refs = append(refs, streams[at.item]...)
-	}
-	var dates []string
-	for _, members := range b.dates {
-		j := members[0].date
-		if e.starts[j] != e.starts[lead.date] {
-			return errors.New("разное начало общей серии")
-		}
-		dates = append(dates, e.dates[j])
-	}
-	blocked, err := placeSeries(ctx, svc, items[lead.item], refs, b.room.id, e.starts[lead.date], dates)
-	if err != nil {
-		return err
-	}
-	for i, members := range b.dates {
-		if reason := blocked[dates[i]]; reason != "" {
-			r.roomIssue(e, members[0].date, reason)
-			for _, at := range members {
-				entries[at.item].rooms[at.date] = assignment{}
-			}
-			continue
-		}
-		r.SharedEvents++
-		r.SharedPositions += len(members)
-	}
-	return nil
-}
-
-// Rooms are checked in batches. Only the actual participants and time define the weekly series.
 func finalizeSeries(tx *gorm.DB, term string) error {
 	return tx.Exec(`WITH slots AS (
 		SELECT e.id,
@@ -460,13 +350,13 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 	}
 	for _, item := range items {
 		e, ok := expected[item.Id]
-		if !ok || item.DateFrom != e.first || item.DateTo != e.last || item.PlannedHours != e.planned || item.HoursPerClass != e.hours || item.SubjectId != ids[e.subject] ||
+		if !ok || item.InstructorId != "" || item.DateFrom != e.first || item.DateTo != e.last || item.PlannedHours != e.planned || item.HoursPerClass != e.hours || item.SubjectId != ids[e.subject] ||
 			item.DepartmentId != e.department || item.Type != e.kind || !slices.EqualFunc(item.Audiences, e.audiences, func(a, b *pb.Audience) bool { return proto.Equal(a, b) }) {
 			return fmt.Errorf("%s · не совпали данные нагрузки", e.source)
 		}
 	}
 	var rows []struct {
-		ID, Dates, Rooms        string
+		ID, Dates               string
 		Hours                   int32
 		Events, Cycles, Charges int
 	}
@@ -476,8 +366,7 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 			CROSS JOIN LATERAL jsonb_array_elements(w.audiences) a
 			WHERE w.term_id=? GROUP BY ch.event_id
 		)
-		SELECT w.id, coalesce(string_agg(to_char(e.date,'YYYY-MM-DD') || '@' || e.start_minute, ' ' ORDER BY e.date, e.start_minute), '') dates,
-		coalesce(string_agg(coalesce(e.room_id,'') || CASE WHEN e.lecture_hall_assigned THEN ':hall' ELSE '' END, '|' ORDER BY e.date,e.start_minute) FILTER (WHERE e.id IS NOT NULL),'') rooms,
+		SELECT w.id, coalesce(string_agg(to_char(e.date,'YYYY-MM-DD') || '@' || lpad(e.start_minute::text,4,'0'), ' ' ORDER BY e.date, e.start_minute), '') dates,
 		coalesce(sum(p.hours),0) hours, count(e.id) charges, count(e.id) FILTER (WHERE p.workload_id=w.id) events, count(distinct cw.cycle_id) cycles
 		FROM workload_items w LEFT JOIN workload_charges ch ON ch.workload_id=w.id
 		LEFT JOIN workload_placements p ON p.event_id=ch.event_id
@@ -498,15 +387,15 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 	var charges int
 	for _, row := range rows {
 		e, ok := expected[row.ID]
-		dates, rooms := e.occurrences()
+		dates := e.occurrences()
 		hours := int32(len(dates)) * e.hours
 		cycles := 0
 		if e.kind == enums.EventType_EVENT_TYPE_CYCLE && len(dates) > 0 {
 			hours = e.planned
 			cycles = 1
 		}
-		if !ok || row.Rooms != strings.Join(rooms, "|") || row.Dates != strings.Join(dates, " ") || row.Hours != hours || row.Cycles != cycles {
-			return fmt.Errorf("%s · не совпали даты, время, помещения, группы, кафедра или часы после записи", e.source)
+		if !ok || row.Dates != strings.Join(dates, " ") || row.Hours != hours || row.Cycles != cycles {
+			return fmt.Errorf("%s · не совпали даты, время, группы, кафедра или часы после записи", e.source)
 		}
 		charges += row.Charges
 		r.Events += row.Events
@@ -514,10 +403,9 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 		r.UnplacedHours += e.planned - hours
 	}
 	r.Items = len(rows)
-	if charges-r.Events != r.SharedPositions-r.SharedEvents+r.lectureCharges {
-		return errors.New("проверьте списание нагрузки общих занятий")
+	if charges-r.Events != r.lectureCharges {
+		return errors.New("проверьте списание нагрузки поточных лекций")
 	}
-	slices.Sort(r.RoomConflicts)
 	gaps, err := svc.Completeness(ctx, term)
 	if err != nil {
 		return err
@@ -532,8 +420,18 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 			return errors.New("есть занятия без времени")
 		}
 	}
-	if r.Events-r.NoRoom != r.Candidates-len(r.RoomConflicts) {
-		return errors.New("проверьте число назначенных аудиторий")
+	var valid bool
+	if err := tx.Raw(`SELECT count(*) = ? AND bool_and(
+			e.status=1 AND e.deleted_at IS NULL AND e.instructor_id=''
+			AND e.other_instructors IS NULL AND e.shared_resources IS NULL
+			AND e.room_id IS NULL AND NOT e.lecture_hall_assigned
+			AND NOT EXISTS (SELECT FROM event_rooms er WHERE er.event_id=e.id)
+			AND (e.cycle_id IS NULL OR jsonb_strip_nulls(c.resources) IS NOT DISTINCT FROM '{"InstructorID":""}'::jsonb))
+		FROM events e LEFT JOIN cycles c ON c.id=e.cycle_id WHERE e.term_id=?`, r.Events, term).Scan(&valid).Error; err != nil {
+		return err
+	}
+	if !valid || r.NoTeacher != r.Events || r.NoRoom != r.Events {
+		return errors.New("все занятия должны быть черновиками без аудиторий и преподавателей")
 	}
 	return nil
 }

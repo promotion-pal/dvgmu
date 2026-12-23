@@ -130,7 +130,7 @@ func (s *Service) EventChangeOptions(ctx context.Context, in *rpc.ChangeOptionsF
 				}
 				candidate.InstructorID = teacher.Id
 				related = index.relatedEvents(candidate, related)
-				if !hasBlockingIssue(c.checkSlot(candidate, related, scope)) {
+				if len(c.checkSlot(candidate, related, scope)) == 0 {
 					result.Instructors = append(result.Instructors, teacher)
 				}
 			}
@@ -205,7 +205,7 @@ func (c catalog) changeRoomSlots(result *rpc.ChangeOptionsFetchResponse, before,
 			}
 			candidate.StartMinute = &starts[i]
 			scope.groupBreak = moving && !sameTime
-			if hasBlockingIssue(c.checkSlot(candidate, occupiedRooms, scope)) {
+			if len(c.checkSlot(candidate, occupiedRooms, scope)) > 0 {
 				continue
 			}
 			used = true

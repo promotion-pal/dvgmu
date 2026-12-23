@@ -167,7 +167,7 @@ func TestTravelNorms(t *testing.T) {
 		issue     scheduleenum.IssueType
 		published bool
 	}{
-		{"2026-12-10", nil, scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, true},
+		{"2026-12-10", nil, scheduleenum.IssueType_ISSUE_TYPE_UNSPECIFIED, true},
 		{"2026-12-11", new(int32(0)), scheduleenum.IssueType_ISSUE_TYPE_UNSPECIFIED, true},
 		{"2026-12-12", new(int32(20)), scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, false},
 	} {
@@ -208,7 +208,7 @@ func TestTravelNorms(t *testing.T) {
 			t.Helper()
 			if tc.issue == scheduleenum.IssueType_ISSUE_TYPE_UNSPECIFIED {
 				if len(issues) != 0 {
-					t.Fatalf("unexpected issue for zero minutes: %v", issues)
+					t.Fatalf("unexpected issue on %s: %v", tc.day, issues)
 				}
 			} else if len(issues) != 1 || issues[0].Type != tc.issue || issues[0].ConflictingEvent.GetId() != first.Id {
 				t.Fatalf("wrong issue on %s: %v", tc.day, issues)

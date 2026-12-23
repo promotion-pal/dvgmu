@@ -37,21 +37,34 @@ func (s *Service) CreateSubjects(ctx context.Context, in *pb.Catalog) (*rpc.Cata
 	}
 	out := &rpc.CatalogSaveResponse{}
 	err := s.store.Write(ctx, func(tx *storage.Storage) error {
+		existing, err := tx.Subjects(ctx, storage.SubjectFilter{})
+		if err != nil {
+			return err
+		}
+		byName := make(map[string][]int32, len(existing))
+		byID := make(map[string]string, len(existing))
+		for _, subject := range existing {
+			name := strings.ToLower(subject.Name)
+			byID[subject.ID] = name
+			byName[name] = append(byName[name], subject.DepartmentID)
+		}
+		var insert []models.Subject
 		for _, subject := range rows {
-			created, conflict, err := tx.InsertCatalogSubject(ctx, subject)
-			if err != nil {
-				return err
-			}
-			if conflict {
+			name := strings.ToLower(subject.Name)
+			departments := byName[name]
+			other, occupied := byID[subject.ID]
+			if occupied && other != name || len(departments) > 1 || len(departments) == 1 && departments[0] != subject.DepartmentID {
 				return planConflict("проверьте название и кафедру дисциплины «" + subject.Name + "»: в справочнике уже есть другая запись")
 			}
-			if created {
-				out.SubjectsCreated++
-			} else {
+			if len(departments) == 1 {
 				out.SubjectsUnchanged++
+				continue
 			}
+			byName[name] = []int32{subject.DepartmentID}
+			insert = append(insert, subject)
+			out.SubjectsCreated++
 		}
-		return nil
+		return tx.InsertCatalogSubjects(ctx, insert)
 	})
 	if err != nil {
 		return nil, err

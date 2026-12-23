@@ -1,10 +1,25 @@
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { EventWorkload, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { isCycleType } from "./schedula-cycles.utils";
 import { audiencesOverlap } from "./schedula-lecture.utils";
-import { dateLabel } from "./schedula.utils";
+import { dateLabel, eventTypeOptions } from "./schedula.utils";
 
 export type EducationBlock = { first: Event; series: Event[][]; dates: Set<string> };
+
+export function workloadTypeFilter(items: WorkloadItem[], type?: string) {
+    const types = new Set(items.map(item => item.type));
+    const options = eventTypeOptions.filter(option => types.has(option.value)).map(({ value, label }) => ({ value: String(value), label }));
+    return { options, rows: type ? items.filter(item => item.type === Number(type)) : items };
+}
+
+export function lectureHallSelection(events: Event[], ids?: string[]) {
+    if (!events.length || events.some(e => e.status !== EventStatus.DRAFT || e.details?.type !== EventType.LECTURE ||
+        !e.departmentId || e.cycleId || e.details.startMinute === undefined)) return;
+    const assigned = (e: Event) => !!(e.lectureHallAssigned || e.room || e.details?.roomId || e.roomAllocations.length);
+    const selected = events.filter(e => ids ? ids.includes(e.id) : !assigned(e));
+    return { members: selected.map(({ id, revision }) => ({ id, revision })), replacesRoom: selected.some(assigned) };
+}
 
 export function groupBlocks(events: Event[], groups: string[]) {
     const byLesson = new Map<string, Map<string, Event[]>>();

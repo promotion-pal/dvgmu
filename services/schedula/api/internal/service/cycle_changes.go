@@ -77,7 +77,7 @@ func (s *Service) createCycleChange(ctx context.Context, in *rpc.ChangeCreateReq
 			return err
 		}
 		out.Issues, err = checkCycleMove(ctx, tx, item, after, groups)
-		if err != nil || hasBlockingIssue(out.Issues) {
+		if err != nil || len(out.Issues) > 0 {
 			return err
 		}
 		for _, id := range superseded {
@@ -257,7 +257,7 @@ func approveCycleChange(ctx context.Context, tx *storage.Storage, change *models
 		next = append(next, current)
 	}
 	issues, err := checkCycleMove(ctx, tx, item, next, groups)
-	if err != nil || hasBlockingIssue(issues) || forward {
+	if err != nil || len(issues) > 0 || forward {
 		return issues, err
 	}
 	for _, e := range next {

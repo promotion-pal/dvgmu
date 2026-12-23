@@ -5,7 +5,6 @@ import type { Term } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { CatalogProjection, type CatalogFetchResponse, type WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { ArrowLeftIcon, PlusIcon } from "lucide-react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router-dom";
@@ -24,7 +23,7 @@ import { SchedulaSelect } from "./schedula-select.ui";
 import { SchedulaDateField } from "./schedula-date-field.ui";
 import { dateLabel, durationLabel, eventTypeOptions, eventTypes, scheduleDate, today, workloadSearch } from "./schedula.utils";
 import { termOnDate } from "./schedula-terms.utils";
-import { WorkloadCompleteBadge, WorkloadRemainingFilter } from "./schedula-workload-status.ui";
+import { WorkloadCompleteBadge, WorkloadFilter, WorkloadRemainingFilter } from "./schedula-workload-status.ui";
 import { workloadRemaining } from "./schedula-lecture.utils";
 import { isCycleType, maxCycleHours } from "./schedula-cycles.utils";
 
@@ -148,28 +147,27 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                 <Button onClick={() => setEditor("new")} disabled={!hasDepartmentSubjects}><PlusIcon />Добавить нагрузку</Button>
             </div>
         </div>
-        {!selectedRowId && <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {hasPlanItems && <label className="flex items-center gap-2">
-                <Checkbox checked={includePlans} onCheckedChange={checked => setFilter("includePlans", checked === true)} />
+        {!selectedRowId && <div role="group" aria-label="Фильтры нагрузки" className="flex flex-wrap gap-2">
+            {hasPlanItems && <WorkloadFilter checked={includePlans} onChange={checked => setFilter("includePlans", checked)}>
                 Показывать нагрузку из учебных планов
-            </label>}
+            </WorkloadFilter>}
             <WorkloadRemainingFilter checked={remainingOnly} onChange={checked => setFilter("remainingOnly", checked)} />
         </div>}
         {!hasDepartmentSubjects && <p className="text-sm text-muted-foreground">Закрепите дисциплину за кафедрой, чтобы создать нагрузку.</p>}
         {complete && !remainingOnly && <WorkloadCompleteBadge semester />}
         <CommonControlState isLoading={loading} isError={!!state?.error} isEmpty={!visibleItems.length}
             error={<CommonServiceError service="schedula" hint={state?.error} onRetry={reload} />}
-            empty={<p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{emptyMessage}</p>}>
-            <ul className="@container divide-y rounded-xl border bg-card">{pageItems.map((item) => {
+            empty={<p role="status" className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{emptyMessage}</p>}>
+            <ul className="@container divide-y rounded-2xl border bg-card">{pageItems.map((item) => {
                 const remaining = workloadRemaining(item);
                 const subject = subjects.get(item.subjectId);
                 const groups = item.audiences.map((a) => a.subgroup ? `${a.group} (подгр. ${a.subgroup})` : a.group).join(", ");
                 const departmentId = item.departmentId || subject?.departmentId;
                 const department = departments.find(d => d.value === departmentId)?.label ?? "Кафедра не указана";
-                return <li key={item.id} className="grid gap-2 px-3 py-2 text-sm @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
+                return <li key={item.id} className="grid gap-3 p-4 text-sm @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
                     <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <h2 className="font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
+                            <h2 className="text-base font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
                             <span className="text-xs text-muted-foreground">{eventTypes[item.type]}</span>
                             {!!term.academicYear && <span className="text-xs text-muted-foreground">
                                 {!!item.semester && `${item.semester}-й семестр · `}{dateLabel(item.dateFrom, true)} — {dateLabel(item.dateTo, true)}
@@ -183,7 +181,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                             <span>План {item.plannedHours} ак. ч.</span>
                             <span>Черновики {item.draftHours}</span>
                             <span>Опубликовано {item.publishedHours}</span>
-                            {remaining === 0 ? <WorkloadCompleteBadge /> : <span className="font-medium text-foreground">Остаток {remaining} ак. ч.</span>}
+                            {remaining === 0 ? <WorkloadCompleteBadge /> : <span className="font-semibold text-brand">Остаток {remaining} ак. ч.</span>}
                             <span>По {item.hoursPerClass} ак. ч. · {durationLabel(item.durationMinutes)}</span>
                         </div>
                     </div>

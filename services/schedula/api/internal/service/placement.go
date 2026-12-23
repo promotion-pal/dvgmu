@@ -43,7 +43,7 @@ func workloadRefs(day *rpc.WorkloadDay) []*rpc.WorkloadRef {
 	return append(refs, day.GetAdditionalWorkloads()...)
 }
 
-func placementItems(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay, imported bool) ([]models.WorkloadItem, error) {
+func placementItems(ctx context.Context, store *storage.Storage, day *rpc.WorkloadDay) ([]models.WorkloadItem, error) {
 	if len(day.AdditionalWorkloads) >= 50 {
 		return nil, invalid("выберите не более 50 позиций нагрузки")
 	}
@@ -78,8 +78,7 @@ func placementItems(ctx context.Context, store *storage.Storage, day *rpc.Worklo
 		}
 		if len(items) > 0 {
 			first := items[0]
-			jointClass := imported && day.DepartmentId != 0 && (first.Type == scheduleenum.EventType_EVENT_TYPE_CLASS || first.Type == scheduleenum.EventType_EVENT_TYPE_LAB)
-			if (!jointClass && first.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE) || item.Type != first.Type || item.TermID != first.TermID || item.Semester != first.Semester ||
+			if first.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE || item.Type != first.Type || item.TermID != first.TermID || item.Semester != first.Semester ||
 				item.SubjectID != first.SubjectID || item.DurationMinutes != first.DurationMinutes || item.HoursPerClass != first.HoursPerClass ||
 				(day.DepartmentId == 0 && item.InstructorID != first.InstructorID) {
 				return nil, invalid("для общей лекции выберите лекционные позиции одного семестра и дисциплины с одинаковой длительностью")
@@ -144,7 +143,6 @@ const (
 	roomPlacement placementView = iota
 	groupPlacement
 	hallPlacement
-	importedStream
 	groupWeek
 	groupDay
 )
@@ -157,7 +155,7 @@ func loadPlacementPeriod(ctx context.Context, store *storage.Storage, day *rpc.W
 	if err != nil {
 		return nil, err
 	}
-	items, err := placementItems(ctx, store, day, view == importedStream)
+	items, err := placementItems(ctx, store, day)
 	if err != nil {
 		return nil, err
 	}
@@ -354,11 +352,7 @@ func (p *placementPeriod) cell(date time.Time, room models.Room, start int32, de
 		if event.ExpectedAttendance == 0 && issue.Message == missingAttendanceMessage && len(attendance.missing) > 0 {
 			message += ": " + strings.Join(attendance.missing, ", ")
 		}
-		if issue.Type == scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-			cell.Warnings = append(cell.Warnings, message)
-		} else {
-			cell.Blockers = append(cell.Blockers, message)
-		}
+		cell.Blockers = append(cell.Blockers, message)
 	}
 	return event, cell
 }
@@ -394,7 +388,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 		for _, date := range p.dates {
 			_, cell := p.cell(date, room, in.StartMinute, true)
 			result.Dates = append(result.Dates, &rpc.WorkloadDate{
-				Date: date.Format(time.DateOnly), Blockers: cell.Blockers, Warnings: cell.Warnings,
+				Date: date.Format(time.DateOnly), Blockers: cell.Blockers,
 			})
 		}
 		return result, nil
@@ -428,7 +422,7 @@ func (s *Service) WorkloadGrid(ctx context.Context, in *rpc.WorkloadGridFetchReq
 			}
 			if in.Day.Repeat != nil {
 				// Series conflicts belong to individual dates in the cell preview.
-				cell.Blockers, cell.Warnings = nil, nil
+				cell.Blockers = nil
 			}
 			result.Cells = append(result.Cells, cell)
 		}
@@ -471,21 +465,23 @@ func (p *placementPeriod) selectedDates(day *rpc.WorkloadDay, dates []string) ([
 }
 
 func (s *Service) PlaceWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) ([]string, error) {
-	return s.placeWorkload(ctx, in, actor, nil)
+	return s.placeWorkload(ctx, in, actor, false)
 }
 
-func (s *Service) PlaceImportedWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) (map[string]string, error) {
+func (s *Service) PlaceImportedWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor) error {
 	if !actor.CanEdit || actor.ID == "" || in.GetDay().GetDepartmentId() == 0 {
-		return nil, denied()
+		return denied()
 	}
-	blocked := make(map[string]string)
-	_, err := s.placeWorkload(ctx, in, actor, blocked)
-	return blocked, err
+	if in.RoomId != "" {
+		return invalid("импорт черновиков не назначает аудитории")
+	}
+	_, err := s.placeWorkload(ctx, in, actor, true)
+	return err
 }
 
-func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor, blocked map[string]string) ([]string, error) {
+func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceRequest, actor Actor, imported bool) ([]string, error) {
 	forDepartment := in.Day.GetDepartmentId() != 0
-	assignRoom := forDepartment && in.RoomId != ""
+	assignHall := forDepartment && in.RoomId != ""
 	if !workloadUUID.MatchString(in.RequestId) || !forDepartment && in.RoomId == "" || in.StartMinute < 0 || in.StartMinute >= 1440 {
 		return nil, invalid("выберите время и аудиторию")
 	}
@@ -505,7 +501,7 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 	groups, groupsErr := s.placementGroups(ctx, in.Day, forDepartment)
 	var ids []string
 	write := s.store.WriteWithRooms
-	if blocked != nil || forDepartment && !assignRoom {
+	if forDepartment && !assignHall {
 		write = s.store.Write
 	}
 	err = write(ctx, func(tx *storage.Storage) error {
@@ -526,9 +522,7 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			return groupsErr
 		}
 		view := roomPlacement
-		if blocked != nil && assignRoom && len(in.Day.AdditionalWorkloads) > 0 {
-			view = importedStream
-		} else if assignRoom {
+		if assignHall {
 			view = hallPlacement
 		} else if forDepartment {
 			view = groupPlacement
@@ -551,41 +545,21 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			if err := bindSubject(ctx, tx, p.base.SubjectID, p.base.DepartmentID); err != nil {
 				return err
 			}
-			if blocked != nil {
+			if imported {
 				p.importAuthor = actor.ID
 			}
 			if slot := p.groupSlot(dates, in.StartMinute, "", false, false); slot.Blocker != "" {
 				return planConflict(slot.Blocker)
 			}
 		}
-		if assignRoom {
-			if blocked != nil {
-				var rooms []models.Room
-				if slices.Contains(s.lectureHallIDs, in.RoomId) {
-					if view != importedStream && p.base.Type != scheduleenum.EventType_EVENT_TYPE_LECTURE {
-						return invalid("выберите общую пару или лекцию для зала")
-					}
-					rooms, err = tx.LectureHalls(ctx, []string{in.RoomId})
-					p.base.LectureHallAssigned = true
-				} else {
-					rooms, err = tx.AssignedRooms(ctx, in.Day.DepartmentId)
-				}
-				if err != nil {
-					return err
-				}
-				if err := p.loadPlacementRooms(ctx, tx, dates, rooms, groups); err != nil {
-					return err
-				}
-			} else if err := p.loadLectureHalls(ctx, tx, dates, s.lectureHallIDs, groups); err != nil {
+		if assignHall {
+			if err := p.loadLectureHalls(ctx, tx, dates, s.lectureHallIDs, groups); err != nil {
 				return err
 			}
 		}
 		room, exists := p.catalog.rooms[in.RoomId]
-		if blocked != nil && in.RoomId != "" && (!exists || room.Site.Archived || room.SiteID == "" || room.Capacity <= 0 || room.Remote()) {
-			return invalid("проверьте доступность и вместимость помещения для импорта")
-		}
 		if in.RoomId != "" && !exists {
-			if assignRoom {
+			if assignHall {
 				return invalid("выберите зал из пула лекционных залов")
 			}
 			return invalid("выберите аудиторию и время занятия")
@@ -598,9 +572,9 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 		now := time.Now()
 		var events []models.Event
 		var placements []models.WorkloadPlacement
-		for _, date := range dates {
+		for i, date := range dates {
 			e := p.base
-			if forDepartment && !assignRoom {
+			if forDepartment && !assignHall {
 				e.Date, e.StartMinute = &date, &in.StartMinute
 				if e.ExpectedAttendance == 0 {
 					e.ExpectedAttendance = p.attendanceByDate[date].known
@@ -609,15 +583,7 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 				var cell *rpc.WorkloadCell
 				e, cell = p.cell(date, room, in.StartMinute, true)
 				if len(cell.Blockers) > 0 {
-					if blocked == nil {
-						return connect.NewError(connect.CodeFailedPrecondition, errors.New(date.Format(time.DateOnly)+" — "+strings.Join(cell.Blockers, ". ")))
-					}
-					blocked[date.Format(time.DateOnly)] = strings.Join(cell.Blockers, ". ")
-					if view == importedStream {
-						continue
-					}
-					e.LectureHallAssigned = false
-					setRoom(&e, nil)
+					return connect.NewError(connect.CodeFailedPrecondition, errors.New(date.Format(time.DateOnly)+" — "+strings.Join(cell.Blockers, ". ")))
 				}
 			}
 			e.ID, e.Status, e.Revision, e.AuthorID, e.CreatedAt, e.UpdatedAt = newID(), draft, 1, actor.ID, now, now
@@ -626,11 +592,8 @@ func (s *Service) placeWorkload(ctx context.Context, in *rpc.WorkloadPlaceReques
 			ids = append(ids, e.ID)
 			placements = append(placements, models.WorkloadPlacement{
 				EventID: e.ID, WorkloadID: p.item.ID, Hours: p.item.HoursPerClass,
-				RequestID: in.RequestId, RequestHash: digest[:], Ordinal: int32(len(placements)),
+				RequestID: in.RequestId, RequestHash: digest[:], Ordinal: int32(i),
 			})
-		}
-		if len(events) == 0 {
-			return nil
 		}
 		if err := tx.InsertEvents(ctx, events); err != nil {
 			return err

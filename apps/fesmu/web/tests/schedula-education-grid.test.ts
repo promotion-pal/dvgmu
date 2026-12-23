@@ -57,6 +57,48 @@ test("five workbook rows keep early starts, long blocks and different dates in a
     assert.equal(overlapping[1][1].lessons[0].first.id, "История");
 });
 
+test("fit view keeps full group numbers and a keyboard-accessible grid across faculties", async () => {
+    const { EducationGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education-grid.ui.tsx");
+    const html = renderToStaticMarkup(createElement(EducationGrid, {
+        flows: educationFlows([row("Поток", "10101", "20101")]), overview: true, scale: 0,
+        events: [], days: [], selected: [], remaining: 0, version: 0,
+    }));
+    assert.match(html, /role="region"[^>]*tabindex="0"[^>]*aria-label="Общая сетка"/i);
+    assert.equal(html.match(/scope="colgroup"/g)?.length, 2);
+    for (const group of ["10101", "20101"]) assert.ok(html.includes('>' + group + '</th>'));
+});
+
+test("a group placement stays in its own column under a shared lecture at every start", async () => {
+    const { EducationGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-education-grid.ui.tsx");
+    const groups = ["10101", "10102", "10103", "10104", "10105"];
+    const audience = groups.slice(1);
+    const lecture = lesson("Анатомия", 510, 210, audience);
+    lecture.details!.type = 1;
+    const render = (...selected: string[]) => renderToStaticMarkup(createElement(EducationGrid, {
+        flows: educationFlows([row("Поток", ...groups)]), scale: 100, events: [lecture], selected: [row("Химия", ...selected)],
+        days: [{ weekday: 1, dates: ["2026-10-05"], events: [], slots: [{ start: 510, blocker: "Занята" }, { start: 640, idle: 0 }] }],
+        remaining: 2, version: 0,
+    })).match(/<td[^>]*colSpan="4" rowSpan="2"[^>]*>(.*?)<\/td>/i)?.[1];
+    for (const [index, group] of audience.entries()) {
+        const cell = render(group);
+        assert.ok(cell);
+        assert.equal(cell.match(/class="stage-booked/g)?.length, 1);
+        const slots = cell.match(/<button[^>]*data-start="(?:510|640)"[^>]*>/g);
+        assert.ok(cell.includes("grid-template-columns:repeat(4, minmax(0, 1fr))"));
+        assert.ok(slots);
+        assert.equal(slots.length, 2);
+        for (const slot of slots) {
+            assert.ok(slot.includes(`grid-column:${index + 1}`));
+            assert.ok(slot.includes(group));
+        }
+    }
+    const stream = render(...audience);
+    assert.ok(stream);
+    assert.equal(stream.match(/data-start=/g)?.length, 2);
+    assert.doesNotMatch(stream, /grid-column/);
+    assert.doesNotMatch(render(groups[0])!, /data-start=/);
+});
+
 test("a workload changes the board independently of explicit filters, overview includes all courses", async () => {
     const items = [row("Анатомия", "10101"), row("Химия", "10111"), row("Физика", "10112"), row("История", "20201")];
     items[1].draftHours = items[1].plannedHours;

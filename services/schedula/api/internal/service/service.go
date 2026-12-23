@@ -177,10 +177,8 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 			if err != nil {
 				return err
 			}
-			for _, issue := range issues {
-				if issue.Type != scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-					return connect.NewError(connect.CodeFailedPrecondition, errors.New(issue.Message))
-				}
+			if len(issues) > 0 {
+				return connect.NewError(connect.CodeFailedPrecondition, errors.New(issues[0].Message))
 			}
 		}
 		if err := validateDraftDates(ctx, tx, []models.Event{e}); err != nil {
@@ -361,7 +359,7 @@ func (s *Service) Publish(ctx context.Context, in *rpc.EventPublishRequest) (*rp
 			issues := c.check(event, scheduled)
 			result.Issues = append(result.Issues, issues...)
 		}
-		if hasBlockingIssue(result.Issues) {
+		if len(result.Issues) > 0 {
 			return nil
 		}
 		if err := tx.PublishEvents(ctx, events); err != nil {

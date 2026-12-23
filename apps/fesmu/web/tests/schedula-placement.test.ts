@@ -67,13 +67,28 @@ test("room conflicts share lesson details and keep bookings and unknown reasons 
     ]);
 });
 
-test("room requirements and travel warnings retain the values returned by the service", () => {
-    assert.deepEqual(placementReasons(["Участников 36, мест 30", "Нет оборудования «экран — большой»",
-        "Переход не проверен: между площадками не указан норматив, доступно 15 мин — Биология · 101 · 12:00–13:40"]), [
+test("room requirements and insufficient travel time retain the values returned by the service", () => {
+    const travel = "На переход 15 мин, требуется 20 мин — Биология · группа 101 · 12:00–13:40";
+    assert.deepEqual(placementReasons(["Участников 36, мест 30", "Нет оборудования «экран — большой»", travel]), [
         { titles: ["Не хватает мест"], detail: "Участников 36, мест 30" },
         { titles: ["Нет оборудования"], detail: "экран — большой" },
-        { titles: ["Не задан норматив перехода"], detail: "доступно 15 мин — Биология · 101 · 12:00–13:40" },
+        { titles: ["Мало времени на переход"], detail: travel },
     ]);
+});
+
+test("room warnings combine matching dates and hall blockers stay visible on their own dates", async () => {
+    const { SchedulaHallIssues, SchedulaPlacementIssues } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-issues.ui.tsx");
+    const repeated = renderToStaticMarkup(createElement(SchedulaPlacementIssues, { warnings: [
+        "12.10 · Аудитория 1 · 14 / 20 мест", "19.10 · Аудитория 1 · 14 / 20 мест", "26.10 · Аудитория 1 · 17 / 20 мест",
+    ] }));
+    assert.match(repeated, /12\.10, 19\.10 · Аудитория 1 · 14 \/ 20 мест/);
+    assert.match(repeated, /26\.10 · Аудитория 1 · 17 \/ 20 мест/);
+    const free = { date: "2026-10-12", blockers: [] };
+    const blocked = { date: "2026-10-19", blockers: ["Участников 36, мест 30", "На переход 15 мин, требуется 20 мин"] };
+    const hall = renderToStaticMarkup(createElement(SchedulaHallIssues, { dates: [free, blocked] }));
+    assert.doesNotMatch(hall, /12 окт|<details/);
+    assert.match(hall, /19 окт · Не хватает мест · Участников 36, мест 30/);
+    assert.match(hall, /Мало времени на переход · На переход 15 мин, требуется 20 мин/);
 });
 
 test("placement preview groups identical gaps by audience and teaching-week parity", async () => {

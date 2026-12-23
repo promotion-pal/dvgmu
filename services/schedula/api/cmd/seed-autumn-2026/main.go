@@ -56,29 +56,13 @@ func run(apply bool) error {
 		return err
 	}
 	defer pool.Close()
-	facilities := seed2026.Facilities{URL: os.Getenv("PACKAGE_FACILITIES"), Token: os.Getenv("FACILITIES_INTERNAL_TOKEN")}
-	for _, id := range strings.Split(os.Getenv("SCHEDULA_LECTURE_HALL_IDS"), ",") {
-		if id = strings.TrimSpace(id); id != "" {
-			facilities.LectureHallIDs = append(facilities.LectureHallIDs, id)
-		}
-	}
-	report, err := seed2026.Run(ctx, db, groups, apply, facilities, strings.Split(os.Getenv("SCHEDULA_PUBLIC_ARCHIVE_TERMS"), ",")...)
+	report, err := seed2026.Run(ctx, db, groups, apply, strings.Split(os.Getenv("SCHEDULA_PUBLIC_ARCHIVE_TERMS"), ",")...)
 	if err != nil {
 		return err
 	}
 	fmt.Printf("Групп %d, дисциплин %d, позиций нагрузки %d, циклов %d, черновиков %d. Остаток %d акад. ч.\n",
 		report.Groups, report.Subjects, report.Items, report.Cycles, report.Events, report.UnplacedHours)
 	fmt.Printf("План %d акад. ч. В сентябре %d черновиков без аудиторий и преподавателей (%d ч.). В календаре %d ч.\n", report.PlannedHours, report.SeptemberEvents, report.SeptemberHours, report.PlannedHours-report.UnplacedHours)
-	fmt.Printf("Аудитории назначены для %d из %d кандидатов.\n", report.Events-report.NoRoom, report.Candidates)
-	fmt.Printf("Из %d возможных общих занятий объединено %d. Они покрывают %d исходных записей групп. Всего с помещениями %d исходных записей.\n", report.SharedCandidates, report.SharedEvents, report.SharedPositions, report.Events-report.NoRoom+report.SharedPositions-report.SharedEvents)
-	if len(report.RoomConflicts) > 0 {
-		fmt.Println("| Дата и время | Расписание | ЭКРАН | Помещение | Причина |")
-		fmt.Println("| --- | --- | --- | --- | --- |")
-		for _, row := range report.RoomConflicts {
-			fmt.Println(row)
-		}
-		fmt.Println()
-	}
 	fmt.Printf("Без преподавателя %d, без аудитории %d. Публикаций нет.\n", report.NoTeacher, report.NoRoom)
 	if apply {
 		fmt.Println("Транзакция зафиксирована.")

@@ -9,7 +9,7 @@ import { assignmentDays, assignmentScope, commonResources, eventResources, match
 import { SchedulaTransferDialog } from "./schedula-transfer-request.ui";
 import { SchedulaEventDetails } from "./schedula-event-details.ui";
 import { audiencesOverlap } from "./schedula-lecture.utils";
-import { teachingDayEnd, teachingDayStart } from "./schedula-placement.utils";
+import { groupRoomDates, teachingDayEnd, teachingDayStart } from "./schedula-placement.utils";
 import { SchedulaPlacementIssues } from "./schedula-issues.ui";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Button } from "@/shared/ui/button";
@@ -60,7 +60,7 @@ function assessment(o: ResourceOption, kind: Kind, date?: string) {
     const values = gaps.map(g => (g.before ?? 0) + (g.after ?? 0));
     const max = Math.max(...values);
     const status = o.blocker || o.warning;
-    const [label, ...details] = (kind === "roomId" ? status : o.warning || o.blocker).split("\n");
+    const [label, ...details] = kind === "roomId" ? groupRoomDates(status.split("\n")) : (o.warning || o.blocker).split("\n");
     const notes = [...details, ...(kind === "instructorId" && o.warning && o.blocker ? o.blocker.split("\n") : [])];
     return {
         blocker: o.blocker,
@@ -297,14 +297,14 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
     const lessonBlock = (block: DepartmentLesson[]) => {
         if (block.length === 1) return lessonRow(block[0]);
         const events = block.flatMap(l => l.events);
-        return <details key={keyOf(block[0])} open={chart && block.includes(current)} className="my-1 rounded-md border">
-            <summary className="rounded-md px-3 py-2 hover:bg-muted">
+        return <details key={keyOf(block[0])} open={chart && block.includes(current)} className="my-2 rounded-xl border open:border-input">
+            <summary className="space-y-1 bg-muted px-3 py-3">
                 {subject(block[0])}
-                <span className="block text-xs">{departmentTime(events)}</span>
+                <span className="block text-sm font-medium text-brand tabular-nums">{departmentTime(events)}</span>
                 <small>Назначения по датам · {events.filter(fullyAssigned).length} из {events.length}
                     {block.some(l => l.warnings.length) && " · Есть предупреждения"}</small>
             </summary>
-            <div className="grid gap-1 px-2 pb-2">{block.map(lessonRow)}</div>
+            <div className="grid gap-1 px-3 pb-2">{block.map(lessonRow)}</div>
         </details>;
     };
     const retryBoard = () => { if (meta?.error) setMetaRetry(v => v + 1); else setRetry(v => v + 1); };
@@ -390,8 +390,8 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                         hint={focused?.error ?? "Пара изменилась. Обновите шахматку."} onRetry={retryBoard} /> :
                         !chartLesson || !chartBoard ? <p role="status">Загружаем занятость пары…</p> :
                         <>{chartLesson.warnings.map(w => <p className="signal red" key={w}>⚠ {w}</p>)}
-                        <div className="stage-scroll" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
-                        <div className="stage-lane"><strong>Время</strong><div className="stage-axis">{chartHours.map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
+                        <div className="stage-scroll" data-slot="table-container" role="region" tabIndex={0} aria-label="Занятость в день пары"><div className="stage-chart">
+                        <div className="stage-lane"><strong>Время</strong><div className="stage-axis font-mono">{chartHours.map(t => <span key={t} style={bar(t, 0)}>{timeLabel(t)}</span>)}</div></div>
                         <h3>Группы</h3>{selectedEvent?.details!.audiences.map(a => <div className="stage-lane" key={audienceName(a)}><strong>{audienceName(a)}</strong>
                             <Track events={occupied.filter(b => b.audiences.some(v => audiencesOverlap(a, v)))} event={selectedEvent} onOpen={openInterval} /></div>)}
                         {selectedEvent && (["instructorId", "roomId"] as Kind[]).map(k => {
@@ -446,22 +446,22 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             {kinds.filter(k => occupiedIds(interval,k).length).map(k => <p key={k}>{plural(k)} · {occupiedIds(interval,k).map(id => name(k,id)).join(", ")}</p>)}</DialogContent></Dialog>}
         {chooser && series && <Dialog open onOpenChange={open => { if (!open && !busy) { setChooser(undefined); setError(""); } }}><DialogContent data-schedula aria-describedby={undefined} className="gap-3 sm:max-w-lg">
             <DialogHeader><DialogTitle>{chooser.kind === "roomId" ? "Назначить аудитории" : "Назначить преподавателя"}</DialogTitle></DialogHeader>
-            <div className="stage-dialog-lesson">{subject(series)}<small>{lessonTime(series)}</small></div>
+            <div className="stage-dialog-lesson rounded-xl bg-muted p-3">{subject(series)}<small className="tabular-nums">{lessonTime(series)}</small></div>
             {days.length > 1 && <fieldset className="grid min-w-0 gap-2">
-                <legend className="mb-1 font-medium">Даты назначения · {chooser.dates.length} из {days.length}</legend>
+                <legend className="mb-1 font-medium tabular-nums">Даты назначения · {chooser.dates.length} из {days.length}</legend>
                 <div className="flex flex-wrap gap-1">
                     <Button size="sm" variant="outline" disabled={busy} onClick={() => changeDates(days.filter(d => !d.locked).map(d => d.date))}>Все доступные</Button>
                     <Button size="sm" variant="outline" disabled={busy || !days.some(d => !d.locked && d.empty)}
                         onClick={() => changeDates(days.filter(d => !d.locked && d.empty).map(d => d.date))}>Без назначений</Button>
                     <Button size="sm" variant="ghost" disabled={busy || !chooser.dates.length} onClick={() => changeDates([])}>Снять выбор</Button>
                 </div>
-                <div className="max-h-[22dvh] divide-y overflow-y-auto rounded-md border">
-                    {days.map(day => <label key={day.date} className="flex items-start gap-2 px-3 py-2 has-disabled:opacity-70">
+                <div className="max-h-[max(6rem,22dvh)] divide-y overflow-y-auto rounded-xl border">
+                    {days.map(day => <label key={day.date} className="flex items-start gap-3 px-3 py-2 has-disabled:opacity-70 has-aria-checked:bg-muted">
                         <Checkbox className="mt-0.5" disabled={busy || day.locked} checked={chooser.dates.includes(day.date)}
                             onCheckedChange={checked => changeDates(checked ? [...chooser.dates, day.date] : chooser.dates.filter(d => d !== day.date))} />
                         <span className="min-w-0 flex-1 wrap-anywhere"><strong>{dateLabel(day.date)}</strong>
                             {day.events.map(e => <span className="block text-xs text-muted-foreground" key={e.id}>
-                                {day.events.length > 1 && eventTime(e) + " · "}
+                                {day.events.length > 1 && <span className="font-mono">{eventTime(e)} · </span>}
                                 {chooser.kind === "roomId" && e.lectureHallAssigned
                                     ? (roomLabel(e.room) || "Лекционный зал") + " · Зал закреплён отделом"
                                     : eventResources(e, chooser.kind).map(id => name(chooser.kind, id)).join(", ") || "Без назначения"}
@@ -473,7 +473,7 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
             {!scope ? <p role="status">Выберите даты назначения.</p> : !modalLesson ?
                 subset?.error || subset?.data ? <p role="alert">{subset.error || "Назначения изменились. Закройте окно и обновите шахматку."}</p>
                     : <p role="status">Проверяем доступность на выбранные даты…</p> : <>
-            <div className="stage-resource-options max-h-[32dvh] overflow-y-auto">
+            <div className="stage-resource-options max-h-[max(8rem,32dvh)] overflow-y-auto p-1">
                 {choices(modalLesson, chooser.kind).all.map(o => {
                     const selected = ids.includes(o.id);
                     const selectedInstructor = selected && ids.length === 1;
@@ -492,16 +492,16 @@ export function SchedulaDepartment({ departmentId: dep, departments: allowed, pa
                 })}
                 {!options(modalLesson, chooser.kind).length && <p>Нет ресурсов кафедры.</p>}
             </div>
-            {days.length > 1 && <p className="text-sm" aria-live="polite">
+            {days.length > 1 && <p className="text-sm font-medium text-brand" aria-live="polite">
                 {changed ? <>{ids.length ? (hasAssignment ? "Заменить на " : "Назначить ") + ids.map(id => name(chooser.kind, id)).join(", ") : "Снять назначение"} на выбранные даты ({chooser.dates.length}).</>
                     : !initial ? "На выбранных датах разные назначения. При сохранении они будут заменены." : "Изменения затронут только выбранные даты."}
             </p>}
             <div className="empty:absolute" aria-live="polite"><SchedulaPlacementIssues warnings={preview?.data?.warnings} /></div>
-            {(preview?.data?.blocker || preview?.error) && <p role="alert" className="whitespace-pre-line">{preview.data?.blocker || preview.error}</p>}
+            {(preview?.data?.blocker || preview?.error) && <p role="alert" className="whitespace-pre-line text-destructive">{preview.data?.blocker || preview.error}</p>}
             {multipleRooms && <SchedulaRoomAllocations allocations={allocations}
                 singleRoom={singleRoom && { id: singleRoom.id, label: roomLabel(singleRoom) }} disabled={busy}
                 onKeepRoom={id => changeResource([id])} />}
-            {error && <p role="alert" className="whitespace-pre-line">{error}</p>}
+            {error && <p role="alert" className="whitespace-pre-line text-destructive">{error}</p>}
             <DialogFooter>
                 {(ids.length > 0 || !changed && hasAssignment) && (chooser.kind === "roomId" || hasAssignment) &&
                     <Button variant="outline" disabled={busy} onClick={() => series.events.length === 1 && chooser.kind === "instructorId"

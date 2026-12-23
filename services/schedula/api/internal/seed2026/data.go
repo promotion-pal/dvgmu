@@ -25,7 +25,6 @@ type entry struct {
 	dates                             []string
 	starts                            []int32
 	first, last                       string
-	rooms                             []assignment
 }
 
 var theoryEnds = map[string][]string{
@@ -119,14 +118,24 @@ func checkGroups(entries []entry, groups []service.Group) (int, error) {
 	}
 	var missing []string
 	for code, course := range expected {
-		matches := byCode[code]
-		if len(matches) != 1 || matches[0].Course != course || matches[0].Count <= 0 || fmt.Sprint(matches[0].Faculty) != code[:2] {
+		seen := map[string]bool{}
+		valid := true
+		for _, g := range byCode[code] {
+			prefix := fmt.Sprint(g.Faculty)
+			allowed := prefix == code[:2] || code == "10503" && prefix == "11"
+			if !allowed || g.Course != course || g.Count <= 0 || seen[prefix] {
+				valid = false
+				break
+			}
+			seen[prefix] = true
+		}
+		if !valid || !seen[code[:2]] {
 			missing = append(missing, code)
 		}
 	}
 	if len(missing) > 0 {
 		slices.Sort(missing)
-		return 0, fmt.Errorf("MDM · нет однозначной активной группы с нужным курсом и факультетом (%d из %d): %s", len(missing), len(expected), strings.Join(missing, ", "))
+		return 0, fmt.Errorf("MDM · проверьте состав активных групп, курсы и коды направлений (%d из %d): %s", len(missing), len(expected), strings.Join(missing, ", "))
 	}
 	return len(expected), nil
 }
@@ -134,7 +143,7 @@ func checkGroups(entries []entry, groups []service.Group) (int, error) {
 func (r *Report) countSemester(entries []entry) error {
 	for _, e := range entries {
 		r.PlannedHours += e.planned
-		cut, _ := slices.BinarySearch(e.dates, screenStart)
+		cut, _ := slices.BinarySearch(e.dates, octoberStart)
 		if cut > 0 && e.kind == enums.EventType_EVENT_TYPE_CYCLE && e.planned != int32(len(e.dates))*e.hours {
 			return fmt.Errorf("%s · проверьте распределение часов сентября", e.source)
 		}

@@ -335,10 +335,8 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 				if err := checkCycleOccupancy(e, state.occupied[*e.Date]); err != nil {
 					return err
 				}
-				for _, issue := range state.catalog.check(e, state.occupied[*e.Date]) {
-					if issue.Type != enums.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING {
-						return planConflict(e.Date.Format("02.01") + " · " + issue.Message)
-					}
+				if issues := state.catalog.check(e, state.occupied[*e.Date]); len(issues) > 0 {
+					return planConflict(e.Date.Format("02.01") + " · " + issues[0].Message)
 				}
 			}
 		}

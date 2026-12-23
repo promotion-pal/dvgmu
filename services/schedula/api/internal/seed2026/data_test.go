@@ -40,6 +40,28 @@ func TestSeedCoverage(t *testing.T) {
 	}
 }
 
+func TestMixedGroupRoster(t *testing.T) {
+	entries, err := readEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries = slices.DeleteFunc(entries, func(e entry) bool { return e.audiences[0].Group != "10503" })
+	primary := service.Group{Code: "10503", Faculty: 10, Course: 5, Count: 10}
+	secondary := service.Group{Code: "10503", Faculty: 11, Course: 5, Count: 1}
+	for _, groups := range [][]service.Group{{primary}, {primary, secondary}, {secondary, primary}} {
+		if n, err := checkGroups(entries, groups); err != nil || n != 1 {
+			t.Fatalf("group 10503: %d, %v", n, err)
+		}
+	}
+	wrongCourse, empty, unknown := secondary, secondary, secondary
+	wrongCourse.Course, empty.Count, unknown.Faculty = 4, 0, 0
+	for _, groups := range [][]service.Group{{secondary}, {primary, primary}, {primary, secondary, secondary}, {primary, wrongCourse}, {primary, empty}, {primary, unknown}} {
+		if _, err := checkGroups(entries, groups); err == nil {
+			t.Errorf("accepted invalid roster: %+v", groups)
+		}
+	}
+}
+
 func TestAutumnDatesAndTimes(t *testing.T) {
 	entries, err := readEntries()
 	if err != nil {

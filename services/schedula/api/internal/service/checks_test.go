@@ -144,7 +144,7 @@ func TestTravelOnlyBetweenConsecutiveLessons(t *testing.T) {
 	}
 }
 
-func TestTravelDistinguishesMissingNormFromZero(t *testing.T) {
+func TestTravelUsesOnlyTheConfiguredDirection(t *testing.T) {
 	day, _ := date("2026-11-24")
 	lesson := func(id, site string, start int32) models.Event {
 		room := models.Room{ID: id, SiteID: site, Capacity: 30, OpensAt: 480, ClosesAt: 1140}
@@ -161,8 +161,8 @@ func TestTravelDistinguishesMissingNormFromZero(t *testing.T) {
 		kind    scheduleenum.IssueType
 		message string
 	}{
-		{name: "missing", kind: scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, message: "Переход не проверен: между площадками не указан норматив, доступно 10 мин"},
-		{name: "only reverse direction", travel: map[[2]string]int32{{"clinic", "main"}: 0}, kind: scheduleenum.IssueType_ISSUE_TYPE_TRAVEL_NORM_MISSING, message: "Переход не проверен: между площадками не указан норматив, доступно 10 мин"},
+		{name: "missing"},
+		{name: "only reverse direction", travel: map[[2]string]int32{{"clinic", "main"}: 15}},
 		{name: "explicit zero", travel: map[[2]string]int32{{"main", "clinic"}: 0}},
 		{name: "exact norm", travel: map[[2]string]int32{{"main", "clinic"}: 10}},
 		{name: "too short", travel: map[[2]string]int32{{"main", "clinic"}: 15}, kind: scheduleenum.IssueType_ISSUE_TYPE_TRAVEL, message: "На переход 10 мин, требуется 15 мин"},
@@ -184,6 +184,32 @@ func TestTravelDistinguishesMissingNormFromZero(t *testing.T) {
 	second.Room.SiteID = first.Room.SiteID
 	if issues := (catalog{}).check(second, []models.Event{first}); len(issues) != 0 {
 		t.Fatalf("different rooms in the same site do not need a norm: %v", issues)
+	}
+}
+
+func TestHallRecommendationWithoutTravelNorm(t *testing.T) {
+	day, _ := date("2026-11-24")
+	previous := models.Room{ID: "previous", SiteID: "main"}
+	fit := models.Room{ID: "fit", SiteID: "second", Capacity: 20, OpensAt: 480, ClosesAt: 1140}
+	large := models.Room{ID: "large", SiteID: "main", Capacity: 40, OpensAt: 480, ClosesAt: 1140}
+	audience := []models.Audience{{Group: "301", Course: 3}}
+	p := placementPeriod{}
+	p.catalog.Rooms = []models.Room{fit, large}
+	p.setRoomOccupancy([]models.Event{{
+		ID: "previous-lesson", Date: &day, StartMinute: new(int32(480)), DurationMinutes: 145,
+		RoomID: &previous.ID, Room: previous, Audiences: audience,
+	}})
+	lecture := models.Event{
+		Date: &day, StartMinute: new(int32(640)), DurationMinutes: 100, Type: scheduleenum.EventType_EVENT_TYPE_LECTURE,
+		Audiences: audience, ExpectedAttendance: 20, LectureHallAssigned: true,
+	}
+	out := &rpc.LectureHallsFetchResponse{}
+	if err := p.hallOptions(t.Context(), []models.Event{lecture}, out); err != nil {
+		t.Fatal(err)
+	}
+	if out.RecommendedRoomId != fit.ID || len(out.Options) != 2 || len(out.Options[0].Dates) != 1 ||
+		len(out.Options[0].Dates[0].Warnings) != 0 || len(out.Options[0].Dates[0].Blockers) != 0 {
+		t.Fatalf("expected the smaller hall without travel issues: %v", out)
 	}
 }
 
