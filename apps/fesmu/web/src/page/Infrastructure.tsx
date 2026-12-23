@@ -1,21 +1,18 @@
-import { CommonFilterChips, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
-import { CommonModal } from "@/shared/components/modal";
+import { CommonFilterChips, CommonFilterMultiSelect, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonWrapper } from "@/shared/components/wrapper";
-import { urlCodec, useUrlState } from "@/features/lib/url-state";
-import type { UrlStateSchema } from "@/features/lib/url-state";
-import { Button } from "@/shared/ui/button";
+import { urlCodec, useUrlState, type UrlStateSchema } from "@/features/lib/url-state";
 import { Card } from "@/shared/ui/card";
-import { InfrastructureList, filterInfrastructureMap, indexInfrastructureRooms, useInfrastructure, useInfrastructureFilter } from "@/widgets/infrastructure";
-import { LOCATION_COMMON_TYPE_LABEL } from "@/widgets/infrastructure/infrastructure.fn";
-import { RoomDetails, mapSelection, useMapRooms } from "@/widgets/facilities";
+import { Button } from "@/shared/ui/button";
+import { filterInfrastructureMap } from "@/widgets/infrastructure/infrastructure-map.model";
+import { RoomDetails, RoomDirectory, RoomInventory, mapSelection, useMapRooms } from "@/widgets/facilities";
+import { useRoomFilter } from "@/widgets/facilities/room-filter";
+import { resolveLegacyRoom } from "@/widgets/facilities/legacy-room";
 import { ROUTE } from "@/shared/config/path";
 import { CommonServiceError } from "@/shared/components/state";
-import { Link } from "react-router-dom";
-import { useInventory } from "@/widgets/inventory";
-import { LocationCommonType } from "@fesmu/contract/fesmu/enum/v1/location.enum_pb";
-import { BoxIcon, ListIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react";
-import type { FC } from "react";
-import { Suspense, lazy, useEffect, useEffectEvent, useMemo } from "react";
+import { Code, ConnectError } from "@connectrpc/connect";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { BoxIcon, ListIcon, XIcon } from "lucide-react";
+import { Suspense, lazy, useEffect, useState, type FC } from "react";
 
 // three.js is heavy; it is loaded only when someone opens the model.
 const InfrastructureModel = lazy(() => import("@/widgets/infrastructure/infrastructure.model"));
@@ -23,159 +20,120 @@ const InfrastructureModel = lazy(() => import("@/widgets/infrastructure/infrastr
 type InfrastructureView = "list" | "model";
 interface ViewState {
     view: InfrastructureView;
-    roomId?: number;
+    roomId?: string;
     facilityId?: string;
 }
 const VIEW_SCHEMA: UrlStateSchema<ViewState> = {
     view: { key: "view", codec: urlCodec.oneOf(["list", "model"] as const) },
     facilityId: { key: "facility", codec: urlCodec.text },
-    roomId: { key: "room", codec: urlCodec.integer },
+    roomId: { key: "room", codec: urlCodec.text },
 };
 const VIEW_FALLBACK: ViewState = { view: "list" };
 
-const LOCATION_OPTIONS = Object.entries(LOCATION_COMMON_TYPE_LABEL).map(([value, label]) => ({ value, label }));
+const directoryLink = (id: string) => `${ROUTE.FACILITIES}?room=${encodeURIComponent(id)}`;
+
+function LegacyLink({ id }: { id: string }) {
+    const [params] = useSearchParams();
+    const [resolved, setResolved] = useState<string>();
+    const [error, setError] = useState<ConnectError>();
+    const [version, setVersion] = useState(0);
+    useEffect(() => {
+        let active = true;
+        resolveLegacyRoom(id).then(room => {
+            if (active) setResolved(room);
+        }, cause => {
+            if (active) setError(ConnectError.from(cause));
+        });
+        return () => { active = false; };
+    }, [id, version]);
+
+    if (resolved) {
+        if (params.get("view") !== "model") return <Navigate replace to={directoryLink(resolved)} />;
+        const next = new URLSearchParams(params);
+        next.delete("room");
+        next.set("facility", resolved);
+        return <Navigate replace to={{ search: next.toString() }} />;
+    }
+    if (!error) return <p role="status" className="p-4">Поиск помещения…</p>;
+    return <Card className="m-4 grid gap-3 p-4">
+        {error.code === Code.NotFound || error.code === Code.InvalidArgument
+            ? <p role="alert">У этой ссылки нет подтверждённого соответствия в реестре помещений.</p>
+            : <CommonServiceError hint={error.rawMessage} onRetry={() => { setError(undefined); setVersion(v => v + 1); }} />}
+        <Link className="underline" to={ROUTE.FACILITIES}>Все помещения</Link>
+    </Card>;
+}
 
 export default function InfrastructurePage() {
-    const { infrastructureRes, infrastructureModal, activeMenu } = useInfrastructure();
-    const { filter, setFilter, floorOptions, filtered } = useInfrastructureFilter(infrastructureRes.list);
     const [{ view, roomId, facilityId }, setView] = useUrlState(VIEW_SCHEMA, VIEW_FALLBACK);
+    if (roomId && !facilityId) return <LegacyLink key={roomId} id={roomId} />;
+    if (view === "list" && facilityId) return <Navigate replace to={directoryLink(facilityId)} />;
+    const toggle = <ViewToggle view={view} onChange={next => { if (next !== view) setView({ view: next }); }} />;
+    if (view === "list") return <RoomDirectory viewToggle={toggle} />;
+    return <BuildingMap facilityId={facilityId} onSelect={id => setView({ view, facilityId: id })} toggle={toggle} />;
+}
 
-    const map = useMapRooms(view === "model");
+function BuildingMap({ facilityId, onSelect, toggle }: {
+    facilityId?: string;
+    onSelect: (id?: string) => void;
+    toggle: React.ReactNode;
+}) {
+    const map = useMapRooms();
     const facilities = map.data?.rooms;
-    const itemsByKey = useMemo(() => indexInfrastructureRooms(infrastructureRes.list), [infrastructureRes.list]);
-    const mapFilter = useMemo(() => filterInfrastructureMap(map.plan?.floors ?? [], itemsByKey, facilities, filter),
-        [map.plan, itemsByKey, facilities, filter]);
-    const selectRoom = (id?: bigint, facilityId?: string) =>
-        setView(current => ({ ...current, roomId: id !== undefined ? Number(id) : undefined, facilityId }));
-    const closeRoom = () => selectRoom();
-
-    const loadRooms = useEffectEvent(infrastructureRes.fetch);
-    useEffect(() => {
-        void loadRooms();
-    }, []);
-
-    const selectedId = roomId !== undefined ? BigInt(roomId) : undefined;
-    const { facility, selected } = mapSelection(facilities, facilityId,
-        infrastructureRes.list.find(item => item.id === selectedId));
-
+    const selected = mapSelection(facilities, facilityId);
+    const filter = useRoomFilter(map.data?.types);
+    const { highlighted, floors, floorOptions, options, visibleSelection } =
+        filterInfrastructureMap(map.plan?.floors ?? [], facilities, filter, facilityId);
+    const facility = visibleSelection ? selected : undefined;
     return (
         <CommonWrapper
             title="Инфраструктура"
-            description="Управление помещениями и инфраструктурой"
-            action={
-                <div className="flex flex-wrap items-center gap-3">
-                    <ViewToggle view={view} onChange={(next) => setView((current) => ({ ...current, view: next }))} />
-                    <Button type="button" onClick={() => infrastructureModal.openModal("create")}>
-                        <PlusIcon />Добавить помещение
-                    </Button>
-                </div>
-            }
+            description="Макет помещений · корпус № 1"
+            action={toggle}
             filter={{
                 render: {
-                    count: infrastructureRes.loading || (view === "model" && map.loading)
-                        ? undefined : view === "model" ? mapFilter.highlighted.size : filtered.length,
+                    count: map.data ? highlighted.size : undefined,
                     collapsedSummary: [
-                        filter.floors.length > 0 && `Этажи ${filter.floors.join(", ")}`,
-                        LOCATION_OPTIONS.find((v) => v.value === String(filter.location))?.label,
+                        floors.length > 0 && "Этажи " + floors.join(", "),
+                        ...filter.typeFilter.options.filter(o => filter.typeFilter.values.includes(o.value)).map(o => o.label),
                     ].filter(Boolean).join(" · "),
-                    onReset: filter.search || filter.floors.length || filter.location !== undefined
-                        ? () => setFilter({ search: "", floors: [] }) : undefined,
-                    search: (
-                        <CommonSearchInput
-                            value={filter.search}
-                            onChange={(search) => setFilter((current) => ({ ...current, search }))}
-                            placeholder="Номер или название помещения"
-                        />
-                    ),
+                    onReset: filter.search || filter.floors.length || filter.typeCodes.length ? filter.reset : undefined,
+                    search: <CommonSearchInput value={filter.search} onChange={filter.setSearch} placeholder="Номер или название помещения" />,
                     children: (
-                        <div className="flex flex-wrap items-end gap-4">
-                            <CommonFilterChips
-                                label="Этаж"
-                                options={view === "model" ? mapFilter.floorOptions : floorOptions}
-                                value={view === "model" ? mapFilter.floors : filter.floors}
-                                onChange={(floors) => setFilter((current) => ({ ...current, floors }))}
-                            />
-
-                            <CommonFilterSelect
-                                label="Тип помещения"
-                                allLabel="Все типы"
-                                options={LOCATION_OPTIONS}
-                                value={filter.location !== undefined ? String(filter.location) : undefined}
-                                onChange={(location) =>
-                                    setFilter((current) => ({ ...current, location: location !== undefined ? Number(location) : undefined }))
-                                }
-                            />
+                        <div className="flex min-w-0 flex-wrap items-end gap-4">
+                            <CommonFilterChips label="Этаж" options={floorOptions} value={floors} onChange={filter.setFloors} />
+                            <CommonFilterMultiSelect label="Тип помещения" allLabel="Все типы" {...filter.typeFilter} />
                         </div>
                     ),
                 },
             }}
         >
-            {view === "list" ? (
-                <InfrastructureList
-                    activeMenu={activeMenu}
-                    infrastructureModal={infrastructureModal}
-                    list={filtered}
-                    isEmpty={filtered.length === 0}
-                    filtered={!infrastructureRes.empty}
-                    isLoading={infrastructureRes.loading}
-                    isError={!!infrastructureRes.error}
-                />
-            ) : (
-                <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_18.75rem]">
-                    <Suspense fallback={<div className="h-[70vh] min-h-105 animate-pulse rounded-xl bg-muted/40" />}>
-                        <InfrastructureModel
-                            itemsByKey={itemsByKey}
-                            highlighted={mapFilter.highlighted}
-                            floors={mapFilter.floors}
-                            selectedId={selected?.id}
-                            facilities={facilities}
-                            selectedFacility={facility?.id}
-                            onSelect={selectRoom}
-                        />
-                    </Suspense>
-
-                    <div className="grid min-w-0 grid-cols-1 content-start gap-3 wrap-anywhere">
-                        {mapFilter.roomOptions.length > 0 && (
-                            <CommonFilterSelect
-                                searchable
-                                label="Помещение на макете"
-                                allLabel="Выберите помещение"
-                                options={mapFilter.roomOptions}
-                                value={mapFilter.roomOptions.find(option => facility
-                                    ? option.facilityId === facility.id
-                                    : selected && option.roomId === selected.id)?.value}
-                                onChange={(value) => {
-                                    const option = mapFilter.roomOptions.find(room => room.value === value);
-                                    selectRoom(option?.roomId, option?.facilityId);
-                                }}
-                            />
-                        )}
-                        {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
-                        {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
-                        {facility && <Card className="portal-action-card grid gap-3 p-4 transition-colors">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <Link className="text-sm text-brand underline underline-offset-4" to={`${ROUTE.FACILITIES}?room=${encodeURIComponent(facility.id)}`}>Открыть в реестре</Link>
-                                <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={closeRoom}><XIcon /></Button>
-                            </div>
-                            <RoomDetails room={facility} site={map.data?.site} types={map.data?.types} />
-                        </Card>}
-                        {selected && facility && <h3 className="text-sm font-medium">Учёт инвентаря</h3>}
-                        {(selected || !facility) && <RoomPanel
-                            room={selected}
-                            onClose={closeRoom}
-                            onEdit={(id) => infrastructureModal.openModal("update", id)}
-                        />}
-                    </div>
-
-                    <CommonModal
-                        {...infrastructureModal}
-                        title={infrastructureModal.modalConfig[infrastructureModal.type].title}
-                        description={infrastructureModal.modalConfig[infrastructureModal.type].description}
-                    >
-                        {infrastructureModal.modalConfig[infrastructureModal.type].component}
-                    </CommonModal>
+            <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_18.75rem]">
+                <Suspense fallback={<div className="h-[70vh] min-h-105 animate-pulse rounded-xl bg-muted/40" />}>
+                    <InfrastructureModel highlighted={highlighted} floors={floors} facilities={facilities}
+                        selectedFacility={facility?.id} onSelect={onSelect} />
+                </Suspense>
+                <div className="grid min-w-0 grid-cols-1 content-start gap-3 wrap-anywhere">
+                    {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
+                    {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}
+                    {map.data && <CommonFilterSelect searchable wrap label="Помещение на макете"
+                        allLabel={options.length ? "Выберите помещение" : "Нет совпадений"} disabled={!options.length}
+                        options={options} value={facility?.id} onChange={onSelect} />}
+                    {map.data && facilityId && <Card className="portal-action-card grid gap-3 p-4 transition-colors">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Link className="text-sm text-brand underline underline-offset-4" to={directoryLink(facilityId)}>Открыть в реестре</Link>
+                            <Button variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={() => onSelect()}><XIcon /></Button>
+                        </div>
+                        {facility ? <>
+                            <RoomDetails room={facility} site={map.data.site} types={map.data.types} />
+                            <RoomInventory roomId={facility.id} />
+                        </> : <p role="status" className="text-sm">{selected ? "Помещение скрыто фильтрами." :
+                            "Помещение не найдено на макете. Проверьте расположение и архив в реестре."}</p>}
+                    </Card>}
+                    {map.data && !facilityId && <Card className="p-4 text-sm text-muted-foreground">
+                        Нажмите на кабинет на макете, чтобы увидеть его карточку.
+                    </Card>}
                 </div>
-            )}
+            </div>
         </CommonWrapper>
     );
 }
@@ -196,63 +154,5 @@ const ViewToggle: FC<{ view: InfrastructureView; onChange: (view: Infrastructure
                 </Button>
             ))}
         </div>
-    );
-};
-
-interface RoomPanelProps {
-    room?: ReturnType<typeof useInfrastructure>["infrastructureRes"]["list"][number];
-    onClose: () => void;
-    onEdit: (id: bigint) => void;
-}
-const RoomPanel: FC<RoomPanelProps> = ({ room, onClose, onEdit }) => {
-    const inventory = useInventory();
-
-    useEffect(() => {
-        inventory.fetch();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    if (!room) {
-        return (
-            <Card className="h-fit p-4 text-sm text-muted-foreground">
-                Выберите кабинет на макете или в списке, чтобы увидеть его карточку и инвентарь.
-            </Card>
-        );
-    }
-
-    const items = inventory.list.filter((item) => item.infrastructureId === room.id);
-
-    return (
-        <Card className="portal-action-card flex h-fit flex-col gap-3 p-4 transition-colors">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-[1_1_10rem]">
-                    <p className="font-semibold text-base">{room.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                        {[room.floor ? `${room.floor} этаж` : "", room.location !== LocationCommonType.UNSPECIFIED ? LOCATION_COMMON_TYPE_LABEL[room.location] : ""]
-                            .filter(Boolean)
-                            .join(" · ")}
-                    </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
-                    <Button type="button" variant="ghost" size="icon" aria-label="Изменить помещение" onClick={() => onEdit(room.id)}><PencilIcon /></Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label="Закрыть карточку" onClick={onClose}><XIcon /></Button>
-                </div>
-            </div>
-
-            {room.description && <p className="text-sm text-muted-foreground">{room.description}</p>}
-
-            <div className="flex flex-col gap-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Инвентарь · {items.length}</p>
-                {inventory.error && <CommonServiceError hint="Не удалось загрузить инвентарь" onRetry={inventory.fetch} />}
-                {inventory.loading && <p role="status" className="text-xs text-muted-foreground">Загрузка…</p>}
-                {!inventory.error && !inventory.loading && items.length === 0 && <p className="text-sm text-muted-foreground">Инвентаря нет</p>}
-                {items.map((item) => (
-                    <div key={item.id.toString()} className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-sm">
-                        <span>{item.title}</span>
-                        <span className="text-sm text-muted-foreground tabular-nums">{item.inventoryNumber}</span>
-                    </div>
-                ))}
-            </div>
-        </Card>
     );
 };

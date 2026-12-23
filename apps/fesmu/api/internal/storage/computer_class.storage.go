@@ -58,7 +58,7 @@ func (s *ComputerClassStorage) saveSession(ctx context.Context, session *models.
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Use the same row lock as booking creation and approval.
 		var hall models.Hall
-		res := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("class_room <> '' AND lower(trim(class_room))=lower(trim(?))", session.Room).Limit(1).Find(&hall)
+		res := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("class_room <> '' AND hall_class_key(class_room)=hall_class_key(?)", session.Room).Limit(1).Find(&hall)
 		if res.Error != nil {
 			return res.Error
 		}

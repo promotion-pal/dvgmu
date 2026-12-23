@@ -209,6 +209,7 @@ func TestAuthorize_BySections(t *testing.T) {
 		return context.WithValue(context.Background(), userKey, &User{UUID: "u", Roles: roles, Permissions: perms})
 	}
 	const (
+		rooms = "/contract.service.v1.InventoryService/InventoryRoomFetch"
 		read  = "/contract.service.v1.InventoryService/InventoryFetch"
 		byID  = "/contract.service.v1.InventoryService/InventoryByID"
 		write = "/contract.service.v1.InventoryService/InventoryUpdate"
@@ -223,6 +224,10 @@ func TestAuthorize_BySections(t *testing.T) {
 		{"staff without access → read", as([]string{RoleStaff}), read, false},
 		{"fetch → read", as(nil, fetch), read, true},
 		{"fetch → by id", as(nil, fetch), byID, true},
+		{"fetch → rooms", as(nil, fetch), rooms, true},
+		{"post → rooms", as(nil, post), rooms, true},
+		{"infrastructure → rooms", as(nil, Perm(SectionInfrastructure, ActionPost)), rooms, false},
+		{"infrastructure → inventory", as(nil, Perm(SectionInfrastructure, ActionPost)), read, false},
 		{"fetch → write", as(nil, fetch), write, false},
 		{"post → read", as(nil, post), read, true},
 		{"post → write", as(nil, post), write, true},

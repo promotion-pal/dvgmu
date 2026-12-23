@@ -81,11 +81,16 @@ export function groupRooms(columns: RoomSource[], siteIds: Readonly<Record<strin
     });
 }
 
-export function roomTitle(name: string, number: string, site?: RoomLocation, address?: string) {
-    const label = number && normalize(name) !== normalize(`Аудитория №${number}`) && numberKey(name) !== numberKey(number)
+export function importSiteLabel(site: RoomLocation | undefined, labels: ReadonlyMap<string, string>, source: RoomSource) {
+    if (!site) return source.address || source.site;
+    return labels.get(site.id) || site.address;
+}
+
+export function roomTitle(name: string, number: string, siteLabel?: string) {
+    const label = number && numberKey(name.replace(/^(?:аудитория|ауд\.)\s*/iu, "")) !== numberKey(number)
         ? [`ауд. ${number}`, name].filter(Boolean).join(" · ")
         : number ? `ауд. ${number}` : name;
-    return [site?.name || site?.address || address || "Площадка не выбрана", label || "Помещение не указано"].join(" · ");
+    return [siteLabel || "Площадка не выбрана", label || "Помещение не указано"].join(" · ");
 }
 
 export function matchRoom(rooms: RoomRecord[], site: RoomLocation | undefined, number: string, name: string) {
@@ -101,6 +106,7 @@ export function matchRoom(rooms: RoomRecord[], site: RoomLocation | undefined, n
 
 export function unavailableRoom(record: RoomRecord) {
     if (record.archived) return "Помещение в архиве";
+    if (record.room?.purpose === RoomPurpose.UNSPECIFIED) return "Назначение помещения не уточнено";
     if (record.room?.purpose !== RoomPurpose.TEACHING) return "Помещение неучебное";
     return "";
 }

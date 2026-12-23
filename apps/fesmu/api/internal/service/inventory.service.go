@@ -4,37 +4,51 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
+
+	"connectrpc.com/connect"
 
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/utils"
+	pb "fesmu/contract/fesmu/service/v1"
 )
 
 type InventorySaver interface {
 	InventoryCreate(ctx context.Context, inventory *models.Inventory) (int64, error)
-	InventoryUpdate(ctx context.Context, inventory *models.Inventory) error
+	InventoryUpdate(ctx context.Context, inventory *models.Inventory, paths []string) error
 	InventoryDelete(ctx context.Context, id int64) error
 }
 
 type InventoryProvider interface {
-	InventoryFetch(ctx context.Context) ([]*models.Inventory, error)
+	InventoryFetch(ctx context.Context, roomID *string, unmapped bool) ([]*models.Inventory, error)
 	InventoryByID(ctx context.Context, id int64) (*models.Inventory, error)
 }
 
+type InventoryRooms interface {
+	InventoryRoomFetch(context.Context) ([]*pb.InventoryRoom, error)
+	ValidateRoom(context.Context, string) error
+}
+
 type InventoryService struct {
+	rooms    InventoryRooms
 	log      *slog.Logger
 	saver    InventorySaver
 	provider InventoryProvider
 }
 
-func NewInventoryService(log *slog.Logger, saver InventorySaver, provider InventoryProvider) *InventoryService {
-	return &InventoryService{log: log, saver: saver, provider: provider}
+func NewInventoryService(log *slog.Logger, saver InventorySaver, provider InventoryProvider, rooms InventoryRooms) *InventoryService {
+	return &InventoryService{log: log, saver: saver, provider: provider, rooms: rooms}
 }
 
-func (s *InventoryService) InventoryFetch(ctx context.Context) ([]*models.Inventory, error) {
+func (s *InventoryService) InventoryRoomFetch(ctx context.Context) ([]*pb.InventoryRoom, error) {
+	return s.rooms.InventoryRoomFetch(ctx)
+}
+
+func (s *InventoryService) InventoryFetch(ctx context.Context, roomID *string, unmapped bool) ([]*models.Inventory, error) {
 	const op = "Inventory.InventoryFetch"
 	log := s.log.With(slog.String("op", op))
 
-	list, err := s.provider.InventoryFetch(ctx)
+	list, err := s.provider.InventoryFetch(ctx, roomID, unmapped)
 	if err != nil {
 		log.Error(utils.MSGFetchError("inventory", err))
 		return nil, err
@@ -71,6 +85,13 @@ func (s *InventoryService) InventoryCreate(ctx context.Context, params models.In
 		return 0, err
 	}
 
+	if inventory.RoomID == nil {
+		return 0, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите помещение"))
+	}
+	if err := s.rooms.ValidateRoom(ctx, *inventory.RoomID); err != nil {
+		return 0, err
+	}
+
 	id, err := s.saver.InventoryCreate(ctx, inventory)
 	if err != nil {
 		log.Error(utils.MSGCreateError("inventory", err))
@@ -81,11 +102,12 @@ func (s *InventoryService) InventoryCreate(ctx context.Context, params models.In
 	return id, nil
 }
 
-func (s *InventoryService) InventoryUpdate(ctx context.Context, id int64, params models.InventoryCreateParams) error {
+func (s *InventoryService) InventoryUpdate(ctx context.Context, id int64, params models.InventoryCreateParams, paths []string) error {
 	const op = "Inventory.InventoryUpdate"
 	log := s.log.With(slog.String("op", op), slog.Int64("inventory_id", id))
 
-	if _, err := s.provider.InventoryByID(ctx, id); err != nil {
+	current, err := s.provider.InventoryByID(ctx, id)
+	if err != nil {
 		if errors.Is(err, models.ErrInventoryNotFound) {
 			log.Warn(utils.MSGNotFoundError("inventory", id))
 			return err
@@ -94,14 +116,27 @@ func (s *InventoryService) InventoryUpdate(ctx context.Context, id int64, params
 		return err
 	}
 
+	if len(paths) > 0 {
+		if !slices.Contains(paths, "title") {
+			params.Title = current.Title
+		}
+		if !slices.Contains(paths, "inventory_number") {
+			params.InventoryNumber = current.InventoryNumber
+		}
+	}
 	inventory, err := models.NewInventory(params)
 	if err != nil {
 		log.Error(utils.MSGValidateFailed("inventory", err))
 		return err
 	}
 	inventory.ID = id
+	if inventory.RoomID != nil {
+		if err := s.rooms.ValidateRoom(ctx, *inventory.RoomID); err != nil {
+			return err
+		}
+	}
 
-	if err := s.saver.InventoryUpdate(ctx, inventory); err != nil {
+	if err := s.saver.InventoryUpdate(ctx, inventory, paths); err != nil {
 		log.Error(utils.MSGDBUpdateError("inventory", id, err))
 		return err
 	}

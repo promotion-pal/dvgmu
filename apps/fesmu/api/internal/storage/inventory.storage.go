@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"dvgmu/api/internal/domain/models"
@@ -17,10 +18,17 @@ func InventoryStorageNew(db *gorm.DB) *InventoryStorage {
 	return &InventoryStorage{db: db}
 }
 
-func (s *InventoryStorage) InventoryFetch(ctx context.Context) ([]*models.Inventory, error) {
+func (s *InventoryStorage) InventoryFetch(ctx context.Context, roomID *string, unmapped bool) ([]*models.Inventory, error) {
 	var records []*models.Inventory
 
-	if err := s.db.WithContext(ctx).Find(&records).Error; err != nil {
+	query := s.db.WithContext(ctx)
+	if roomID != nil {
+		query = query.Where("room_id = ?", *roomID)
+	}
+	if unmapped {
+		query = query.Where("room_id IS NULL")
+	}
+	if err := query.Order("id").Find(&records).Error; err != nil {
 		return nil, err
 	}
 
@@ -48,8 +56,19 @@ func (s *InventoryStorage) InventoryCreate(ctx context.Context, inventory *model
 	return inventory.ID, nil
 }
 
-func (s *InventoryStorage) InventoryUpdate(ctx context.Context, inventory *models.Inventory) error {
-	res := s.db.WithContext(ctx).Model(&models.Inventory{}).Where("id = ?", inventory.ID).Updates(inventory)
+func (s *InventoryStorage) InventoryUpdate(ctx context.Context, inventory *models.Inventory, paths []string) error {
+	query := s.db.WithContext(ctx).Model(&models.Inventory{}).Where("id = ?", inventory.ID).
+		Omit("ID", "CreatedAt")
+	if inventory.RoomID != nil {
+		inventory.RoomMappingIssue = &sql.NullString{}
+		if len(paths) > 0 {
+			paths = append(paths, "room_mapping_issue")
+		}
+	}
+	if len(paths) > 0 {
+		query = query.Select(paths)
+	}
+	res := query.Updates(inventory)
 	if res.Error != nil {
 		return res.Error
 	}

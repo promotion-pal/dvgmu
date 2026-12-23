@@ -16,6 +16,8 @@ export const hallSchema = z.object({
     /** Short label as it appears on the room plate, e.g. "238" or "Акт. зал". */
     name: z.string(),
     building: z.string(),
+    roomNumber: z.string().optional(),
+    floor: z.number().optional(),
     calendarHidden: z.boolean().optional(),
     roomId: z.string().optional(), capacity: z.number().optional(), equipment: z.array(z.string()).optional(), unavailable: z.boolean().optional(), classRoom: z.string().optional(),
     tone: scheduleToneSchema,

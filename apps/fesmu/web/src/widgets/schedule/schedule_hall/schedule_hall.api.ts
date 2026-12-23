@@ -15,6 +15,8 @@ const fromHallMessage = (message: HallMessage, index: number): Hall =>
         id: message.id.toString(),
         name: message.name,
         building: message.building,
+        roomNumber: message.roomNumber,
+        floor: message.floor,
         calendarHidden: message.calendarHidden,
         roomId: message.roomId, equipment: message.equipment, capacity: message.capacity, unavailable: message.unavailable, classRoom: message.classRoom,
         tone: scheduleToneSchema.safeParse(message.tone).data ?? scheduleToneSchema.options[index % scheduleToneSchema.options.length],

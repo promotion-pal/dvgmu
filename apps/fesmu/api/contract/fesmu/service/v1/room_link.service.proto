@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package contract.service.v1;
+
+option go_package = "service_v1;service_pb";
+
+service RoomLinkService {
+    rpc RoomLinkByID (RoomLinkByIDRequest) returns (RoomLinkByIDResponse);
+}
+
+message RoomLinkByIDRequest {
+    int64 legacy_id = 1;
+}
+
+message RoomLinkByIDResponse {
+    string room_id = 1;
+}

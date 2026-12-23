@@ -43,7 +43,6 @@ type App struct {
 func New(
 	log *slog.Logger,
 	inventoryHandler *grpc.InventoryHandler,
-	infrastructureHandler *grpc.InfrastructureHandler,
 	userImportHandler *grpc.UserImportHandler,
 	certificateHandler *grpc.CertificateHandler,
 	scheduleHandler *grpc.ScheduleHandler,
@@ -99,9 +98,6 @@ func New(
 
 	inventoryPath, inventoryConnectHandler := serviceconnect.NewInventoryServiceHandler(inventoryHandler, opts...)
 	mux.Handle(inventoryPath, inventoryConnectHandler)
-
-	infrastructurePath, infrastructureConnectHandler := serviceconnect.NewInfrastructureServiceHandler(infrastructureHandler, opts...)
-	mux.Handle(infrastructurePath, infrastructureConnectHandler)
 
 	userImportPath, userImportConnectHandler := serviceconnect.NewUserImportServiceHandler(userImportHandler, opts...)
 	mux.Handle(userImportPath, userImportConnectHandler)
@@ -249,7 +245,6 @@ func New(
 
 	serviceNames := []string{
 		serviceconnect.InventoryServiceName,
-		serviceconnect.InfrastructureServiceName,
 		serviceconnect.UserImportServiceName,
 		serviceconnect.CertificateServiceName,
 		serviceconnect.ScheduleServiceName,

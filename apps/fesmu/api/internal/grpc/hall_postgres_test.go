@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -217,24 +218,73 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		t.Fatal(a, b)
 	}
 
-	var disabled atomic.Bool
-	server := httptest.NewServer(connect.NewUnaryHandler(api.RoomServiceRoomFetchProcedure, func(_ context.Context, req *connect.Request[rooms.RoomFetchRequest]) (*connect.Response[rooms.RoomFetchResponse], error) {
+	var disabled, archivedSite, namesake atomic.Bool
+	registry := http.NewServeMux()
+	registry.Handle(api.RoomServiceSiteFetchProcedure, connect.NewUnaryHandler(api.RoomServiceSiteFetchProcedure, func(_ context.Context, req *connect.Request[rooms.SiteFetchRequest]) (*connect.Response[rooms.SiteFetchResponse], error) {
+		if req.Header().Get("Authorization") != "Bearer test" || req.Msg.Archived == nil || *req.Msg.Archived {
+			t.Error("wrong site request")
+		}
+		main := &rooms.Site{Id: "main", Name: "Корпус 1", Address: "ул. Учебная, 33", Archived: archivedSite.Load()}
+		if len(req.Msg.SiteIds) != 0 {
+			if len(req.Msg.SiteIds) != 1 || req.Msg.SiteIds[0] != "main" || req.Msg.AfterId != "" {
+				t.Error("wrong site lookup")
+			}
+		} else if namesake.Load() {
+			if req.Msg.AfterId == "" {
+				return connect.NewResponse(&rooms.SiteFetchResponse{Sites: []*rooms.Site{main}, NextAfterId: "main"}), nil
+			}
+			if req.Msg.AfterId != "main" {
+				t.Error("wrong site cursor")
+			}
+			return connect.NewResponse(&rooms.SiteFetchResponse{Sites: []*rooms.Site{{Id: "west", Name: main.Name, Address: "ул. Учебная, 34"}}}), nil
+		}
+		return connect.NewResponse(&rooms.SiteFetchResponse{Sites: []*rooms.Site{main}}), nil
+	}))
+	registry.Handle(api.RoomServiceRoomFetchProcedure, connect.NewUnaryHandler(api.RoomServiceRoomFetchProcedure, func(_ context.Context, req *connect.Request[rooms.RoomFetchRequest]) (*connect.Response[rooms.RoomFetchResponse], error) {
 		if req.Header().Get("Authorization") != "Bearer test" || len(req.Msg.RoomIds) != 1 || req.Msg.RoomIds[0] != "lab" || req.Msg.Archived == nil || req.Msg.SiteArchived == nil {
 			t.Error("wrong registry request")
 		}
 		enabled := !disabled.Load()
 		capacity := int32(32)
 		open, closeAt := int32(9*60), int32(18*60)
-		room := &rooms.Room{OpensAt: &open, ClosesAt: &closeAt, Closures: []*rooms.Closure{{DateFrom: "2099-11-01", DateTo: "2099-11-02"}}, Id: "lab", Name: "Класс", Capacity: &capacity, Equipment: []string{"Проектор"}, Profile: &rooms.RoomProfile{Bookable: &enabled}}
+		room := &rooms.Room{OpensAt: &open, ClosesAt: &closeAt, Closures: []*rooms.Closure{{DateFrom: "2099-11-01", DateTo: "2099-11-02"}}, Id: "lab", Name: "Класс", SiteId: "main", RoomNumber: "205", Floor: new(int32(2)), Capacity: &capacity, Equipment: []string{"Проектор"}, Profile: &rooms.RoomProfile{Bookable: &enabled}}
 		return connect.NewResponse(&rooms.RoomFetchResponse{Rooms: []*rooms.RoomRecord{{Room: room}}}), nil
 	}))
+	server := httptest.NewServer(registry)
 	defer server.Close()
 	store.ConfigureRooms(server.URL, "test")
-	if err := db.Exec("INSERT INTO computer_class_sessions(date,time_start,time_end,room,title) VALUES('2099-09-01','14:00','15:00','Класс 1','Тестирование')").Error; err != nil {
+	if err := db.Exec("INSERT INTO computer_class_sessions(date,time_start,time_end,room,title) VALUES('2099-09-01','14:00','15:00','КЛАСС 1','Тестирование')").Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := store.LinkRoom(ctx, hall.ID, "lab", "Класс 1"); err != nil {
+	bookings := func() []models.HallBooking {
+		t.Helper()
+		var rows []models.HallBooking
+		if err := db.Where("hall_id = ?", hall.ID).Order("id").Find(&rows).Error; err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	beforeLink := bookings()
+	h.LinkRoom = store.LinkRoom
+	link := connect.NewRequest(&pb.HallRoomLinkRequest{HallId: hall.ID, RoomId: "lab", ClassRoom: "Класс 1"})
+	for _, permission := range []string{"halls.post", "infrastructure.fetch"} {
+		user := auth.WithUser(ctx, &auth.User{UUID: "reader", Permissions: []string{permission}})
+		if _, err := h.HallRoomLink(user, link); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatal("linked with only", permission, err)
+		}
+	}
+	manager := auth.WithUser(ctx, &auth.User{UUID: "manager", Permissions: []string{"halls.post", "infrastructure.fetch"}})
+	if _, err := h.HallRoomLink(manager, link); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := h.HallRoomLink(manager, link); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatal("replaced existing binding", err)
+	}
+	if err := db.Exec("INSERT INTO halls(name, tone, class_room) VALUES ('Другой зал','sky',' кЛаСС 1 ')").Error; err == nil || !strings.Contains(err.Error(), "halls_class_room_key") {
+		t.Fatal("duplicate class binding", err)
+	}
+	if len(beforeLink) < 2 || !reflect.DeepEqual(beforeLink, bookings()) {
+		t.Fatal("link changed existing bookings")
 	}
 	if err := store.LinkRoom(ctx, 0, "lab", ""); err == nil {
 		t.Fatal("duplicate room accepted")
@@ -250,6 +300,9 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, item := range public.Msg.List {
+		if item.Id == hall.ID && (item.Name != "Класс" || item.Building != "Корпус 1" || item.GetFloor() != 2 || item.RoomNumber != "205" || item.Capacity != 32) {
+			t.Fatal("public room metadata", item)
+		}
 		if item.RoomId != "" || item.ClassRoom != "" {
 			t.Fatal("public link")
 		}
@@ -259,9 +312,19 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	linked := halls[len(halls)-1]
-	if linked.ID != hall.ID || linked.Capacity != 32 || len(linked.Equipment) != 1 || linked.Unavailable {
+	if linked.ID != hall.ID || linked.Building != "Корпус 1" || linked.Capacity != 32 || len(linked.Equipment) != 1 || linked.Unavailable {
 		t.Fatal(linked)
 	}
+	namesake.Store(true)
+	public, err = h.HallFetch(ctx, connect.NewRequest(&pb.HallFetchRequest{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := public.Msg.List[len(public.Msg.List)-1]
+	if item.Id != hall.ID || item.Building != "Корпус 1 · ул. Учебная, 33" || item.RoomId != "" || item.ClassRoom != "" {
+		t.Fatal("single linked hall with namesake site on next page", item)
+	}
+	namesake.Store(false)
 	if _, err := create("14:30", "15:30"); connect.CodeOf(err) != connect.CodeAlreadyExists {
 		t.Fatal("session conflict", err)
 	}
@@ -296,6 +359,11 @@ func TestHallBookingOccupancyPostgres(t *testing.T) {
 	if _, err := create("08:00", "09:00"); err == nil {
 		t.Fatal("outside hours")
 	}
+	archivedSite.Store(true)
+	if slots("2099-09-01").Hours != nil {
+		t.Fatal("archived site available")
+	}
+	archivedSite.Store(false)
 	disabled.Store(true)
 	if slots("2099-09-01").Hours != nil {
 		t.Fatal("disabled calendar")

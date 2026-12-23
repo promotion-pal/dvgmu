@@ -1,0 +1,21 @@
+import { connectTransport } from "@/shared/config/api";
+import { createClient } from "@connectrpc/connect";
+import { InventoryService } from "@fesmu/contract/fesmu/service/v1/inventory.service_pb";
+import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
+
+export const inventoryClient = createClient(InventoryService, connectTransport);
+
+export type InventoryFilter = { roomId?: string; unmapped?: boolean };
+
+export async function fetchInventory(filter: InventoryFilter, signal: AbortSignal): Promise<Inventory[]> {
+    const { list } = await inventoryClient.inventoryFetch(filter, { signal });
+    if (list.some(item => filter.unmapped && item.roomId || filter.roomId !== undefined && item.roomId !== filter.roomId)) {
+        throw new Error("Список инвентаря не соответствует фильтру");
+    }
+    return list;
+}
+
+export async function fetchInventoryRooms(signal: AbortSignal) {
+    const { rooms } = await inventoryClient.inventoryRoomFetch({}, { signal });
+    return rooms;
+}

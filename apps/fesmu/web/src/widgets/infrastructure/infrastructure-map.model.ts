@@ -1,63 +1,55 @@
-import { mapRoomKey } from "@/widgets/facilities";
 import type { Room } from "@fesmu/contract/facilities/service/room.service_pb";
-import type { Infrastructure } from "@fesmu/contract/fesmu/entity/v1/infrastructure.entity_pb";
-import { matchesSearch, type InfrastructureFilter } from "./infrastructure.filter";
+import type { Mesh, Raycaster } from "three";
+import { mapRoomKey, matchesSearch, planRoomLabel } from "../facilities/room-map.model";
 
-type PlanRoom = { number: string; name: string };
-type PlanFloor = { floor: number; rooms: PlanRoom[] };
+type PlanFloor = { floor: number; rooms: { number: string; name: string; kind: string }[] };
+
 const roomOrder = new Intl.Collator("ru", { numeric: true });
 
-export function planRoomLabel(room: PlanRoom) {
-    const label = room.number || room.name;
-    return label === "Биб." ? "Библиотека" : label;
-}
+type LabelBounds = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
 
-export function infrastructureRoomKey(floor: number, label: string) {
-    return `${floor}:${label.toLowerCase()}`;
-}
-
-export function indexInfrastructureRooms(list: Infrastructure[]) {
-    const items = new Map<string, Infrastructure>();
-    for (const item of list) {
-        items.set(infrastructureRoomKey(item.floor, item.title.replace(/^ауд\.\s*/i, "").trim()), item);
+export function visibleLabels(labels: { bounds: LabelBounds; priority: number }[]) {
+    const visible = new Set<LabelBounds>();
+    for (const { bounds } of labels.sort((a, b) => b.priority - a.priority)) {
+        if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) continue;
+        if ([...visible].some(other => bounds.left < other.right && bounds.right > other.left &&
+            bounds.top < other.bottom && bounds.bottom > other.top)) continue;
+        visible.add(bounds);
     }
-    return items;
+    return visible;
+}
+
+export function pickMapRoom<T extends { mesh: Mesh; facility?: Room }>(raycaster: Raycaster, rooms: T[]) {
+    const visible = rooms.filter(room => room.mesh.parent?.visible);
+    const hit = raycaster.intersectObjects(visible.map(room => room.mesh), false)[0];
+    return hit && visible.find(room => room.mesh === hit.object && room.facility);
 }
 
 export function filterInfrastructureMap(
     plan: PlanFloor[],
-    items: ReadonlyMap<string, Infrastructure>,
     facilities: ReadonlyMap<string, Room> | undefined,
-    filter: InfrastructureFilter,
+    filter: { search: string; floors: number[]; typeCodes: string[] },
+    selectedId?: string,
 ) {
     const floorOptions = plan.map(({ floor }) => ({ value: floor, label: String(floor) }));
     const floors = filter.floors.filter(floor => floorOptions.some(option => option.value === floor));
     const highlighted = new Set<string>();
-    const roomOptions: { value: string; label: string; roomId?: bigint; facilityId?: string }[] = [];
-    const query = filter.search.trim().toLowerCase();
-
+    const options: { value: string; label: string }[] = [];
     for (const { floor, rooms } of plan) {
         if (floors.length && !floors.includes(floor)) continue;
-        for (const room of rooms) {
-            const label = planRoomLabel(room);
+        for (const shape of rooms) {
+            const label = planRoomLabel(shape);
             if (!label) continue;
             const key = mapRoomKey(floor, label);
-            const item = items.get(infrastructureRoomKey(floor, label));
-            const facility = facilities?.get(key);
-            const itemMatches = item && (filter.location === undefined || item.location === filter.location) && matchesSearch(item, query);
-            const facilityMatches = facility && filter.location === undefined &&
-                `${facility.roomNumber} ${facility.name} ${facility.description ?? ""}`.toLowerCase().includes(query);
-            if ((!itemMatches && !facilityMatches) || highlighted.has(key)) continue;
+            const room = facilities?.get(key);
+            if (!room || highlighted.has(key) || !matchesSearch(room, filter.search)) continue;
+            if (filter.typeCodes.length && !filter.typeCodes.includes(room.typeCode ?? "")) continue;
             highlighted.add(key);
-            roomOptions.push({
-                value: key,
-                label: `${floor} этаж · ${item?.title || [label, facility?.name].filter(Boolean).join(" · ")}`,
-                roomId: item?.id,
-                facilityId: facility?.id,
-            });
+            options.push({ value: room.id, label: [`${floor} этаж`, room.roomNumber, room.name].filter(Boolean).join(" · ") });
         }
     }
 
-    roomOptions.sort((a, b) => roomOrder.compare(a.value, b.value));
-    return { floorOptions, floors, highlighted, roomOptions };
+    options.sort((a, b) => roomOrder.compare(a.label, b.label));
+    const visibleSelection = options.some(option => option.value === selectedId);
+    return { floorOptions, floors, highlighted, options, visibleSelection };
 }

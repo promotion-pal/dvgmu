@@ -9,6 +9,8 @@ option go_package = "entity_v1;entity_pb";
 
 // Hall is a bookable lecture hall / auditorium.
 message Hall {
+  string room_number = 13;
+  optional int32 floor = 14;
   bool calendar_hidden = 12;
   string room_id = 7;
   int32 capacity = 8;

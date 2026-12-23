@@ -1,26 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { RoomOwnership, RoomPurpose, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import { useCan } from "@/features/access";
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
-import { CommonFilterMultiSelect } from "@/shared/components/filter";
+import { CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
+import { siteLabels } from "./site-labels";
 import { EquipmentForm } from "./equipment-form.ui";
 import { RoomForm } from "./room-form.ui";
 import { RoomImport } from "./room-import.ui";
 import { RoomDetails } from "./room-details.ui";
+import { matchesSearch } from "./room-map.model";
+import { useRoomFilter } from "./room-filter";
+import { RoomInventory } from "./room-inventory.ui";
 import { SitesForm } from "./sites-form.ui";
 import { Field, selectClass } from "./fields.ui";
 
 const purposeOptions = [
     { value: String(RoomPurpose.TEACHING), label: "Учебные" },
     { value: String(RoomPurpose.NON_TEACHING), label: "Неучебные" },
+    { value: String(RoomPurpose.UNSPECIFIED), label: "Не уточнено" },
 ];
 const ownershipOptions = [
     { value: String(RoomOwnership.UNIVERSITY), label: "ДВГМУ" },
@@ -28,21 +33,21 @@ const ownershipOptions = [
     { value: String(RoomOwnership.UNSPECIFIED), label: "Не уточнена" },
 ];
 
-export function RoomDirectory() {
+export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const [params] = useSearchParams();
     const roomId = params.get("room");
+    const [inventoryRoomId, setInventoryRoomId] = useState<string>();
     const [purposes, setPurposes] = useState<string[]>([]);
-    const [typeCodes, setTypeCodes] = useState<string[]>([]);
     const [roomTypes, setRoomTypes] = useState<RoomType[]>();
     const [sites, setSites] = useState<Site[]>([]);
     const [equipmentNames, setEquipmentNames] = useState<string[]>();
     const [equipmentError, setEquipmentError] = useState("");
     const [equipmentVersion, setEquipmentVersion] = useState(0);
     const [siteIds, setSiteIds] = useState<string[]>([]);
-    const [floors, setFloors] = useState<string[]>([]);
+    const { search, setSearch, floors, setFloors, typeCodes, typeFilter } = useRoomFilter(roomTypes);
     const [ownerships, setOwnerships] = useState<string[]>([]);
     const [archived, setArchived] = useState<boolean | undefined>(false);
-    const [rows, setRows] = useState<RoomRecord[]>();
+    const [records, setRecords] = useState<RoomRecord[]>();
     const [availableFloors, setAvailableFloors] = useState<number[]>([]);
     const [error, setError] = useState("");
     const [catalogError, setCatalogError] = useState("");
@@ -54,42 +59,47 @@ export function RoomDirectory() {
     const [editingSites, setEditingSites] = useState(false);
     const [editingEquipment, setEditingEquipment] = useState(false);
     const [busy, setBusy] = useState(false);
+    const canViewInventory = useCan(PermissionSection.INVENTORY, PermissionAction.FETCH);
     const canViewMap = useCan(PermissionSection.INFRASTRUCTURE, PermissionAction.FETCH);
     const infra = useCan(PermissionSection.INFRASTRUCTURE);
     const catalog = useCan(PermissionSection.SCHEDULE_CATALOG);
     const scheduleDrafts = useCan(PermissionSection.SCHEDULE_DRAFTS);
     const canEditRoom = infra || catalog;
     const canAssignDepartment = canEditRoom || scheduleDrafts;
+    const canToggleInventory = canViewInventory && !roomId;
+    const hasActions = canAssignDepartment || canToggleInventory;
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
             setError("");
-            setRows(undefined);
+            setRecords(undefined);
             const { signal } = controller;
             const result = await fetchRooms({
-                roomIds: roomId ? [roomId] : [], purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, typeCodes, siteIds, floors: floors.map(Number),
+                roomIds: roomId ? [roomId] : [], purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, typeCodes, siteIds, floors,
             }, signal);
             if (signal.aborted) return;
             setAvailableFloors(result.availableFloors);
-            setRows(result.rooms.sort((a, b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
+            setRecords(result.rooms.sort((a, b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
         };
-        load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage); });
+        load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage || "Не удалось загрузить помещения."); });
         return () => controller.abort();
     }, [roomId, purposes, ownerships, archived, typeCodes, siteIds, floors, version]);
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
-            setCatalogError("");
             const { signal } = controller;
-            const [catalog, siteList] = await Promise.all([
+            const [catalog, siteList] = await Promise.allSettled([
                 roomClient.roomTypeFetch({}, { signal }),
                 fetchSites(signal),
             ]);
             if (signal.aborted) return;
-            setRoomTypes(catalog.types);
-            setSites(siteList);
+            if (catalog.status === "fulfilled") setRoomTypes(catalog.value.types);
+            if (siteList.status === "fulfilled") setSites(siteList.value);
+            if (catalog.status === "rejected") throw catalog.reason;
+            if (siteList.status === "rejected") throw siteList.reason;
+            setCatalogError("");
         };
-        load().catch(e => { if (!controller.signal.aborted) setCatalogError(ConnectError.from(e).rawMessage); });
+        load().catch(e => { if (!controller.signal.aborted) setCatalogError(ConnectError.from(e).rawMessage || "Не удалось загрузить типы помещений и площадки."); });
         return () => controller.abort();
     }, [catalogVersion]);
     useEffect(() => {
@@ -126,39 +136,43 @@ export function RoomDirectory() {
             setBusy(false);
         }
     }
+    const catalogUnavailable = !roomTypes || !!catalogError;
     const floorOptions = [...new Set([
-        ...floors.map(Number),
+        ...floors,
         ...availableFloors,
     ])].sort((a, b) => a - b).map(floor => ({ value: String(floor), label: String(floor) }));
+    const labels = siteLabels(sites);
     const siteById = new Map(sites.map(site => [site.id, site]));
+    const rows = records?.filter(record => record.room && matchesSearch(record.room, search));
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
     return <section className="portal-page grid w-full grid-cols-1 gap-5 px-(--gutter) py-4">
         <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="h1">Реестр помещений</h1>
+            {viewToggle}
             {canAssignDepartment && <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={!roomTypes} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
+                <Button variant="outline" disabled={catalogUnavailable} onClick={() => setImporting(true)}>Загрузить из Excel</Button>
                 {canEditRoom && <>
-                    <Button variant="outline" disabled={!roomTypes} onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
+                    <Button variant="outline" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}>Корпуса и базы</Button>
                     <Button variant="outline" onClick={() => setEditingEquipment(true)}>Справочник оборудования</Button>
-                    <Button disabled={!roomTypes} onClick={() => setEditing("new")}>Добавить помещение</Button>
+                    <Button disabled={catalogUnavailable} onClick={() => setEditing("new")}>Добавить помещение</Button>
                 </>}
             </div>}
         </header>
         <div className="portal-filters grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-end gap-3 rounded-2xl bg-muted p-4 [&_button]:w-full [&_button]:max-w-full">
+            <CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" className="w-full" />
             <CommonFilterMultiSelect label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
-            <CommonFilterMultiSelect label="Тип помещения" values={typeCodes} onChange={setTypeCodes} allLabel="Все типы" disabled={!roomTypes}
-                options={[{ value: "", label: "Без типа" }, ...(roomTypes?.map(type => ({ value: type.code, label: type.name })) ?? [])]} />
+            <CommonFilterMultiSelect label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
             <CommonFilterMultiSelect label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
-            <CommonFilterMultiSelect label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={!roomTypes}
-                options={[{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: site.archived ? `${site.name} (архив)` : site.name }))]} />
-            <CommonFilterMultiSelect label="Этажи" values={floors} onChange={setFloors} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />
+            <CommonFilterMultiSelect wrap label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable}
+                options={[{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: labels.get(site.id)! }))]} />
+            <CommonFilterMultiSelect label="Этажи" values={floors.map(String)} onChange={values => setFloors(values.map(Number))} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />
             <Field title="Состояние"><select className={selectClass} value={archived === undefined ? "all" : archived ? "archive" : "active"}
                 onChange={e => setArchived(e.target.value === "all" ? undefined : e.target.value === "archive")}>
                 <option value="active">Действующие</option><option value="archive">Архив</option><option value="all">Все помещения</option>
             </select></Field>
         </div>
-        {(canViewMap || roomId) && <div className="flex flex-wrap gap-3 text-sm">
-            {canViewMap && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model`}>Карта помещений · корпус № 1</Link>}
+        {((canViewMap && !viewToggle) || roomId) && <div className="flex flex-wrap gap-3 text-sm">
+            {canViewMap && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={`${ROUTE.USER.INFRASTRUCTURE}?view=model${roomId ? `&facility=${encodeURIComponent(roomId)}` : ""}`}>Карта помещений · корпус № 1</Link>}
             {roomId && <Link className="portal-action-row inline-flex min-h-11 items-center rounded-xl px-2 text-brand underline underline-offset-4" to={ROUTE.FACILITIES}>Все помещения</Link>}
         </div>}
         {rows && <p role="status" className="text-sm text-muted-foreground tabular-nums">Помещений {rows.length}
@@ -167,18 +181,22 @@ export function RoomDirectory() {
         {actionError && <p role="alert" className="text-destructive">{actionError}</p>}
         {catalogError && <CommonServiceError hint={catalogError} onRetry={refreshCatalog} />}
         <CommonControlState isLoading={!rows} isError={!!error} isEmpty={rows?.length === 0}
-            error={<CommonServiceError hint={error} onRetry={refresh} />} empty={<p>По выбранным фильтрам помещений нет.</p>}>
+            error={<CommonServiceError hint={error} onRetry={refresh} />} empty={<p>{roomId ? "Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив." : "По выбранным фильтрам помещений нет."}</p>}>
             <div className="grid gap-3">{rows?.map(record => {
                 const room = record.room!;
-                return <Card key={room.id} className={cn(
-                    "gap-3 p-4 transition-colors @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between",
-                    (canEditRoom || canAssignDepartment) && !busy && "portal-action-card",
-                )}>
-                    <RoomDetails room={room} site={siteById.get(room.siteId)} types={roomTypes} />
-                    {(canEditRoom || canAssignDepartment) && <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing(record)}>Изменить</Button>
-                        {canEditRoom && <Button size="sm" variant="ghost" disabled={busy} onClick={() => archive(record)}>{record.archived ? "Восстановить" : "В архив"}</Button>}
-                    </div>}
+                const titleId = `room-${encodeURIComponent(room.id)}`;
+                const showInventory = (roomId || inventoryRoomId) === room.id;
+                return <Card key={room.id} className={cn("gap-3 p-4 transition-colors", hasActions && !busy && "portal-action-card")}>
+                    <div className="flex min-w-0 flex-col gap-3 @min-[45rem]/page:flex-row @min-[45rem]/page:items-start @min-[45rem]/page:justify-between">
+                        <RoomDetails room={room} titleId={titleId} site={siteById.get(room.siteId)} siteLabel={labels.get(room.siteId)} types={roomTypes} />
+                        {hasActions && <div className="flex shrink-0 flex-wrap gap-2">
+                            {canToggleInventory && <Button size="sm" variant="outline" aria-expanded={showInventory} aria-describedby={titleId}
+                                onClick={() => setInventoryRoomId(showInventory ? undefined : room.id)}>Инвентарь</Button>}
+                            {canAssignDepartment && <Button size="sm" variant="outline" aria-describedby={titleId} disabled={busy || catalogUnavailable} onClick={() => setEditing(record)}>Изменить</Button>}
+                            {canEditRoom && <Button size="sm" variant="ghost" aria-describedby={titleId} disabled={busy} onClick={() => archive(record)}>{record.archived ? "Восстановить" : "В архив"}</Button>}
+                        </div>}
+                    </div>
+                    {showInventory && <RoomInventory roomId={room.id} />}
                 </Card>;
             })}</div>
         </CommonControlState>

@@ -5,6 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { roomClient } from "./facilities.api";
+import { siteLabels } from "./site-labels";
 import { Field, selectClass } from "./fields.ui";
 
 export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site[]; onClose: () => void; onSaved: () => void; onConflict: () => void }) {
@@ -12,6 +13,7 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
     const [clinicalOverride, setClinicalOverride] = useState<boolean>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const labels = siteLabels(sites);
     const site = sites.find(item => item.id === selected);
     const clinical = clinicalOverride ?? site?.clinical ?? false;
 
@@ -57,7 +59,7 @@ export function SitesForm({ sites, onClose, onSaved, onConflict }: { sites: Site
                     setError("");
                 }}>
                     <option value="">Добавить корпус или базу</option>
-                    {sites.map(item => <option key={item.id} value={item.id}>{item.name}{item.archived && " (архив)"}</option>)}
+                    {sites.map(item => <option key={item.id} value={item.id}>{labels.get(item.id)}</option>)}
                 </select></Field>
                 <fieldset key={site ? `${site.id}:${site.revision}` : ""} disabled={busy} className="grid min-w-0 gap-4">
                     {!site && <Field title="Код корпуса"><Input name="id" required maxLength={128} /></Field>}

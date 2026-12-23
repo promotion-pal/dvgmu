@@ -11,6 +11,7 @@ import (
 	v11 "fesmu/contract/fesmu/enum/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -25,9 +26,13 @@ const (
 )
 
 type InventoryFetchRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
+	InfrastructureId *int64  `protobuf:"varint,1,opt,name=infrastructure_id,json=infrastructureId,proto3,oneof" json:"infrastructure_id,omitempty"`
+	Unmapped         bool    `protobuf:"varint,2,opt,name=unmapped,proto3" json:"unmapped,omitempty"`
+	RoomId           *string `protobuf:"bytes,3,opt,name=room_id,json=roomId,proto3,oneof" json:"room_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *InventoryFetchRequest) Reset() {
@@ -60,6 +65,192 @@ func (*InventoryFetchRequest) Descriptor() ([]byte, []int) {
 	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{0}
 }
 
+// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
+func (x *InventoryFetchRequest) GetInfrastructureId() int64 {
+	if x != nil && x.InfrastructureId != nil {
+		return *x.InfrastructureId
+	}
+	return 0
+}
+
+func (x *InventoryFetchRequest) GetUnmapped() bool {
+	if x != nil {
+		return x.Unmapped
+	}
+	return false
+}
+
+func (x *InventoryFetchRequest) GetRoomId() string {
+	if x != nil && x.RoomId != nil {
+		return *x.RoomId
+	}
+	return ""
+}
+
+type InventoryRoomFetchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InventoryRoomFetchRequest) Reset() {
+	*x = InventoryRoomFetchRequest{}
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InventoryRoomFetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InventoryRoomFetchRequest) ProtoMessage() {}
+
+func (x *InventoryRoomFetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InventoryRoomFetchRequest.ProtoReflect.Descriptor instead.
+func (*InventoryRoomFetchRequest) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{1}
+}
+
+type InventoryRoom struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SiteId        string                 `protobuf:"bytes,3,opt,name=site_id,json=siteId,proto3" json:"site_id,omitempty"`
+	SiteName      string                 `protobuf:"bytes,4,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`
+	Floor         *int32                 `protobuf:"varint,5,opt,name=floor,proto3,oneof" json:"floor,omitempty"`
+	RoomNumber    string                 `protobuf:"bytes,6,opt,name=room_number,json=roomNumber,proto3" json:"room_number,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InventoryRoom) Reset() {
+	*x = InventoryRoom{}
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InventoryRoom) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InventoryRoom) ProtoMessage() {}
+
+func (x *InventoryRoom) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InventoryRoom.ProtoReflect.Descriptor instead.
+func (*InventoryRoom) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *InventoryRoom) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *InventoryRoom) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *InventoryRoom) GetSiteId() string {
+	if x != nil {
+		return x.SiteId
+	}
+	return ""
+}
+
+func (x *InventoryRoom) GetSiteName() string {
+	if x != nil {
+		return x.SiteName
+	}
+	return ""
+}
+
+func (x *InventoryRoom) GetFloor() int32 {
+	if x != nil && x.Floor != nil {
+		return *x.Floor
+	}
+	return 0
+}
+
+func (x *InventoryRoom) GetRoomNumber() string {
+	if x != nil {
+		return x.RoomNumber
+	}
+	return ""
+}
+
+type InventoryRoomFetchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rooms         []*InventoryRoom       `protobuf:"bytes,1,rep,name=rooms,proto3" json:"rooms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InventoryRoomFetchResponse) Reset() {
+	*x = InventoryRoomFetchResponse{}
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InventoryRoomFetchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InventoryRoomFetchResponse) ProtoMessage() {}
+
+func (x *InventoryRoomFetchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InventoryRoomFetchResponse.ProtoReflect.Descriptor instead.
+func (*InventoryRoomFetchResponse) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *InventoryRoomFetchResponse) GetRooms() []*InventoryRoom {
+	if x != nil {
+		return x.Rooms
+	}
+	return nil
+}
+
 type InventoryFetchResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	List          []*v1.Inventory        `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
@@ -69,7 +260,7 @@ type InventoryFetchResponse struct {
 
 func (x *InventoryFetchResponse) Reset() {
 	*x = InventoryFetchResponse{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[1]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -81,7 +272,7 @@ func (x *InventoryFetchResponse) String() string {
 func (*InventoryFetchResponse) ProtoMessage() {}
 
 func (x *InventoryFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[1]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -94,7 +285,7 @@ func (x *InventoryFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryFetchResponse.ProtoReflect.Descriptor instead.
 func (*InventoryFetchResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{1}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *InventoryFetchResponse) GetList() []*v1.Inventory {
@@ -105,24 +296,26 @@ func (x *InventoryFetchResponse) GetList() []*v1.Inventory {
 }
 
 type InventoryCreateRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Title             string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Description       string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	InventoryNumber   string                 `protobuf:"bytes,3,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
-	SerialNumber      string                 `protobuf:"bytes,4,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
-	PurchasePrice     float64                `protobuf:"fixed64,5,opt,name=purchase_price,json=purchasePrice,proto3" json:"purchase_price,omitempty"`
-	PurchaseDate      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
-	InfrastructureId  int64                  `protobuf:"varint,7,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
-	ResponsibleUserId int64                  `protobuf:"varint,8,opt,name=responsible_user_id,json=responsibleUserId,proto3" json:"responsible_user_id,omitempty"`
-	Status            v11.InventoryStatus    `protobuf:"varint,9,opt,name=status,proto3,enum=contract.enum.v1.InventoryStatus" json:"status,omitempty"`
-	Type              v11.InventoryType      `protobuf:"varint,10,opt,name=type,proto3,enum=contract.enum.v1.InventoryType" json:"type,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Title           string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Description     string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	InventoryNumber string                 `protobuf:"bytes,3,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
+	SerialNumber    string                 `protobuf:"bytes,4,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
+	PurchasePrice   *float64               `protobuf:"fixed64,5,opt,name=purchase_price,json=purchasePrice,proto3,oneof" json:"purchase_price,omitempty"`
+	PurchaseDate    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
+	// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
+	InfrastructureId  int64               `protobuf:"varint,7,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
+	ResponsibleUserId int64               `protobuf:"varint,8,opt,name=responsible_user_id,json=responsibleUserId,proto3" json:"responsible_user_id,omitempty"`
+	Status            v11.InventoryStatus `protobuf:"varint,9,opt,name=status,proto3,enum=contract.enum.v1.InventoryStatus" json:"status,omitempty"`
+	Type              v11.InventoryType   `protobuf:"varint,10,opt,name=type,proto3,enum=contract.enum.v1.InventoryType" json:"type,omitempty"`
+	RoomId            *string             `protobuf:"bytes,11,opt,name=room_id,json=roomId,proto3,oneof" json:"room_id,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *InventoryCreateRequest) Reset() {
 	*x = InventoryCreateRequest{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[2]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -134,7 +327,7 @@ func (x *InventoryCreateRequest) String() string {
 func (*InventoryCreateRequest) ProtoMessage() {}
 
 func (x *InventoryCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[2]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -147,7 +340,7 @@ func (x *InventoryCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryCreateRequest.ProtoReflect.Descriptor instead.
 func (*InventoryCreateRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{2}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *InventoryCreateRequest) GetTitle() string {
@@ -179,8 +372,8 @@ func (x *InventoryCreateRequest) GetSerialNumber() string {
 }
 
 func (x *InventoryCreateRequest) GetPurchasePrice() float64 {
-	if x != nil {
-		return x.PurchasePrice
+	if x != nil && x.PurchasePrice != nil {
+		return *x.PurchasePrice
 	}
 	return 0
 }
@@ -192,6 +385,7 @@ func (x *InventoryCreateRequest) GetPurchaseDate() *timestamppb.Timestamp {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
 func (x *InventoryCreateRequest) GetInfrastructureId() int64 {
 	if x != nil {
 		return x.InfrastructureId
@@ -220,6 +414,13 @@ func (x *InventoryCreateRequest) GetType() v11.InventoryType {
 	return v11.InventoryType(0)
 }
 
+func (x *InventoryCreateRequest) GetRoomId() string {
+	if x != nil && x.RoomId != nil {
+		return *x.RoomId
+	}
+	return ""
+}
+
 type InventoryCreateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
@@ -231,7 +432,7 @@ type InventoryCreateResponse struct {
 
 func (x *InventoryCreateResponse) Reset() {
 	*x = InventoryCreateResponse{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[3]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +444,7 @@ func (x *InventoryCreateResponse) String() string {
 func (*InventoryCreateResponse) ProtoMessage() {}
 
 func (x *InventoryCreateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[3]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +457,7 @@ func (x *InventoryCreateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryCreateResponse.ProtoReflect.Descriptor instead.
 func (*InventoryCreateResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{3}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InventoryCreateResponse) GetSuccess() bool {
@@ -289,7 +490,7 @@ type InventoryByIDRequest struct {
 
 func (x *InventoryByIDRequest) Reset() {
 	*x = InventoryByIDRequest{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -301,7 +502,7 @@ func (x *InventoryByIDRequest) String() string {
 func (*InventoryByIDRequest) ProtoMessage() {}
 
 func (x *InventoryByIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[4]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -314,7 +515,7 @@ func (x *InventoryByIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryByIDRequest.ProtoReflect.Descriptor instead.
 func (*InventoryByIDRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{4}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *InventoryByIDRequest) GetId() int64 {
@@ -333,7 +534,7 @@ type InventoryByIDResponse struct {
 
 func (x *InventoryByIDResponse) Reset() {
 	*x = InventoryByIDResponse{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -345,7 +546,7 @@ func (x *InventoryByIDResponse) String() string {
 func (*InventoryByIDResponse) ProtoMessage() {}
 
 func (x *InventoryByIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[5]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -358,7 +559,7 @@ func (x *InventoryByIDResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryByIDResponse.ProtoReflect.Descriptor instead.
 func (*InventoryByIDResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{5}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *InventoryByIDResponse) GetEntity() *v1.Inventory {
@@ -369,25 +570,28 @@ func (x *InventoryByIDResponse) GetEntity() *v1.Inventory {
 }
 
 type InventoryUpdateRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Id                int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title             string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Description       string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	InventoryNumber   string                 `protobuf:"bytes,4,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
-	SerialNumber      string                 `protobuf:"bytes,5,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
-	PurchasePrice     float64                `protobuf:"fixed64,6,opt,name=purchase_price,json=purchasePrice,proto3" json:"purchase_price,omitempty"`
-	PurchaseDate      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title           string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Description     string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	InventoryNumber string                 `protobuf:"bytes,4,opt,name=inventory_number,json=inventoryNumber,proto3" json:"inventory_number,omitempty"`
+	SerialNumber    string                 `protobuf:"bytes,5,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
+	PurchasePrice   *float64               `protobuf:"fixed64,6,opt,name=purchase_price,json=purchasePrice,proto3,oneof" json:"purchase_price,omitempty"`
+	PurchaseDate    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
+	// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
 	InfrastructureId  int64                  `protobuf:"varint,8,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
 	ResponsibleUserId int64                  `protobuf:"varint,9,opt,name=responsible_user_id,json=responsibleUserId,proto3" json:"responsible_user_id,omitempty"`
 	Status            v11.InventoryStatus    `protobuf:"varint,10,opt,name=status,proto3,enum=contract.enum.v1.InventoryStatus" json:"status,omitempty"`
 	Type              v11.InventoryType      `protobuf:"varint,11,opt,name=type,proto3,enum=contract.enum.v1.InventoryType" json:"type,omitempty"`
+	RoomId            *string                `protobuf:"bytes,12,opt,name=room_id,json=roomId,proto3,oneof" json:"room_id,omitempty"`
+	UpdateMask        *fieldmaskpb.FieldMask `protobuf:"bytes,13,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *InventoryUpdateRequest) Reset() {
 	*x = InventoryUpdateRequest{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -399,7 +603,7 @@ func (x *InventoryUpdateRequest) String() string {
 func (*InventoryUpdateRequest) ProtoMessage() {}
 
 func (x *InventoryUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[6]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -412,7 +616,7 @@ func (x *InventoryUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryUpdateRequest.ProtoReflect.Descriptor instead.
 func (*InventoryUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{6}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *InventoryUpdateRequest) GetId() int64 {
@@ -451,8 +655,8 @@ func (x *InventoryUpdateRequest) GetSerialNumber() string {
 }
 
 func (x *InventoryUpdateRequest) GetPurchasePrice() float64 {
-	if x != nil {
-		return x.PurchasePrice
+	if x != nil && x.PurchasePrice != nil {
+		return *x.PurchasePrice
 	}
 	return 0
 }
@@ -464,6 +668,7 @@ func (x *InventoryUpdateRequest) GetPurchaseDate() *timestamppb.Timestamp {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in fesmu/service/v1/inventory.service.proto.
 func (x *InventoryUpdateRequest) GetInfrastructureId() int64 {
 	if x != nil {
 		return x.InfrastructureId
@@ -492,6 +697,20 @@ func (x *InventoryUpdateRequest) GetType() v11.InventoryType {
 	return v11.InventoryType(0)
 }
 
+func (x *InventoryUpdateRequest) GetRoomId() string {
+	if x != nil && x.RoomId != nil {
+		return *x.RoomId
+	}
+	return ""
+}
+
+func (x *InventoryUpdateRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
 type InventoryUpdateResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
@@ -502,7 +721,7 @@ type InventoryUpdateResponse struct {
 
 func (x *InventoryUpdateResponse) Reset() {
 	*x = InventoryUpdateResponse{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +733,7 @@ func (x *InventoryUpdateResponse) String() string {
 func (*InventoryUpdateResponse) ProtoMessage() {}
 
 func (x *InventoryUpdateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[7]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +746,7 @@ func (x *InventoryUpdateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryUpdateResponse.ProtoReflect.Descriptor instead.
 func (*InventoryUpdateResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{7}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *InventoryUpdateResponse) GetSuccess() bool {
@@ -553,7 +772,7 @@ type InventoryDeleteRequest struct {
 
 func (x *InventoryDeleteRequest) Reset() {
 	*x = InventoryDeleteRequest{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -565,7 +784,7 @@ func (x *InventoryDeleteRequest) String() string {
 func (*InventoryDeleteRequest) ProtoMessage() {}
 
 func (x *InventoryDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[8]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -578,7 +797,7 @@ func (x *InventoryDeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryDeleteRequest.ProtoReflect.Descriptor instead.
 func (*InventoryDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{8}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *InventoryDeleteRequest) GetId() int64 {
@@ -598,7 +817,7 @@ type InventoryDeleteResponse struct {
 
 func (x *InventoryDeleteResponse) Reset() {
 	*x = InventoryDeleteResponse{}
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -610,7 +829,7 @@ func (x *InventoryDeleteResponse) String() string {
 func (*InventoryDeleteResponse) ProtoMessage() {}
 
 func (x *InventoryDeleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[9]
+	mi := &file_fesmu_service_v1_inventory_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -623,7 +842,7 @@ func (x *InventoryDeleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InventoryDeleteResponse.ProtoReflect.Descriptor instead.
 func (*InventoryDeleteResponse) Descriptor() ([]byte, []int) {
-	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{9}
+	return file_fesmu_service_v1_inventory_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *InventoryDeleteResponse) GetSuccess() bool {
@@ -644,22 +863,44 @@ var File_fesmu_service_v1_inventory_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\n" +
-	"(fesmu/service/v1/inventory.service.proto\x12\x13contract.service.v1\x1a\"fesmu/enum/v1/inventory.enum.proto\x1a&fesmu/entity/v1/inventory.entity.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x17\n" +
-	"\x15InventoryFetchRequest\"K\n" +
+	"(fesmu/service/v1/inventory.service.proto\x12\x13contract.service.v1\x1a\"fesmu/enum/v1/inventory.enum.proto\x1a&fesmu/entity/v1/inventory.entity.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\"\xa9\x01\n" +
+	"\x15InventoryFetchRequest\x124\n" +
+	"\x11infrastructure_id\x18\x01 \x01(\x03B\x02\x18\x01H\x00R\x10infrastructureId\x88\x01\x01\x12\x1a\n" +
+	"\bunmapped\x18\x02 \x01(\bR\bunmapped\x12\x1c\n" +
+	"\aroom_id\x18\x03 \x01(\tH\x01R\x06roomId\x88\x01\x01B\x14\n" +
+	"\x12_infrastructure_idB\n" +
+	"\n" +
+	"\b_room_id\"\x1b\n" +
+	"\x19InventoryRoomFetchRequest\"\xaf\x01\n" +
+	"\rInventoryRoom\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x17\n" +
+	"\asite_id\x18\x03 \x01(\tR\x06siteId\x12\x1b\n" +
+	"\tsite_name\x18\x04 \x01(\tR\bsiteName\x12\x19\n" +
+	"\x05floor\x18\x05 \x01(\x05H\x00R\x05floor\x88\x01\x01\x12\x1f\n" +
+	"\vroom_number\x18\x06 \x01(\tR\n" +
+	"roomNumberB\b\n" +
+	"\x06_floor\"V\n" +
+	"\x1aInventoryRoomFetchResponse\x128\n" +
+	"\x05rooms\x18\x01 \x03(\v2\".contract.service.v1.InventoryRoomR\x05rooms\"K\n" +
 	"\x16InventoryFetchResponse\x121\n" +
-	"\x04list\x18\x01 \x03(\v2\x1d.contract.entity.v1.InventoryR\x04list\"\xd5\x03\n" +
+	"\x04list\x18\x01 \x03(\v2\x1d.contract.entity.v1.InventoryR\x04list\"\x9b\x04\n" +
 	"\x16InventoryCreateRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12)\n" +
 	"\x10inventory_number\x18\x03 \x01(\tR\x0finventoryNumber\x12#\n" +
-	"\rserial_number\x18\x04 \x01(\tR\fserialNumber\x12%\n" +
-	"\x0epurchase_price\x18\x05 \x01(\x01R\rpurchasePrice\x12?\n" +
-	"\rpurchase_date\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12+\n" +
-	"\x11infrastructure_id\x18\a \x01(\x03R\x10infrastructureId\x12.\n" +
+	"\rserial_number\x18\x04 \x01(\tR\fserialNumber\x12*\n" +
+	"\x0epurchase_price\x18\x05 \x01(\x01H\x00R\rpurchasePrice\x88\x01\x01\x12?\n" +
+	"\rpurchase_date\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12/\n" +
+	"\x11infrastructure_id\x18\a \x01(\x03B\x02\x18\x01R\x10infrastructureId\x12.\n" +
 	"\x13responsible_user_id\x18\b \x01(\x03R\x11responsibleUserId\x129\n" +
 	"\x06status\x18\t \x01(\x0e2!.contract.enum.v1.InventoryStatusR\x06status\x123\n" +
 	"\x04type\x18\n" +
-	" \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\"p\n" +
+	" \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\x12\x1c\n" +
+	"\aroom_id\x18\v \x01(\tH\x01R\x06roomId\x88\x01\x01B\x11\n" +
+	"\x0f_purchase_priceB\n" +
+	"\n" +
+	"\b_room_id\"p\n" +
 	"\x17InventoryCreateResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\x12!\n" +
@@ -667,20 +908,26 @@ const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\x14InventoryByIDRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"N\n" +
 	"\x15InventoryByIDResponse\x125\n" +
-	"\x06entity\x18\x01 \x01(\v2\x1d.contract.entity.v1.InventoryR\x06entity\"\xe5\x03\n" +
+	"\x06entity\x18\x01 \x01(\v2\x1d.contract.entity.v1.InventoryR\x06entity\"\xe8\x04\n" +
 	"\x16InventoryUpdateRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12)\n" +
 	"\x10inventory_number\x18\x04 \x01(\tR\x0finventoryNumber\x12#\n" +
-	"\rserial_number\x18\x05 \x01(\tR\fserialNumber\x12%\n" +
-	"\x0epurchase_price\x18\x06 \x01(\x01R\rpurchasePrice\x12?\n" +
-	"\rpurchase_date\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12+\n" +
-	"\x11infrastructure_id\x18\b \x01(\x03R\x10infrastructureId\x12.\n" +
+	"\rserial_number\x18\x05 \x01(\tR\fserialNumber\x12*\n" +
+	"\x0epurchase_price\x18\x06 \x01(\x01H\x00R\rpurchasePrice\x88\x01\x01\x12?\n" +
+	"\rpurchase_date\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\fpurchaseDate\x12/\n" +
+	"\x11infrastructure_id\x18\b \x01(\x03B\x02\x18\x01R\x10infrastructureId\x12.\n" +
 	"\x13responsible_user_id\x18\t \x01(\x03R\x11responsibleUserId\x129\n" +
 	"\x06status\x18\n" +
 	" \x01(\x0e2!.contract.enum.v1.InventoryStatusR\x06status\x123\n" +
-	"\x04type\x18\v \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\"M\n" +
+	"\x04type\x18\v \x01(\x0e2\x1f.contract.enum.v1.InventoryTypeR\x04type\x12\x1c\n" +
+	"\aroom_id\x18\f \x01(\tH\x01R\x06roomId\x88\x01\x01\x12;\n" +
+	"\vupdate_mask\x18\r \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMaskB\x11\n" +
+	"\x0f_purchase_priceB\n" +
+	"\n" +
+	"\b_room_id\"M\n" +
 	"\x17InventoryUpdateResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"(\n" +
@@ -688,9 +935,10 @@ const file_fesmu_service_v1_inventory_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"M\n" +
 	"\x17InventoryDeleteResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\xaf\x04\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xa6\x05\n" +
 	"\x10InventoryService\x12i\n" +
-	"\x0eInventoryFetch\x12*.contract.service.v1.InventoryFetchRequest\x1a+.contract.service.v1.InventoryFetchResponse\x12l\n" +
+	"\x0eInventoryFetch\x12*.contract.service.v1.InventoryFetchRequest\x1a+.contract.service.v1.InventoryFetchResponse\x12u\n" +
+	"\x12InventoryRoomFetch\x12..contract.service.v1.InventoryRoomFetchRequest\x1a/.contract.service.v1.InventoryRoomFetchResponse\x12l\n" +
 	"\x0fInventoryCreate\x12+.contract.service.v1.InventoryCreateRequest\x1a,.contract.service.v1.InventoryCreateResponse\x12f\n" +
 	"\rInventoryByID\x12).contract.service.v1.InventoryByIDRequest\x1a*.contract.service.v1.InventoryByIDResponse\x12l\n" +
 	"\x0fInventoryUpdate\x12+.contract.service.v1.InventoryUpdateRequest\x1a,.contract.service.v1.InventoryUpdateResponse\x12l\n" +
@@ -709,47 +957,55 @@ func file_fesmu_service_v1_inventory_service_proto_rawDescGZIP() []byte {
 	return file_fesmu_service_v1_inventory_service_proto_rawDescData
 }
 
-var file_fesmu_service_v1_inventory_service_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_fesmu_service_v1_inventory_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_fesmu_service_v1_inventory_service_proto_goTypes = []any{
-	(*InventoryFetchRequest)(nil),   // 0: contract.service.v1.InventoryFetchRequest
-	(*InventoryFetchResponse)(nil),  // 1: contract.service.v1.InventoryFetchResponse
-	(*InventoryCreateRequest)(nil),  // 2: contract.service.v1.InventoryCreateRequest
-	(*InventoryCreateResponse)(nil), // 3: contract.service.v1.InventoryCreateResponse
-	(*InventoryByIDRequest)(nil),    // 4: contract.service.v1.InventoryByIDRequest
-	(*InventoryByIDResponse)(nil),   // 5: contract.service.v1.InventoryByIDResponse
-	(*InventoryUpdateRequest)(nil),  // 6: contract.service.v1.InventoryUpdateRequest
-	(*InventoryUpdateResponse)(nil), // 7: contract.service.v1.InventoryUpdateResponse
-	(*InventoryDeleteRequest)(nil),  // 8: contract.service.v1.InventoryDeleteRequest
-	(*InventoryDeleteResponse)(nil), // 9: contract.service.v1.InventoryDeleteResponse
-	(*v1.Inventory)(nil),            // 10: contract.entity.v1.Inventory
-	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
-	(v11.InventoryStatus)(0),        // 12: contract.enum.v1.InventoryStatus
-	(v11.InventoryType)(0),          // 13: contract.enum.v1.InventoryType
+	(*InventoryFetchRequest)(nil),      // 0: contract.service.v1.InventoryFetchRequest
+	(*InventoryRoomFetchRequest)(nil),  // 1: contract.service.v1.InventoryRoomFetchRequest
+	(*InventoryRoom)(nil),              // 2: contract.service.v1.InventoryRoom
+	(*InventoryRoomFetchResponse)(nil), // 3: contract.service.v1.InventoryRoomFetchResponse
+	(*InventoryFetchResponse)(nil),     // 4: contract.service.v1.InventoryFetchResponse
+	(*InventoryCreateRequest)(nil),     // 5: contract.service.v1.InventoryCreateRequest
+	(*InventoryCreateResponse)(nil),    // 6: contract.service.v1.InventoryCreateResponse
+	(*InventoryByIDRequest)(nil),       // 7: contract.service.v1.InventoryByIDRequest
+	(*InventoryByIDResponse)(nil),      // 8: contract.service.v1.InventoryByIDResponse
+	(*InventoryUpdateRequest)(nil),     // 9: contract.service.v1.InventoryUpdateRequest
+	(*InventoryUpdateResponse)(nil),    // 10: contract.service.v1.InventoryUpdateResponse
+	(*InventoryDeleteRequest)(nil),     // 11: contract.service.v1.InventoryDeleteRequest
+	(*InventoryDeleteResponse)(nil),    // 12: contract.service.v1.InventoryDeleteResponse
+	(*v1.Inventory)(nil),               // 13: contract.entity.v1.Inventory
+	(*timestamppb.Timestamp)(nil),      // 14: google.protobuf.Timestamp
+	(v11.InventoryStatus)(0),           // 15: contract.enum.v1.InventoryStatus
+	(v11.InventoryType)(0),             // 16: contract.enum.v1.InventoryType
+	(*fieldmaskpb.FieldMask)(nil),      // 17: google.protobuf.FieldMask
 }
 var file_fesmu_service_v1_inventory_service_proto_depIdxs = []int32{
-	10, // 0: contract.service.v1.InventoryFetchResponse.list:type_name -> contract.entity.v1.Inventory
-	11, // 1: contract.service.v1.InventoryCreateRequest.purchase_date:type_name -> google.protobuf.Timestamp
-	12, // 2: contract.service.v1.InventoryCreateRequest.status:type_name -> contract.enum.v1.InventoryStatus
-	13, // 3: contract.service.v1.InventoryCreateRequest.type:type_name -> contract.enum.v1.InventoryType
-	10, // 4: contract.service.v1.InventoryByIDResponse.entity:type_name -> contract.entity.v1.Inventory
-	11, // 5: contract.service.v1.InventoryUpdateRequest.purchase_date:type_name -> google.protobuf.Timestamp
-	12, // 6: contract.service.v1.InventoryUpdateRequest.status:type_name -> contract.enum.v1.InventoryStatus
-	13, // 7: contract.service.v1.InventoryUpdateRequest.type:type_name -> contract.enum.v1.InventoryType
-	0,  // 8: contract.service.v1.InventoryService.InventoryFetch:input_type -> contract.service.v1.InventoryFetchRequest
-	2,  // 9: contract.service.v1.InventoryService.InventoryCreate:input_type -> contract.service.v1.InventoryCreateRequest
-	4,  // 10: contract.service.v1.InventoryService.InventoryByID:input_type -> contract.service.v1.InventoryByIDRequest
-	6,  // 11: contract.service.v1.InventoryService.InventoryUpdate:input_type -> contract.service.v1.InventoryUpdateRequest
-	8,  // 12: contract.service.v1.InventoryService.InventoryDelete:input_type -> contract.service.v1.InventoryDeleteRequest
-	1,  // 13: contract.service.v1.InventoryService.InventoryFetch:output_type -> contract.service.v1.InventoryFetchResponse
-	3,  // 14: contract.service.v1.InventoryService.InventoryCreate:output_type -> contract.service.v1.InventoryCreateResponse
-	5,  // 15: contract.service.v1.InventoryService.InventoryByID:output_type -> contract.service.v1.InventoryByIDResponse
-	7,  // 16: contract.service.v1.InventoryService.InventoryUpdate:output_type -> contract.service.v1.InventoryUpdateResponse
-	9,  // 17: contract.service.v1.InventoryService.InventoryDelete:output_type -> contract.service.v1.InventoryDeleteResponse
-	13, // [13:18] is the sub-list for method output_type
-	8,  // [8:13] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	2,  // 0: contract.service.v1.InventoryRoomFetchResponse.rooms:type_name -> contract.service.v1.InventoryRoom
+	13, // 1: contract.service.v1.InventoryFetchResponse.list:type_name -> contract.entity.v1.Inventory
+	14, // 2: contract.service.v1.InventoryCreateRequest.purchase_date:type_name -> google.protobuf.Timestamp
+	15, // 3: contract.service.v1.InventoryCreateRequest.status:type_name -> contract.enum.v1.InventoryStatus
+	16, // 4: contract.service.v1.InventoryCreateRequest.type:type_name -> contract.enum.v1.InventoryType
+	13, // 5: contract.service.v1.InventoryByIDResponse.entity:type_name -> contract.entity.v1.Inventory
+	14, // 6: contract.service.v1.InventoryUpdateRequest.purchase_date:type_name -> google.protobuf.Timestamp
+	15, // 7: contract.service.v1.InventoryUpdateRequest.status:type_name -> contract.enum.v1.InventoryStatus
+	16, // 8: contract.service.v1.InventoryUpdateRequest.type:type_name -> contract.enum.v1.InventoryType
+	17, // 9: contract.service.v1.InventoryUpdateRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 10: contract.service.v1.InventoryService.InventoryFetch:input_type -> contract.service.v1.InventoryFetchRequest
+	1,  // 11: contract.service.v1.InventoryService.InventoryRoomFetch:input_type -> contract.service.v1.InventoryRoomFetchRequest
+	5,  // 12: contract.service.v1.InventoryService.InventoryCreate:input_type -> contract.service.v1.InventoryCreateRequest
+	7,  // 13: contract.service.v1.InventoryService.InventoryByID:input_type -> contract.service.v1.InventoryByIDRequest
+	9,  // 14: contract.service.v1.InventoryService.InventoryUpdate:input_type -> contract.service.v1.InventoryUpdateRequest
+	11, // 15: contract.service.v1.InventoryService.InventoryDelete:input_type -> contract.service.v1.InventoryDeleteRequest
+	4,  // 16: contract.service.v1.InventoryService.InventoryFetch:output_type -> contract.service.v1.InventoryFetchResponse
+	3,  // 17: contract.service.v1.InventoryService.InventoryRoomFetch:output_type -> contract.service.v1.InventoryRoomFetchResponse
+	6,  // 18: contract.service.v1.InventoryService.InventoryCreate:output_type -> contract.service.v1.InventoryCreateResponse
+	8,  // 19: contract.service.v1.InventoryService.InventoryByID:output_type -> contract.service.v1.InventoryByIDResponse
+	10, // 20: contract.service.v1.InventoryService.InventoryUpdate:output_type -> contract.service.v1.InventoryUpdateResponse
+	12, // 21: contract.service.v1.InventoryService.InventoryDelete:output_type -> contract.service.v1.InventoryDeleteResponse
+	16, // [16:22] is the sub-list for method output_type
+	10, // [10:16] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_service_v1_inventory_service_proto_init() }
@@ -757,13 +1013,17 @@ func file_fesmu_service_v1_inventory_service_proto_init() {
 	if File_fesmu_service_v1_inventory_service_proto != nil {
 		return
 	}
+	file_fesmu_service_v1_inventory_service_proto_msgTypes[0].OneofWrappers = []any{}
+	file_fesmu_service_v1_inventory_service_proto_msgTypes[2].OneofWrappers = []any{}
+	file_fesmu_service_v1_inventory_service_proto_msgTypes[5].OneofWrappers = []any{}
+	file_fesmu_service_v1_inventory_service_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_service_v1_inventory_service_proto_rawDesc), len(file_fesmu_service_v1_inventory_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

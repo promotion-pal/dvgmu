@@ -158,11 +158,11 @@ const HallBookingDayPanel: FC<{ page: HallBookingPage }> = ({ page }) => {
 
     return (
         <Section
-            title={`2. ${page.hall.name}, ${formatLongDate(page.date)}`}
-            description={page.hall.calendarHidden ? page.hall.building : isClosed(page.hall, page.date)
+            title={`2. ${page.hallTitle}, ${formatLongDate(page.date)}`}
+            description={page.hall.calendarHidden ? undefined : isClosed(page.hall, page.date)
                 ? "В этот день помещение закрыто."
                 : page.hall.availability?.hours
-                    ? `${page.hall.building} · Часы бронирования ${formatInterval(page.hall.availability.hours)}`
+                    ? `Часы бронирования ${formatInterval(page.hall.availability.hours)}`
                     : "Бронирование недоступно"}
         >
             {!page.hall.calendarHidden && <HallDayAvailability bookings={page.dayBookings} free={page.dayFree} pickInterval={pickInterval} />}
@@ -197,9 +197,9 @@ export function HallAlternatives({ alternatives, onSelect }: { alternatives: Hal
                     {alternatives.length > 0 && <>
                         <p>На это время по календарю подходят другие помещения. Проверьте вместимость и условия перед отправкой.</p>
                         <div className="flex flex-wrap gap-2">
-                            {alternatives.map(({ hall, value }) => (
-                                <Button key={value} type="button" variant="outline" onClick={() => onSelect(value)}>
-                                    {hall.name} · {hall.building}
+                            {alternatives.map(({ label, value }) => (
+                                <Button key={value} type="button" variant="outline" className="h-auto max-w-full whitespace-normal" onClick={() => onSelect(value)}>
+                                    {label}
                                 </Button>
                             ))}
                         </div>

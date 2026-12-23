@@ -1,3 +1,5 @@
+//go:build legacy_infrastructure
+
 package storage
 
 import (

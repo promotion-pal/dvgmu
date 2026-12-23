@@ -7,6 +7,7 @@ import { useAccessDirectory } from "@/page/tasks/use-access-directory";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { buildHallOptions } from "./schedule_hall.utils";
 import type { Hall } from "./schedule_hall.schema";
 
 const client = createClient(HallService, connectTransport);
@@ -92,7 +93,7 @@ function Editor({ halls, reload }: { halls: Hall[]; reload: () => Promise<void> 
         <fieldset className="grid min-w-0 grid-cols-1 gap-3" disabled={busy}>
             <label>Область действия<select className={select} value={scope} onChange={e => setScope(e.target.value)}>
                 <option value="">Общие правила</option>
-                {halls.map(h => <option key={h.id} value={h.id}>{h.name} · {h.building} {config?.overrides[h.id] ? "· свои правила" : ""}</option>)}
+                {buildHallOptions(halls).map(({ value, title }) => <option key={value} value={value}>{title} {config?.overrides[value] ? "· свои правила" : ""}</option>)}
             </select></label>
             {!!scope && rules && (inherited
                 ? <Button type="button" variant="outline" onClick={() => edit(n => n.overrides[scope] = clone(HallRulesSchema, rules))}>Создать отдельные правила на основе общих</Button>

@@ -28,18 +28,19 @@ interface CommonFilterSelectProps {
     label: string;
     value?: string;
     onChange: (value: string | undefined) => void;
-    options: { value: string; label: string }[];
+    options: { value: string; label: string; selectedLabel?: string }[];
     /** Label of the "nothing chosen" option; omit to make a choice mandatory. */
     allLabel?: string;
     className?: string;
     searchable?: boolean;
+    wrap?: boolean;
     compact?: boolean;
     disabled?: boolean;
 }
 
-export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, compact, disabled }) => (
+export const CommonFilterSelect: FC<CommonFilterSelectProps> = ({ label, value, onChange, options, allLabel, className, searchable, wrap, compact, disabled }) => (
     <CommonFilterField label={label} className={className}>
-        {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, compact, disabled }}
+        {searchable ? <SearchableFilterSelect {...{ label, options, allLabel, wrap, compact, disabled }}
             values={value === undefined ? [] : [value]} onChange={([next]) => onChange(next)} /> : <Select value={value ?? ALL_VALUE} disabled={disabled} onValueChange={(next) => onChange(next === ALL_VALUE ? undefined : next)}>
             <SelectTrigger aria-label={label} size={compact ? "sm" : "default"} className={cn("bg-background", compact ? "w-full min-w-0 text-xs" : "max-w-full min-w-[min(100%,10rem)]")}>
                 <SelectValue />
@@ -69,7 +70,7 @@ export const CommonFilterMultiSelect: FC<CommonFilterMultiSelectProps> = ({ clas
 );
 
 export function SearchableFilterSelect({
-    label, values, onChange, options, allLabel, emptyLabel, compact, disabled, multiple, id, name, required, triggerClassName, modal,
+    label, values, onChange, options, allLabel, emptyLabel, wrap, compact, disabled, multiple, id, name, required, triggerClassName, modal,
 }: CommonFilterMultiSelectProps & { multiple?: boolean; id?: string; name?: string; required?: boolean; triggerClassName?: string; modal?: boolean }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -78,8 +79,10 @@ export function SearchableFilterSelect({
     const searchRef = useRef<HTMLInputElement>(null);
     const query = search.trim().toLocaleLowerCase("ru");
     const matches = options.filter((option) => option.label.toLocaleLowerCase("ru").includes(query));
-    const inputLabel = values.length ? values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(", ")
-        : emptyLabel ?? allLabel ?? "Выбрать";
+    const inputLabel = values.length ? values.map((value) => {
+        const option = options.find((option) => option.value === value);
+        return option?.selectedLabel ?? option?.label ?? value;
+    }).join(", ") : emptyLabel ?? allLabel ?? "Выбрать";
     const renderOption = (text: string, next?: string) => {
         const selected = next === undefined ? values.length === 0 : values.includes(next);
         return <Button data-option key={next ?? "__all__"} type="button" variant="ghost" size="sm" className="h-auto min-h-11 w-full justify-between rounded-md py-1.5 text-left font-normal"
@@ -111,7 +114,8 @@ export function SearchableFilterSelect({
         }}>
             <PopoverTrigger asChild>
                 <Button id={id} type="button" variant="outline" size={compact ? "sm" : "default"} disabled={disabled}
-                    className={cn("justify-between gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]", triggerClassName)}
+                    className={cn("justify-between gap-1.5 rounded-md py-2 pr-2 pl-2.5 text-base font-normal", compact ? "w-full min-w-0 text-xs" : "min-w-[min(100%,10rem)] max-w-[min(100%,16rem)]",
+                        wrap && "h-auto w-full min-w-0 max-w-none whitespace-normal", triggerClassName)}
                     aria-label={`${label}: ${inputLabel}`} aria-invalid={invalid && !values[0] || undefined} aria-describedby={invalid && !values[0] && open ? errorId : undefined}>
                     <span className="min-w-0 text-start wrap-anywhere">{inputLabel}</span>
                     <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />

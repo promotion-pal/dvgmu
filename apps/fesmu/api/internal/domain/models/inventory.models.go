@@ -1,6 +1,7 @@
 package models
 
 import (
+	"database/sql"
 	"errors"
 	"time"
 
@@ -21,17 +22,19 @@ type Inventory struct {
 	InventoryNumber string `gorm:"size:64;not null;unique"`
 	SerialNumber    string `gorm:"size:64"`
 
-	PurchasePrice float64
+	PurchasePrice *float64
 	PurchaseDate  *time.Time
 
-	InfrastructureID  int64
+	RoomID            *string         `gorm:"index:inventories_room_id"`
+	RoomMappingIssue  *sql.NullString `gorm:"type:text;<-:update"`
+	InfrastructureID  int64           `gorm:"->"`
 	ResponsibleUserID int64
 
 	Status enum.InventoryStatus `gorm:"type:smallint"`
 	Type   enum.InventoryType   `gorm:"type:smallint"`
 
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	CreatedAt *time.Time
+	UpdatedAt *time.Time
 }
 
 func (i *Inventory) ToProto() *entity.Inventory {
@@ -42,12 +45,20 @@ func (i *Inventory) ToProto() *entity.Inventory {
 		InventoryNumber:   i.InventoryNumber,
 		SerialNumber:      i.SerialNumber,
 		PurchasePrice:     i.PurchasePrice,
+		RoomId:            i.RoomID,
 		InfrastructureId:  i.InfrastructureID,
 		ResponsibleUserId: i.ResponsibleUserID,
 		Status:            i.Status,
 		Type:              i.Type,
-		CreatedAt:         timestamppb.New(i.CreatedAt),
-		UpdatedAt:         timestamppb.New(i.UpdatedAt),
+	}
+	if i.CreatedAt != nil {
+		pb.CreatedAt = timestamppb.New(*i.CreatedAt)
+	}
+	if i.UpdatedAt != nil {
+		pb.UpdatedAt = timestamppb.New(*i.UpdatedAt)
+	}
+	if i.RoomMappingIssue != nil {
+		pb.RoomMappingIssue = i.RoomMappingIssue.String
 	}
 	if i.PurchaseDate != nil {
 		pb.PurchaseDate = timestamppb.New(*i.PurchaseDate)
@@ -62,10 +73,10 @@ type InventoryCreateParams struct {
 	InventoryNumber string
 	SerialNumber    string
 
-	PurchasePrice float64
+	PurchasePrice *float64
 	PurchaseDate  *time.Time
 
-	InfrastructureID  int64
+	RoomID            *string
 	ResponsibleUserID int64
 
 	Status enum.InventoryStatus
@@ -81,12 +92,12 @@ func NewInventory(params InventoryCreateParams) (*Inventory, error) {
 		SerialNumber:      params.SerialNumber,
 		PurchasePrice:     params.PurchasePrice,
 		PurchaseDate:      params.PurchaseDate,
-		InfrastructureID:  params.InfrastructureID,
+		RoomID:            params.RoomID,
 		ResponsibleUserID: params.ResponsibleUserID,
 		Status:            params.Status,
 		Type:              params.Type,
-		CreatedAt:         now,
-		UpdatedAt:         now,
+		CreatedAt:         &now,
+		UpdatedAt:         &now,
 	}
 
 	if err := i.Validate(); err != nil {
