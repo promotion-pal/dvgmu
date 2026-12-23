@@ -29,7 +29,7 @@ export function QuickTaskRequest() {
 
   return (
     <Dialog>
-      <DialogTrigger asChild><Button>Подать заявку</Button></DialogTrigger>
+      <DialogTrigger asChild><Button className="rounded-full">Подать заявку</Button></DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>Подать заявку</DialogTitle>

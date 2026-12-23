@@ -161,7 +161,10 @@ export const PURCHASE_PERMISSIONS: {
 ];
 
 /** Любое право закупок v3 открывает страницу «Закупки»; что на ней можно — решает api. */
-export const PURCHASE_V3_PERMS = PURCHASE_PERMISSIONS.map((p) => purchasePerm(p.key));
+export const PURCHASE_V3_PERMS = [
+    ...PURCHASE_PERMISSIONS.map((p) => purchasePerm(p.key)),
+    purchasePerm(PurchasePermission.LOT_FULL_EDIT),
+];
 
 // Имена действий UserPermission из ЛК в формате MDM «раздел.действие».
 // Не объединяем просмотр, изменение и печать в одно разрешение.

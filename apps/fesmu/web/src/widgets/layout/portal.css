@@ -248,7 +248,7 @@
   font-size: 0.875rem;
   white-space: nowrap;
 }
-@media (min-height: 48rem) {
+@media (min-width: 40rem) and (min-height: 48rem) {
   .portal-header:not(:has(.portal-context)) {
     position: sticky;
     inset-block-start: 0;

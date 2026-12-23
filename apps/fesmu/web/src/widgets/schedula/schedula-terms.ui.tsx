@@ -1,4 +1,4 @@
-import { usePlanningDesktop } from "./schedula.fn";
+import { useCanOpenPlanner, usePlanningDesktop } from "./schedula.fn";
 import { useEffect, useState, type FormEvent } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { Trash2Icon } from "lucide-react";
@@ -18,6 +18,7 @@ import { academicYearLabel, academicYearTerm, academicYearStart, academicYears, 
 
 export function SchedulaTerms() {
     const planningDesktop = usePlanningDesktop();
+    const canOpenPlanner = useCanOpenPlanner();
     const { search } = useLocation();
     const navigate = useNavigate();
     const [catalog, setCatalog] = useState<{ terms: ScheduleTerm[]; holidays: HolidayDate[] }>();
@@ -82,7 +83,9 @@ export function SchedulaTerms() {
     return <div data-schedula className="space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">Учебные годы и праздники</h1>
-            <Button variant="outline" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
+            {canOpenPlanner && (
+                <Button variant="outline" asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: plannerSearch }}>К шахматке</Link></Button>
+            )}
         </header>
         {!planningDesktop ? <SchedulaDesktopNotice /> : loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={() => { setLoadError(""); setRetry(v => v + 1); }} /> :
             !catalog ? <p role="status">Загружаем учебные годы…</p> : <>

@@ -108,9 +108,9 @@ const RoleGate: FC<{ roles: UserRole[]; children: ReactNode }> = ({ roles, child
     );
 };
 
-/** Inside UserGate: the page only with one of the rights (ADMIN has all). */
-const PermissionGate: FC<{ permissions: string[]; children: ReactNode }> = ({ permissions, children }) => {
-    const allowed = useUserProvider((s) => s.hasPermission(...permissions));
+/** Inside UserGate: requires one of the rights or an explicitly allowed role. */
+const PermissionGate: FC<{ permissions: string[]; orRoles?: UserRole[]; children: ReactNode }> = ({ permissions, orRoles, children }) => {
+    const allowed = useUserProvider((s) => s.hasPermission(...permissions) || (orRoles && s.hasRole(...orRoles)));
     if (allowed) return <>{children}</>;
     return (
         <GateCard icon={<ShieldXIcon className="size-5" />} text="Нет права на этот раздел. Его выдаёт администратор.">

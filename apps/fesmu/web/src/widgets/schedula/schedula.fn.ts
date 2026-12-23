@@ -37,6 +37,12 @@ export function useSchedulaMobile() {
     return useSyncExternalStore(subscribeToMobile, () => window.matchMedia(mobileQuery).matches, () => false);
 }
 
+export function useCanOpenPlanner() {
+    const canEdit = useCan(PermissionSection.SCHEDULE_DRAFTS);
+    const canAssign = useCan(PermissionSection.SCHEDULE_ASSIGNMENTS);
+    return canEdit || canAssign;
+}
+
 export function useCanViewGeneralCalendar() {
     const canEdit = useCan(PermissionSection.SCHEDULE_DRAFTS);
     const canPublish = useCan(PermissionSection.SCHEDULE_PUBLICATION);
