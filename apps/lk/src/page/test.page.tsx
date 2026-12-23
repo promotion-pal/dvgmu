@@ -662,12 +662,22 @@ export function PublicExamTestPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [activeAttempt, setActiveAttempt] = useState<Attempt | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const resetPublicForm = () => {
+    setActiveAttempt(null);
+    setRecordBook("");
+    setStudentProfile(undefined);
+    setSessions([]);
+    setSearched(false);
+  };
 
   const search = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!/^\d{7}$/.test(recordBook)) return;
     setLoading(true);
     setError("");
+    setSubmitted(false);
     setActiveAttempt(null);
     setStudentProfile(undefined);
     try {
@@ -700,22 +710,13 @@ export function PublicExamTestPage() {
     setError("");
     try {
       await submitPublicExamAttempt({ recordBook, attemptId: attempt.id, answers, autoSubmitted, screenshotDetected });
-      setActiveAttempt(null);
-      const refreshed = await listPublicExamSessions(recordBook);
-      setSessions(filterPublicSessions(refreshed.sessions));
-      setStudentProfile(refreshed.student);
+      resetPublicForm();
+      setSubmitted(true);
       return true;
     } catch (cause) {
       if (isAttemptExpired(cause)) {
-        setActiveAttempt(null);
+        resetPublicForm();
         setError("Время вышло. Попытка завершена.");
-        try {
-          const refreshed = await listPublicExamSessions(recordBook);
-          setSessions(filterPublicSessions(refreshed.sessions));
-          setStudentProfile(refreshed.student);
-        } catch {
-          // Keep the expired attempt closed even if refreshing the public list fails.
-        }
       } else if (isAttemptTimeRemaining(cause) && autoSubmitted && !screenshotDetected) {
         window.setTimeout(() => void finishAttempt(attempt, answers, true), 1000);
       } else {
@@ -731,6 +732,7 @@ export function PublicExamTestPage() {
 
   return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("testing")}>
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
+    {submitted && <Notice tone="success" onClose={() => setSubmitted(false)}>{t("completed")}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? t("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
       <Card className="max-w-3xl gap-4 p-4 sm:p-5">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>

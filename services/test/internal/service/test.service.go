@@ -1272,6 +1272,9 @@ func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID i
 	if err != nil {
 		return nil, 0, 0, 0, err
 	}
+	if test.Type == "pre_exam" {
+		normalizePreExamScores(statistics.Attempts)
+	}
 	started := int32(len(statistics.Attempts))
 	var completed int32
 	var scoreTotal float64
@@ -1286,6 +1289,32 @@ func (s *TestService) SessionStatistics(ctx context.Context, userID, sessionID i
 		average = scoreTotal / float64(completed)
 	}
 	return statistics, started, completed, average, nil
+}
+
+func normalizePreExamScores(attempts []models.Attempt) {
+	rawScore := func(attempt models.Attempt) float64 {
+		if attempt.TotalCount <= 0 {
+			return 0
+		}
+		return float64(attempt.CorrectCount) * 100 / float64(attempt.TotalCount)
+	}
+	best := 0.0
+	for _, attempt := range attempts {
+		if attempt.Status == "completed" && rawScore(attempt) > best {
+			best = rawScore(attempt)
+		}
+	}
+	for i := range attempts {
+		attempt := &attempts[i]
+		if attempt.Status != "completed" {
+			continue
+		}
+		attempt.Session.Test.Type = "pre_exam"
+		attempt.ScorePercent = 0
+		if best > 0 {
+			attempt.ScorePercent = rawScore(*attempt) * 100 / best
+		}
+	}
 }
 
 func (s *TestService) ApproveSessionResults(ctx context.Context, userID, sessionID int64) error {

@@ -454,6 +454,9 @@ func formatDocumentTime(t *time.Time) string {
 }
 
 func attemptScorePercent(attempt models.Attempt) float64 {
+	if attempt.Session.Test.Type == "pre_exam" {
+		return attempt.ScorePercent
+	}
 	if attempt.TotalCount > 0 {
 		return float64(attempt.CorrectCount) * 100 / float64(attempt.TotalCount)
 	}
@@ -480,11 +483,13 @@ type statementGroupStats struct {
 	completed   int
 	gradePoints int
 	grades      [4]int
+	relative    bool
+	scoreSum    float64
 }
 
 func examStatementSummaryRows(learners []documentLearner, test models.Test, overallLabel string, precise bool) [][]string {
 	groups := make(map[string]*statementGroupStats)
-	overall := &statementGroupStats{code: overallLabel}
+	overall := &statementGroupStats{code: overallLabel, relative: test.Type == "pre_exam"}
 	for _, learner := range learners {
 		code := strings.TrimSpace(learner.groupCode)
 		if code == "" {
@@ -492,7 +497,7 @@ func examStatementSummaryRows(learners []documentLearner, test models.Test, over
 		}
 		group := groups[code]
 		if group == nil {
-			group = &statementGroupStats{code: code}
+			group = &statementGroupStats{code: code, relative: test.Type == "pre_exam"}
 			groups[code] = group
 		}
 		if learner.attempt == nil || learner.attempt.Status != "completed" {
@@ -515,6 +520,7 @@ func examStatementSummaryRows(learners []documentLearner, test models.Test, over
 }
 
 func addStatementResult(group *statementGroupStats, attempt models.Attempt, test models.Test) {
+	group.scoreSum += attempt.ScorePercent
 	group.correct += int(attempt.CorrectCount)
 	group.total += int(attempt.TotalCount)
 	group.completed++
@@ -543,7 +549,9 @@ func statementNumber(value float64) string {
 func statementSummaryRow(group *statementGroupStats, precise bool) []string {
 	correct := "—"
 	average := "—"
-	if group.total > 0 {
+	if group.relative && group.completed > 0 {
+		correct = statementNumber(group.scoreSum/float64(group.completed)) + "%"
+	} else if group.total > 0 {
 		correct = statementNumber(float64(group.correct)*100/float64(group.total)) + "%"
 	}
 	if group.completed > 0 {

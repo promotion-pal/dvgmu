@@ -648,10 +648,7 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		}
 		questionIDs := RandomizedQuestionIDs(questions, session.QuestionCount, session.SectionQuotas)
 		if (session.Test.Type == "gia" && session.Test.VariantSourceTestID > 0) || (len(session.Test.SectionQuotas) > 0 && len(session.SectionQuotas) > 0 && !session.RandomPerStudent) {
-			questionIDs = make([]int64, 0, len(questions))
-			for _, question := range questions {
-				questionIDs = append(questionIDs, question.ID)
-			}
+			questionIDs = shuffledQuestionIDs(questions)
 		}
 		attempt = models.Attempt{
 			SessionID: sessionID, UserID: userID, GroupCode: strings.TrimSpace(groupCode), DurationMinutes: session.DurationMinutes,
@@ -675,6 +672,17 @@ func (s *TestStorage) AttemptStart(ctx context.Context, sessionID, userID int64,
 		return nil, utils.ErrAttemptExpired
 	}
 	return &attempt, nil
+}
+
+func shuffledQuestionIDs(questions []models.Question) []int64 {
+	ids := make([]int64, 0, len(questions))
+	for _, question := range questions {
+		ids = append(ids, question.ID)
+	}
+	rand.Shuffle(len(ids), func(i, j int) {
+		ids[i], ids[j] = ids[j], ids[i]
+	})
+	return ids
 }
 
 func RandomizedQuestionIDs(questions []models.Question, count int32, quotas []models.SessionSectionQuota) []int64 {

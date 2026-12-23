@@ -1,10 +1,31 @@
 package storage
 
 import (
+	"slices"
 	"testing"
 
 	"dvgmu/test/internal/domain/models"
 )
+
+func TestShuffledQuestionIDsPreservesSelection(t *testing.T) {
+	questions := make([]models.Question, 30)
+	for i := range questions {
+		questions[i].ID = int64(i + 1)
+	}
+	first := shuffledQuestionIDs(questions)
+	second := shuffledQuestionIDs(questions)
+	if slices.Equal(first, second) {
+		t.Fatal("expected different question orders")
+	}
+	for _, ids := range [][]int64{first, second} {
+		slices.Sort(ids)
+		for i, id := range ids {
+			if id != int64(i+1) {
+				t.Fatalf("unexpected question ID %d at %d", id, i)
+			}
+		}
+	}
+}
 
 func TestRandomizedQuestionIDsRespectsGiaStructure(t *testing.T) {
 	questions := []models.Question{

@@ -73,6 +73,34 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    if (statistics?.session?.type !== TestType.PRE_EXAM) return;
+    let active = true;
+    let pending = false;
+    const refresh = async () => {
+      if (!active || pending || document.hidden) return;
+      pending = true;
+      try {
+        const next = await fetchSessionStatistics(sessionId);
+        if (active) setStatistics(next);
+      } catch {
+        // Keep the last successful results until the next refresh.
+      } finally {
+        pending = false;
+      }
+    };
+    const onVisible = () => { if (!document.hidden) void refresh(); };
+    const timer = window.setInterval(() => void refresh(), 5000);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sessionId, statistics?.session?.type]);
+
   const rows = new Map<string, SessionLearner>();
   for (const student of students) rows.set(student.userId.toString(), { ...student });
   for (const attempt of statistics?.attempts ?? []) {

@@ -35,20 +35,19 @@ export function PreExamStatementPrint({ session, learners }: { session: TestSess
   const ordered = [...learners].sort((a, b) => (b.attempt?.scorePercent ?? 0) - (a.attempt?.scorePercent ?? 0) || a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
   const groups = [...new Set(ordered.map((learner) => learner.groupCode || "—"))].sort((a, b) => a.localeCompare(b, "ru"));
   const summarize = (code: string, rows: SessionLearner[]) => {
-    let correct = 0, total = 0, points = 0;
+    let scoreSum = 0, points = 0;
     const counts = [0, 0, 0, 0];
     for (const learner of rows) {
       if (!learner.attempt) continue;
       const attempt = learner.attempt;
-      correct += attempt.correctCount;
-      total += attempt.totalCount;
+      scoreSum += attempt.scorePercent;
       const grade = gradeTitle(attempt.scorePercent, session);
       const index = grade === "Отлично" ? 0 : grade === "Хорошо" ? 1 : grade === "Удовлетворительно" ? 2 : 3;
       counts[index]++;
       points += 5 - index;
     }
     const count = counts.reduce((sum, value) => sum + value, 0);
-    return [code, total ? numbers.format(correct * 100 / total) + "%" : "—", count ? numbers.format(points / count) : "—", ...counts.map((value) => `${value}(${numbers.format(count ? value * 100 / count : 0)}%)`)];
+    return [code, count ? numbers.format(scoreSum / count) + "%" : "—", count ? numbers.format(points / count) : "—", ...counts.map((value) => `${value}(${numbers.format(count ? value * 100 / count : 0)}%)`)];
   };
   return <div className="pre-exam-print">
     <h1>{heading(session)}</h1>
@@ -56,7 +55,7 @@ export function PreExamStatementPrint({ session, learners }: { session: TestSess
     <table><thead><tr>{["Группа", "Ф. И. О.", "Правильно", "Оценка", "Рейтинг"].map((label) => <th key={label}>{label}</th>)}</tr></thead>
       <tbody>{ordered.map((learner, index) => {
         const attempt = learner.attempt;
-        const percent = attempt ? (attempt.totalCount ? attempt.correctCount * 100 / attempt.totalCount : attempt.scorePercent) : 0;
+        const percent = attempt?.scorePercent ?? 0;
         const grade = gradeTitle(attempt?.scorePercent ?? 0, session);
         return <tr key={learner.userId.toString()}><td>{learner.groupCode}</td><td>{learner.fullName.toLocaleUpperCase("ru")}</td><td>{percent.toFixed(0)}%</td><td>{grade === "Отлично" ? "Отл." : grade === "Удовлетворительно" ? "Удовл." : grade === "Неудовлетворительно" ? "Неудовл." : grade}</td><td>{index + 1}</td></tr>;
       })}</tbody></table>
