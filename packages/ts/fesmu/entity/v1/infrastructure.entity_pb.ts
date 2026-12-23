@@ -77,3 +77,4 @@ export type Infrastructure = Message<"contract.entity.v1.Infrastructure"> & {
  */
 export const InfrastructureSchema: GenMessage<Infrastructure> = /*@__PURE__*/
   messageDesc(file_fesmu_entity_v1_infrastructure_entity, 0);
+

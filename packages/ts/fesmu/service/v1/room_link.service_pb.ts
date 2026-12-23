@@ -60,3 +60,4 @@ export const RoomLinkService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_fesmu_service_v1_room_link_service, 0);
+

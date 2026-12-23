@@ -288,3 +288,4 @@ export const InfrastructureService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_fesmu_service_v1_infrastructure_service, 0);
+

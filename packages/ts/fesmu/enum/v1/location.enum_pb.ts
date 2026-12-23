@@ -51,3 +51,4 @@ export enum LocationCommonType {
  */
 export const LocationCommonTypeSchema: GenEnum<LocationCommonType> = /*@__PURE__*/
   enumDesc(file_fesmu_enum_v1_location_enum, 0);
+
