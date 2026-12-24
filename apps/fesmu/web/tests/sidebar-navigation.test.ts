@@ -39,13 +39,19 @@ test("infrastructure navigation lists only the pages each user can open", async 
     const { vite, ROUTE } = await navigationFixture(t);
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
 
+    const map = { url: ROUTE.FACILITIES_MAP, title: "Карта помещений" };
+    const basic = visibleGroups(() => false, () => false).flatMap(group => group.items);
+    assert.deepEqual(basic.filter(item => item.url.startsWith(ROUTE.USER.INFRASTRUCTURE))
+        .map(({ url, title }) => ({ url, title })), [map]);
+    assert.ok(!basic.some(item => item.url === ROUTE.USER.INVENTORY));
+
     for (const permission of ["infrastructure.fetch", "infrastructure.post", "schedule_catalog.post", "schedule_drafts.post"]) {
         const groups = visibleGroups(() => false, (...permissions) => permissions.includes(permission));
         assert.equal(groups.some(group => group.items.some(item => item.url === ROUTE.SCHEDULA_SUBJECTS)),
             permission === "schedule_catalog.post" || permission === "schedule_drafts.post", permission);
         const directoryGroups = groups.filter(group => group.items.some(item => item.url === ROUTE.FACILITIES));
         assert.deepEqual(directoryGroups.map(group => group.label), ["Инфраструктура"], permission);
-        const expected = [{ url: ROUTE.FACILITIES, title: "Реестр помещений" }];
+        const expected = [map, { url: ROUTE.FACILITIES, title: "Реестр помещений" }];
         if (permission.startsWith("infrastructure.")) {
             expected.push({ url: ROUTE.USER.INFRASTRUCTURE, title: "Инфраструктура" });
         }
@@ -53,7 +59,8 @@ test("infrastructure navigation lists only the pages each user can open", async 
     }
 
     const groups = visibleGroups(() => false, (...permissions) => permissions.includes("schedule_assignments.post"));
-    assert.ok(groups.every(group => group.label !== "Инфраструктура"));
+    assert.deepEqual(groups.find(group => group.label === "Инфраструктура")?.items
+        .map(({ url, title }) => ({ url, title })), [map]);
     const items = groups.flatMap(group => group.items);
     assert.ok(items.some(item => item.url === ROUTE.SCHEDULA_PLANNER));
     assert.ok(items.every(item => item.url !== ROUTE.FACILITIES && item.url !== ROUTE.SCHEDULA_SUBJECTS));
@@ -66,7 +73,7 @@ test("only the current infrastructure page is active with or without a trailing 
     const { useUserProvider } = await vite.ssrLoadModule("/src/features/provider/user.provider.ts");
     t.mock.method(useUserProvider.getInitialState(), "hasPermission", (...codes: string[]) => codes.includes("infrastructure.fetch"));
 
-    for (const url of [ROUTE.USER.INFRASTRUCTURE, ROUTE.FACILITIES]) {
+    for (const url of [ROUTE.FACILITIES_MAP, ROUTE.USER.INFRASTRUCTURE, ROUTE.FACILITIES]) {
         for (const entry of [url, url + "/"]) {
             const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [entry] },
                 createElement(SidebarProvider, null, createElement(AppSidebar))));

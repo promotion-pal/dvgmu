@@ -92,7 +92,7 @@ func main() {
 	apply := flag.Bool("apply", false, "commit changes (default dry run)")
 	create := flag.Bool("create-missing", false, "create confirmed plan rooms with unknown purpose and ownership")
 	seed := flag.Bool("seed", false, "bootstrap building 1 from the complete historical seed or retry that import")
-	planPath := flag.String("plan", "../web/src/widgets/infrastructure/model/building-1.json", "plan JSON")
+	planPath := flag.String("plan", "internal/modules/facilities/building-1.json", "plan JSON")
 	report := flag.String("manifest", "", "new private JSON report and rollback file")
 	rollback := flag.String("rollback", "", "reverse portal assignments from an apply manifest")
 	archive := flag.Bool("archive-created", false, "also archive unchanged imported rooms after external dependency review")

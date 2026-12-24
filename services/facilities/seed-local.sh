@@ -34,5 +34,5 @@ export ROOM_IMPORT_FACILITIES_DSN="postgres://facilities:$facilities_password@fa
 dc run --rm --no-deps -T --user "$(id -u):$(id -g)" \
   -e ROOM_IMPORT_PORTAL_DSN -e ROOM_IMPORT_FACILITIES_DSN \
   -v "$archive:/archive" \
-  -v "$PWD/apps/fesmu/web/src/widgets/infrastructure/model/building-1.json:/plan.json:ro" \
+  -v "$PWD/apps/fesmu/api/internal/modules/facilities/building-1.json:/plan.json:ro" \
   --entrypoint /archive/import-rooms api -plan /plan.json -manifest /archive/rooms.json "$@" </dev/null

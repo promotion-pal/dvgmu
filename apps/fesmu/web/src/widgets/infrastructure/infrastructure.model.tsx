@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
-import building from "./model/building-1.json";
 import { pickMapRoom, visibleLabels } from "./infrastructure-map.model";
 
 /* Floor plans of Учебный корпус № 1 from the building's digital model
@@ -14,19 +13,17 @@ import { pickMapRoom, visibleLabels } from "./infrastructure-map.model";
  * by floor and number ("ауд. 210А" ↔ 210А), named ones by name. */
 
 type Point = [number, number];
-interface ModelRoom {
-    number: string;
-    name: string;
-    kind: string;
-    polygon: Point[];
-}
-interface ModelFloor {
+type Contour = { number: string; polygon: Point[] };
+export interface BasicFloor {
     floor: number;
     outline: Point[];
-    rooms: ModelRoom[];
+    rooms: Contour[];
+}
+export interface ModelFloor extends BasicFloor {
+    rooms: (Contour & { name: string; kind: string })[];
     walls: [number, number, number, number][];
 }
-const FLOORS = (building as unknown as { floors: ModelFloor[] }).floors;
+type MapRoom = Pick<Room, "id" | "roomNumber"> & { name?: string };
 
 const FLOOR_GAP = 46;
 const ROOM_HEIGHT = 4;
@@ -43,9 +40,9 @@ const COLOR = {
     hover: 0x1e3a5f,
 };
 
-const planBounds = () => {
+const planBounds = (plan: BasicFloor[]) => {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const floor of FLOORS)
+    for (const floor of plan)
         for (const [x, y] of floor.outline) {
             minX = Math.min(minX, x); maxX = Math.max(maxX, x);
             minY = Math.min(minY, y); maxY = Math.max(maxY, y);
@@ -62,22 +59,24 @@ interface RoomMesh {
     mesh: THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>;
     key: string;
     tag?: HTMLSpanElement;
-    facility?: Room;
+    facility?: MapRoom;
     floor: number;
     base: number;
 }
 
 interface InfrastructureModelProps {
+    plan: BasicFloor[] | ModelFloor[];
     /** Rooms that pass the page filter; they are drawn highlighted. */
     highlighted: ReadonlySet<string>;
+    basic?: boolean;
     /** Floors to show; empty shows the whole building. */
     floors: number[];
-    facilities?: ReadonlyMap<string, Room>;
+    facilities?: ReadonlyMap<string, MapRoom>;
     selectedFacility?: string;
     onSelect: (facilityId?: string) => void;
 }
 
-const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors, facilities, selectedFacility, onSelect }) => {
+const InfrastructureModel: FC<InfrastructureModelProps> = ({ plan, highlighted, basic, floors, facilities, selectedFacility, onSelect }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const tooltipRef = useRef<HTMLDivElement>(null);
     const sceneRef = useRef<{
@@ -85,6 +84,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         floorGroups: Map<number, THREE.Group>;
         labels: Map<number, CSS2DObject[]>;
         controls: OrbitControls;
+        focus: (id?: string) => void;
         invalidate: () => void;
     } | undefined>(undefined);
     const onSelectRef = useRef(onSelect);
@@ -98,7 +98,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         const container = containerRef.current;
         if (!container) return;
 
-        const { cx, cy, width } = planBounds();
+        const { cx, cy, width } = planBounds(plan);
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(40, 1, 1, 10000);
 
@@ -115,7 +115,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.maxPolarAngle = Math.PI / 2.05;
-        controls.target.set(0, FLOOR_GAP * 2, 0);
+        controls.target.set(0, basic ? 0 : FLOOR_GAP * 2, 0);
 
         scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 2.2));
         const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -129,7 +129,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         const wallMaterial = new THREE.MeshStandardMaterial({ color: COLOR.wall, transparent: true, opacity: 0.55 });
         const slabMaterial = new THREE.MeshStandardMaterial({ color: COLOR.slab, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
 
-        for (const floor of FLOORS) {
+        for (const floor of plan) {
             const group = new THREE.Group();
             group.position.y = (floor.floor - 1) * FLOOR_GAP;
             floorGroups.set(floor.floor, group);
@@ -141,10 +141,10 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
 
             const floorLabels: CSS2DObject[] = [];
             for (const room of floor.rooms) {
-                const label = planRoomLabel(room);
+                const label = "kind" in room ? planRoomLabel(room) : room.number;
                 const key = mapRoomKey(floor.floor, label);
                 const facility = label ? facilities?.get(key) : undefined;
-                const isRoom = room.kind === "room" || Boolean(facility);
+                const isRoom = !("kind" in room) || room.kind === "room" || Boolean(facility);
                 const height = isRoom ? ROOM_HEIGHT : 1;
                 const base = isRoom ? COLOR.room : COLOR.space;
 
@@ -153,6 +153,10 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
                 mesh.rotation.x = Math.PI / 2;
                 mesh.position.y = height + 0.2;
                 group.add(mesh);
+                if (basic) {
+                    const edge = room.polygon.map(([x, y]) => new THREE.Vector3(x - cx, height + 0.4, y - cy));
+                    group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(edge), new THREE.LineBasicMaterial({ color: 0x075985 })));
+                }
                 const contour: RoomMesh = { mesh, key, facility, floor: floor.floor, base };
                 rooms.push(contour);
 
@@ -171,6 +175,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             }
             labels.set(floor.floor, floorLabels);
 
+            if (!("walls" in floor)) continue;
             const walls = new THREE.InstancedMesh(wallGeometry, wallMaterial, floor.walls.length);
             const matrix = new THREE.Matrix4();
             floor.walls.forEach(([ax, ay, bx, by], index) => {
@@ -185,11 +190,28 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             group.add(walls);
         }
 
-        // The building is long and narrow: the first frame is fitted to its
-        // width, looking down at it from the south at about 40°.
+        // Fit the long building to the viewport, or frame every contour of the selected room.
         let dirty = true;
         const invalidate = () => { dirty = true; };
         controls.addEventListener("change", invalidate);
+        let focused: string | undefined;
+        const focus = (id?: string) => {
+            if (!basic) return;
+            focused = id;
+            const bounds = new THREE.Box3();
+            if (id) {
+                for (const room of rooms) {
+                    if (room.facility?.id === id) bounds.expandByObject(room.mesh);
+                }
+            }
+            const center = bounds.getCenter(new THREE.Vector3()).setY(0);
+            const span = bounds.isEmpty() ? width * 1.15 : Math.max(300, bounds.max.x - bounds.min.x + 120);
+            const distance = Math.max(260, span / camera.aspect) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+            controls.target.copy(center);
+            camera.position.set(center.x, center.y + distance * 0.94, center.z + distance * 0.34);
+            controls.update();
+            invalidate();
+        };
         let framed = false;
         const resize = () => {
             const { clientWidth, clientHeight } = container;
@@ -198,7 +220,9 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             labelRenderer.setSize(clientWidth, clientHeight);
             camera.aspect = clientWidth / Math.max(clientHeight, 1);
             camera.updateProjectionMatrix();
-            if (framed || !clientWidth) return;
+            if (!clientWidth) return;
+            if (basic) return focus(focused);
+            if (framed) return;
             framed = true;
             const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
             const distance = (width / 2) / (Math.tan(halfFov) * camera.aspect) * 1.25;
@@ -237,7 +261,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             return pickMapRoom(raycaster, rooms);
         };
 
-        sceneRef.current = { rooms, floorGroups, labels, controls, invalidate };
+        sceneRef.current = { rooms, floorGroups, labels, controls, focus, invalidate };
 
         // A single room can have several contours on the plan (e.g. 205).
         let hoveredKey: string | undefined;
@@ -302,7 +326,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             renderer.domElement.removeEventListener("pointerleave", onLeave);
             renderer.domElement.removeEventListener("pointercancel", onLeave);
             scene.traverse((object) => {
-                if (object instanceof THREE.Mesh) {
+                if (object instanceof THREE.Mesh || object instanceof THREE.LineLoop) {
                     object.geometry.dispose();
                     (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => material.dispose());
                 }
@@ -312,13 +336,13 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             container.removeChild(labelRenderer.domElement);
             sceneRef.current = undefined;
         };
-    }, [facilities]);
+    }, [plan, facilities, basic]);
 
     // One floor shown on its own sits at ground level and gets room numbers.
     useEffect(() => {
         const state = sceneRef.current;
         if (!state) return;
-        const shown = floors.length ? floors : FLOORS.map((floor) => floor.floor);
+        const shown = floors.length ? floors : plan.map((floor) => floor.floor);
         const sorted = [...shown].sort((a, b) => a - b);
         state.floorGroups.forEach((group, floor) => {
             group.visible = shown.includes(floor);
@@ -327,7 +351,7 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
         state.invalidate();
         state.controls.target.y = ((sorted.length - 1) / 2) * FLOOR_GAP;
         state.labels.forEach((objects, floor) => objects.forEach((object) => (object.visible = shown.length === 1 && shown.includes(floor))));
-    }, [floors, facilities]);
+    }, [plan, floors, facilities]);
 
     useEffect(() => {
         const state = sceneRef.current;
@@ -341,7 +365,11 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
             room.tag?.toggleAttribute("data-match", !!match);
         }
         state.invalidate();
-    }, [highlighted, facilities, selectedFacility]);
+    }, [plan, highlighted, facilities, selectedFacility]);
+
+    useEffect(() => {
+        sceneRef.current?.focus(selectedFacility);
+    }, [plan, facilities, selectedFacility]);
 
     const [webgl] = useState(() => {
         try {
@@ -356,16 +384,17 @@ const InfrastructureModel: FC<InfrastructureModelProps> = ({ highlighted, floors
 
     return (
         <div className="min-w-0 self-start rounded-2xl border border-divider bg-card">
-            <div ref={containerRef} className="relative isolate h-[60dvh] min-h-80 w-full overflow-hidden rounded-t-2xl bg-muted/50">
+            <div ref={containerRef} className={`relative isolate w-full overflow-hidden rounded-t-2xl bg-muted/50 ${basic ? "h-[45dvh] min-h-64" : "h-[60dvh] min-h-80"}`}>
                 <div
                     ref={tooltipRef}
                     className="pointer-events-none absolute z-10 hidden w-max max-w-[calc(100%-1rem)] rounded-xl border bg-popover px-3 py-2 text-sm wrap-anywhere text-popover-foreground shadow-floating"
                 />
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-divider p-3 text-sm text-muted-foreground">
-                <LegendDot color={COLOR.match} label="Подходит под фильтр" />
+                <LegendDot color={COLOR.match} label={basic ? "Кабинет" : "Подходит под фильтр"} />
                 <LegendDot color={COLOR.selected} label="Выбрано" />
-                <span>ЛКМ — вращать · колесо — масштаб · ПКМ — сдвиг</span>
+                <span className="max-sm:hidden pointer-coarse:hidden">ЛКМ — вращать · колесо — масштаб · ПКМ — сдвиг</span>
+                <span className="hidden max-sm:inline pointer-coarse:inline">Вращайте карту одним пальцем, перемещайте и масштабируйте двумя.</span>
             </div>
         </div>
     );

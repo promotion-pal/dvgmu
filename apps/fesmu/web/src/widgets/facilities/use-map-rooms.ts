@@ -1,12 +1,38 @@
 import { useEffect, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import type { Room, RoomType, Site } from "@fesmu/contract/facilities/service/room.service_pb";
-import type buildingPlan from "../infrastructure/model/building-1.json";
+import { ENV } from "@/shared/config/env";
+import { refreshSession } from "@/shared/config/session";
+import type { BasicFloor, ModelFloor } from "../infrastructure/infrastructure.model";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
-import { firstBuilding, mapRooms } from "./room-map.model";
+import { firstBuilding, mapRoomKey, mapRooms } from "./room-map.model";
 
 type MapData = { site: Site; rooms: Map<string, Room>; types: RoomType[] };
-type Plan = typeof buildingPlan;
+type Plan = { floors: ModelFloor[] };
+type BasicPlan = { building: number; floors: BasicFloor[] };
+
+async function fetchPlan<T>(path: string, signal: AbortSignal): Promise<T> {
+    const request = () => fetch(ENV.API + path, { signal, credentials: "include", cache: "no-store" });
+    let response = await request();
+    if (response.status === 401 && await refreshSession()) response = await request();
+    if (!response.ok) throw new Error("Не удалось загрузить план корпуса.");
+    return response.json();
+}
+
+export async function fetchBasicMap(signal: AbortSignal) {
+    const { building, floors } = await fetchPlan<BasicPlan>("/facilities/map", signal);
+    const rooms = new Map<string, { id: string; roomNumber: string; floor: number }>();
+    for (const { floor, rooms: contours } of floors) {
+        for (const { number } of contours) {
+            const id = mapRoomKey(floor, number);
+            rooms.set(id, { id, roomNumber: number, floor });
+        }
+    }
+    const options = Array.from(rooms.values(), ({ id, roomNumber, floor }) =>
+        ({ value: id, label: `№ ${roomNumber} · ${floor} этаж` }));
+    options.sort((a, b) => a.label.localeCompare(b.label, "ru", { numeric: true }));
+    return { building, floors, rooms, options, highlighted: new Set(rooms.keys()) };
+}
 
 async function loadMap(plan: Plan, signal: AbortSignal): Promise<MapData> {
     const site = firstBuilding(await fetchSites(signal));
@@ -28,7 +54,7 @@ export function useMapRooms() {
         const controller = new AbortController();
         const { signal } = controller;
         async function load() {
-            const { default: building } = await import("../infrastructure/model/building-1.json");
+            const building = await fetchPlan<Plan>("/facilities/map/plan", signal);
             if (signal.aborted) return;
             setPlan(building);
             return loadMap(building, signal);

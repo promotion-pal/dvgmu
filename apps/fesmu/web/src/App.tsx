@@ -2,6 +2,7 @@ import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/perm
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import { QuickTaskDraftProvider } from "@/features/tasks/quick-task-request";
 import { lazy, Suspense } from "react";
+import { Can } from "@/features/access";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { CommonServiceError } from "@/shared/components/state";
@@ -16,7 +17,7 @@ import { ACCESS, HALL_ACCESS, PURCHASE_ACCESS, isLocalStaff } from "./shared/con
 import { legacyCampusLocation, LEGACY_LK_PREFIXES, LK, payrollDemo, payrollServer, payslipsDemo, ROUTE } from "./shared/config/path";
 import { DocsPage } from "./page/Docs";
 import FacilitiesPage from "./page/Facilities";
-import InfrastructurePage from "./page/Infrastructure";
+import InfrastructurePage, { BasicMapPage } from "./page/Infrastructure";
 import InventoryPage from "./page/Inventory";
 import UserPage from "./page/User";
 import StudentPage from "./page/Student";
@@ -172,6 +173,7 @@ function App() {
           <Route element={<PermissionGate permissions={["clinic.content_manage"]}><Outlet /></PermissionGate>}>
             <Route path={ROUTE.CLINIC_CONTENT} element={<Suspense fallback="Загрузка…"><Clinic /></Suspense>} />
           </Route>
+          <Route path={ROUTE.FACILITIES_MAP} element={<BasicMapPage />} />
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
@@ -265,9 +267,12 @@ function App() {
           </Route>
 
           {/* Сотрудник: разделы по правам из наборов доступа */}
-          <Route element={<AllowSection section={PermissionSection.INFRASTRUCTURE} />}>
-            <Route path={ROUTE.USER.INFRASTRUCTURE} element={<InfrastructurePage />} />
-          </Route>
+          <Route path={ROUTE.USER.INFRASTRUCTURE} element={
+            <Can section={PermissionSection.INFRASTRUCTURE} action={PermissionAction.FETCH}
+              fallback={<Navigate replace to={ROUTE.FACILITIES_MAP} />}>
+              <InfrastructurePage />
+            </Can>
+          } />
           <Route element={<AllowSection section={PermissionSection.INVENTORY} />}>
             <Route path={ROUTE.USER.INVENTORY} element={<InventoryPage />} />
           </Route>

@@ -11,7 +11,10 @@ import type { Room, RoomRecord, Site } from "@fesmu/contract/facilities/service/
 import { readFileSync } from "node:fs";
 import type * as RoomMap from "../src/widgets/facilities/room-map.model.ts";
 import type * as InfrastructureMap from "../src/widgets/infrastructure/infrastructure-map.model.ts";
-import plan from "../src/widgets/infrastructure/model/building-1.json" with { type: "json" };
+import type { ModelFloor } from "../src/widgets/infrastructure/infrastructure.model.tsx";
+
+const plan: { floors: ModelFloor[] } = JSON.parse(readFileSync(
+    import.meta.dirname + "/../../api/internal/modules/facilities/building-1.json", "utf8"));
 
 test("Facilities cards on the first building plan", async t => {
     const vite = await createServer({
