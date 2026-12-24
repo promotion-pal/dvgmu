@@ -10,6 +10,7 @@ import { roleNames, useNavigation } from "@/widgets/layout/navigation";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
 import { usePlannerQuery } from "@/widgets/schedula/schedula-planner.fn";
+import { HomeHighlights } from "@/widgets/overview/home-highlights";
 import { DaySchedule } from "@/widgets/overview/day-schedule";
 import { campusTime } from "@/widgets/overview/campus-time";
 import "@/widgets/overview/overview.css";
@@ -132,7 +133,7 @@ export default function HomePage() {
       <Welcome />
       <QuickActions showCalendar={showCalendar} />
       <div className="overview-columns">
-        {showCalendar && <DaySchedule />}
+        {showCalendar ? <DaySchedule /> : personal && !check ? null : <HomeHighlights />}
         <Favorites />
       </div>
       <section className="border-t pt-3">

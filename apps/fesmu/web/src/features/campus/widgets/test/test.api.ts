@@ -180,8 +180,8 @@ export async function listTestSessions(type = TestType.UNSPECIFIED) {
   return (await testClient.testSessionsList({ type })).sessions;
 }
 
-export async function listStudentSessions() {
-  return (await testClient.studentSessionsList({})).sessions;
+export async function listStudentSessions(signal?: AbortSignal) {
+  return (await testClient.studentSessionsList({}, { signal })).sessions;
 }
 
 export async function listPublicExamSessions(recordBook: string) {
