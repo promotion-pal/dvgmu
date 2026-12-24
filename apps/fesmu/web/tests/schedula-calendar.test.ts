@@ -353,6 +353,39 @@ test("calendar groups lessons by their exact start, regardless of duration", () 
     ]);
 });
 
+test("general calendar assigns each start once to its half-open education band", async () => {
+    const { calendarBands } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-bands.utils.ts");
+    const starts = [0, 479, 480, 495, 510, 560, 570, 639, 640, 640, 645, 769, 770, 884, 885, 994, 995, 1439];
+    const items = starts.map((startMinute, index) => ({
+        id: String(index), details: { startMinute, durationMinutes: index % 2 ? 1 : 300, audiences: [{ group: "301" }, { group: "402" }] },
+    })).reverse();
+    const groups = utils.calendarEventsByStart([...items, { id: "untimed", details: {} }]);
+    const bands = calendarBands(groups);
+    assert.deepEqual(bands.map((band: { start: number }[]) => band.map(group => group.start)), [
+        [0, 479, 480, 495, 510, 560, 570, 639], [640, 645, 769], [770, 884], [885, 994], [995, 1439],
+    ]);
+    const ids = bands.flat().flatMap(({ events }: { events: typeof items }) => events.map(event => event.id));
+    assert.deepEqual(ids.sort(), items.map(item => item.id).sort());
+    assert.deepEqual(groups.get(undefined).map((item: { id: string }) => item.id), ["untimed"]);
+});
+
+test("general week shows actual starts, extends only the first range and keeps unscheduled cards", async () => {
+    const { WeekGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
+    const from = "2026-12-07";
+    const lesson = (id: string, startMinute?: number) => ({ id, details: { startMinute, durationMinutes: 45 } });
+    const lessons = [lesson("untimed"), lesson("late", 1300), lesson("next", 640), lesson("regular", 510), lesson("early", 480),
+        lesson("parallel", 510), lesson("last", 639)];
+    const html = renderToStaticMarkup(createElement(WeekGrid, {
+        general: true, from, to: "2026-12-12", today: from, days: new Map([[from, lessons], ["", [lesson("undated")]]]),
+        desktop: true, eventOpen: false, onDay() {},
+        renderEvent: (event: { id: string }) => createElement("span", { key: event.id }, event.id),
+    }));
+    assert.doesNotMatch(html, /Блок\s*\d/i);
+    assert.match(html, /08:00–10:40.*4 пары.*08:00.*08:30.*10:39.*10:40–12:50.*12:50–14:45.*14:45–16:35.*с 16:35.*21:40/);
+    assert.match(html, /Без времени.*untimed.*Дата не назначена.*undated/);
+    assert.doesNotMatch(html, /08:00–12:50|top:.*rem/);
+});
+
 test("weekly calendar starts with early lessons and keeps untimed lessons last", async () => {
     const { WeekGrid } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
     const from = "2026-12-07";
