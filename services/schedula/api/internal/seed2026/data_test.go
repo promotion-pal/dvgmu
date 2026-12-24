@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"dvgmu/schedula/internal/service"
+	pb "fesmu/contract/schedula/entity"
 	enums "fesmu/contract/schedula/enum"
 )
 
@@ -223,5 +224,97 @@ func TestAlternatingCareAndStatehood(t *testing.T) {
 				t.Errorf("%s: missing %v", cell, want)
 			}
 		}
+	}
+}
+
+func TestCyclePairs(t *testing.T) {
+	cycle := func(code string) entry {
+		return entry{subject: "Урология", department: 24, kind: enums.EventType_EVENT_TYPE_CYCLE,
+			audiences: []*pb.Audience{{Group: code, Course: 4}}, start: 540, hours: 6, planned: 16,
+			dates: []string{"2026-10-05", "2026-10-06", "2026-10-07"}, starts: []int32{540, 540, 540}}
+	}
+	first, second := cycle("10401"), cycle("10402")
+	shared := cycle("10403")
+	shared.audiences = append(shared.audiences, cycle("10404").audiences...)
+	subgroup := cycle("10402")
+	subgroup.audiences[0].Subgroup = "1"
+	partial, plan, start, hours, department, course, lecture := second, second, second, second, second, cycle("10502"), second
+	partial.dates = []string{"2026-10-05", "2026-10-07", "2026-10-08"}
+	plan.planned, start.start, hours.hours, department.department = 18, 600, 8, 25
+	course.audiences[0].Course = 5
+	lecture.kind = enums.EventType_EVENT_TYPE_LECTURE
+	for _, tc := range []struct {
+		name string
+		rows []entry
+		pair bool
+	}{
+		{"exact", []entry{first, second}, true},
+		{"partial", []entry{first, partial}, false},
+		{"overlap with pair", []entry{first, second, partial}, true},
+		{"duplicate", []entry{first, first}, false},
+		{"repeated key", []entry{first, second, second}, false},
+		{"three", []entry{first, second, cycle("10403")}, false},
+		{"four across courses", []entry{first, second, course, plan}, false},
+		{"existing shared", []entry{first, shared}, false},
+		{"subgroup", []entry{first, subgroup}, false},
+		{"different plan", []entry{first, plan}, false},
+		{"different duration", []entry{first, hours}, false},
+		{"different start", []entry{first, start}, false},
+		{"different department", []entry{first, department}, false},
+		{"different course", []entry{first, course}, false},
+		{"different faculty", []entry{first, cycle("20402")}, false},
+		{"lecture", []entry{first, lecture}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var report Report
+			_, indices := report.lectureWorkloads(tc.rows)
+			report.pairCycles(tc.rows, indices)
+			for i, got := range indices {
+				want := []int{i}
+				if tc.pair && i == 0 {
+					want = []int{0, 1}
+				} else if tc.pair && i == 1 {
+					want = nil
+				}
+				if !slices.Equal(got, want) {
+					t.Fatalf("row %d: got %v, want %v", i, got, want)
+				}
+			}
+		})
+	}
+}
+
+func TestCycleBalancesByGroup(t *testing.T) {
+	entries, err := readEntries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report Report
+	loads, indices := report.lectureWorkloads(entries)
+	report.pairCycles(entries, indices)
+	seen := map[int]bool{}
+	var pairs, events, groupDays, hours, groupHours int
+	for i, e := range entries {
+		if e.kind != enums.EventType_EVENT_TYPE_CYCLE || len(indices[i]) == 0 {
+			continue
+		}
+		if len(indices[i]) == 2 {
+			pairs++
+		}
+		events += len(e.dates)
+		hours += int(e.planned)
+		for _, j := range indices[i] {
+			w := loads[j]
+			if seen[j] || w.subject != e.subject || w.department != e.department || w.planned != e.planned ||
+				w.hours != e.hours || !slices.Equal(w.dates, e.dates) || !slices.Equal(w.starts, e.starts) {
+				t.Fatalf("incorrect charge %s for %s", w.source, e.source)
+			}
+			seen[j] = true
+			groupDays += len(e.dates)
+			groupHours += int(e.planned)
+		}
+	}
+	if len(seen) != 964 || pairs != 348 || events != 5394 || groupDays != 8187 || hours != 28832 || groupHours != 44044 {
+		t.Fatalf("loads %d, pairs %d, events %d/%d, hours %d/%d", len(seen), pairs, events, groupDays, hours, groupHours)
 	}
 }

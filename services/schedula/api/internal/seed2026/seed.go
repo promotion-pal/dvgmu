@@ -29,7 +29,7 @@ type Report struct {
 	SeptemberEvents                                            int
 	Groups, Subjects, Items, Cycles, Events, NoTeacher, NoRoom int
 	UnplacedHours                                              int32
-	lectureCharges                                             int
+	additionalCharges                                          int
 }
 
 func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, archives ...string) (Report, error) {
@@ -66,6 +66,7 @@ func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, a
 			}
 			report.Subjects = len(ids)
 			loads, indices := report.lectureWorkloads(entries)
+			report.pairCycles(entries, indices)
 			inputs := make([]*rpc.WorkloadItem, 0, len(loads))
 			for _, e := range loads {
 				inputs = append(inputs, &rpc.WorkloadItem{TermId: term, SubjectId: ids[e.subject], DepartmentId: e.department,
@@ -89,6 +90,9 @@ func Run(ctx context.Context, db *gorm.DB, groups []service.Group, apply bool, a
 					}
 				}
 				group := indices[i]
+				if len(group) == 0 {
+					continue
+				}
 				var others []*rpc.WorkloadRef
 				for _, j := range group[1:] {
 					others = append(others, &rpc.WorkloadRef{Id: items[j].Id, Revision: items[j].Revision})
@@ -237,11 +241,44 @@ func (r *Report) lectureWorkloads(entries []entry) ([]workload, [][]int) {
 			if n > 0 {
 				r.PlannedHours += e.planned
 				r.SeptemberHours += int32(cut) * e.hours
-				r.lectureCharges += len(e.dates)
+				r.additionalCharges += len(e.dates)
 			}
 		}
 	}
 	return loads, indices
+}
+
+// Keep separate workload balances. Never split a larger set into arbitrary pairs.
+func (r *Report) pairCycles(entries []entry, indices [][]int) {
+	type key struct{ subject, dates string }
+	sets := make(map[key][]int)
+	for i, e := range entries {
+		if e.kind == enums.EventType_EVENT_TYPE_CYCLE {
+			k := key{strings.ToLower(strings.Join(strings.Fields(e.subject), " ")), strings.Join(e.dates, " ")}
+			sets[k] = append(sets[k], i)
+		}
+	}
+	for _, set := range sets {
+		if len(set) != 2 {
+			continue
+		}
+		i, j := set[0], set[1]
+		a, b := entries[i], entries[j]
+		if len(a.audiences) != 1 || len(b.audiences) != 1 || a.subject != b.subject ||
+			a.department != b.department || a.start != b.start || a.hours != b.hours || a.planned != b.planned ||
+			a.first != b.first || a.last != b.last || !slices.Equal(a.starts, b.starts) {
+			continue
+		}
+		x, y := a.audiences[0], b.audiences[0]
+		if x.Group == y.Group || x.Group[:2] != y.Group[:2] || x.Course != y.Course || x.Subgroup != "" || y.Subgroup != "" {
+			continue
+		}
+		indices[i] = append(indices[i], indices[j]...)
+		indices[j] = nil
+		r.additionalCharges += len(b.dates)
+		cut, _ := slices.BinarySearch(b.dates, octoberStart)
+		r.SeptemberEvents -= cut
+	}
 }
 
 func (w workload) occurrences() []string {
@@ -281,7 +318,7 @@ func place(ctx context.Context, svc *service.Service, item *rpc.WorkloadItem, e 
 			return errors.New("остались нераспределённые часы цикла")
 		}
 		return svc.PlanCyclesWithDuration(ctx, &rpc.CyclePlanRequest{
-			TermId: item.TermId, Schedule: plan, Workload: []*rpc.WorkloadRef{{Id: item.Id, Revision: item.Revision}},
+			TermId: item.TermId, Schedule: plan, Workload: append([]*rpc.WorkloadRef{{Id: item.Id, Revision: item.Revision}}, others...),
 		}, actor, 5*60)
 	}
 	type slot struct {
@@ -399,12 +436,14 @@ func (r *Report) verify(ctx context.Context, tx *gorm.DB, svc *service.Service, 
 		}
 		charges += row.Charges
 		r.Events += row.Events
-		r.Cycles += row.Cycles
+		if row.Events > 0 {
+			r.Cycles += row.Cycles
+		}
 		r.UnplacedHours += e.planned - hours
 	}
 	r.Items = len(rows)
-	if charges-r.Events != r.lectureCharges {
-		return errors.New("проверьте списание нагрузки поточных лекций")
+	if charges-r.Events != r.additionalCharges {
+		return errors.New("проверьте списание нагрузки общих занятий")
 	}
 	gaps, err := svc.Completeness(ctx, term)
 	if err != nil {

@@ -67,8 +67,8 @@ func TestAutumn2026Seed(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, err := seed2026.Run(ctx, db, groups, true)
-	if err != nil || saved != report || saved.Groups != 231 || saved.Subjects != 178 || saved.Items != 3533 || saved.Cycles != 964 ||
-		saved.Events != 29958 || saved.SeptemberHours != 20474 || saved.PlannedHours != 119292 ||
+	if err != nil || saved != report || saved.Groups != 231 || saved.Subjects != 178 || saved.Items != 3533 || saved.Cycles != 616 ||
+		saved.Events != 27165 || saved.SeptemberHours != 20474 || saved.PlannedHours != 119292 ||
 		saved.SeptemberEvents != 5941 || saved.UnplacedHours != 129 || saved.NoTeacher != saved.Events || saved.NoRoom != saved.Events {
 		t.Fatalf("preview: %+v, apply: %+v, error: %v", report, saved, err)
 	}
@@ -76,7 +76,8 @@ func TestAutumn2026Seed(t *testing.T) {
 		t.Fatalf("repeat: %v", err)
 	}
 	var n int64
-	if err := db.Raw(`SELECT count(*) FROM events WHERE audiences->0->>'Group'='10503' AND expected_attendance=11`).Scan(&n).Error; err != nil || n != 83 {
+	if err := db.Raw(`SELECT count(*) FROM events WHERE audiences @> '[{"Group":"10503"}]'
+		AND expected_attendance=11+12*(jsonb_array_length(audiences)-1)`).Scan(&n).Error; err != nil || n != 83 {
 		t.Fatalf("mixed group attendance: %d %v", n, err)
 	}
 	if err := db.Table("events").Where(`status<>1 OR room_id IS NOT NULL OR lecture_hall_assigned OR instructor_id<>''
@@ -94,6 +95,14 @@ func TestAutumn2026Seed(t *testing.T) {
 	}
 	if err := db.Table("workload_charges").Count(&n).Error; err != nil || n != 37343 {
 		t.Fatalf("workload charges: %d %v", n, err)
+	}
+	if err := db.Raw(`SELECT count(*) FROM (
+		SELECT 1 FROM events e JOIN workload_placements p ON p.event_id=e.id
+		HAVING sum(jsonb_array_length(e.audiences))=38353 AND sum(p.hours)=89181
+			AND sum(p.hours*jsonb_array_length(e.audiences))=123671
+			AND count(*) FILTER (WHERE e.cycle_id IS NOT NULL AND jsonb_array_length(e.audiences)=2)=2793
+	) totals`).Scan(&n).Error; err != nil || n != 1 {
+		t.Fatalf("group days or academic hours changed: %d %v", n, err)
 	}
 	if err := db.Raw(`SELECT count(*) FROM (
 		SELECT 1 FROM events WHERE cycle_id IS NULL
@@ -179,8 +188,18 @@ func TestAutumn2026Seed(t *testing.T) {
 	}
 	input := &rpc.ScheduleFetchRequest{Filter: &pb.ScheduleFilter{DateFrom: "2026-10-05", DateTo: "2026-10-05", Group: "10401"}, IncludeDrafts: true}
 	view, err := svc.Schedule(ctx, input, service.Actor{CanEdit: true})
-	if err != nil || len(view.Events) != 1 || view.Events[0].Details.ExpectedAttendance != 12 || view.Events[0].Details.GetStartMinute() != 540 || view.Events[0].Details.DurationMinutes != 300 {
+	if err != nil || len(view.Events) != 1 || view.Events[0].Details.ExpectedAttendance != 24 || view.Events[0].Details.GetStartMinute() != 540 || view.Events[0].Details.DurationMinutes != 300 {
 		t.Fatalf("cycle calendar: %v, %v", view, err)
+	}
+	sharedID := view.Events[0].Id
+	input.Filter.Group = "10402"
+	view, err = svc.Schedule(ctx, input, service.Actor{CanEdit: true})
+	if err != nil || len(view.Events) != 1 || view.Events[0].Id != sharedID || len(view.Events[0].Details.Audiences) != 2 {
+		t.Fatalf("shared cycle: %v, %v", view, err)
+	}
+	if err := db.Raw(`SELECT count(DISTINCT cycle_id) FROM events WHERE date='2026-10-05'
+		AND jsonb_array_length(audiences)=1 AND audiences->0->>'Group' IN ('10513','10514','10518')`).Scan(&n).Error; err != nil || n != 3 {
+		t.Fatalf("three independent cycles: %d %v", n, err)
 	}
 	input.Filter = &pb.ScheduleFilter{DateFrom: "2026-10-13", DateTo: "2026-10-13", Group: "10101"}
 	view, err = svc.Schedule(ctx, input, service.Actor{CanEdit: true})
