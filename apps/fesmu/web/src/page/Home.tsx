@@ -6,7 +6,7 @@ import { QuickTaskRequest } from "@/features/tasks/quick-task-request";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
-import { roleNames, useNavigation } from "@/widgets/layout/navigation";
+import { quickActions, roleNames, useNavigation } from "@/widgets/layout/navigation";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
 import { usePlannerQuery } from "@/widgets/schedula/schedula-planner.fn";
@@ -94,11 +94,12 @@ function Favorites() {
 }
 
 function QuickActions({ showCalendar }: { showCalendar: boolean }) {
-  const { actions } = useNavigation();
+  const { role, items } = useNavigation();
+  const actions = quickActions(role, items, showCalendar);
   const tasks = useTaskAccess();
   return (
     <nav aria-label="Быстрые действия" className="mt-4 flex flex-wrap justify-center gap-2">
-      {actions.filter(item => showCalendar || item.url !== ROUTE.SCHEDULA).map(({ url, title, icon: Icon }) =>
+      {actions.map(({ url, title, icon: Icon }) =>
         url === ROUTE.TASKS ? (
           <QuickTaskRequest key={url} />
         ) : (

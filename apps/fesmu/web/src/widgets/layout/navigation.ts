@@ -161,12 +161,16 @@ export function searchSections(groups: ReturnType<typeof sectionGroups>, query: 
 const calendar = [ROUTE.SCHEDULA, "Открыть расписание"] as const;
 const hall = [ROUTE.STUDY.SCHEDULE_HALL, "Заказать зал"] as const;
 const request = [ROUTE.TASKS, "Подать заявку"] as const;
+const planner = [ROUTE.SCHEDULA_PLANNER, "Открыть шахматку"] as const;
+const manuals = [ROUTE.LIBRARY.MANUALS, "Открыть методички"] as const;
+const catalog = [ROUTE.LIBRARY.CATALOG, "Открыть каталог"] as const;
 type Action = readonly [url: string | undefined, title: string];
 const actions: Record<UserRole, Action[]> = {
   [UserRole.ADMIN]: [
     [userPermissionsUrl, "Проверить доступ"],
     [ROUTE.USER.STUDENTS, "Найти студента"],
     [ROUTE.ADMIN.CERTIFICATES, "Открыть справки"],
+    [ROUTE.USER.EMPLOYEES, "Найти сотрудника"],
     [ROUTE.FACILITIES, "Найти помещение"],
     request,
   ],
@@ -175,23 +179,29 @@ const actions: Record<UserRole, Action[]> = {
     [ROUTE.MY.CERTIFICATE, "Заказать справку"],
     [ROUTE.EXAM_TEST, "Открыть тесты"],
     request,
+    catalog,
   ],
   [UserRole.STAFF]: [
     [ROUTE.ASSIGNED_TASKS, "Назначено мне"],
-    request,
     hall,
+    planner,
+    request,
+    [ROUTE.PURCHASE.V3, "Открыть закупки"],
     [payslipsDemo?.path, "Расчётные листки"],
     calendar,
+    manuals,
+    catalog,
   ],
-  [UserRole.TEACHER]: [calendar, [ROUTE.LIBRARY.MANUALS, "Открыть методички"], hall, request],
-  [UserRole.UNSPECIFIED]: [calendar, request],
+  [UserRole.TEACHER]: [calendar, manuals, hall, planner, request, catalog],
+  [UserRole.UNSPECIFIED]: [calendar, request, manuals, catalog],
 };
 
-export function quickActions(role: UserRole, items: Section[]) {
+export function quickActions(role: UserRole, items: Section[], showCalendar = true) {
   return (actions[role] ?? []).flatMap(([url, title]) => {
+    if (!url || (!showCalendar && url === ROUTE.SCHEDULA)) return [];
     const item = items.find((item) => item.url === url);
     return item ? [{ ...item, title }] : [];
-  });
+  }).slice(0, 3);
 }
 
 function defaults(role: UserRole, items: Section[]) {
@@ -349,7 +359,7 @@ export function useNavigationModel() {
     roles,
     role,
     groups,
-    actions: quickActions(role, items),
+    items,
     active,
     panel,
     setPanel,

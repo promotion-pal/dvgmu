@@ -310,3 +310,33 @@ test("viewing vaccination days does not grant editing", async (t) => {
     assert.match(render(UserRole.STAFF, ["vaccination.post"]), /Добавить день/);
     assert.match(render(UserRole.ADMIN, []), /Добавить день/);
 });
+
+test("home picks three role actions after checking permissions, available services and personal classes", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { UserRole } = await vite.ssrLoadModule("@fesmu/contract/fesmu/enum/v1/user.enum_pb");
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { sectionGroups, quickActions } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
+    const { ADMIN, STAFF, TEACHER, STUDENT } = UserRole;
+    const hall = ROUTE.STUDY.SCHEDULE_HALL;
+    const { CATALOG, MANUALS } = ROUTE.LIBRARY;
+    for (const role of [STAFF, TEACHER, STUDENT, ADMIN]) {
+        const groups = visibleGroups((...roles) => roles.includes(role), () => false, [role]);
+        const items = sectionGroups(groups, role).flatMap(group => group.items);
+        for (const showCalendar of [true, false]) {
+            const urls = quickActions(role, items, showCalendar).map(item => item.url);
+            assert.equal(urls.length, 3);
+            assert.equal(new Set(urls).size, 3);
+            assert.ok(urls.every(url => items.some(item => item.url === url)));
+            if (!showCalendar) assert.ok(!urls.includes(ROUTE.SCHEDULA));
+        }
+        const offline = items.filter(item => item.url !== ROUTE.TASKS);
+        const urls = quickActions(role, offline, false).map(item => item.url);
+        if (role === STAFF) assert.deepEqual(urls, [hall, ROUTE.PURCHASE.V3, MANUALS]);
+        if (role === TEACHER) assert.deepEqual(urls, [MANUALS, hall, CATALOG]);
+        if (role === STUDENT) assert.deepEqual(urls, [ROUTE.MY.CERTIFICATE, ROUTE.EXAM_TEST, CATALOG]);
+        if (role === ADMIN) assert.deepEqual(urls, ["/lk/users?tab=permissions", ROUTE.USER.STUDENTS, ROUTE.USER.EMPLOYEES]);
+    }
+    const staff = sectionGroups(visibleGroups(() => true, () => true, [STAFF]), STAFF)
+        .flatMap(group => group.items).filter(item => item.url !== ROUTE.TASKS);
+    assert.deepEqual(quickActions(STAFF, staff, false).map(item => item.url), [hall, ROUTE.SCHEDULA_PLANNER, ROUTE.PURCHASE.V3]);
+});
