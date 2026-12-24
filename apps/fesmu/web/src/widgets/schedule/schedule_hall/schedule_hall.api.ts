@@ -55,14 +55,14 @@ export type HallViewer = "staff" | "public";
 export const hallApi = {
     fetchLinks: async () => (await client.hallRoomLinksFetch({})).list.map(fromHallMessage),
     linkRoom: (hallId: bigint, roomId: string, classRoom: string) => client.hallRoomLink({ hallId, roomId, classRoom }),
-    async fetchHalls(): Promise<Hall[]> {
-        const response = await client.hallFetch({});
+    async fetchHalls(signal?: AbortSignal): Promise<Hall[]> {
+        const response = await client.hallFetch({}, { signal });
         return response.list.map(fromHallMessage);
     },
 
-    async fetchBookings(viewer: HallViewer) {
+    async fetchBookings(viewer: HallViewer, signal?: AbortSignal) {
         const response =
-            viewer === "staff" ? await client.hallBookingFetch({}) : await client.hallBookingPublicFetch({});
+            viewer === "staff" ? await client.hallBookingFetch({}, { signal }) : await client.hallBookingPublicFetch({}, { signal });
         const events = [
             ...response.list.map(fromBookingMessage),
             ...response.classes.map((item, index) => hallEventSchema.parse({
@@ -86,8 +86,8 @@ export const hallApi = {
         }
         return { events, availability: response.availability };
     },
-    async fetchMine(): Promise<HallEvent[]> {
-        const response = await client.hallBookingMineFetch({});
+    async fetchMine(signal?: AbortSignal): Promise<HallEvent[]> {
+        const response = await client.hallBookingMineFetch({}, { signal });
         return response.list.map(fromBookingMessage);
     },
 

@@ -2,6 +2,7 @@ import { HallSettingsPanel } from "@/widgets/schedule/schedule_hall/hall-setting
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { LinkRoom } from "@/widgets/schedule/schedule_hall/room-picker";
 import { Code, ConnectError } from "@connectrpc/connect";
+import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarPlusIcon, CheckIcon, XIcon } from "lucide-react";
 import { FormProvider, useWatch } from "react-hook-form";
@@ -33,7 +34,10 @@ export default function ScheduleHallPage() {
         if (isReviewer) return;
         try { setMyRequests(await hallApi.fetchMine()); } catch (error) { console.error("Не удалось загрузить мои заявки:", error); }
     }, [isReviewer]);
-    const scheduleHall = useScheduleHall({ viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
+    const [params] = useSearchParams();
+    const requestedHall = params.get("hall");
+    const initialHall = requestedHall && /^\d+$/.test(requestedHall) ? requestedHall : undefined;
+    const scheduleHall = useScheduleHall({ initialHall, viewer: isReviewer ? "staff" : "public", onBooked: fetchMine });
     const [hallId, date] = useWatch({ control: scheduleHall.bookingForm.form.control, name: ["hallId", "date"] });
     const { conflict, alternatives } = useHallAlternatives(scheduleHall.bookingForm, scheduleHall.hallOptions);
     const dayBookings = bookingsOn(scheduleHall.occupied, hallId, date);

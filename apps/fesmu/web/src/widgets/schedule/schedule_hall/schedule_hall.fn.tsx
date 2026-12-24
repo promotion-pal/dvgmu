@@ -56,6 +56,7 @@ const useHallData = (viewer: HallViewer) => {
 
 interface UseHallBookingFormProps {
     defaultDate: string;
+    initialHall?: string;
     /** Called after a successful booking, e.g. to reload the calendar. */
     onBooked: () => Promise<void> | void;
     onConflict: () => Promise<void>;
@@ -64,9 +65,9 @@ interface UseHallBookingFormProps {
 /** The "book a hall" form — shared by the public booking page and the admin
  * modal. A successful booking keeps the hall/date/organizer, since the same
  * person often books several slots in a row. */
-const useHallBookingForm = ({ defaultDate, onBooked, onConflict }: UseHallBookingFormProps) => {
+const useHallBookingForm = ({ defaultDate, initialHall, onBooked, onConflict }: UseHallBookingFormProps) => {
     const emptyValues = (): HallBookingSchema => ({
-        hallId: "",
+        hallId: initialHall ?? "",
         date: defaultDate,
         timeStart: "",
         timeEnd: "",
@@ -112,12 +113,13 @@ const useHallBookingForm = ({ defaultDate, onBooked, onConflict }: UseHallBookin
 interface UseScheduleHallProps {
     /** Staff see who booked and may book/cancel; the public calendar is read-only. */
     viewer: HallViewer;
+    initialHall?: string;
     onBooked?: () => Promise<void> | void;
 }
 
 /** State of the hall-occupancy calendar: the loaded halls/bookings, the month
  * being viewed and the hall filter — plus, for staff, booking and cancelling. */
-const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
+const useScheduleHall = ({ viewer, initialHall, onBooked }: UseScheduleHallProps) => {
     const { halls, events, loading, error, fetch } = useHallData(viewer);
     const occupied = useMemo(() => {
         if (viewer !== "staff") return events;
@@ -127,11 +129,12 @@ const useScheduleHall = ({ viewer, onBooked }: UseScheduleHallProps) => {
 
     const [today] = useState(todayIso);
     const [cursor, setCursor] = useState(() => monthCursorOf(today));
-    const [filters, setFilters] = useState<HallScheduleFilters>(EMPTY_HALL_SCHEDULE_FILTERS);
+    const [filters, setFilters] = useState<HallScheduleFilters>(initialHall ? { hallId: initialHall } : EMPTY_HALL_SCHEDULE_FILTERS);
 
     const bookingModal = useCommonModal();
     const bookingForm = useHallBookingForm({
         defaultDate: today,
+        initialHall,
         onConflict: fetch,
         onBooked: async () => {
             bookingModal.closeModal();
