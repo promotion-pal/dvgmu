@@ -99,6 +99,11 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 			actor.AssignmentDepartments = slices.Clone(actor.Departments)
 		}
 	}
+	for _, d := range response.Msg.GetHeadedDepartments() {
+		if slices.Contains(actor.AssignmentDepartments, int32(d)) {
+			actor.HeadedDepartments = append(actor.HeadedDepartments, int32(d))
+		}
+	}
 	actor.CanFindSlots = actor.CanEdit || can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE_TESTING, false)
 	if procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure && schedule.GetByGroup() && !schedule.GetUpcomingMoves() && !schedule.GetUpcomingMakeups() {
 		return actor, nil
@@ -118,7 +123,8 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	if !student && !teacher && !actor.CanReadCatalog() && !can(portal.PermissionSection_PERMISSION_SECTION_SCHEDULE, false) {
 		if len(actor.AssignmentDepartments) > 0 {
 			switch procedure {
-			case schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure, schedulaconnect.SchedulaServiceDepartmentMakeupProcedure,
+			case schedulaconnect.SchedulaServiceMyRoomsFetchProcedure, schedulaconnect.SchedulaServiceMyRoomsSaveProcedure,
+				schedulaconnect.SchedulaServiceScheduleFetchProcedure, schedulaconnect.SchedulaServiceDepartmentBoardFetchProcedure, schedulaconnect.SchedulaServiceDepartmentAssignProcedure, schedulaconnect.SchedulaServiceDepartmentMakeupProcedure,
 				schedulaconnect.SchedulaServiceEventCancelProcedure,
 				schedulaconnect.SchedulaServiceCyclesFetchProcedure, schedulaconnect.SchedulaServiceCycleAssignProcedure,
 				schedulaconnect.SchedulaServiceChangeCreateProcedure, schedulaconnect.SchedulaServiceChangeOptionsFetchProcedure, schedulaconnect.SchedulaServiceChangeQueueFetchProcedure:

@@ -25,6 +25,14 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 		CanPublish:       actor.CanPublish, CanReviewChanges: actor.CanReviewChanges, CanOpenChangeQueue: actor.CanOpenChangeQueue(),
 		CanViewReports: actor.CanViewReports, CanEditCatalog: actor.CanEditCatalog,
 	}
+	if input.GetCapabilitiesOnly() && len(actor.HeadedDepartments) > 0 {
+		result.HeadedDepartments = actor.HeadedDepartments
+		pending, err := s.store.PendingRoomDepartments(ctx, actor.ID, actor.HeadedDepartments)
+		if err != nil {
+			return nil, err
+		}
+		result.PendingRoomDepartments = pending
+	}
 	if input.GetCapabilitiesOnly() || actor.ChangeReviewOnly {
 		return result, nil
 	}

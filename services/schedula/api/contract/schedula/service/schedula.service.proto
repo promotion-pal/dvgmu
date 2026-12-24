@@ -36,6 +36,8 @@ service SchedulaService {
   rpc DepartmentBoardFetch(DepartmentBoardFetchRequest) returns (DepartmentBoardFetchResponse);
   rpc DepartmentMakeup(DepartmentMakeupRequest) returns (DepartmentMakeupResponse);
   rpc DepartmentAssign(DepartmentAssignRequest) returns (DepartmentAssignResponse);
+  rpc MyRoomsFetch(MyRoomsFetchRequest) returns (MyRoomsFetchResponse);
+  rpc MyRoomsSave(MyRoomsSaveRequest) returns (MyRoomsSaveResponse);
   rpc DepartmentRoomSave(DepartmentRoomSaveRequest) returns (DepartmentRoomSaveResponse);
   rpc DepartmentRoomReplace(DepartmentRoomReplaceRequest) returns (DepartmentRoomReplaceResponse);
   rpc WorkloadGridFetch(WorkloadGridFetchRequest) returns (WorkloadGridFetchResponse);
@@ -264,6 +266,8 @@ message ScheduleFetchResponse {
   bool compact_calendar = 24;
   repeated int32 cycle_departments = 25;
   repeated contract.schedula.entity.Event upcoming_makeups = 26;
+  repeated int32 headed_departments = 27;
+  repeated int32 pending_room_departments = 28;
 }
 
 message CalendarEventFetchRequest {
@@ -1055,3 +1059,27 @@ message LectureHallAssignRequest {
 }
 
 message LectureHallAssignResponse {}
+
+message MyRoomsFetchRequest { int32 department_id = 1; }
+message MyRoomsFetchResponse { repeated TeachingRoom rooms = 1; }
+message TeachingRoom {
+  string id = 1;
+  string name = 2;
+  string number = 3;
+  string site = 4;
+  string address = 5;
+  int32 capacity = 6;
+  repeated int32 department_ids = 7;
+  int64 revision = 8;
+}
+message MyRoomsSaveRequest {
+  int32 department_id = 1;
+  repeated TeachingRoomChange changes = 2;
+}
+message TeachingRoomChange {
+  string room_id = 1;
+  int64 expected_revision = 2;
+  bool assigned = 3;
+  optional int32 capacity = 4;
+}
+message MyRoomsSaveResponse {}

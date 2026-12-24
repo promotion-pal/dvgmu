@@ -120,6 +120,12 @@ const (
 	// SchedulaServiceDepartmentAssignProcedure is the fully-qualified name of the SchedulaService's
 	// DepartmentAssign RPC.
 	SchedulaServiceDepartmentAssignProcedure = "/contract.schedula.service.SchedulaService/DepartmentAssign"
+	// SchedulaServiceMyRoomsFetchProcedure is the fully-qualified name of the SchedulaService's
+	// MyRoomsFetch RPC.
+	SchedulaServiceMyRoomsFetchProcedure = "/contract.schedula.service.SchedulaService/MyRoomsFetch"
+	// SchedulaServiceMyRoomsSaveProcedure is the fully-qualified name of the SchedulaService's
+	// MyRoomsSave RPC.
+	SchedulaServiceMyRoomsSaveProcedure = "/contract.schedula.service.SchedulaService/MyRoomsSave"
 	// SchedulaServiceDepartmentRoomSaveProcedure is the fully-qualified name of the SchedulaService's
 	// DepartmentRoomSave RPC.
 	SchedulaServiceDepartmentRoomSaveProcedure = "/contract.schedula.service.SchedulaService/DepartmentRoomSave"
@@ -228,6 +234,8 @@ type SchedulaServiceClient interface {
 	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
 	DepartmentMakeup(context.Context, *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error)
 	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
+	MyRoomsFetch(context.Context, *connect.Request[service.MyRoomsFetchRequest]) (*connect.Response[service.MyRoomsFetchResponse], error)
+	MyRoomsSave(context.Context, *connect.Request[service.MyRoomsSaveRequest]) (*connect.Response[service.MyRoomsSaveResponse], error)
 	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -440,6 +448,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("DepartmentAssign")),
 			connect.WithClientOptions(opts...),
 		),
+		myRoomsFetch: connect.NewClient[service.MyRoomsFetchRequest, service.MyRoomsFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceMyRoomsFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("MyRoomsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		myRoomsSave: connect.NewClient[service.MyRoomsSaveRequest, service.MyRoomsSaveResponse](
+			httpClient,
+			baseURL+SchedulaServiceMyRoomsSaveProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("MyRoomsSave")),
+			connect.WithClientOptions(opts...),
+		),
 		departmentRoomSave: connect.NewClient[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse](
 			httpClient,
 			baseURL+SchedulaServiceDepartmentRoomSaveProcedure,
@@ -624,6 +644,8 @@ type schedulaServiceClient struct {
 	departmentBoardFetch       *connect.Client[service.DepartmentBoardFetchRequest, service.DepartmentBoardFetchResponse]
 	departmentMakeup           *connect.Client[service.DepartmentMakeupRequest, service.DepartmentMakeupResponse]
 	departmentAssign           *connect.Client[service.DepartmentAssignRequest, service.DepartmentAssignResponse]
+	myRoomsFetch               *connect.Client[service.MyRoomsFetchRequest, service.MyRoomsFetchResponse]
+	myRoomsSave                *connect.Client[service.MyRoomsSaveRequest, service.MyRoomsSaveResponse]
 	departmentRoomSave         *connect.Client[service.DepartmentRoomSaveRequest, service.DepartmentRoomSaveResponse]
 	departmentRoomReplace      *connect.Client[service.DepartmentRoomReplaceRequest, service.DepartmentRoomReplaceResponse]
 	workloadGridFetch          *connect.Client[service.WorkloadGridFetchRequest, service.WorkloadGridFetchResponse]
@@ -797,6 +819,16 @@ func (c *schedulaServiceClient) DepartmentAssign(ctx context.Context, req *conne
 	return c.departmentAssign.CallUnary(ctx, req)
 }
 
+// MyRoomsFetch calls contract.schedula.service.SchedulaService.MyRoomsFetch.
+func (c *schedulaServiceClient) MyRoomsFetch(ctx context.Context, req *connect.Request[service.MyRoomsFetchRequest]) (*connect.Response[service.MyRoomsFetchResponse], error) {
+	return c.myRoomsFetch.CallUnary(ctx, req)
+}
+
+// MyRoomsSave calls contract.schedula.service.SchedulaService.MyRoomsSave.
+func (c *schedulaServiceClient) MyRoomsSave(ctx context.Context, req *connect.Request[service.MyRoomsSaveRequest]) (*connect.Response[service.MyRoomsSaveResponse], error) {
+	return c.myRoomsSave.CallUnary(ctx, req)
+}
+
 // DepartmentRoomSave calls contract.schedula.service.SchedulaService.DepartmentRoomSave.
 func (c *schedulaServiceClient) DepartmentRoomSave(ctx context.Context, req *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error) {
 	return c.departmentRoomSave.CallUnary(ctx, req)
@@ -954,6 +986,8 @@ type SchedulaServiceHandler interface {
 	DepartmentBoardFetch(context.Context, *connect.Request[service.DepartmentBoardFetchRequest]) (*connect.Response[service.DepartmentBoardFetchResponse], error)
 	DepartmentMakeup(context.Context, *connect.Request[service.DepartmentMakeupRequest]) (*connect.Response[service.DepartmentMakeupResponse], error)
 	DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error)
+	MyRoomsFetch(context.Context, *connect.Request[service.MyRoomsFetchRequest]) (*connect.Response[service.MyRoomsFetchResponse], error)
+	MyRoomsSave(context.Context, *connect.Request[service.MyRoomsSaveRequest]) (*connect.Response[service.MyRoomsSaveResponse], error)
 	DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error)
 	DepartmentRoomReplace(context.Context, *connect.Request[service.DepartmentRoomReplaceRequest]) (*connect.Response[service.DepartmentRoomReplaceResponse], error)
 	WorkloadGridFetch(context.Context, *connect.Request[service.WorkloadGridFetchRequest]) (*connect.Response[service.WorkloadGridFetchResponse], error)
@@ -1160,6 +1194,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		SchedulaServiceDepartmentAssignProcedure,
 		svc.DepartmentAssign,
 		connect.WithSchema(schedulaServiceMethods.ByName("DepartmentAssign")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceMyRoomsFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceMyRoomsFetchProcedure,
+		svc.MyRoomsFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("MyRoomsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceMyRoomsSaveHandler := connect.NewUnaryHandler(
+		SchedulaServiceMyRoomsSaveProcedure,
+		svc.MyRoomsSave,
+		connect.WithSchema(schedulaServiceMethods.ByName("MyRoomsSave")),
 		connect.WithHandlerOptions(opts...),
 	)
 	schedulaServiceDepartmentRoomSaveHandler := connect.NewUnaryHandler(
@@ -1372,6 +1418,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceDepartmentMakeupHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentAssignProcedure:
 			schedulaServiceDepartmentAssignHandler.ServeHTTP(w, r)
+		case SchedulaServiceMyRoomsFetchProcedure:
+			schedulaServiceMyRoomsFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceMyRoomsSaveProcedure:
+			schedulaServiceMyRoomsSaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentRoomSaveProcedure:
 			schedulaServiceDepartmentRoomSaveHandler.ServeHTTP(w, r)
 		case SchedulaServiceDepartmentRoomReplaceProcedure:
@@ -1545,6 +1595,14 @@ func (UnimplementedSchedulaServiceHandler) DepartmentMakeup(context.Context, *co
 
 func (UnimplementedSchedulaServiceHandler) DepartmentAssign(context.Context, *connect.Request[service.DepartmentAssignRequest]) (*connect.Response[service.DepartmentAssignResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.DepartmentAssign is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) MyRoomsFetch(context.Context, *connect.Request[service.MyRoomsFetchRequest]) (*connect.Response[service.MyRoomsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.MyRoomsFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) MyRoomsSave(context.Context, *connect.Request[service.MyRoomsSaveRequest]) (*connect.Response[service.MyRoomsSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.MyRoomsSave is not implemented"))
 }
 
 func (UnimplementedSchedulaServiceHandler) DepartmentRoomSave(context.Context, *connect.Request[service.DepartmentRoomSaveRequest]) (*connect.Response[service.DepartmentRoomSaveResponse], error) {

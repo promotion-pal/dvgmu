@@ -111,3 +111,26 @@ func (h *Handler) DepartmentRoomReplace(ctx context.Context, req *connect.Reques
 	}
 	return connect.NewResponse(&rpc.DepartmentRoomReplaceResponse{}), nil
 }
+
+func (h *Handler) MyRoomsFetch(ctx context.Context, req *connect.Request[rpc.MyRoomsFetchRequest]) (*connect.Response[rpc.MyRoomsFetchResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanManageRooms(req.Msg.DepartmentId)); err != nil {
+		return nil, err
+	}
+	out, err := h.service.MyRooms(ctx, actor, req.Msg.DepartmentId)
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(out), nil
+}
+
+func (h *Handler) MyRoomsSave(ctx context.Context, req *connect.Request[rpc.MyRoomsSaveRequest]) (*connect.Response[rpc.MyRoomsSaveResponse], error) {
+	actor := actorFromContext(ctx)
+	if err := require(actor.CanManageRooms(req.Msg.DepartmentId)); err != nil {
+		return nil, err
+	}
+	if err := h.service.SaveMyRooms(ctx, actor, req.Msg); err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(&rpc.MyRoomsSaveResponse{}), nil
+}

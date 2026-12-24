@@ -187,7 +187,11 @@ func (d testDirectory) UserFetchByUUID(_ context.Context, req *connect.Request[m
 	if req.Msg.Uuid == "kafedra-reviewer" && d.transferReviewRevoked != nil && d.transferReviewRevoked.Load() {
 		delete(permissions, "kafedra-reviewer")
 	}
-	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &mdmentity.User{
+	var headed []mdmenum.UserEmployeeDepartment
+	if req.Msg.Uuid == "head" || req.Msg.Uuid == "foreign-head" {
+		headed = departments[req.Msg.Uuid]
+	}
+	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{HeadedDepartments: headed, User: &mdmentity.User{
 		Id: 1, Uuid: req.Msg.Uuid, Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: []mdmenum.UserRole{role},
 	}, EffectivePermissions: permissions[req.Msg.Uuid], Departments: departments[req.Msg.Uuid]}), nil
 }

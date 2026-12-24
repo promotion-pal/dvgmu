@@ -28,6 +28,7 @@ const (
 
 type Actor struct {
 	AssignmentDepartments []int32
+	HeadedDepartments     []int32
 	ID                    string
 	Name                  string
 	Groups                []string

@@ -520,3 +520,58 @@ func TestRoomDirectoryPlacement(t *testing.T) {
 		t.Fatal(assignments, err)
 	}
 }
+
+func TestHeadSharedRoomDirectory(t *testing.T) {
+	url, token := os.Getenv("FACILITIES_TEST_URL"), os.Getenv("FACILITIES_TEST_TOKEN")
+	if url == "" || token == "" {
+		t.Skip("requires a disposable facilities service and FACILITIES_TEST_URL/TOKEN")
+	}
+	ctx := t.Context()
+	store := storage.New(testDatabase(t))
+	store.ConnectRooms(http.DefaultClient, url, token)
+	svc := service.New(store, time.UTC, nil)
+	owner := api.NewRoomServiceClient(http.DefaultClient, url)
+	headers := map[string]string{"Authorization": "Bearer " + token}
+	other := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)
+	id := rand.Text()
+	_, err := owner.RoomSave(ctx, signed(&fund.RoomSaveRequest{Room: &fund.Room{Id: id, Name: "Аудитория", RoomNumber: "201", Location: "Адрес", Purpose: fund.RoomPurpose_ROOM_PURPOSE_TEACHING}, DepartmentId: &other}, headers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := service.Actor{ID: "head", AssignmentDepartments: []int32{plannerDepartment}, HeadedDepartments: []int32{plannerDepartment}}
+	fetch := func() *rpc.TeachingRoom {
+		t.Helper()
+		res, err := svc.MyRooms(ctx, actor, plannerDepartment)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, room := range res.Rooms {
+			if room.Id == id {
+				return room
+			}
+		}
+		t.Fatal("missing teaching room")
+		return nil
+	}
+	room := fetch()
+	if !slices.Equal(room.DepartmentIds, []int32{other}) {
+		t.Fatal(room)
+	}
+	for _, assign := range []bool{true, false} {
+		change := &rpc.TeachingRoomChange{RoomId: id, Assigned: assign, ExpectedRevision: room.Revision}
+		if assign {
+			change.Capacity = new(int32(38))
+		}
+		if err := svc.SaveMyRooms(ctx, actor, &rpc.MyRoomsSaveRequest{DepartmentId: plannerDepartment, Changes: []*rpc.TeachingRoomChange{change}}); err != nil {
+			t.Fatal(err)
+		}
+		room = fetch()
+		if room.Capacity != 38 || !slices.Contains(room.DepartmentIds, other) || slices.Contains(room.DepartmentIds, plannerDepartment) != assign {
+			t.Fatal(room)
+		}
+		saved, err := owner.RoomByID(ctx, signed(&fund.RoomByIDRequest{Id: id}, headers))
+		if err != nil || !slices.Equal(saved.Msg.Room.Departments.Ids, room.DepartmentIds) || saved.Msg.Room.GetCapacity() != 38 {
+			t.Fatal(saved, err)
+		}
+	}
+}

@@ -68,7 +68,7 @@ func (s *Service) SetDepartmentRoom(ctx context.Context, in *rpc.DepartmentRoomS
 		}
 		saved, err := tx.SetDepartmentRoom(ctx, dep, id, in.Assigned)
 		if err == nil && !saved {
-			return planConflict("аудитория уже закреплена за другой кафедрой")
+			return planConflict("карточка аудитории изменилась, обновите список")
 		}
 		return err
 	})

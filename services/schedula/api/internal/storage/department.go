@@ -21,7 +21,7 @@ type DepartmentRoom struct {
 func (s *Storage) AssignedRooms(ctx context.Context, department int32) ([]models.Room, error) {
 	var rooms []models.Room
 	err := s.activeRooms(ctx).Joins("JOIN department_rooms d ON d.room_id = rooms.id").
-		Where("d.department_id = ? AND NOT EXISTS (SELECT 1 FROM department_rooms other WHERE other.room_id = d.room_id AND other.department_id <> d.department_id)", department).
+		Where(`d.department_id = ? AND NOT COALESCE("Site".archived, false)`, department).
 		Find(&rooms).Error
 	return rooms, err
 }
@@ -45,16 +45,13 @@ func (s *Storage) RoomDepartments(ctx context.Context, roomIDs []string) ([]int3
 func (s *Storage) SetDepartmentRoom(ctx context.Context, department int32, room string, assigned bool) (bool, error) {
 	db := s.db.WithContext(ctx)
 	if assigned {
-		var taken bool
-		if err := db.Raw("SELECT EXISTS (SELECT 1 FROM department_rooms WHERE room_id = ? AND department_id <> ?)", room, department).Scan(&taken).Error; err != nil || taken {
-			return false, err
-		}
 		if s.directory != nil {
-			saved, err := s.saveRoomDepartment(ctx, &facilities.RoomDepartmentSaveRequest{RoomId: room, DepartmentId: department})
-			if connect.CodeOf(err) == connect.CodeAborted {
-				return false, nil
+			r, err := s.Room(ctx, room)
+			if err != nil {
+				return false, err
 			}
-			return saved, err
+			err = s.applyDirectoryRooms(ctx, department, []*facilities.DepartmentRoomChange{{RoomId: room, ExpectedRevision: r.DirectoryRevision, Assigned: true}})
+			return err == nil, err
 		}
 		return true, db.Exec("INSERT INTO department_rooms(department_id,room_id) VALUES (?,?) ON CONFLICT DO NOTHING", department, room).Error
 	}

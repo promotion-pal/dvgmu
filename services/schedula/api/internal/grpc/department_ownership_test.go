@@ -34,7 +34,7 @@ func TestDepartmentResourceOwnership(t *testing.T) {
 		_, err := client.DepartmentRoomSave(ctx, signed(&rpc.DepartmentRoomSaveRequest{Room: &rpc.DepartmentRoom{DepartmentId: dep, RoomId: "a"}, Assigned: assigned}, office))
 		return err
 	}
-	if err := saveRoom(foreign, true); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if err := saveRoom(foreign, true); err != nil {
 		t.Fatalf("second room owner: %v", err)
 	}
 	input := &rpc.WorkloadItem{TermId: item.TermId, SubjectId: "hygiene", DepartmentId: plannerDepartment, Type: item.Type, Audiences: item.Audiences,
@@ -208,7 +208,7 @@ func TestDepartmentRoomReplace(t *testing.T) {
 	assertDepartment()
 }
 
-func TestLegacySharedRoomRequiresOneDepartment(t *testing.T) {
+func TestSharedRoomAvailableToBothDepartments(t *testing.T) {
 	ctx := t.Context()
 	db := testDatabase(t)
 	store := storage.New(db)
@@ -225,8 +225,8 @@ func TestLegacySharedRoomRequiresOneDepartment(t *testing.T) {
 	}
 	for _, dep := range []int32{plannerDepartment, foreign} {
 		rooms, err := store.AssignedRooms(ctx, dep)
-		if err != nil || len(rooms) != 0 {
-			t.Fatalf("ambiguous room visible to %d: %v, %v", dep, rooms, err)
+		if err != nil || len(rooms) != 1 || rooms[0].ID != "room" {
+			t.Fatalf("shared room missing for %d: %v, %v", dep, rooms, err)
 		}
 	}
 	links, err := svc.DepartmentRooms(ctx)
@@ -388,5 +388,84 @@ func TestSubjectTransferAndLegacyWorkload(t *testing.T) {
 	unplaced.Details.StartMinute = new(int32(750))
 	if _, err := client.EventSave(ctx, signed(&rpc.EventSaveRequest{Id: unplaced.Id, Revision: unplaced.Revision + 1, Details: unplaced.Details}, office)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestHeadRoomSelection(t *testing.T) {
+	ctx := t.Context()
+	client, as, _ := plannerFixture(t)
+	foreign := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)
+	pending := func(user string, dep int32) bool {
+		t.Helper()
+		res, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{Personal: true, CapabilitiesOnly: true}, as(user)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.Contains(res.Msg.PendingRoomDepartments, dep)
+	}
+	for _, user := range []string{"teacher", "head-colleague", "scheduler", "admin", "foreign-head", "student"} {
+		if pending(user, plannerDepartment) {
+			t.Fatalf("prompt for %s", user)
+		}
+		if _, err := client.MyRoomsFetch(ctx, signed(&rpc.MyRoomsFetchRequest{DepartmentId: plannerDepartment}, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s read: %v", user, err)
+		}
+		if _, err := client.MyRoomsSave(ctx, signed(&rpc.MyRoomsSaveRequest{DepartmentId: plannerDepartment}, as(user))); connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("%s save: %v", user, err)
+		}
+	}
+	fetch := func() *rpc.TeachingRoom {
+		t.Helper()
+		res, err := client.MyRoomsFetch(ctx, signed(&rpc.MyRoomsFetchRequest{DepartmentId: foreign}, as("foreign-head")))
+		if err != nil || len(res.Msg.Rooms) != 2 || res.Msg.Rooms[0].Site != "Корпус" {
+			t.Fatal(res, err)
+		}
+		return res.Msg.Rooms[0]
+	}
+	if !pending("head", plannerDepartment) || !pending("foreign-head", foreign) {
+		t.Fatal("missing initial prompt")
+	}
+	room := fetch()
+	change := &rpc.TeachingRoomChange{RoomId: room.Id, ExpectedRevision: room.Revision, Assigned: true, Capacity: new(int32(52))}
+	save := func() error {
+		_, err := client.MyRoomsSave(ctx, signed(&rpc.MyRoomsSaveRequest{DepartmentId: foreign, Changes: []*rpc.TeachingRoomChange{change}}, as("foreign-head")))
+		return err
+	}
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	if pending("foreign-head", foreign) || !pending("head", plannerDepartment) {
+		t.Fatal("review must be personal")
+	}
+	if err := save(); connect.CodeOf(err) != connect.CodeAborted {
+		t.Fatalf("stale capacity: %v", err)
+	}
+	room = fetch()
+	if len(room.DepartmentIds) != 2 || room.Capacity != 52 {
+		t.Fatal(room)
+	}
+	for _, item := range []struct {
+		user string
+		dep  int32
+	}{{"head", plannerDepartment}, {"foreign-head", foreign}} {
+		board, err := client.DepartmentBoardFetch(ctx, signed(&rpc.DepartmentBoardFetchRequest{DepartmentId: item.dep, TermId: "term", MinBreak: 10}, as(item.user)))
+		if err != nil || len(board.Msg.Rooms) == 0 || board.Msg.Rooms[0].Capacity != 52 {
+			t.Fatal(board, err)
+		}
+	}
+	change.ExpectedRevision = room.Revision
+	change.Assigned = false
+	if err := save(); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("capacity on unassigned: %v", err)
+	}
+	change.Capacity = nil
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	if got := fetch(); !slices.Equal(got.DepartmentIds, []int32{plannerDepartment}) || got.Capacity != 52 {
+		t.Fatal(got)
+	}
+	if _, err := client.MyRoomsSave(ctx, signed(&rpc.MyRoomsSaveRequest{DepartmentId: plannerDepartment}, as("head"))); err != nil || pending("head", plannerDepartment) {
+		t.Fatal("unchanged review", err)
 	}
 }
