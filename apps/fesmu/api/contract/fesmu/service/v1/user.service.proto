@@ -3,6 +3,7 @@ syntax = "proto3";
 package contract.service.v1;
 
 import "fesmu/entity/v1/user.entity.proto";
+import "fesmu/enum/v1/user.enum.proto";
 
 option go_package = "service_v1;service_pb";
 
@@ -10,6 +11,8 @@ service UserService {
     // The user behind the session cookie. NotFound: the login is not linked
     // to MDM yet — the person has to sign in through Yandex 360 first.
     rpc UserMe (UserMeRequest) returns (UserMeResponse);
+    // Without lists, returns the current role preferences. Only supplied lists are written.
+    rpc PortalPreferences (PortalPreferencesRequest) returns (PortalPreferencesResponse);
 }
 
 message UserMeRequest {
@@ -23,4 +26,23 @@ message UserMeResponse {
     string email = 4;
     // Login (sAMAccountName), from the access token.
     string username = 5;
+}
+
+message PortalLinks {
+    repeated string urls = 1;
+}
+
+message PortalPreferencesRequest {
+    contract.enum.v1.UserRole role = 1;
+    PortalLinks favorites = 2;
+    PortalLinks quick_actions = 3;
+    // Import browser settings only if this list has never been saved.
+    bool initialize_only = 4;
+    // Reject delayed writes after the browser switched accounts.
+    string expected_uuid = 5;
+}
+
+message PortalPreferencesResponse {
+    PortalLinks favorites = 1;
+    PortalLinks quick_actions = 2;
 }

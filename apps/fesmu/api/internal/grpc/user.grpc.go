@@ -7,11 +7,12 @@ import (
 
 	"connectrpc.com/connect"
 
+	"dvgmu/api/internal/auth"
+	"dvgmu/api/internal/mdm"
+	"dvgmu/api/internal/storage"
 	entity "fesmu/contract/fesmu/entity/v1"
 	enum "fesmu/contract/fesmu/enum/v1"
 	pb "fesmu/contract/fesmu/service/v1"
-	"dvgmu/api/internal/auth"
-	"dvgmu/api/internal/mdm"
 )
 
 // roleByName maps the role names in the auth token (set in MDM) to fesmu's
@@ -30,12 +31,13 @@ type Profiles interface {
 
 type UserHandler struct {
 	// nil when PACKAGE_MDM isn't set: UserMe then answers without a name.
-	profiles Profiles
-	log      *slog.Logger
+	profiles    Profiles
+	preferences *storage.PortalPreferences
+	log         *slog.Logger
 }
 
-func UserNewController(profiles Profiles, log *slog.Logger) *UserHandler {
-	return &UserHandler{profiles: profiles, log: log}
+func UserNewController(profiles Profiles, log *slog.Logger, preferences *storage.PortalPreferences) *UserHandler {
+	return &UserHandler{profiles: profiles, log: log, preferences: preferences}
 }
 
 // UserMe — the signed-in user: uuid, login and roles from the access token,

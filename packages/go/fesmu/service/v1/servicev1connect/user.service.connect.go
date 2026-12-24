@@ -35,6 +35,9 @@ const (
 const (
 	// UserServiceUserMeProcedure is the fully-qualified name of the UserService's UserMe RPC.
 	UserServiceUserMeProcedure = "/contract.service.v1.UserService/UserMe"
+	// UserServicePortalPreferencesProcedure is the fully-qualified name of the UserService's
+	// PortalPreferences RPC.
+	UserServicePortalPreferencesProcedure = "/contract.service.v1.UserService/PortalPreferences"
 )
 
 // UserServiceClient is a client for the contract.service.v1.UserService service.
@@ -42,6 +45,8 @@ type UserServiceClient interface {
 	// The user behind the session cookie. NotFound: the login is not linked
 	// to MDM yet — the person has to sign in through Yandex 360 first.
 	UserMe(context.Context, *connect.Request[v1.UserMeRequest]) (*connect.Response[v1.UserMeResponse], error)
+	// Without lists, returns the current role preferences. Only supplied lists are written.
+	PortalPreferences(context.Context, *connect.Request[v1.PortalPreferencesRequest]) (*connect.Response[v1.PortalPreferencesResponse], error)
 }
 
 // NewUserServiceClient constructs a client for the contract.service.v1.UserService service. By
@@ -61,12 +66,19 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("UserMe")),
 			connect.WithClientOptions(opts...),
 		),
+		portalPreferences: connect.NewClient[v1.PortalPreferencesRequest, v1.PortalPreferencesResponse](
+			httpClient,
+			baseURL+UserServicePortalPreferencesProcedure,
+			connect.WithSchema(userServiceMethods.ByName("PortalPreferences")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	userMe *connect.Client[v1.UserMeRequest, v1.UserMeResponse]
+	userMe            *connect.Client[v1.UserMeRequest, v1.UserMeResponse]
+	portalPreferences *connect.Client[v1.PortalPreferencesRequest, v1.PortalPreferencesResponse]
 }
 
 // UserMe calls contract.service.v1.UserService.UserMe.
@@ -74,11 +86,18 @@ func (c *userServiceClient) UserMe(ctx context.Context, req *connect.Request[v1.
 	return c.userMe.CallUnary(ctx, req)
 }
 
+// PortalPreferences calls contract.service.v1.UserService.PortalPreferences.
+func (c *userServiceClient) PortalPreferences(ctx context.Context, req *connect.Request[v1.PortalPreferencesRequest]) (*connect.Response[v1.PortalPreferencesResponse], error) {
+	return c.portalPreferences.CallUnary(ctx, req)
+}
+
 // UserServiceHandler is an implementation of the contract.service.v1.UserService service.
 type UserServiceHandler interface {
 	// The user behind the session cookie. NotFound: the login is not linked
 	// to MDM yet — the person has to sign in through Yandex 360 first.
 	UserMe(context.Context, *connect.Request[v1.UserMeRequest]) (*connect.Response[v1.UserMeResponse], error)
+	// Without lists, returns the current role preferences. Only supplied lists are written.
+	PortalPreferences(context.Context, *connect.Request[v1.PortalPreferencesRequest]) (*connect.Response[v1.PortalPreferencesResponse], error)
 }
 
 // NewUserServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -94,10 +113,18 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("UserMe")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServicePortalPreferencesHandler := connect.NewUnaryHandler(
+		UserServicePortalPreferencesProcedure,
+		svc.PortalPreferences,
+		connect.WithSchema(userServiceMethods.ByName("PortalPreferences")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.service.v1.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UserServiceUserMeProcedure:
 			userServiceUserMeHandler.ServeHTTP(w, r)
+		case UserServicePortalPreferencesProcedure:
+			userServicePortalPreferencesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -109,4 +136,8 @@ type UnimplementedUserServiceHandler struct{}
 
 func (UnimplementedUserServiceHandler) UserMe(context.Context, *connect.Request[v1.UserMeRequest]) (*connect.Response[v1.UserMeResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.UserService.UserMe is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) PortalPreferences(context.Context, *connect.Request[v1.PortalPreferencesRequest]) (*connect.Response[v1.PortalPreferencesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.UserService.PortalPreferences is not implemented"))
 }

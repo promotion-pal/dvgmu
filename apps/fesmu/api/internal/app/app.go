@@ -131,7 +131,7 @@ func New(
 	if cfg.Packages.MDM != "" {
 		profiles = mdm.NewClient(cfg.Packages.MDM)
 	}
-	userHandler := grpc.UserNewController(profiles, log)
+	userHandler := grpc.UserNewController(profiles, log, storage.NewPortalPreferences(db))
 
 	vaccinationStorage := storage.VaccinationStorageNew(db)
 	vaccinationService := service.NewVaccinationService(log, vaccinationStorage, vaccinationStorage)
@@ -216,7 +216,7 @@ func New(
 		// права на раздел из доступов (Sections), роль STAFF их не открывает.
 		authInterceptor.Access = map[string][]string{
 			examv2connect.ExamStudentServiceName:  nil,
-			serviceconnect.UserServiceName:        nil, // UserMe — любой, кто вошёл
+			serviceconnect.UserServiceName:        nil, // Профиль и настройки — любой, кто вошёл
 			serviceconnect.CertificateServiceName: {auth.RoleStudent},
 			// Каталог читает любой, кто вошёл (методички открыты и без входа —
 			// Optional выше); изменения модуль проверяет сам (library.post, manuals.post).

@@ -8,6 +8,7 @@ package servicev1
 
 import (
 	v1 "fesmu/contract/fesmu/entity/v1"
+	v11 "fesmu/contract/fesmu/enum/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -136,11 +137,185 @@ func (x *UserMeResponse) GetUsername() string {
 	return ""
 }
 
+type PortalLinks struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Urls          []string               `protobuf:"bytes,1,rep,name=urls,proto3" json:"urls,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PortalLinks) Reset() {
+	*x = PortalLinks{}
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PortalLinks) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PortalLinks) ProtoMessage() {}
+
+func (x *PortalLinks) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PortalLinks.ProtoReflect.Descriptor instead.
+func (*PortalLinks) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_user_service_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PortalLinks) GetUrls() []string {
+	if x != nil {
+		return x.Urls
+	}
+	return nil
+}
+
+type PortalPreferencesRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Role         v11.UserRole           `protobuf:"varint,1,opt,name=role,proto3,enum=contract.enum.v1.UserRole" json:"role,omitempty"`
+	Favorites    *PortalLinks           `protobuf:"bytes,2,opt,name=favorites,proto3" json:"favorites,omitempty"`
+	QuickActions *PortalLinks           `protobuf:"bytes,3,opt,name=quick_actions,json=quickActions,proto3" json:"quick_actions,omitempty"`
+	// Import browser settings only if this list has never been saved.
+	InitializeOnly bool `protobuf:"varint,4,opt,name=initialize_only,json=initializeOnly,proto3" json:"initialize_only,omitempty"`
+	// Reject delayed writes after the browser switched accounts.
+	ExpectedUuid  string `protobuf:"bytes,5,opt,name=expected_uuid,json=expectedUuid,proto3" json:"expected_uuid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PortalPreferencesRequest) Reset() {
+	*x = PortalPreferencesRequest{}
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PortalPreferencesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PortalPreferencesRequest) ProtoMessage() {}
+
+func (x *PortalPreferencesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PortalPreferencesRequest.ProtoReflect.Descriptor instead.
+func (*PortalPreferencesRequest) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_user_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PortalPreferencesRequest) GetRole() v11.UserRole {
+	if x != nil {
+		return x.Role
+	}
+	return v11.UserRole(0)
+}
+
+func (x *PortalPreferencesRequest) GetFavorites() *PortalLinks {
+	if x != nil {
+		return x.Favorites
+	}
+	return nil
+}
+
+func (x *PortalPreferencesRequest) GetQuickActions() *PortalLinks {
+	if x != nil {
+		return x.QuickActions
+	}
+	return nil
+}
+
+func (x *PortalPreferencesRequest) GetInitializeOnly() bool {
+	if x != nil {
+		return x.InitializeOnly
+	}
+	return false
+}
+
+func (x *PortalPreferencesRequest) GetExpectedUuid() string {
+	if x != nil {
+		return x.ExpectedUuid
+	}
+	return ""
+}
+
+type PortalPreferencesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Favorites     *PortalLinks           `protobuf:"bytes,1,opt,name=favorites,proto3" json:"favorites,omitempty"`
+	QuickActions  *PortalLinks           `protobuf:"bytes,2,opt,name=quick_actions,json=quickActions,proto3" json:"quick_actions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PortalPreferencesResponse) Reset() {
+	*x = PortalPreferencesResponse{}
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PortalPreferencesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PortalPreferencesResponse) ProtoMessage() {}
+
+func (x *PortalPreferencesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fesmu_service_v1_user_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PortalPreferencesResponse.ProtoReflect.Descriptor instead.
+func (*PortalPreferencesResponse) Descriptor() ([]byte, []int) {
+	return file_fesmu_service_v1_user_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *PortalPreferencesResponse) GetFavorites() *PortalLinks {
+	if x != nil {
+		return x.Favorites
+	}
+	return nil
+}
+
+func (x *PortalPreferencesResponse) GetQuickActions() *PortalLinks {
+	if x != nil {
+		return x.QuickActions
+	}
+	return nil
+}
+
 var File_fesmu_service_v1_user_service_proto protoreflect.FileDescriptor
 
 const file_fesmu_service_v1_user_service_proto_rawDesc = "" +
 	"\n" +
-	"#fesmu/service/v1/user.service.proto\x12\x13contract.service.v1\x1a!fesmu/entity/v1/user.entity.proto\"\x0f\n" +
+	"#fesmu/service/v1/user.service.proto\x12\x13contract.service.v1\x1a!fesmu/entity/v1/user.entity.proto\x1a\x1dfesmu/enum/v1/user.enum.proto\"\x0f\n" +
 	"\rUserMeRequest\"\xac\x01\n" +
 	"\x0eUserMeResponse\x12,\n" +
 	"\x04user\x18\x01 \x01(\v2\x18.contract.entity.v1.UserR\x04user\x12\x1d\n" +
@@ -148,9 +323,21 @@ const file_fesmu_service_v1_user_service_proto_rawDesc = "" +
 	"first_name\x18\x02 \x01(\tR\tfirstName\x12\x1b\n" +
 	"\tlast_name\x18\x03 \x01(\tR\blastName\x12\x14\n" +
 	"\x05email\x18\x04 \x01(\tR\x05email\x12\x1a\n" +
-	"\busername\x18\x05 \x01(\tR\busername2`\n" +
+	"\busername\x18\x05 \x01(\tR\busername\"!\n" +
+	"\vPortalLinks\x12\x12\n" +
+	"\x04urls\x18\x01 \x03(\tR\x04urls\"\x9f\x02\n" +
+	"\x18PortalPreferencesRequest\x12.\n" +
+	"\x04role\x18\x01 \x01(\x0e2\x1a.contract.enum.v1.UserRoleR\x04role\x12>\n" +
+	"\tfavorites\x18\x02 \x01(\v2 .contract.service.v1.PortalLinksR\tfavorites\x12E\n" +
+	"\rquick_actions\x18\x03 \x01(\v2 .contract.service.v1.PortalLinksR\fquickActions\x12'\n" +
+	"\x0finitialize_only\x18\x04 \x01(\bR\x0einitializeOnly\x12#\n" +
+	"\rexpected_uuid\x18\x05 \x01(\tR\fexpectedUuid\"\xa2\x01\n" +
+	"\x19PortalPreferencesResponse\x12>\n" +
+	"\tfavorites\x18\x01 \x01(\v2 .contract.service.v1.PortalLinksR\tfavorites\x12E\n" +
+	"\rquick_actions\x18\x02 \x01(\v2 .contract.service.v1.PortalLinksR\fquickActions2\xd4\x01\n" +
 	"\vUserService\x12Q\n" +
-	"\x06UserMe\x12\".contract.service.v1.UserMeRequest\x1a#.contract.service.v1.UserMeResponseB\xc4\x01\n" +
+	"\x06UserMe\x12\".contract.service.v1.UserMeRequest\x1a#.contract.service.v1.UserMeResponse\x12r\n" +
+	"\x11PortalPreferences\x12-.contract.service.v1.PortalPreferencesRequest\x1a..contract.service.v1.PortalPreferencesResponseB\xc4\x01\n" +
 	"\x17com.contract.service.v1B\x10UserServiceProtoP\x01Z)fesmu/contract/fesmu/service/v1;servicev1\xa2\x02\x03CSX\xaa\x02\x13Contract.Service.V1\xca\x02\x13Contract\\Service\\V1\xe2\x02\x1fContract\\Service\\V1\\GPBMetadata\xea\x02\x15Contract::Service::V1b\x06proto3"
 
 var (
@@ -165,21 +352,32 @@ func file_fesmu_service_v1_user_service_proto_rawDescGZIP() []byte {
 	return file_fesmu_service_v1_user_service_proto_rawDescData
 }
 
-var file_fesmu_service_v1_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_fesmu_service_v1_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_fesmu_service_v1_user_service_proto_goTypes = []any{
-	(*UserMeRequest)(nil),  // 0: contract.service.v1.UserMeRequest
-	(*UserMeResponse)(nil), // 1: contract.service.v1.UserMeResponse
-	(*v1.User)(nil),        // 2: contract.entity.v1.User
+	(*UserMeRequest)(nil),             // 0: contract.service.v1.UserMeRequest
+	(*UserMeResponse)(nil),            // 1: contract.service.v1.UserMeResponse
+	(*PortalLinks)(nil),               // 2: contract.service.v1.PortalLinks
+	(*PortalPreferencesRequest)(nil),  // 3: contract.service.v1.PortalPreferencesRequest
+	(*PortalPreferencesResponse)(nil), // 4: contract.service.v1.PortalPreferencesResponse
+	(*v1.User)(nil),                   // 5: contract.entity.v1.User
+	(v11.UserRole)(0),                 // 6: contract.enum.v1.UserRole
 }
 var file_fesmu_service_v1_user_service_proto_depIdxs = []int32{
-	2, // 0: contract.service.v1.UserMeResponse.user:type_name -> contract.entity.v1.User
-	0, // 1: contract.service.v1.UserService.UserMe:input_type -> contract.service.v1.UserMeRequest
-	1, // 2: contract.service.v1.UserService.UserMe:output_type -> contract.service.v1.UserMeResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	5, // 0: contract.service.v1.UserMeResponse.user:type_name -> contract.entity.v1.User
+	6, // 1: contract.service.v1.PortalPreferencesRequest.role:type_name -> contract.enum.v1.UserRole
+	2, // 2: contract.service.v1.PortalPreferencesRequest.favorites:type_name -> contract.service.v1.PortalLinks
+	2, // 3: contract.service.v1.PortalPreferencesRequest.quick_actions:type_name -> contract.service.v1.PortalLinks
+	2, // 4: contract.service.v1.PortalPreferencesResponse.favorites:type_name -> contract.service.v1.PortalLinks
+	2, // 5: contract.service.v1.PortalPreferencesResponse.quick_actions:type_name -> contract.service.v1.PortalLinks
+	0, // 6: contract.service.v1.UserService.UserMe:input_type -> contract.service.v1.UserMeRequest
+	3, // 7: contract.service.v1.UserService.PortalPreferences:input_type -> contract.service.v1.PortalPreferencesRequest
+	1, // 8: contract.service.v1.UserService.UserMe:output_type -> contract.service.v1.UserMeResponse
+	4, // 9: contract.service.v1.UserService.PortalPreferences:output_type -> contract.service.v1.PortalPreferencesResponse
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_fesmu_service_v1_user_service_proto_init() }
@@ -193,7 +391,7 @@ func file_fesmu_service_v1_user_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fesmu_service_v1_user_service_proto_rawDesc), len(file_fesmu_service_v1_user_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

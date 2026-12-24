@@ -6,13 +6,15 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { User } from "../../entity/v1/user.entity_pb";
 import { file_fesmu_entity_v1_user_entity } from "../../entity/v1/user.entity_pb";
+import type { UserRole } from "../../enum/v1/user.enum_pb";
+import { file_fesmu_enum_v1_user_enum } from "../../enum/v1/user.enum_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file fesmu/service/v1/user.service.proto.
  */
 export const file_fesmu_service_v1_user_service: GenFile = /*@__PURE__*/
-  fileDesc("CiNmZXNtdS9zZXJ2aWNlL3YxL3VzZXIuc2VydmljZS5wcm90bxITY29udHJhY3Quc2VydmljZS52MSIPCg1Vc2VyTWVSZXF1ZXN0IoABCg5Vc2VyTWVSZXNwb25zZRImCgR1c2VyGAEgASgLMhguY29udHJhY3QuZW50aXR5LnYxLlVzZXISEgoKZmlyc3RfbmFtZRgCIAEoCRIRCglsYXN0X25hbWUYAyABKAkSDQoFZW1haWwYBCABKAkSEAoIdXNlcm5hbWUYBSABKAkyYAoLVXNlclNlcnZpY2USUQoGVXNlck1lEiIuY29udHJhY3Quc2VydmljZS52MS5Vc2VyTWVSZXF1ZXN0GiMuY29udHJhY3Quc2VydmljZS52MS5Vc2VyTWVSZXNwb25zZULEAQoXY29tLmNvbnRyYWN0LnNlcnZpY2UudjFCEFVzZXJTZXJ2aWNlUHJvdG9QAVopZmVzbXUvY29udHJhY3QvZmVzbXUvc2VydmljZS92MTtzZXJ2aWNldjGiAgNDU1iqAhNDb250cmFjdC5TZXJ2aWNlLlYxygITQ29udHJhY3RcU2VydmljZVxWMeICH0NvbnRyYWN0XFNlcnZpY2VcVjFcR1BCTWV0YWRhdGHqAhVDb250cmFjdDo6U2VydmljZTo6VjFiBnByb3RvMw", [file_fesmu_entity_v1_user_entity]);
+  fileDesc("CiNmZXNtdS9zZXJ2aWNlL3YxL3VzZXIuc2VydmljZS5wcm90bxITY29udHJhY3Quc2VydmljZS52MSIPCg1Vc2VyTWVSZXF1ZXN0IoABCg5Vc2VyTWVSZXNwb25zZRImCgR1c2VyGAEgASgLMhguY29udHJhY3QuZW50aXR5LnYxLlVzZXISEgoKZmlyc3RfbmFtZRgCIAEoCRIRCglsYXN0X25hbWUYAyABKAkSDQoFZW1haWwYBCABKAkSEAoIdXNlcm5hbWUYBSABKAkiGwoLUG9ydGFsTGlua3MSDAoEdXJscxgBIAMoCSLiAQoYUG9ydGFsUHJlZmVyZW5jZXNSZXF1ZXN0EigKBHJvbGUYASABKA4yGi5jb250cmFjdC5lbnVtLnYxLlVzZXJSb2xlEjMKCWZhdm9yaXRlcxgCIAEoCzIgLmNvbnRyYWN0LnNlcnZpY2UudjEuUG9ydGFsTGlua3MSNwoNcXVpY2tfYWN0aW9ucxgDIAEoCzIgLmNvbnRyYWN0LnNlcnZpY2UudjEuUG9ydGFsTGlua3MSFwoPaW5pdGlhbGl6ZV9vbmx5GAQgASgIEhUKDWV4cGVjdGVkX3V1aWQYBSABKAkiiQEKGVBvcnRhbFByZWZlcmVuY2VzUmVzcG9uc2USMwoJZmF2b3JpdGVzGAEgASgLMiAuY29udHJhY3Quc2VydmljZS52MS5Qb3J0YWxMaW5rcxI3Cg1xdWlja19hY3Rpb25zGAIgASgLMiAuY29udHJhY3Quc2VydmljZS52MS5Qb3J0YWxMaW5rczLUAQoLVXNlclNlcnZpY2USUQoGVXNlck1lEiIuY29udHJhY3Quc2VydmljZS52MS5Vc2VyTWVSZXF1ZXN0GiMuY29udHJhY3Quc2VydmljZS52MS5Vc2VyTWVSZXNwb25zZRJyChFQb3J0YWxQcmVmZXJlbmNlcxItLmNvbnRyYWN0LnNlcnZpY2UudjEuUG9ydGFsUHJlZmVyZW5jZXNSZXF1ZXN0Gi4uY29udHJhY3Quc2VydmljZS52MS5Qb3J0YWxQcmVmZXJlbmNlc1Jlc3BvbnNlQsQBChdjb20uY29udHJhY3Quc2VydmljZS52MUIQVXNlclNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_fesmu_entity_v1_user_entity, file_fesmu_enum_v1_user_enum]);
 
 /**
  * @generated from message contract.service.v1.UserMeRequest
@@ -69,6 +71,86 @@ export const UserMeResponseSchema: GenMessage<UserMeResponse> = /*@__PURE__*/
   messageDesc(file_fesmu_service_v1_user_service, 1);
 
 /**
+ * @generated from message contract.service.v1.PortalLinks
+ */
+export type PortalLinks = Message<"contract.service.v1.PortalLinks"> & {
+  /**
+   * @generated from field: repeated string urls = 1;
+   */
+  urls: string[];
+};
+
+/**
+ * Describes the message contract.service.v1.PortalLinks.
+ * Use `create(PortalLinksSchema)` to create a new message.
+ */
+export const PortalLinksSchema: GenMessage<PortalLinks> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_user_service, 2);
+
+/**
+ * @generated from message contract.service.v1.PortalPreferencesRequest
+ */
+export type PortalPreferencesRequest = Message<"contract.service.v1.PortalPreferencesRequest"> & {
+  /**
+   * @generated from field: contract.enum.v1.UserRole role = 1;
+   */
+  role: UserRole;
+
+  /**
+   * @generated from field: contract.service.v1.PortalLinks favorites = 2;
+   */
+  favorites?: PortalLinks | undefined;
+
+  /**
+   * @generated from field: contract.service.v1.PortalLinks quick_actions = 3;
+   */
+  quickActions?: PortalLinks | undefined;
+
+  /**
+   * Import browser settings only if this list has never been saved.
+   *
+   * @generated from field: bool initialize_only = 4;
+   */
+  initializeOnly: boolean;
+
+  /**
+   * Reject delayed writes after the browser switched accounts.
+   *
+   * @generated from field: string expected_uuid = 5;
+   */
+  expectedUuid: string;
+};
+
+/**
+ * Describes the message contract.service.v1.PortalPreferencesRequest.
+ * Use `create(PortalPreferencesRequestSchema)` to create a new message.
+ */
+export const PortalPreferencesRequestSchema: GenMessage<PortalPreferencesRequest> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_user_service, 3);
+
+/**
+ * @generated from message contract.service.v1.PortalPreferencesResponse
+ */
+export type PortalPreferencesResponse = Message<"contract.service.v1.PortalPreferencesResponse"> & {
+  /**
+   * @generated from field: contract.service.v1.PortalLinks favorites = 1;
+   */
+  favorites?: PortalLinks | undefined;
+
+  /**
+   * @generated from field: contract.service.v1.PortalLinks quick_actions = 2;
+   */
+  quickActions?: PortalLinks | undefined;
+};
+
+/**
+ * Describes the message contract.service.v1.PortalPreferencesResponse.
+ * Use `create(PortalPreferencesResponseSchema)` to create a new message.
+ */
+export const PortalPreferencesResponseSchema: GenMessage<PortalPreferencesResponse> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_user_service, 4);
+
+/**
  * @generated from service contract.service.v1.UserService
  */
 export const UserService: GenService<{
@@ -82,6 +164,16 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof UserMeRequestSchema;
     output: typeof UserMeResponseSchema;
+  },
+  /**
+   * Without lists, returns the current role preferences. Only supplied lists are written.
+   *
+   * @generated from rpc contract.service.v1.UserService.PortalPreferences
+   */
+  portalPreferences: {
+    methodKind: "unary";
+    input: typeof PortalPreferencesRequestSchema;
+    output: typeof PortalPreferencesResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_fesmu_service_v1_user_service, 0);
