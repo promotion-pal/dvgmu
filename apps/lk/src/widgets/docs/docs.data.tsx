@@ -96,7 +96,7 @@ export const DOCS: DocCategory[] = [
           },
           {
             id: "portal-documents-guide",
-            title: "Документы",
+            title: "Руководство",
             summary: "Как открыть доступные документы и материалы.",
             content: <PortalSectionGuide section="documents" />,
           },

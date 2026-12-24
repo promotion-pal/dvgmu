@@ -35,7 +35,7 @@ const navigation = [
 
 const workspaceItems = [
   { title: "Мои справки", icon: FileText, href: ROUTER.MY_DOCUMENT_REQUESTS },
-  { title: "Документы", icon: FileText, href: ROUTER.DOCUMENTS },
+  { title: "Руководство", icon: FileText, href: ROUTER.DOCUMENTS },
 ];
 
 export function Sidebar({ children }: { children: ReactNode }) {

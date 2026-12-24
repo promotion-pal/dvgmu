@@ -24,7 +24,7 @@ export function CatalogNavigation({ view }: { view: CatalogView }) {
   return (
     <nav className="documents-jumps" aria-label={tr("Разделы")}>
       <div>
-        <Link aria-current={!category ? "page" : undefined} to={docsUrl({ q: view.q })}>{tr("Все материалы")}</Link>
+        <Link aria-current={!category ? "page" : undefined} to={docsUrl({ q: view.q })}>{tr("Все разделы")}</Link>
         {DOCS.map(item => (
           <Link key={item.id} aria-current={category === item ? "page" : undefined} to={docsUrl({ cat: item.id, q: view.q })}>
             <item.icon className="size-4" aria-hidden />{tr(item.title)}
@@ -47,7 +47,7 @@ export function ArticleNavigation({ doc, view }: { doc: SearchableDoc; view: Cat
   const cat = doc.category.id;
   return (
     <span role="navigation" className="documents-path" aria-label={tr("Разделы")}>
-      <Link to={docsUrl()}>{tr("Все материалы")}</Link>
+      <Link to={docsUrl()}>{tr("Все разделы")}</Link>
       <ChevronRight aria-hidden />
       <Link to={docsUrl({ cat })}>{tr(doc.category.title)}</Link>
       <ChevronRight aria-hidden />
@@ -67,7 +67,7 @@ export function ArticleFooter({ doc, view, results }: { doc: SearchableDoc; view
       {previous && <Link rel="prev" to={docsUrl({ ...view, doc: previous.id })}>
         <span>← {tr("Предыдущая")}</span>{tr(previous.title)}
       </Link>}
-      <Link to={docsUrl(view)}>{tr(view.q ? "К результатам поиска" : "К материалам")}</Link>
+      <Link to={docsUrl(view)}>{tr(view.q ? "К результатам поиска" : "К руководству")}</Link>
       {next && <Link rel="next" to={docsUrl({ ...view, doc: next.id })}>
         <span>{tr("Следующая")} →</span>{tr(next.title)}
       </Link>}

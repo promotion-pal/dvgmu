@@ -30,8 +30,8 @@ const TestingPage = lazy(() => import("./test.page").then(({ TestingPage: page }
 const modules = [
   { title: "Закупки", description: "Мои закупки", href: ROUTER.PURCHASE, icon: ShoppingCart, color: "bg-emerald-50 text-emerald-700", access: SERVICE_ACCESS.purchase },
   {
-    title: "Документы",
-    description: "Справки и документы",
+    title: "Руководство",
+    description: "Инструкции и материалы портала",
     href: ROUTER.DOCUMENTS,
     icon: FileText,
     color: "bg-emerald-50 text-emerald-700",

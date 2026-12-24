@@ -19,8 +19,8 @@ const featureCards = [
     doc: "portal-profile-guide",
   },
   {
-    title: "Документы",
-    description: "Ищете инструкцию? Попробуйте ввести в поиске одно слово, например «справка».",
+    title: "Руководство",
+    description: "Откройте инструкции и найдите нужный материал через поиск.",
     icon: FileText,
     doc: "portal-documents-guide",
   },

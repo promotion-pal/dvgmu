@@ -67,10 +67,10 @@ export function DocumentsPage() {
 
   if (invalid) {
     return (
-      <CommonWrapperPage className="documents-page" contentClassName="max-w-[76.25rem]" title="Материалы" icon={<BookOpen className="size-6" />}>
+      <CommonWrapperPage className="documents-page" contentClassName="max-w-[76.25rem]" title="Руководство" icon={<BookOpen className="size-6" />}>
         <section className="documents-surface documents-empty" role="alert">
           <h2>{tr("Не удалось открыть этот раздел")}</h2>
-          <Button asChild variant="outline"><Link to={docsUrl()}>{tr("Все материалы")}</Link></Button>
+          <Button asChild variant="outline"><Link to={docsUrl()}>{tr("Все разделы")}</Link></Button>
         </section>
       </CommonWrapperPage>
     );
@@ -103,7 +103,7 @@ export function DocumentsPage() {
     <CommonWrapperPage
       className="documents-page"
       contentClassName="max-w-[76.25rem]"
-      title="Материалы"
+      title="Руководство"
       icon={<BookOpen aria-hidden="true" className="size-6" />}
     >
       <section className="documents-surface documents-search" aria-label={tr("Поиск по документации")}>

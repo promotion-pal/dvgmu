@@ -107,6 +107,11 @@
   border-radius: 1.25rem;
   padding: clamp(0.75rem, 3cqi, 1.5rem);
 }
+.testing-workspace .testing-panel[data-dropdown-open="true"] {
+  position: relative;
+  z-index: 40;
+  overflow: visible;
+}
 .testing-workspace .testing-test-card { padding: clamp(0.75rem, 2cqi, 1rem); }
 .testing-workspace .testing-card-icon {
   display: grid;
