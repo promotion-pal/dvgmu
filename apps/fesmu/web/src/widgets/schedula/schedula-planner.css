@@ -1,3 +1,4 @@
+.portal-main:has(.stage-flow-tools, .stage-department-planner .stage-weeks) { max-inline-size: none; }
 .staged-planner { container: planner / inline-size; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; gap: 16px; overflow-wrap: anywhere; }
 .staged-planner h1 { font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 700; line-height: 1.15; letter-spacing: -.035em; }
 .staged-planner h2 { font-size: 1rem; font-weight: 700; }

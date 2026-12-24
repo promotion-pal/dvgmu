@@ -79,7 +79,6 @@ export function SchedulaPlanner() {
         <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
             <nav className="flex min-w-0 flex-wrap gap-2" aria-label="Рабочее место">
                 {tabLink("", department ? "Назначения кафедры" : "Формирование расписания", !requests && !cycles && !makeups)}
-                {!!headed.length && tabLink("rooms", "Мои закреплённые аудитории", false)}
                 {canOpenCycles && tabLink("cycles", "Циклы", cycles)}
                 {department && tabLink("makeups", "Отработки", makeups)}
                 {(department || permissions.canReviewChanges) && tabLink("transfers", "Заявки на перенос", requests)}
@@ -90,6 +89,7 @@ export function SchedulaPlanner() {
                         {department ? "К сетке отдела" : "К назначениям кафедры"}
                     </Link>
                 </Button>}
+                {!!headed.length && tabLink("rooms", "Мои закреплённые аудитории", false)}
                 <Button asChild variant="outline"><Link to={ROUTE.SCHEDULA}>К календарю</Link></Button>
             </div>
         </header>
