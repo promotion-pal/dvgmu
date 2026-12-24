@@ -24,6 +24,7 @@ export async function fetchBasicMap(signal: AbortSignal) {
     const rooms = new Map<string, { id: string; roomNumber: string; floor: number }>();
     for (const { floor, rooms: contours } of floors) {
         for (const { number } of contours) {
+            if (!number) continue;
             const id = mapRoomKey(floor, number);
             rooms.set(id, { id, roomNumber: number, floor });
         }

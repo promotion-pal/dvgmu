@@ -108,7 +108,7 @@ export function BasicMapPage() {
         </Button>}>
         {failed ? <CommonError title="Не удалось загрузить карту" onRetry={() => { setFailed(false); setVersion(v => v + 1); }} />
             : !map ? mapLoading
-            : current === undefined || !map.rooms.size ? <p role="status">На карте пока нет доступных кабинетов.</p>
+            : current === undefined ? <p role="status">На карте пока нет помещений.</p>
             : <div className="grid min-w-0 grid-cols-1 gap-4">
                 <div className="flex flex-wrap items-end gap-4">
                     <div role="group" aria-label="Этаж" className="grid gap-1">

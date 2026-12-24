@@ -24,12 +24,13 @@ test("the basic map uses one credentialed projection, even for multiple contours
         assert.equal(init.credentials, "include");
         assert.equal(init.cache, "no-store");
         return Response.json({ building: 1, floors: [{
-            floor: 2, outline: polygon, rooms: ["210А", "205", "205"].map(number => ({ number, polygon })),
+            floor: 2, outline: polygon, rooms: ["210А", "", "205", "205", ""].map(number => ({ number, polygon })),
         }] });
     });
     const map = await fetchBasicMap(new AbortController().signal);
     assert.deepEqual(requests, [ENV.API + "/facilities/map"]);
-    assert.equal(map.floors[0].rooms.length, 3);
+    assert.deepEqual(map.floors[0].rooms.map(room => room.number), ["210А", "", "205", "205", ""]);
+    assert.equal(map.rooms.size, 2);
     assert.deepEqual(map.options.map(option => option.label), ["№ 205 · 2 этаж", "№ 210А · 2 этаж"]);
     assert.deepEqual(map.rooms.get(map.options[0].value), { id: "2:205", roomNumber: "205", floor: 2 });
 

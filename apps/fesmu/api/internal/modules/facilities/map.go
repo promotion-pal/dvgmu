@@ -4,7 +4,6 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -35,25 +34,20 @@ type buildingMap struct {
 	Floors   []mapFloor `json:"floors"`
 }
 
-var numberPrefix = regexp.MustCompile(`^(№|NO\.?) *([0-9])`)
-var roomNumber = regexp.MustCompile(`^[0-9]{3}[А-Я]?$`)
+var numberPrefix = regexp.MustCompile(`^(№|no\.?) *([0-9])`)
 
-func neutralRoom(room *pb.Room) bool {
-	if room.GetId() == "" || room.Floor == nil || len(room.Closures) != 0 || room.Location != "" ||
-		room.GetTypeCode() != "" && room.GetTypeCode() != "classroom" ||
-		room.Purpose != pb.RoomPurpose_ROOM_PURPOSE_UNSPECIFIED && room.Purpose != pb.RoomPurpose_ROOM_PURPOSE_TEACHING ||
-		room.Ownership != pb.RoomOwnership_ROOM_OWNERSHIP_UNSPECIFIED && room.Ownership != pb.RoomOwnership_ROOM_OWNERSHIP_UNIVERSITY {
-		return false
-	}
-	if desc := room.GetDescription(); desc != "" && desc != fmt.Sprintf("Учебный корпус № 1, %d этаж", room.GetFloor()) {
-		return false
-	}
-	number := strings.ToUpper(room.RoomNumber)
-	switch strings.ToUpper(room.Name) {
-	case number, "АУД. " + number, "АУДИТОРИЯ " + number, "КАБИНЕТ " + number:
-		return roomNumber.MatchString(number)
-	}
-	return false
+type mapRoomKey struct {
+	floor  int32
+	number string
+	name   string
+}
+
+func normalizeMapLabel(label string) string {
+	return strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(label), " ")), "ё", "е")
+}
+
+func mapNumber(number string) string {
+	return numberPrefix.ReplaceAllString(normalizeMapLabel(number), "$2")
 }
 
 func projectMap(site *pb.Site, records []*pb.RoomRecord) (buildingMap, error) {
@@ -70,28 +64,36 @@ func projectMap(site *pb.Site, records []*pb.RoomRecord) (buildingMap, error) {
 	if err := json.Unmarshal(buildingPlan, &plan); err != nil {
 		return buildingMap{}, err
 	}
-	byNumber := make(map[string]*pb.Room)
+	matches := make(map[mapRoomKey]int)
 	for _, record := range records {
 		room := record.GetRoom()
-		if record.GetArchived() || room.GetSiteId() != site.Id {
+		if record.GetArchived() || room.GetId() == "" || room.GetSiteId() != site.Id || room.Floor == nil {
 			continue
 		}
-		number := numberPrefix.ReplaceAllString(strings.ToUpper(strings.Join(strings.Fields(room.RoomNumber), " ")), "$2")
-		if _, exists := byNumber[number]; exists || !neutralRoom(room) {
-			byNumber[number] = nil
-		} else {
-			byNumber[number] = room
+		key := mapRoomKey{floor: room.GetFloor(), number: mapNumber(room.GetRoomNumber())}
+		if key.number == "" {
+			key.name = normalizeMapLabel(room.GetName())
 		}
+		matches[key]++
 	}
 	result := buildingMap{Building: 1, Floors: []mapFloor{}}
 	for _, f := range plan.Floors {
-		if !slices.Contains(site.Floors.Numbers, f.Floor) {
+		if !slices.Contains(site.GetFloors().GetNumbers(), f.Floor) {
 			continue
 		}
 		floor := mapFloor{Floor: f.Floor, Outline: f.Outline}
 		for _, shape := range f.Rooms {
-			room := byNumber[shape.Number]
-			if shape.Kind == "room" && shape.Name == "" && room != nil && room.GetFloor() == f.Floor {
+			key := mapRoomKey{floor: f.Floor, number: mapNumber(shape.Number)}
+			if key.number == "" {
+				key.name = normalizeMapLabel(shape.Name)
+				if shape.Kind != "room" || key.name == "" || strings.HasPrefix(key.name, "неподписан") {
+					continue
+				}
+				if key.name == "биб." {
+					key.name = "библиотека"
+				}
+			}
+			if matches[key] == 1 {
 				floor.Rooms = append(floor.Rooms, shape.mapRoom)
 			}
 		}
