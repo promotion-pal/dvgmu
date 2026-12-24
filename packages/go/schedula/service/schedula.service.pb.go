@@ -1685,19 +1685,20 @@ func (x *FeedbackFetchResponse) GetNext() *FeedbackCursor {
 }
 
 type ScheduleFetchRequest struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Filter              *entity.ScheduleFilter `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
-	Personal            bool                   `protobuf:"varint,2,opt,name=personal,proto3" json:"personal,omitempty"`
-	IncludeDrafts       bool                   `protobuf:"varint,3,opt,name=include_drafts,json=includeDrafts,proto3" json:"include_drafts,omitempty"`
-	ByGroup             bool                   `protobuf:"varint,4,opt,name=by_group,json=byGroup,proto3" json:"by_group,omitempty"`
-	UpcomingMoves       bool                   `protobuf:"varint,5,opt,name=upcoming_moves,json=upcomingMoves,proto3" json:"upcoming_moves,omitempty"`
-	CapabilitiesOnly    bool                   `protobuf:"varint,6,opt,name=capabilities_only,json=capabilitiesOnly,proto3" json:"capabilities_only,omitempty"`
-	IncludeGroupOptions bool                   `protobuf:"varint,7,opt,name=include_group_options,json=includeGroupOptions,proto3" json:"include_group_options,omitempty"`
-	CompactCalendar     bool                   `protobuf:"varint,8,opt,name=compact_calendar,json=compactCalendar,proto3" json:"compact_calendar,omitempty"`
-	TransfersInRange    bool                   `protobuf:"varint,9,opt,name=transfers_in_range,json=transfersInRange,proto3" json:"transfers_in_range,omitempty"`
-	UpcomingMakeups     bool                   `protobuf:"varint,10,opt,name=upcoming_makeups,json=upcomingMakeups,proto3" json:"upcoming_makeups,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Filter               *entity.ScheduleFilter `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
+	Personal             bool                   `protobuf:"varint,2,opt,name=personal,proto3" json:"personal,omitempty"`
+	IncludeDrafts        bool                   `protobuf:"varint,3,opt,name=include_drafts,json=includeDrafts,proto3" json:"include_drafts,omitempty"`
+	ByGroup              bool                   `protobuf:"varint,4,opt,name=by_group,json=byGroup,proto3" json:"by_group,omitempty"`
+	UpcomingMoves        bool                   `protobuf:"varint,5,opt,name=upcoming_moves,json=upcomingMoves,proto3" json:"upcoming_moves,omitempty"`
+	CapabilitiesOnly     bool                   `protobuf:"varint,6,opt,name=capabilities_only,json=capabilitiesOnly,proto3" json:"capabilities_only,omitempty"`
+	IncludeGroupOptions  bool                   `protobuf:"varint,7,opt,name=include_group_options,json=includeGroupOptions,proto3" json:"include_group_options,omitempty"`
+	CompactCalendar      bool                   `protobuf:"varint,8,opt,name=compact_calendar,json=compactCalendar,proto3" json:"compact_calendar,omitempty"`
+	TransfersInRange     bool                   `protobuf:"varint,9,opt,name=transfers_in_range,json=transfersInRange,proto3" json:"transfers_in_range,omitempty"`
+	UpcomingMakeups      bool                   `protobuf:"varint,10,opt,name=upcoming_makeups,json=upcomingMakeups,proto3" json:"upcoming_makeups,omitempty"`
+	CheckPersonalLessons bool                   `protobuf:"varint,11,opt,name=check_personal_lessons,json=checkPersonalLessons,proto3" json:"check_personal_lessons,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ScheduleFetchRequest) Reset() {
@@ -1800,6 +1801,13 @@ func (x *ScheduleFetchRequest) GetUpcomingMakeups() bool {
 	return false
 }
 
+func (x *ScheduleFetchRequest) GetCheckPersonalLessons() bool {
+	if x != nil {
+		return x.CheckPersonalLessons
+	}
+	return false
+}
+
 type ScheduleFetchResponse struct {
 	state                  protoimpl.MessageState   `protogen:"open.v1"`
 	Events                 []*entity.Event          `protobuf:"bytes,1,rep,name=events,proto3" json:"events,omitempty"`
@@ -1830,6 +1838,7 @@ type ScheduleFetchResponse struct {
 	UpcomingMakeups        []*entity.Event          `protobuf:"bytes,26,rep,name=upcoming_makeups,json=upcomingMakeups,proto3" json:"upcoming_makeups,omitempty"`
 	HeadedDepartments      []int32                  `protobuf:"varint,27,rep,packed,name=headed_departments,json=headedDepartments,proto3" json:"headed_departments,omitempty"`
 	PendingRoomDepartments []int32                  `protobuf:"varint,28,rep,packed,name=pending_room_departments,json=pendingRoomDepartments,proto3" json:"pending_room_departments,omitempty"`
+	HasPersonalLessons     bool                     `protobuf:"varint,29,opt,name=has_personal_lessons,json=hasPersonalLessons,proto3" json:"has_personal_lessons,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -2058,6 +2067,13 @@ func (x *ScheduleFetchResponse) GetPendingRoomDepartments() []int32 {
 		return x.PendingRoomDepartments
 	}
 	return nil
+}
+
+func (x *ScheduleFetchResponse) GetHasPersonalLessons() bool {
+	if x != nil {
+		return x.HasPersonalLessons
+	}
+	return false
 }
 
 type CalendarEventFetchRequest struct {
@@ -10668,7 +10684,7 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\bfeedback\"\x9a\x01\n" +
 	"\x15FeedbackFetchResponse\x12B\n" +
 	"\aentries\x18\x01 \x03(\v2(.contract.schedula.service.FeedbackEntryR\aentries\x12=\n" +
-	"\x04next\x18\x02 \x01(\v2).contract.schedula.service.FeedbackCursorR\x04next\"\xc2\x03\n" +
+	"\x04next\x18\x02 \x01(\v2).contract.schedula.service.FeedbackCursorR\x04next\"\xf8\x03\n" +
 	"\x14ScheduleFetchRequest\x12@\n" +
 	"\x06filter\x18\x01 \x01(\v2(.contract.schedula.entity.ScheduleFilterR\x06filter\x12\x1a\n" +
 	"\bpersonal\x18\x02 \x01(\bR\bpersonal\x12%\n" +
@@ -10680,7 +10696,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x10compact_calendar\x18\b \x01(\bR\x0fcompactCalendar\x12,\n" +
 	"\x12transfers_in_range\x18\t \x01(\bR\x10transfersInRange\x12)\n" +
 	"\x10upcoming_makeups\x18\n" +
-	" \x01(\bR\x0fupcomingMakeups\"\xa2\f\n" +
+	" \x01(\bR\x0fupcomingMakeups\x124\n" +
+	"\x16check_personal_lessons\x18\v \x01(\bR\x14checkPersonalLessons\"\xd4\f\n" +
 	"\x15ScheduleFetchResponse\x127\n" +
 	"\x06events\x18\x01 \x03(\v2\x1f.contract.schedula.entity.EventR\x06events\x12B\n" +
 	"\aperiods\x18\x02 \x03(\v2(.contract.schedula.entity.AcademicPeriodR\aperiods\x12\x1b\n" +
@@ -10711,7 +10728,8 @@ const file_schedula_service_schedula_service_proto_rawDesc = "" +
 	"\x11cycle_departments\x18\x19 \x03(\x05R\x10cycleDepartments\x12J\n" +
 	"\x10upcoming_makeups\x18\x1a \x03(\v2\x1f.contract.schedula.entity.EventR\x0fupcomingMakeups\x12-\n" +
 	"\x12headed_departments\x18\x1b \x03(\x05R\x11headedDepartments\x128\n" +
-	"\x18pending_room_departments\x18\x1c \x03(\x05R\x16pendingRoomDepartments\x1a@\n" +
+	"\x18pending_room_departments\x18\x1c \x03(\x05R\x16pendingRoomDepartments\x120\n" +
+	"\x14has_personal_lessons\x18\x1d \x01(\bR\x12hasPersonalLessons\x1a@\n" +
 	"\x12WorkloadHoursEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"6\n" +

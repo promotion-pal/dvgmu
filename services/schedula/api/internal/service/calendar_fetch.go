@@ -19,6 +19,13 @@ import (
 )
 
 func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest, actor Actor) (*rpc.ScheduleFetchResponse, error) {
+	if input.GetCheckPersonalLessons() {
+		hasLessons, err := s.hasPersonalLessons(ctx, actor, time.Now().In(s.location))
+		if err != nil {
+			return nil, err
+		}
+		return &rpc.ScheduleFetchResponse{HasPersonalLessons: hasLessons}, nil
+	}
 	result := &rpc.ScheduleFetchResponse{
 		AssignmentDepartments: actor.AssignmentDepartments, CanEdit: actor.CanEdit, CanSearchSlots: actor.CanFindSlots, CanRequestChange: actor.CanRequestChange(),
 		CycleDepartments: actor.CycleDepartments(),
@@ -436,5 +443,29 @@ func studentAt(actor Actor, memberships []models.SubgroupMembership, a models.Au
 	}
 	return day != nil && slices.ContainsFunc(memberships, func(m models.SubgroupMembership) bool {
 		return m.Group == a.Group && m.Subgroup == a.Subgroup && !day.Before(m.DateFrom) && !day.After(m.DateTo)
+	})
+}
+
+func (s *Service) hasPersonalLessons(ctx context.Context, actor Actor, now time.Time) (bool, error) {
+	scope := personalCalendar(actor)
+	if scope.InstructorID == "" && len(scope.Groups) == 0 {
+		return false, nil
+	}
+	memberships, err := s.scheduleMemberships(ctx, actor)
+	if err != nil {
+		return false, err
+	}
+	year := now.Year()
+	if now.Month() < time.September {
+		year--
+	}
+	since := time.Date(year, time.September, 1, 0, 0, 0, 0, time.UTC)
+	return s.store.HasPersonalLessons(ctx, scope, since, func(e models.Event) bool {
+		if actor.Teacher && e.HasInstructor(actor.ID) {
+			return true
+		}
+		return !e.IsMakeup() && slices.ContainsFunc(e.Audiences, func(a models.Audience) bool {
+			return studentAt(actor, memberships, a, e.Date)
+		})
 	})
 }

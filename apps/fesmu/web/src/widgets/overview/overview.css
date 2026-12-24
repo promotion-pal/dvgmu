@@ -233,7 +233,7 @@
   }
 }
 @container overview (min-width: 45rem) {
-  .overview-columns {
+  .overview-columns:has(> .day-schedule) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

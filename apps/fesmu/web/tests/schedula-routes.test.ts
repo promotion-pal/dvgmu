@@ -18,26 +18,12 @@ test("the public timetable and collection form remain accessible without signing
     assert.match(collection, /Добавить запись/);
 });
 
-test("the day schedule links staff to group selection and preserves personal and full calendars", async () => {
+test("the home calendar always opens the personal schedule", async () => {
     const vite = await createSchedulaServer();
     const { DaySchedule } = await vite.ssrLoadModule("/src/widgets/overview/day-schedule.tsx");
-    const { NavigationContext } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts");
-    const { useUserProvider } = await vite.ssrLoadModule("/src/features/provider/user.provider.ts");
-    const { UserRole } = await vite.ssrLoadModule("@fesmu/contract/fesmu/enum/v1/user.enum_pb");
-    const render = (role: number, permissions: string[] = []) => {
-        const roles = [role];
-        useUserProvider.setState({ user: { roles, permissions } });
-        return renderToStaticMarkup(createElement(MemoryRouter, null,
-            createElement(NavigationContext.Provider, { value: { role, roles } }, createElement(DaySchedule))));
-    };
-    const staff = render(UserRole.STAFF);
-    assert.match(staff, /view=groups/);
-    assert.match(staff, /Выбрать группу или курс/);
-    assert.doesNotMatch(staff, /Загружаем расписание/);
-    assert.match(render(UserRole.TEACHER), /view=mine/);
-    assert.match(render(UserRole.STUDENT), /view=mine/);
-    assert.match(render(UserRole.ADMIN), /view=all/);
-    assert.match(render(UserRole.STAFF, ["schedule_drafts.post"]), /view=all/);
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(DaySchedule)));
+    assert.match(html, /view=mine/);
+    assert.doesNotMatch(html, /view=groups|view=all/);
 });
 
 test("the home page excludes cancelled lessons from personal days and keeps them in the general calendar", async () => {

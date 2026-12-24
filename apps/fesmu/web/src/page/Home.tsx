@@ -7,6 +7,9 @@ import { useTaskAccess } from "@/features/tasks/task-access";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { roleNames, useNavigation } from "@/widgets/layout/navigation";
+import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
+import { schedulaClient } from "@/widgets/schedula/schedula.api";
+import { usePlannerQuery } from "@/widgets/schedula/schedula-planner.fn";
 import { DaySchedule } from "@/widgets/overview/day-schedule";
 import { campusTime } from "@/widgets/overview/campus-time";
 import "@/widgets/overview/overview.css";
@@ -89,12 +92,12 @@ function Favorites() {
   );
 }
 
-function QuickActions() {
+function QuickActions({ showCalendar }: { showCalendar: boolean }) {
   const { actions } = useNavigation();
   const tasks = useTaskAccess();
   return (
     <nav aria-label="Быстрые действия" className="mt-4 flex flex-wrap justify-center gap-2">
-      {actions.map(({ url, title, icon: Icon }) =>
+      {actions.filter(item => showCalendar || item.url !== ROUTE.SCHEDULA).map(({ url, title, icon: Icon }) =>
         url === ROUTE.TASKS ? (
           <QuickTaskRequest key={url} />
         ) : (
@@ -119,13 +122,17 @@ function QuickActions() {
 }
 
 export default function HomePage() {
-  const { recent } = useNavigation();
+  const { recent, roles } = useNavigation();
+  const personal = roles.includes(UserRole.STUDENT) || roles.includes(UserRole.TEACHER);
+  const check = usePlannerQuery(schedulaClient.scheduleFetch,
+    personal ? { personal: true, checkPersonalLessons: true } : undefined);
+  const showCalendar = check?.data?.hasPersonalLessons === true;
   return (
     <div className="overview">
       <Welcome />
-      <QuickActions />
+      <QuickActions showCalendar={showCalendar} />
       <div className="overview-columns">
-        <DaySchedule />
+        {showCalendar && <DaySchedule />}
         <Favorites />
       </div>
       <section className="border-t pt-3">

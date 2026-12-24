@@ -2,17 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { dayLessons } from "./day-lessons";
-import { useNavigation } from "@/widgets/layout/navigation";
 import { RoomChange } from "@/widgets/schedula/room-change.ui";
 import { TimelineTime } from "@/widgets/schedula/timeline-time.ui";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
-import { useCanViewGeneralCalendar } from "@/widgets/schedula/schedula.fn";
 import {
   addDays,
   changeTypes,
@@ -86,11 +83,9 @@ type DayResult = { events: Event[]; canReadHistory: boolean; total: number };
 
 function Lessons({
   day,
-  personal,
   calendar,
 }: {
   day: string;
-  personal: boolean;
   calendar: string;
 }) {
   const [result, setResult] = useState<DayResult>();
@@ -102,7 +97,7 @@ function Lessons({
     async function load() {
       const data = await schedulaClient.scheduleFetch(
         {
-          personal,
+          personal: true,
           filter: { dateFrom: day, dateTo: day },
           compactCalendar: true,
           transfersInRange: true,
@@ -110,7 +105,7 @@ function Lessons({
         { signal },
       );
       if (signal.aborted) return;
-      const all = dayLessons(data.events, day, personal);
+      const all = dayLessons(data.events, day, true);
       setResult({
         events: all.slice(0, limit),
         canReadHistory: data.canOpenChangeQueue,
@@ -121,7 +116,7 @@ function Lessons({
       if (!signal.aborted) setError(ConnectError.from(cause));
     });
     return () => controller.abort();
-  }, [day, personal, retry]);
+  }, [day, retry]);
 
   return (
     <CommonControlState
@@ -169,15 +164,7 @@ function Lessons({
 }
 
 export function DaySchedule() {
-  const { role, roles } = useNavigation();
-  const canViewGeneralCalendar = useCanViewGeneralCalendar();
   const [day, setDay] = useState(today);
-  const student = role === UserRole.STUDENT;
-  const personal =
-    student ||
-    role === UserRole.TEACHER ||
-    (role === UserRole.STAFF && roles.includes(UserRole.TEACHER));
-  const groupOnly = !personal && !canViewGeneralCalendar;
   const calendar =
     ROUTE.SCHEDULA +
     "?" +
@@ -185,7 +172,7 @@ export function DaySchedule() {
       from: day,
       to: day,
       day,
-      view: personal ? "mine" : groupOnly ? "groups" : "all",
+      view: "mine",
       layout: "list",
     });
   const label = dateLabel(day, day.slice(0, 4) !== today().slice(0, 4));
@@ -194,7 +181,7 @@ export function DaySchedule() {
   return (
     <section className="day-schedule">
       <div className="overview-heading">
-        <h2>{personal ? "Моё расписание" : "Расписание"}</h2>
+        <h2>Моё расписание</h2>
         <Link to={calendar} className="portal-link">
           Календарь <ArrowRight />
         </Link>
@@ -223,18 +210,7 @@ export function DaySchedule() {
           <ChevronRight />
         </button>
       </div>
-      {groupOnly ? (
-        <Link className="portal-link" to={calendar}>
-          Выбрать группу или курс <ArrowRight />
-        </Link>
-      ) : (
-        <Lessons
-          key={day + role}
-          day={day}
-          personal={personal}
-          calendar={calendar}
-        />
-      )}
+      <Lessons key={day} day={day} calendar={calendar} />
     </section>
   );
 }

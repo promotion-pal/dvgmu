@@ -237,6 +237,7 @@ message ScheduleFetchRequest {
   bool compact_calendar = 8;
   bool transfers_in_range = 9;
   bool upcoming_makeups = 10;
+  bool check_personal_lessons = 11;
 }
 
 message ScheduleFetchResponse {
@@ -268,6 +269,7 @@ message ScheduleFetchResponse {
   repeated contract.schedula.entity.Event upcoming_makeups = 26;
   repeated int32 headed_departments = 27;
   repeated int32 pending_room_departments = 28;
+  bool has_personal_lessons = 29;
 }
 
 message CalendarEventFetchRequest {
