@@ -10,6 +10,9 @@ import "mdm/enum/user.enum.proto";
 import "google/protobuf/timestamp.proto";
 
 service TestService {
+  rpc TeachingSubjectsList(TeachingSubjectsListRequest) returns (TeachingSubjectsListResponse);
+  rpc TeachingAssignmentsList(TeachingAssignmentsListRequest) returns (TeachingAssignmentsListResponse);
+  rpc TeachingAssignmentSave(TeachingAssignmentSaveRequest) returns (TeachingAssignmentSaveResponse);
   rpc TestSectionCopy(TestSectionCopyRequest) returns (TestSectionCopyResponse);
   rpc TestCreate(TestCreateRequest) returns (TestCreateResponse);
   rpc TestUpdate(TestUpdateRequest) returns (TestUpdateResponse);
@@ -251,3 +254,16 @@ message TestImageUploadResponse { contract.file.entity.File file = 1; }
 message TestQuestionDocumentGenerateRequest { int64 test_id = 1; }
 message SessionDocumentGenerateRequest { int64 session_id = 1; string group_code = 2; }
 message TestDocumentGenerateResponse { contract.file.entity.File file = 1; }
+
+message TeachingSector { int64 id = 1; string name = 2; }
+message TeachingAssignment { string subject = 1; repeated int64 sector_ids = 2; }
+message TeachingAssignmentsListRequest {}
+message TeachingAssignmentsListResponse {
+  repeated TeachingSector sectors = 1;
+  repeated TeachingAssignment assignments = 2;
+}
+message TeachingAssignmentSaveRequest { string subject = 1; repeated int64 sector_ids = 2; }
+message TeachingAssignmentSaveResponse {}
+
+message TeachingSubjectsListRequest {}
+message TeachingSubjectsListResponse { repeated string subjects = 1; }

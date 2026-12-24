@@ -1,10 +1,10 @@
-import { ArchiveRestore, BookOpen, CalendarDays, ClipboardPlus } from "lucide-react";
+import { ArchiveRestore, BookOpen, CalendarDays, ClipboardPlus, Building2 } from "lucide-react";
 import { useTestingLanguage } from "./testing-i18n";
 
-type WorkspaceAction = "bank" | "create" | "sessions" | "archive";
+type WorkspaceAction = "bank" | "create" | "sessions" | "archive" | "teaching";
 
-export function TestingWorkspaceActions({ active, canManageBank, onAction }: {
-  active: WorkspaceAction; canManageBank: boolean; onAction: (action: WorkspaceAction) => void;
+export function TestingWorkspaceActions({ active, canManageBank, canConfigureTeaching, onAction }: {
+  active: WorkspaceAction; canManageBank: boolean; canConfigureTeaching?: boolean; onAction: (action: WorkspaceAction) => void;
 }) {
   const { tr } = useTestingLanguage();
   const actions = [
@@ -12,6 +12,7 @@ export function TestingWorkspaceActions({ active, canManageBank, onAction }: {
       { id: "bank" as const, label: "Банк тестов", icon: BookOpen },
       { id: "create" as const, label: "Создать тест", icon: ClipboardPlus },
     ] : []),
+    ...(canConfigureTeaching ? [{ id: "teaching" as const, label: "Кафедры и дисциплины", icon: Building2 }] : []),
     { id: "sessions" as const, label: "Сессии", icon: CalendarDays },
     ...(canManageBank ? [{ id: "archive" as const, label: "Архив", icon: ArchiveRestore }] : []),
   ];

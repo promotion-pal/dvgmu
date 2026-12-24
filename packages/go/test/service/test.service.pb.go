@@ -3239,6 +3239,366 @@ func (x *TestDocumentGenerateResponse) GetFile() *entity1.File {
 	return nil
 }
 
+type TeachingSector struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingSector) Reset() {
+	*x = TeachingSector{}
+	mi := &file_test_service_test_service_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingSector) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingSector) ProtoMessage() {}
+
+func (x *TeachingSector) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingSector.ProtoReflect.Descriptor instead.
+func (*TeachingSector) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *TeachingSector) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *TeachingSector) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type TeachingAssignment struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Subject       string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	SectorIds     []int64                `protobuf:"varint,2,rep,packed,name=sector_ids,json=sectorIds,proto3" json:"sector_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingAssignment) Reset() {
+	*x = TeachingAssignment{}
+	mi := &file_test_service_test_service_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingAssignment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingAssignment) ProtoMessage() {}
+
+func (x *TeachingAssignment) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingAssignment.ProtoReflect.Descriptor instead.
+func (*TeachingAssignment) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *TeachingAssignment) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *TeachingAssignment) GetSectorIds() []int64 {
+	if x != nil {
+		return x.SectorIds
+	}
+	return nil
+}
+
+type TeachingAssignmentsListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingAssignmentsListRequest) Reset() {
+	*x = TeachingAssignmentsListRequest{}
+	mi := &file_test_service_test_service_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingAssignmentsListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingAssignmentsListRequest) ProtoMessage() {}
+
+func (x *TeachingAssignmentsListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingAssignmentsListRequest.ProtoReflect.Descriptor instead.
+func (*TeachingAssignmentsListRequest) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{61}
+}
+
+type TeachingAssignmentsListResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sectors       []*TeachingSector      `protobuf:"bytes,1,rep,name=sectors,proto3" json:"sectors,omitempty"`
+	Assignments   []*TeachingAssignment  `protobuf:"bytes,2,rep,name=assignments,proto3" json:"assignments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingAssignmentsListResponse) Reset() {
+	*x = TeachingAssignmentsListResponse{}
+	mi := &file_test_service_test_service_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingAssignmentsListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingAssignmentsListResponse) ProtoMessage() {}
+
+func (x *TeachingAssignmentsListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingAssignmentsListResponse.ProtoReflect.Descriptor instead.
+func (*TeachingAssignmentsListResponse) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *TeachingAssignmentsListResponse) GetSectors() []*TeachingSector {
+	if x != nil {
+		return x.Sectors
+	}
+	return nil
+}
+
+func (x *TeachingAssignmentsListResponse) GetAssignments() []*TeachingAssignment {
+	if x != nil {
+		return x.Assignments
+	}
+	return nil
+}
+
+type TeachingAssignmentSaveRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Subject       string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	SectorIds     []int64                `protobuf:"varint,2,rep,packed,name=sector_ids,json=sectorIds,proto3" json:"sector_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingAssignmentSaveRequest) Reset() {
+	*x = TeachingAssignmentSaveRequest{}
+	mi := &file_test_service_test_service_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingAssignmentSaveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingAssignmentSaveRequest) ProtoMessage() {}
+
+func (x *TeachingAssignmentSaveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingAssignmentSaveRequest.ProtoReflect.Descriptor instead.
+func (*TeachingAssignmentSaveRequest) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *TeachingAssignmentSaveRequest) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *TeachingAssignmentSaveRequest) GetSectorIds() []int64 {
+	if x != nil {
+		return x.SectorIds
+	}
+	return nil
+}
+
+type TeachingAssignmentSaveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingAssignmentSaveResponse) Reset() {
+	*x = TeachingAssignmentSaveResponse{}
+	mi := &file_test_service_test_service_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingAssignmentSaveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingAssignmentSaveResponse) ProtoMessage() {}
+
+func (x *TeachingAssignmentSaveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingAssignmentSaveResponse.ProtoReflect.Descriptor instead.
+func (*TeachingAssignmentSaveResponse) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{64}
+}
+
+type TeachingSubjectsListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingSubjectsListRequest) Reset() {
+	*x = TeachingSubjectsListRequest{}
+	mi := &file_test_service_test_service_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingSubjectsListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingSubjectsListRequest) ProtoMessage() {}
+
+func (x *TeachingSubjectsListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingSubjectsListRequest.ProtoReflect.Descriptor instead.
+func (*TeachingSubjectsListRequest) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{65}
+}
+
+type TeachingSubjectsListResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Subjects      []string               `protobuf:"bytes,1,rep,name=subjects,proto3" json:"subjects,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TeachingSubjectsListResponse) Reset() {
+	*x = TeachingSubjectsListResponse{}
+	mi := &file_test_service_test_service_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TeachingSubjectsListResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TeachingSubjectsListResponse) ProtoMessage() {}
+
+func (x *TeachingSubjectsListResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_test_service_test_service_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TeachingSubjectsListResponse.ProtoReflect.Descriptor instead.
+func (*TeachingSubjectsListResponse) Descriptor() ([]byte, []int) {
+	return file_test_service_test_service_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *TeachingSubjectsListResponse) GetSubjects() []string {
+	if x != nil {
+		return x.Subjects
+	}
+	return nil
+}
+
 var File_test_service_test_service_proto protoreflect.FileDescriptor
 
 const file_test_service_test_service_proto_rawDesc = "" +
@@ -3482,8 +3842,30 @@ const file_test_service_test_service_proto_rawDesc = "" +
 	"\n" +
 	"group_code\x18\x02 \x01(\tR\tgroupCode\"N\n" +
 	"\x1cTestDocumentGenerateResponse\x12.\n" +
-	"\x04file\x18\x01 \x01(\v2\x1a.contract.file.entity.FileR\x04file2\xd5\x1b\n" +
-	"\vTestService\x12p\n" +
+	"\x04file\x18\x01 \x01(\v2\x1a.contract.file.entity.FileR\x04file\"4\n" +
+	"\x0eTeachingSector\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"M\n" +
+	"\x12TeachingAssignment\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12\x1d\n" +
+	"\n" +
+	"sector_ids\x18\x02 \x03(\x03R\tsectorIds\" \n" +
+	"\x1eTeachingAssignmentsListRequest\"\xaf\x01\n" +
+	"\x1fTeachingAssignmentsListResponse\x12?\n" +
+	"\asectors\x18\x01 \x03(\v2%.contract.test.service.TeachingSectorR\asectors\x12K\n" +
+	"\vassignments\x18\x02 \x03(\v2).contract.test.service.TeachingAssignmentR\vassignments\"X\n" +
+	"\x1dTeachingAssignmentSaveRequest\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12\x1d\n" +
+	"\n" +
+	"sector_ids\x18\x02 \x03(\x03R\tsectorIds\" \n" +
+	"\x1eTeachingAssignmentSaveResponse\"\x1d\n" +
+	"\x1bTeachingSubjectsListRequest\":\n" +
+	"\x1cTeachingSubjectsListResponse\x12\x1a\n" +
+	"\bsubjects\x18\x01 \x03(\tR\bsubjects2\xe9\x1e\n" +
+	"\vTestService\x12\x7f\n" +
+	"\x14TeachingSubjectsList\x122.contract.test.service.TeachingSubjectsListRequest\x1a3.contract.test.service.TeachingSubjectsListResponse\x12\x88\x01\n" +
+	"\x17TeachingAssignmentsList\x125.contract.test.service.TeachingAssignmentsListRequest\x1a6.contract.test.service.TeachingAssignmentsListResponse\x12\x85\x01\n" +
+	"\x16TeachingAssignmentSave\x124.contract.test.service.TeachingAssignmentSaveRequest\x1a5.contract.test.service.TeachingAssignmentSaveResponse\x12p\n" +
 	"\x0fTestSectionCopy\x12-.contract.test.service.TestSectionCopyRequest\x1a..contract.test.service.TestSectionCopyResponse\x12a\n" +
 	"\n" +
 	"TestCreate\x12(.contract.test.service.TestCreateRequest\x1a).contract.test.service.TestCreateResponse\x12a\n" +
@@ -3532,7 +3914,7 @@ func file_test_service_test_service_proto_rawDescGZIP() []byte {
 	return file_test_service_test_service_proto_rawDescData
 }
 
-var file_test_service_test_service_proto_msgTypes = make([]protoimpl.MessageInfo, 59)
+var file_test_service_test_service_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
 var file_test_service_test_service_proto_goTypes = []any{
 	(*TestSectionCopyRequest)(nil),              // 0: contract.test.service.TestSectionCopyRequest
 	(*TestSectionCopyResponse)(nil),             // 1: contract.test.service.TestSectionCopyResponse
@@ -3593,145 +3975,161 @@ var file_test_service_test_service_proto_goTypes = []any{
 	(*TestQuestionDocumentGenerateRequest)(nil), // 56: contract.test.service.TestQuestionDocumentGenerateRequest
 	(*SessionDocumentGenerateRequest)(nil),      // 57: contract.test.service.SessionDocumentGenerateRequest
 	(*TestDocumentGenerateResponse)(nil),        // 58: contract.test.service.TestDocumentGenerateResponse
-	(entity.TestType)(0),                        // 59: contract.test.entity.TestType
-	(entity.TestDiscipline)(0),                  // 60: contract.test.entity.TestDiscipline
-	(enum.UserStudentFaculty)(0),                // 61: contract.enum.UserStudentFaculty
-	(enum.UserStudentCourse)(0),                 // 62: contract.enum.UserStudentCourse
-	(*entity.Test)(nil),                         // 63: contract.test.entity.Test
-	(*entity.TestSummary)(nil),                  // 64: contract.test.entity.TestSummary
-	(*entity.SectionQuestionQuota)(nil),         // 65: contract.test.entity.SectionQuestionQuota
-	(entity.SessionMode)(0),                     // 66: contract.test.entity.SessionMode
-	(entity.SessionScope)(0),                    // 67: contract.test.entity.SessionScope
-	(*timestamppb.Timestamp)(nil),               // 68: google.protobuf.Timestamp
-	(*entity.TestSession)(nil),                  // 69: contract.test.entity.TestSession
-	(entity.SessionStatus)(0),                   // 70: contract.test.entity.SessionStatus
-	(*entity.SessionStudentTarget)(nil),         // 71: contract.test.entity.SessionStudentTarget
-	(*entity.StudentSession)(nil),               // 72: contract.test.entity.StudentSession
-	(*entity.PublicStudentProfile)(nil),         // 73: contract.test.entity.PublicStudentProfile
-	(*entity.Attempt)(nil),                      // 74: contract.test.entity.Attempt
-	(*entity.AttemptResult)(nil),                // 75: contract.test.entity.AttemptResult
-	(*entity.SessionStatistics)(nil),            // 76: contract.test.entity.SessionStatistics
-	(*entity.TestImage)(nil),                    // 77: contract.test.entity.TestImage
-	(*entity1.File)(nil),                        // 78: contract.file.entity.File
+	(*TeachingSector)(nil),                      // 59: contract.test.service.TeachingSector
+	(*TeachingAssignment)(nil),                  // 60: contract.test.service.TeachingAssignment
+	(*TeachingAssignmentsListRequest)(nil),      // 61: contract.test.service.TeachingAssignmentsListRequest
+	(*TeachingAssignmentsListResponse)(nil),     // 62: contract.test.service.TeachingAssignmentsListResponse
+	(*TeachingAssignmentSaveRequest)(nil),       // 63: contract.test.service.TeachingAssignmentSaveRequest
+	(*TeachingAssignmentSaveResponse)(nil),      // 64: contract.test.service.TeachingAssignmentSaveResponse
+	(*TeachingSubjectsListRequest)(nil),         // 65: contract.test.service.TeachingSubjectsListRequest
+	(*TeachingSubjectsListResponse)(nil),        // 66: contract.test.service.TeachingSubjectsListResponse
+	(entity.TestType)(0),                        // 67: contract.test.entity.TestType
+	(entity.TestDiscipline)(0),                  // 68: contract.test.entity.TestDiscipline
+	(enum.UserStudentFaculty)(0),                // 69: contract.enum.UserStudentFaculty
+	(enum.UserStudentCourse)(0),                 // 70: contract.enum.UserStudentCourse
+	(*entity.Test)(nil),                         // 71: contract.test.entity.Test
+	(*entity.TestSummary)(nil),                  // 72: contract.test.entity.TestSummary
+	(*entity.SectionQuestionQuota)(nil),         // 73: contract.test.entity.SectionQuestionQuota
+	(entity.SessionMode)(0),                     // 74: contract.test.entity.SessionMode
+	(entity.SessionScope)(0),                    // 75: contract.test.entity.SessionScope
+	(*timestamppb.Timestamp)(nil),               // 76: google.protobuf.Timestamp
+	(*entity.TestSession)(nil),                  // 77: contract.test.entity.TestSession
+	(entity.SessionStatus)(0),                   // 78: contract.test.entity.SessionStatus
+	(*entity.SessionStudentTarget)(nil),         // 79: contract.test.entity.SessionStudentTarget
+	(*entity.StudentSession)(nil),               // 80: contract.test.entity.StudentSession
+	(*entity.PublicStudentProfile)(nil),         // 81: contract.test.entity.PublicStudentProfile
+	(*entity.Attempt)(nil),                      // 82: contract.test.entity.Attempt
+	(*entity.AttemptResult)(nil),                // 83: contract.test.entity.AttemptResult
+	(*entity.SessionStatistics)(nil),            // 84: contract.test.entity.SessionStatistics
+	(*entity.TestImage)(nil),                    // 85: contract.test.entity.TestImage
+	(*entity1.File)(nil),                        // 86: contract.file.entity.File
 }
 var file_test_service_test_service_proto_depIdxs = []int32{
 	3,  // 0: contract.test.service.TestSectionCopyResponse.questions:type_name -> contract.test.service.TestQuestionInput
-	59, // 1: contract.test.service.TestCreateRequest.type:type_name -> contract.test.entity.TestType
+	67, // 1: contract.test.service.TestCreateRequest.type:type_name -> contract.test.entity.TestType
 	3,  // 2: contract.test.service.TestCreateRequest.questions:type_name -> contract.test.service.TestQuestionInput
-	60, // 3: contract.test.service.TestCreateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
-	61, // 4: contract.test.service.TestCreateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	62, // 5: contract.test.service.TestCreateRequest.course:type_name -> contract.enum.UserStudentCourse
+	68, // 3: contract.test.service.TestCreateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
+	69, // 4: contract.test.service.TestCreateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	70, // 5: contract.test.service.TestCreateRequest.course:type_name -> contract.enum.UserStudentCourse
 	4,  // 6: contract.test.service.TestQuestionInput.options:type_name -> contract.test.service.TestOptionInput
-	63, // 7: contract.test.service.TestCreateResponse.test:type_name -> contract.test.entity.Test
-	59, // 8: contract.test.service.TestUpdateRequest.type:type_name -> contract.test.entity.TestType
+	71, // 7: contract.test.service.TestCreateResponse.test:type_name -> contract.test.entity.Test
+	67, // 8: contract.test.service.TestUpdateRequest.type:type_name -> contract.test.entity.TestType
 	3,  // 9: contract.test.service.TestUpdateRequest.questions:type_name -> contract.test.service.TestQuestionInput
-	60, // 10: contract.test.service.TestUpdateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
-	61, // 11: contract.test.service.TestUpdateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	62, // 12: contract.test.service.TestUpdateRequest.course:type_name -> contract.enum.UserStudentCourse
-	63, // 13: contract.test.service.TestUpdateResponse.test:type_name -> contract.test.entity.Test
-	59, // 14: contract.test.service.TestsListRequest.type:type_name -> contract.test.entity.TestType
-	64, // 15: contract.test.service.TestsListResponse.tests:type_name -> contract.test.entity.TestSummary
-	63, // 16: contract.test.service.TestFetchResponse.test:type_name -> contract.test.entity.Test
-	65, // 17: contract.test.service.TestStructureSaveRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
-	64, // 18: contract.test.service.TestStructureSaveResponse.test:type_name -> contract.test.entity.TestSummary
-	66, // 19: contract.test.service.TestSessionIssueRequest.mode:type_name -> contract.test.entity.SessionMode
+	68, // 10: contract.test.service.TestUpdateRequest.discipline:type_name -> contract.test.entity.TestDiscipline
+	69, // 11: contract.test.service.TestUpdateRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	70, // 12: contract.test.service.TestUpdateRequest.course:type_name -> contract.enum.UserStudentCourse
+	71, // 13: contract.test.service.TestUpdateResponse.test:type_name -> contract.test.entity.Test
+	67, // 14: contract.test.service.TestsListRequest.type:type_name -> contract.test.entity.TestType
+	72, // 15: contract.test.service.TestsListResponse.tests:type_name -> contract.test.entity.TestSummary
+	71, // 16: contract.test.service.TestFetchResponse.test:type_name -> contract.test.entity.Test
+	73, // 17: contract.test.service.TestStructureSaveRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
+	72, // 18: contract.test.service.TestStructureSaveResponse.test:type_name -> contract.test.entity.TestSummary
+	74, // 19: contract.test.service.TestSessionIssueRequest.mode:type_name -> contract.test.entity.SessionMode
 	19, // 20: contract.test.service.TestSessionIssueRequest.targets:type_name -> contract.test.service.SessionTargetInput
-	67, // 21: contract.test.service.TestSessionIssueRequest.target_scope:type_name -> contract.test.entity.SessionScope
-	68, // 22: contract.test.service.TestSessionIssueRequest.opens_at:type_name -> google.protobuf.Timestamp
-	68, // 23: contract.test.service.TestSessionIssueRequest.closes_at:type_name -> google.protobuf.Timestamp
-	65, // 24: contract.test.service.TestSessionIssueRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
-	69, // 25: contract.test.service.TestSessionIssueResponse.session:type_name -> contract.test.entity.TestSession
-	66, // 26: contract.test.service.TestSessionUpdateRequest.mode:type_name -> contract.test.entity.SessionMode
+	75, // 21: contract.test.service.TestSessionIssueRequest.target_scope:type_name -> contract.test.entity.SessionScope
+	76, // 22: contract.test.service.TestSessionIssueRequest.opens_at:type_name -> google.protobuf.Timestamp
+	76, // 23: contract.test.service.TestSessionIssueRequest.closes_at:type_name -> google.protobuf.Timestamp
+	73, // 24: contract.test.service.TestSessionIssueRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
+	77, // 25: contract.test.service.TestSessionIssueResponse.session:type_name -> contract.test.entity.TestSession
+	74, // 26: contract.test.service.TestSessionUpdateRequest.mode:type_name -> contract.test.entity.SessionMode
 	19, // 27: contract.test.service.TestSessionUpdateRequest.targets:type_name -> contract.test.service.SessionTargetInput
-	67, // 28: contract.test.service.TestSessionUpdateRequest.target_scope:type_name -> contract.test.entity.SessionScope
-	68, // 29: contract.test.service.TestSessionUpdateRequest.opens_at:type_name -> google.protobuf.Timestamp
-	68, // 30: contract.test.service.TestSessionUpdateRequest.closes_at:type_name -> google.protobuf.Timestamp
-	70, // 31: contract.test.service.TestSessionUpdateRequest.status:type_name -> contract.test.entity.SessionStatus
-	65, // 32: contract.test.service.TestSessionUpdateRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
-	69, // 33: contract.test.service.TestSessionUpdateResponse.session:type_name -> contract.test.entity.TestSession
-	71, // 34: contract.test.service.StudentLookupByRecordBookResponse.student:type_name -> contract.test.entity.SessionStudentTarget
-	59, // 35: contract.test.service.TestSessionsListRequest.type:type_name -> contract.test.entity.TestType
-	69, // 36: contract.test.service.TestSessionsListResponse.sessions:type_name -> contract.test.entity.TestSession
-	72, // 37: contract.test.service.StudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
-	72, // 38: contract.test.service.PublicStudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
-	73, // 39: contract.test.service.PublicStudentSessionsListResponse.student:type_name -> contract.test.entity.PublicStudentProfile
-	74, // 40: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
+	75, // 28: contract.test.service.TestSessionUpdateRequest.target_scope:type_name -> contract.test.entity.SessionScope
+	76, // 29: contract.test.service.TestSessionUpdateRequest.opens_at:type_name -> google.protobuf.Timestamp
+	76, // 30: contract.test.service.TestSessionUpdateRequest.closes_at:type_name -> google.protobuf.Timestamp
+	78, // 31: contract.test.service.TestSessionUpdateRequest.status:type_name -> contract.test.entity.SessionStatus
+	73, // 32: contract.test.service.TestSessionUpdateRequest.section_quotas:type_name -> contract.test.entity.SectionQuestionQuota
+	77, // 33: contract.test.service.TestSessionUpdateResponse.session:type_name -> contract.test.entity.TestSession
+	79, // 34: contract.test.service.StudentLookupByRecordBookResponse.student:type_name -> contract.test.entity.SessionStudentTarget
+	67, // 35: contract.test.service.TestSessionsListRequest.type:type_name -> contract.test.entity.TestType
+	77, // 36: contract.test.service.TestSessionsListResponse.sessions:type_name -> contract.test.entity.TestSession
+	80, // 37: contract.test.service.StudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
+	80, // 38: contract.test.service.PublicStudentSessionsListResponse.sessions:type_name -> contract.test.entity.StudentSession
+	81, // 39: contract.test.service.PublicStudentSessionsListResponse.student:type_name -> contract.test.entity.PublicStudentProfile
+	82, // 40: contract.test.service.AttemptStartResponse.attempt:type_name -> contract.test.entity.Attempt
 	38, // 41: contract.test.service.AttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	75, // 42: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
+	83, // 42: contract.test.service.AttemptSubmitResponse.result:type_name -> contract.test.entity.AttemptResult
 	38, // 43: contract.test.service.PublicAttemptSubmitRequest.answers:type_name -> contract.test.service.AttemptAnswerInput
-	76, // 44: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
-	59, // 45: contract.test.service.TestImportRequest.type:type_name -> contract.test.entity.TestType
+	84, // 44: contract.test.service.SessionStatisticsResponse.statistics:type_name -> contract.test.entity.SessionStatistics
+	67, // 45: contract.test.service.TestImportRequest.type:type_name -> contract.test.entity.TestType
 	53, // 46: contract.test.service.TestImportResponse.questions:type_name -> contract.test.service.ImportedTestQuestion
 	4,  // 47: contract.test.service.ImportedTestQuestion.options:type_name -> contract.test.service.TestOptionInput
-	77, // 48: contract.test.service.ImportedTestQuestion.preview_images:type_name -> contract.test.entity.TestImage
-	59, // 49: contract.test.service.TestImageUploadRequest.type:type_name -> contract.test.entity.TestType
-	78, // 50: contract.test.service.TestImageUploadResponse.file:type_name -> contract.file.entity.File
-	78, // 51: contract.test.service.TestDocumentGenerateResponse.file:type_name -> contract.file.entity.File
-	0,  // 52: contract.test.service.TestService.TestSectionCopy:input_type -> contract.test.service.TestSectionCopyRequest
-	2,  // 53: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
-	6,  // 54: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
-	8,  // 55: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
-	10, // 56: contract.test.service.TestService.TestArchive:input_type -> contract.test.service.TestArchiveRequest
-	12, // 57: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
-	14, // 58: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
-	16, // 59: contract.test.service.TestService.TestStructureSave:input_type -> contract.test.service.TestStructureSaveRequest
-	51, // 60: contract.test.service.TestService.TestImport:input_type -> contract.test.service.TestImportRequest
-	54, // 61: contract.test.service.TestService.TestImageUpload:input_type -> contract.test.service.TestImageUploadRequest
-	23, // 62: contract.test.service.TestService.StudentLookupByRecordBook:input_type -> contract.test.service.StudentLookupByRecordBookRequest
-	18, // 63: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
-	21, // 64: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
-	25, // 65: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
-	27, // 66: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
-	31, // 67: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
-	33, // 68: contract.test.service.TestService.AttemptAnswerSave:input_type -> contract.test.service.AttemptAnswerSaveRequest
-	37, // 69: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
-	29, // 70: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
-	36, // 71: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
-	34, // 72: contract.test.service.TestService.PublicAttemptAnswerSave:input_type -> contract.test.service.PublicAttemptAnswerSaveRequest
-	40, // 73: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
-	41, // 74: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
-	43, // 75: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
-	45, // 76: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
-	47, // 77: contract.test.service.TestService.SessionResultsApprove:input_type -> contract.test.service.SessionResultsApproveRequest
-	49, // 78: contract.test.service.TestService.TestSessionArchive:input_type -> contract.test.service.TestSessionArchiveRequest
-	56, // 79: contract.test.service.TestService.TestQuestionDocumentGenerate:input_type -> contract.test.service.TestQuestionDocumentGenerateRequest
-	57, // 80: contract.test.service.TestService.SessionResultsDocumentGenerate:input_type -> contract.test.service.SessionDocumentGenerateRequest
-	57, // 81: contract.test.service.TestService.ExamStatementDocumentGenerate:input_type -> contract.test.service.SessionDocumentGenerateRequest
-	1,  // 82: contract.test.service.TestService.TestSectionCopy:output_type -> contract.test.service.TestSectionCopyResponse
-	5,  // 83: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
-	7,  // 84: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
-	9,  // 85: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
-	11, // 86: contract.test.service.TestService.TestArchive:output_type -> contract.test.service.TestArchiveResponse
-	13, // 87: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
-	15, // 88: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
-	17, // 89: contract.test.service.TestService.TestStructureSave:output_type -> contract.test.service.TestStructureSaveResponse
-	52, // 90: contract.test.service.TestService.TestImport:output_type -> contract.test.service.TestImportResponse
-	55, // 91: contract.test.service.TestService.TestImageUpload:output_type -> contract.test.service.TestImageUploadResponse
-	24, // 92: contract.test.service.TestService.StudentLookupByRecordBook:output_type -> contract.test.service.StudentLookupByRecordBookResponse
-	20, // 93: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
-	22, // 94: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
-	26, // 95: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
-	28, // 96: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
-	32, // 97: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	35, // 98: contract.test.service.TestService.AttemptAnswerSave:output_type -> contract.test.service.AttemptAnswerSaveResponse
-	39, // 99: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	30, // 100: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
-	32, // 101: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
-	35, // 102: contract.test.service.TestService.PublicAttemptAnswerSave:output_type -> contract.test.service.AttemptAnswerSaveResponse
-	39, // 103: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
-	42, // 104: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
-	44, // 105: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
-	46, // 106: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
-	48, // 107: contract.test.service.TestService.SessionResultsApprove:output_type -> contract.test.service.SessionResultsApproveResponse
-	50, // 108: contract.test.service.TestService.TestSessionArchive:output_type -> contract.test.service.TestSessionArchiveResponse
-	58, // 109: contract.test.service.TestService.TestQuestionDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
-	58, // 110: contract.test.service.TestService.SessionResultsDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
-	58, // 111: contract.test.service.TestService.ExamStatementDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
-	82, // [82:112] is the sub-list for method output_type
-	52, // [52:82] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	85, // 48: contract.test.service.ImportedTestQuestion.preview_images:type_name -> contract.test.entity.TestImage
+	67, // 49: contract.test.service.TestImageUploadRequest.type:type_name -> contract.test.entity.TestType
+	86, // 50: contract.test.service.TestImageUploadResponse.file:type_name -> contract.file.entity.File
+	86, // 51: contract.test.service.TestDocumentGenerateResponse.file:type_name -> contract.file.entity.File
+	59, // 52: contract.test.service.TeachingAssignmentsListResponse.sectors:type_name -> contract.test.service.TeachingSector
+	60, // 53: contract.test.service.TeachingAssignmentsListResponse.assignments:type_name -> contract.test.service.TeachingAssignment
+	65, // 54: contract.test.service.TestService.TeachingSubjectsList:input_type -> contract.test.service.TeachingSubjectsListRequest
+	61, // 55: contract.test.service.TestService.TeachingAssignmentsList:input_type -> contract.test.service.TeachingAssignmentsListRequest
+	63, // 56: contract.test.service.TestService.TeachingAssignmentSave:input_type -> contract.test.service.TeachingAssignmentSaveRequest
+	0,  // 57: contract.test.service.TestService.TestSectionCopy:input_type -> contract.test.service.TestSectionCopyRequest
+	2,  // 58: contract.test.service.TestService.TestCreate:input_type -> contract.test.service.TestCreateRequest
+	6,  // 59: contract.test.service.TestService.TestUpdate:input_type -> contract.test.service.TestUpdateRequest
+	8,  // 60: contract.test.service.TestService.TestDelete:input_type -> contract.test.service.TestDeleteRequest
+	10, // 61: contract.test.service.TestService.TestArchive:input_type -> contract.test.service.TestArchiveRequest
+	12, // 62: contract.test.service.TestService.TestsList:input_type -> contract.test.service.TestsListRequest
+	14, // 63: contract.test.service.TestService.TestFetch:input_type -> contract.test.service.TestFetchRequest
+	16, // 64: contract.test.service.TestService.TestStructureSave:input_type -> contract.test.service.TestStructureSaveRequest
+	51, // 65: contract.test.service.TestService.TestImport:input_type -> contract.test.service.TestImportRequest
+	54, // 66: contract.test.service.TestService.TestImageUpload:input_type -> contract.test.service.TestImageUploadRequest
+	23, // 67: contract.test.service.TestService.StudentLookupByRecordBook:input_type -> contract.test.service.StudentLookupByRecordBookRequest
+	18, // 68: contract.test.service.TestService.TestSessionIssue:input_type -> contract.test.service.TestSessionIssueRequest
+	21, // 69: contract.test.service.TestService.TestSessionUpdate:input_type -> contract.test.service.TestSessionUpdateRequest
+	25, // 70: contract.test.service.TestService.TestSessionsList:input_type -> contract.test.service.TestSessionsListRequest
+	27, // 71: contract.test.service.TestService.StudentSessionsList:input_type -> contract.test.service.StudentSessionsListRequest
+	31, // 72: contract.test.service.TestService.AttemptStart:input_type -> contract.test.service.AttemptStartRequest
+	33, // 73: contract.test.service.TestService.AttemptAnswerSave:input_type -> contract.test.service.AttemptAnswerSaveRequest
+	37, // 74: contract.test.service.TestService.AttemptSubmit:input_type -> contract.test.service.AttemptSubmitRequest
+	29, // 75: contract.test.service.TestService.PublicStudentSessionsList:input_type -> contract.test.service.PublicStudentSessionsListRequest
+	36, // 76: contract.test.service.TestService.PublicAttemptStart:input_type -> contract.test.service.PublicAttemptStartRequest
+	34, // 77: contract.test.service.TestService.PublicAttemptAnswerSave:input_type -> contract.test.service.PublicAttemptAnswerSaveRequest
+	40, // 78: contract.test.service.TestService.PublicAttemptSubmit:input_type -> contract.test.service.PublicAttemptSubmitRequest
+	41, // 79: contract.test.service.TestService.SessionStatistics:input_type -> contract.test.service.SessionStatisticsRequest
+	43, // 80: contract.test.service.TestService.AttemptReset:input_type -> contract.test.service.AttemptResetRequest
+	45, // 81: contract.test.service.TestService.SessionClose:input_type -> contract.test.service.SessionCloseRequest
+	47, // 82: contract.test.service.TestService.SessionResultsApprove:input_type -> contract.test.service.SessionResultsApproveRequest
+	49, // 83: contract.test.service.TestService.TestSessionArchive:input_type -> contract.test.service.TestSessionArchiveRequest
+	56, // 84: contract.test.service.TestService.TestQuestionDocumentGenerate:input_type -> contract.test.service.TestQuestionDocumentGenerateRequest
+	57, // 85: contract.test.service.TestService.SessionResultsDocumentGenerate:input_type -> contract.test.service.SessionDocumentGenerateRequest
+	57, // 86: contract.test.service.TestService.ExamStatementDocumentGenerate:input_type -> contract.test.service.SessionDocumentGenerateRequest
+	66, // 87: contract.test.service.TestService.TeachingSubjectsList:output_type -> contract.test.service.TeachingSubjectsListResponse
+	62, // 88: contract.test.service.TestService.TeachingAssignmentsList:output_type -> contract.test.service.TeachingAssignmentsListResponse
+	64, // 89: contract.test.service.TestService.TeachingAssignmentSave:output_type -> contract.test.service.TeachingAssignmentSaveResponse
+	1,  // 90: contract.test.service.TestService.TestSectionCopy:output_type -> contract.test.service.TestSectionCopyResponse
+	5,  // 91: contract.test.service.TestService.TestCreate:output_type -> contract.test.service.TestCreateResponse
+	7,  // 92: contract.test.service.TestService.TestUpdate:output_type -> contract.test.service.TestUpdateResponse
+	9,  // 93: contract.test.service.TestService.TestDelete:output_type -> contract.test.service.TestDeleteResponse
+	11, // 94: contract.test.service.TestService.TestArchive:output_type -> contract.test.service.TestArchiveResponse
+	13, // 95: contract.test.service.TestService.TestsList:output_type -> contract.test.service.TestsListResponse
+	15, // 96: contract.test.service.TestService.TestFetch:output_type -> contract.test.service.TestFetchResponse
+	17, // 97: contract.test.service.TestService.TestStructureSave:output_type -> contract.test.service.TestStructureSaveResponse
+	52, // 98: contract.test.service.TestService.TestImport:output_type -> contract.test.service.TestImportResponse
+	55, // 99: contract.test.service.TestService.TestImageUpload:output_type -> contract.test.service.TestImageUploadResponse
+	24, // 100: contract.test.service.TestService.StudentLookupByRecordBook:output_type -> contract.test.service.StudentLookupByRecordBookResponse
+	20, // 101: contract.test.service.TestService.TestSessionIssue:output_type -> contract.test.service.TestSessionIssueResponse
+	22, // 102: contract.test.service.TestService.TestSessionUpdate:output_type -> contract.test.service.TestSessionUpdateResponse
+	26, // 103: contract.test.service.TestService.TestSessionsList:output_type -> contract.test.service.TestSessionsListResponse
+	28, // 104: contract.test.service.TestService.StudentSessionsList:output_type -> contract.test.service.StudentSessionsListResponse
+	32, // 105: contract.test.service.TestService.AttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	35, // 106: contract.test.service.TestService.AttemptAnswerSave:output_type -> contract.test.service.AttemptAnswerSaveResponse
+	39, // 107: contract.test.service.TestService.AttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	30, // 108: contract.test.service.TestService.PublicStudentSessionsList:output_type -> contract.test.service.PublicStudentSessionsListResponse
+	32, // 109: contract.test.service.TestService.PublicAttemptStart:output_type -> contract.test.service.AttemptStartResponse
+	35, // 110: contract.test.service.TestService.PublicAttemptAnswerSave:output_type -> contract.test.service.AttemptAnswerSaveResponse
+	39, // 111: contract.test.service.TestService.PublicAttemptSubmit:output_type -> contract.test.service.AttemptSubmitResponse
+	42, // 112: contract.test.service.TestService.SessionStatistics:output_type -> contract.test.service.SessionStatisticsResponse
+	44, // 113: contract.test.service.TestService.AttemptReset:output_type -> contract.test.service.AttemptResetResponse
+	46, // 114: contract.test.service.TestService.SessionClose:output_type -> contract.test.service.SessionCloseResponse
+	48, // 115: contract.test.service.TestService.SessionResultsApprove:output_type -> contract.test.service.SessionResultsApproveResponse
+	50, // 116: contract.test.service.TestService.TestSessionArchive:output_type -> contract.test.service.TestSessionArchiveResponse
+	58, // 117: contract.test.service.TestService.TestQuestionDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
+	58, // 118: contract.test.service.TestService.SessionResultsDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
+	58, // 119: contract.test.service.TestService.ExamStatementDocumentGenerate:output_type -> contract.test.service.TestDocumentGenerateResponse
+	87, // [87:120] is the sub-list for method output_type
+	54, // [54:87] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_test_service_test_service_proto_init() }
@@ -3747,7 +4145,7 @@ func file_test_service_test_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_test_service_test_service_proto_rawDesc), len(file_test_service_test_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   59,
+			NumMessages:   67,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

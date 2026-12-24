@@ -222,3 +222,45 @@ func (c *Client) MDMStudentGroupMembersList(ctx context.Context, userID int64, f
 func (c *Client) addIdentity(header interface{ Set(string, string) }, userID int64) {
 	interservice.SetGatewayIdentity(header, c.sharedSecret, userID)
 }
+
+// MDMTeachingSectors returns the current department directory for administrators.
+func (c *Client) MDMTeachingSectors(ctx context.Context, userID int64) (map[int64]string, error) {
+	if userID <= 0 {
+		return nil, utils.ErrUserIDRequired
+	}
+	request := connect.NewRequest(&mdmservice.UserFetchByIDRequest{Id: userID})
+	c.addIdentity(request.Header(), userID)
+	response, err := c.client.UserFetchByID(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	admin := false
+	if user := response.Msg.GetUser(); user != nil {
+		for _, role := range user.GetRoles() {
+			if role == enum.UserRole_USER_ROLE_ADMIN {
+				admin = true
+			}
+		}
+	}
+	if !admin {
+		return nil, utils.ErrPermissionDenied
+	}
+	org := connect.NewRequest(&mdmservice.EmployeeOrganizationFetchRequest{})
+	c.addIdentity(org.Header(), userID)
+	departments, err := c.client.EmployeeOrganizationFetch(ctx, org)
+	if err != nil {
+		return nil, err
+	}
+	sectors := make(map[int64]string)
+	for _, department := range departments.Msg.GetDepartments() {
+		if strings.TrimSpace(department.GetName()) != "Образование (кафедры)" {
+			continue
+		}
+		for _, sector := range department.GetSectors() {
+			if sector.GetId() > 0 {
+				sectors[sector.GetId()] = sector.GetName()
+			}
+		}
+	}
+	return sectors, nil
+}

@@ -11,6 +11,7 @@ import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
+import { TeachingAssignmentsPanel } from "@/widgets/test/teaching-assignments.ui";
 import { TestingWorkspaceActions } from "@/widgets/test/testing-workspace.ui";
 import "@/widgets/test/testing-workspace.css";
 import { TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, TestBuilder, SessionIssueForm, MemoManagerSessions, SessionAnalysisPage, StudentSessions, AttemptRunner, Notice, inputClass } from "@/widgets/test";
@@ -49,6 +50,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   const canManageBank = canManageCurrent || canManageExam;
   const canApproveResults = hasPermission(UserPermission.TEST_RESULTS_APPROVE);
   const canManage = canManageBank || canApproveResults;
+  const [showTeaching, setShowTeaching] = useState(false);
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [sessions, setSessions] = useState<TestSession[]>([]);
   const [studentSessions, setStudentSessions] = useState<StudentSession[]>([]);
@@ -528,7 +530,13 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
 
   const activeAttemptSession = activeAttempt ? visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
   const showingWorkspace = !analysisSessionId && !issuingTest && !viewingTest && !editingSession;
-  const openWorkspaceAction = (action: "bank" | "create" | "sessions" | "archive") => {
+  const openWorkspaceAction = (action: "bank" | "create" | "sessions" | "archive" | "teaching") => {
+    setShowTeaching(action === "teaching");
+    if (action === "teaching") {
+      setEditingTest(null); setCloneSource(null); setBuildingCategory(null);
+      setManagerTab("bank");
+      return;
+    }
     if (action === "create") {
       beginCreate(defaultBuilderCategory);
       return;
@@ -568,14 +576,16 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
         ) : (
           <>
             {canManage && showingWorkspace && <TestingWorkspaceActions
-              active={managerTab === "builder" ? "create" : managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : "bank"}
-              canManageBank={canManageBank} onAction={openWorkspaceAction} />}
+              active={showTeaching ? "teaching" : managerTab === "builder" ? "create" : managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : "bank"}
+              canManageBank={canManageBank} canConfigureTeaching={hasRole(UserRole.ADMIN)} onAction={openWorkspaceAction} />}
 
 
             {error ? (
               <Card className="border border-red-200 p-5"><p className="m-0 text-sm text-red-700">{tr(error)}</p><Button className="mt-3" variant="outline" size="sm" onClick={() => void reload()}>{tr("Повторить")}</Button></Card>
             ) : loading ? (
               <Card className="p-6"><p className="m-0 text-sm text-slate-500">{tr("Загружаю тесты…")}</p></Card>
+            ) : showTeaching && hasRole(UserRole.ADMIN) ? (
+              <TeachingAssignmentsPanel existingSubjects={tests.filter((test) => test.type === TestType.CURRENT).map((test) => test.subject)} />
             ) : canManage ? (
               analysisSessionId ? (
                 <SessionAnalysisPage key={`${analysisSessionId}:${analysisReloadKey}`} sessionId={analysisSessionId} onTitleChange={setAnalysisTitle} onBack={() => { const path = categoryPath(catalogCategory); navigate(path + (path.includes("?") ? "&" : "?") + "tab=sessions", { replace: true }); }} />

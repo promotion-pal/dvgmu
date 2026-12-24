@@ -1,5 +1,13 @@
 // Interface labels and catalog terms. User-authored test content is kept as entered.
 export const testingTranslations: Record<string, readonly [string, string]> = {
+  "Кафедры и дисциплины": ["Departments and subjects", "教研室与课程"],
+  "Кафедры": ["Departments", "教研室"],
+  "Поиск кафедры": ["Search departments", "搜索教研室"],
+  "Сохранить привязку": ["Save assignment", "保存关联"],
+  "Удалить привязку? Тесты этой дисциплины станут недоступны преподавателям.": ["Remove this assignment? Teachers will lose access to this subject’s tests.", "删除关联？教师将无法访问该课程的测试。"],
+  "Привязка сохранена.": ["Assignment saved.", "关联已保存。"],
+  "Нет доступных кафедр.": ["No departments available.", "没有可用的教研室。"],
+  "Для вашей кафедры не назначены дисциплины.": ["No subjects are assigned to your department.", "尚未为您的教研室分配课程。"],
   "Дополнительные студенты": ["Additional students", "额外学生"],
   "Выбрать всю группу": ["Select entire group", "选择整个班级"],
   "1. Откройте Яндекс 360": ["1. Open Yandex 360", "1. 打开 Yandex 360"],

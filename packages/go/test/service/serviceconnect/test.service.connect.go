@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TestServiceTeachingSubjectsListProcedure is the fully-qualified name of the TestService's
+	// TeachingSubjectsList RPC.
+	TestServiceTeachingSubjectsListProcedure = "/contract.test.service.TestService/TeachingSubjectsList"
+	// TestServiceTeachingAssignmentsListProcedure is the fully-qualified name of the TestService's
+	// TeachingAssignmentsList RPC.
+	TestServiceTeachingAssignmentsListProcedure = "/contract.test.service.TestService/TeachingAssignmentsList"
+	// TestServiceTeachingAssignmentSaveProcedure is the fully-qualified name of the TestService's
+	// TeachingAssignmentSave RPC.
+	TestServiceTeachingAssignmentSaveProcedure = "/contract.test.service.TestService/TeachingAssignmentSave"
 	// TestServiceTestSectionCopyProcedure is the fully-qualified name of the TestService's
 	// TestSectionCopy RPC.
 	TestServiceTestSectionCopyProcedure = "/contract.test.service.TestService/TestSectionCopy"
@@ -120,6 +129,9 @@ const (
 
 // TestServiceClient is a client for the contract.test.service.TestService service.
 type TestServiceClient interface {
+	TeachingSubjectsList(context.Context, *connect.Request[service.TeachingSubjectsListRequest]) (*connect.Response[service.TeachingSubjectsListResponse], error)
+	TeachingAssignmentsList(context.Context, *connect.Request[service.TeachingAssignmentsListRequest]) (*connect.Response[service.TeachingAssignmentsListResponse], error)
+	TeachingAssignmentSave(context.Context, *connect.Request[service.TeachingAssignmentSaveRequest]) (*connect.Response[service.TeachingAssignmentSaveResponse], error)
 	TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error)
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
@@ -163,6 +175,24 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	testServiceMethods := service.File_test_service_test_service_proto.Services().ByName("TestService").Methods()
 	return &testServiceClient{
+		teachingSubjectsList: connect.NewClient[service.TeachingSubjectsListRequest, service.TeachingSubjectsListResponse](
+			httpClient,
+			baseURL+TestServiceTeachingSubjectsListProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TeachingSubjectsList")),
+			connect.WithClientOptions(opts...),
+		),
+		teachingAssignmentsList: connect.NewClient[service.TeachingAssignmentsListRequest, service.TeachingAssignmentsListResponse](
+			httpClient,
+			baseURL+TestServiceTeachingAssignmentsListProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TeachingAssignmentsList")),
+			connect.WithClientOptions(opts...),
+		),
+		teachingAssignmentSave: connect.NewClient[service.TeachingAssignmentSaveRequest, service.TeachingAssignmentSaveResponse](
+			httpClient,
+			baseURL+TestServiceTeachingAssignmentSaveProcedure,
+			connect.WithSchema(testServiceMethods.ByName("TeachingAssignmentSave")),
+			connect.WithClientOptions(opts...),
+		),
 		testSectionCopy: connect.NewClient[service.TestSectionCopyRequest, service.TestSectionCopyResponse](
 			httpClient,
 			baseURL+TestServiceTestSectionCopyProcedure,
@@ -348,6 +378,9 @@ func NewTestServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // testServiceClient implements TestServiceClient.
 type testServiceClient struct {
+	teachingSubjectsList           *connect.Client[service.TeachingSubjectsListRequest, service.TeachingSubjectsListResponse]
+	teachingAssignmentsList        *connect.Client[service.TeachingAssignmentsListRequest, service.TeachingAssignmentsListResponse]
+	teachingAssignmentSave         *connect.Client[service.TeachingAssignmentSaveRequest, service.TeachingAssignmentSaveResponse]
 	testSectionCopy                *connect.Client[service.TestSectionCopyRequest, service.TestSectionCopyResponse]
 	testCreate                     *connect.Client[service.TestCreateRequest, service.TestCreateResponse]
 	testUpdate                     *connect.Client[service.TestUpdateRequest, service.TestUpdateResponse]
@@ -378,6 +411,21 @@ type testServiceClient struct {
 	testQuestionDocumentGenerate   *connect.Client[service.TestQuestionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	sessionResultsDocumentGenerate *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
 	examStatementDocumentGenerate  *connect.Client[service.SessionDocumentGenerateRequest, service.TestDocumentGenerateResponse]
+}
+
+// TeachingSubjectsList calls contract.test.service.TestService.TeachingSubjectsList.
+func (c *testServiceClient) TeachingSubjectsList(ctx context.Context, req *connect.Request[service.TeachingSubjectsListRequest]) (*connect.Response[service.TeachingSubjectsListResponse], error) {
+	return c.teachingSubjectsList.CallUnary(ctx, req)
+}
+
+// TeachingAssignmentsList calls contract.test.service.TestService.TeachingAssignmentsList.
+func (c *testServiceClient) TeachingAssignmentsList(ctx context.Context, req *connect.Request[service.TeachingAssignmentsListRequest]) (*connect.Response[service.TeachingAssignmentsListResponse], error) {
+	return c.teachingAssignmentsList.CallUnary(ctx, req)
+}
+
+// TeachingAssignmentSave calls contract.test.service.TestService.TeachingAssignmentSave.
+func (c *testServiceClient) TeachingAssignmentSave(ctx context.Context, req *connect.Request[service.TeachingAssignmentSaveRequest]) (*connect.Response[service.TeachingAssignmentSaveResponse], error) {
+	return c.teachingAssignmentSave.CallUnary(ctx, req)
 }
 
 // TestSectionCopy calls contract.test.service.TestService.TestSectionCopy.
@@ -535,6 +583,9 @@ func (c *testServiceClient) ExamStatementDocumentGenerate(ctx context.Context, r
 
 // TestServiceHandler is an implementation of the contract.test.service.TestService service.
 type TestServiceHandler interface {
+	TeachingSubjectsList(context.Context, *connect.Request[service.TeachingSubjectsListRequest]) (*connect.Response[service.TeachingSubjectsListResponse], error)
+	TeachingAssignmentsList(context.Context, *connect.Request[service.TeachingAssignmentsListRequest]) (*connect.Response[service.TeachingAssignmentsListResponse], error)
+	TeachingAssignmentSave(context.Context, *connect.Request[service.TeachingAssignmentSaveRequest]) (*connect.Response[service.TeachingAssignmentSaveResponse], error)
 	TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error)
 	TestCreate(context.Context, *connect.Request[service.TestCreateRequest]) (*connect.Response[service.TestCreateResponse], error)
 	TestUpdate(context.Context, *connect.Request[service.TestUpdateRequest]) (*connect.Response[service.TestUpdateResponse], error)
@@ -574,6 +625,24 @@ type TestServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	testServiceMethods := service.File_test_service_test_service_proto.Services().ByName("TestService").Methods()
+	testServiceTeachingSubjectsListHandler := connect.NewUnaryHandler(
+		TestServiceTeachingSubjectsListProcedure,
+		svc.TeachingSubjectsList,
+		connect.WithSchema(testServiceMethods.ByName("TeachingSubjectsList")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTeachingAssignmentsListHandler := connect.NewUnaryHandler(
+		TestServiceTeachingAssignmentsListProcedure,
+		svc.TeachingAssignmentsList,
+		connect.WithSchema(testServiceMethods.ByName("TeachingAssignmentsList")),
+		connect.WithHandlerOptions(opts...),
+	)
+	testServiceTeachingAssignmentSaveHandler := connect.NewUnaryHandler(
+		TestServiceTeachingAssignmentSaveProcedure,
+		svc.TeachingAssignmentSave,
+		connect.WithSchema(testServiceMethods.ByName("TeachingAssignmentSave")),
+		connect.WithHandlerOptions(opts...),
+	)
 	testServiceTestSectionCopyHandler := connect.NewUnaryHandler(
 		TestServiceTestSectionCopyProcedure,
 		svc.TestSectionCopy,
@@ -756,6 +825,12 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/contract.test.service.TestService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TestServiceTeachingSubjectsListProcedure:
+			testServiceTeachingSubjectsListHandler.ServeHTTP(w, r)
+		case TestServiceTeachingAssignmentsListProcedure:
+			testServiceTeachingAssignmentsListHandler.ServeHTTP(w, r)
+		case TestServiceTeachingAssignmentSaveProcedure:
+			testServiceTeachingAssignmentSaveHandler.ServeHTTP(w, r)
 		case TestServiceTestSectionCopyProcedure:
 			testServiceTestSectionCopyHandler.ServeHTTP(w, r)
 		case TestServiceTestCreateProcedure:
@@ -824,6 +899,18 @@ func NewTestServiceHandler(svc TestServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedTestServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTestServiceHandler struct{}
+
+func (UnimplementedTestServiceHandler) TeachingSubjectsList(context.Context, *connect.Request[service.TeachingSubjectsListRequest]) (*connect.Response[service.TeachingSubjectsListResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TeachingSubjectsList is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TeachingAssignmentsList(context.Context, *connect.Request[service.TeachingAssignmentsListRequest]) (*connect.Response[service.TeachingAssignmentsListResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TeachingAssignmentsList is not implemented"))
+}
+
+func (UnimplementedTestServiceHandler) TeachingAssignmentSave(context.Context, *connect.Request[service.TeachingAssignmentSaveRequest]) (*connect.Response[service.TeachingAssignmentSaveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TeachingAssignmentSave is not implemented"))
+}
 
 func (UnimplementedTestServiceHandler) TestSectionCopy(context.Context, *connect.Request[service.TestSectionCopyRequest]) (*connect.Response[service.TestSectionCopyResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.test.service.TestService.TestSectionCopy is not implemented"))

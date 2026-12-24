@@ -1,7 +1,7 @@
 import { bytesToDataURL } from "./testing.utils";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AlertCircle, ArrowLeft, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Copy, Plus, RotateCcw, Shuffle, X } from "lucide-react";
-import { TestDiscipline, TestType, copyTestSection, fetchTest, importTestDocument, uploadTestImage } from "./test.api";
+import { TestDiscipline, TestType, copyTestSection, fetchTest, importTestDocument, uploadTestImage, listTeachingSubjects } from "./test.api";
 import type { Test, TestSummary } from "./test.api";
 import { UserStudentCourse, UserStudentFaculty } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { educationCourseTitle, educationCoursesByFaculty, educationFacultyOptions, educationSpecialtyOptions } from "@/widgets/education/education.catalog";
@@ -13,6 +13,8 @@ import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import type { TestDraft, TestCategory, TestBuilderSectionDraft, TestBuilderQuestionDraft } from "./testing.types";
 import { Field, TestingPagination, inputClass, questionNumber } from "./test-common.ui";
 import { sectionQuestionPools, disciplineTitle, errorMessage, testCategoryTitle, questionCountTitle, testDisciplineCode, testRequiresSingleAnswer } from "./testing.utils";
+import { useCommonAccess } from "@/shared/components/wrapper";
+import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { useUserProvider } from "@/widgets/session";
 import { readBuilderDraft, serializeBuilderDraft, writeBuilderDraft, type BuilderDraft } from "./testing-draft";
 import { TestingSteps } from "./testing-workspace.ui";
@@ -20,6 +22,17 @@ import { TestingSteps } from "./testing-workspace.ui";
 
 export function TestBuilder({ category, initialTest, selection, cloning = false, availableBanks = [], busy, onCancel, onCreate }: { category: TestCategory; availableBanks?: TestSummary[]; initialTest?: Test; selection?: import("./test-selection.ui").TestSelection; cloning?: boolean; busy: boolean; onCancel: () => void; onCreate: (input: TestDraft, structure?: { section: string; questionCount: number }[]) => Promise<boolean> }) {
   const { tr } = useTestingLanguage();
+  const { hasPermission } = useCommonAccess();
+  const scopedCurrent = category.type === TestType.CURRENT && !hasPermission(UserPermission.TEST_MANAGE);
+  const [allowedSubjects, setAllowedSubjects] = useState<string[] | null>(null);
+  const [subjectError, setSubjectError] = useState("");
+  useEffect(() => {
+    if (!scopedCurrent) return;
+    let live = true;
+    listTeachingSubjects().then((items) => { if (live) setAllowedSubjects(items); })
+      .catch((cause) => { if (live) { setAllowedSubjects([]); setSubjectError(errorMessage(cause)); } });
+    return () => { live = false; };
+  }, [scopedCurrent]);
   const userId = useUserProvider((state) => state.user?.id);
   const isGia = category.type === TestType.GIA;
   const singleCorrectAnswer = testRequiresSingleAnswer(category.type);
@@ -124,6 +137,10 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
     .filter((entry) => faculty !== "" && course !== "" && entry.facultyCode === faculty && entry.course === course)
     .map((entry) => entry.subject));
   if (category.type === TestType.CURRENT && course === UserStudentCourse.FIRST) disciplineOptionSet.add("Анатомия");
+  if (scopedCurrent) {
+    const allowed = new Set((allowedSubjects ?? []).map((value) => value.trim().toLocaleLowerCase()));
+    for (const value of disciplineOptionSet) if (!allowed.has(value.trim().toLocaleLowerCase())) disciplineOptionSet.delete(value);
+  }
   const disciplineOptions = [...disciplineOptionSet].sort((a, b) => a.localeCompare(b, "ru"));
   if (initialTest && subject === initialTest.subject && faculty === initialTest.faculty && course === initialTest.course && !disciplineOptions.includes(subject)) disciplineOptions.unshift(subject);
 
@@ -432,6 +449,8 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         <Field label={tr("Название теста")}><input className={inputClass} required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={isGia ? tr("Например, ГИА: Педиатрия") : tr("Например, Анатомия: контрольная работа")} /></Field>
         {isGia ? <Field label={tr("Специальность")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите специальность")}</option>{educationSpecialtyOptions.map((item) => <option key={item.facultyCode} value={item.facultyCode}>{tr(item.label)}</option>)}</select></Field> : <Field label={tr("Факультет")}><select className={inputClass} required value={faculty} onChange={(event) => { setFaculty(event.target.value === "" ? "" : Number(event.target.value) as UserStudentFaculty); setCourse(""); setSubject(""); }}><option value="">{tr("Выберите факультет")}</option>{educationFacultyOptions.map((item) => <option key={item.value} value={item.value}>{tr(item.label)}</option>)}</select></Field>}
         <Field label={tr("Курс")}><select className={inputClass} required disabled={faculty === ""} value={course} onChange={(event) => { const nextCourse = event.target.value === "" ? "" : Number(event.target.value) as UserStudentCourse; setCourse(nextCourse); if (subject && !educationDisciplineCatalog.some((entry) => entry.facultyCode === faculty && entry.course === nextCourse && entry.subject === subject)) setSubject(""); }}><option value="">{tr("Выберите курс")}</option>{(faculty === "" ? [] : educationCoursesByFaculty[faculty] ?? []).map((value) => <option key={value} value={value}>{tr(educationCourseTitle(value))}</option>)}</select></Field>
+        {subjectError && <p role="alert" className="text-red-600">{subjectError}</p>}
+        {scopedCurrent && allowedSubjects?.length === 0 && !subjectError && <p className="testing-help">{tr("Для вашей кафедры не назначены дисциплины.")}</p>}
         {!isGia && <Field label={tr("Дисциплина")}><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? tr("Сначала выберите факультет") : course === "" ? tr("Сначала выберите курс") : tr("Выберите дисциплину")}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{tr(value)}</option>)}</select></Field>}
       </div>
       <section className="space-y-4 border-t border-slate-100 pt-5">

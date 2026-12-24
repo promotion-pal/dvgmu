@@ -145,18 +145,8 @@ func (s *TestService) Create(ctx context.Context, userID int64, input TestInput)
 		return nil, err
 	}
 	if test.Type == "current" {
-		global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
-		if err != nil {
+		if err := s.applyTeachingAssignment(ctx, userID, test); err != nil {
 			return nil, err
-		}
-		if !global {
-			test.TeachingSectorIDs, err = s.mdm.MDMTeachingSectorIDs(ctx, userID)
-			if err != nil {
-				return nil, fmt.Errorf("resolve teacher department from MDM: %w", err)
-			}
-			if len(test.TeachingSectorIDs) == 0 {
-				return nil, utils.ErrPermissionDenied
-			}
 		}
 	}
 	if input.CloneSourceTestID > 0 {
@@ -233,24 +223,10 @@ func (s *TestService) Update(ctx context.Context, userID, testID int64, input Te
 		return nil, err
 	}
 	if test.Type == "current" {
-		global, err := s.hasPermission(ctx, userID, enum.UserPermission_USER_PERMISSION_TEST_MANAGE)
-		if err != nil {
+		if test.Subject == existing.Subject {
+			test.TeachingSectorIDs = append([]int64{}, existing.TeachingSectorIDs...)
+		} else if err := s.applyTeachingAssignment(ctx, userID, test); err != nil {
 			return nil, err
-		}
-		if global {
-			test.TeachingSectorIDs = append([]int64(nil), existing.TeachingSectorIDs...)
-		} else {
-			sectors, err := s.mdm.MDMTeachingSectorIDs(ctx, userID)
-			if err != nil {
-				return nil, fmt.Errorf("resolve teacher department from MDM: %w", err)
-			}
-			if len(sectors) == 0 || len(existing.TeachingSectorIDs) > 0 && !intersectsSectorIDs(existing.TeachingSectorIDs, sectors) {
-				return nil, utils.ErrPermissionDenied
-			}
-			test.TeachingSectorIDs = append([]int64(nil), existing.TeachingSectorIDs...)
-			if len(test.TeachingSectorIDs) == 0 {
-				test.TeachingSectorIDs = sectors
-			}
 		}
 	}
 	if err := s.validateQuestionImages(ctx, userID, test.Questions, existing.Questions); err != nil {
@@ -1421,14 +1397,7 @@ func (s *TestService) requireTestAccess(ctx context.Context, userID int64, test 
 	if len(sectors) == 0 {
 		return utils.ErrPermissionDenied
 	}
-	if len(test.TeachingSectorIDs) == 0 {
-		// Old banks have no scope column data. Keep them private to their creator
-		// until that creator saves them again with a resolved MDM department.
-		if test.OwnerUserID == userID {
-			return nil
-		}
-		return utils.ErrPermissionDenied
-	}
+
 	if !intersectsSectorIDs(test.TeachingSectorIDs, sectors) {
 		return utils.ErrPermissionDenied
 	}
@@ -1446,7 +1415,7 @@ func (s *TestService) filterCurrentTests(ctx context.Context, userID int64, test
 	}
 	filtered := make([]models.Test, 0, len(tests))
 	for i := range tests {
-		if len(tests[i].TeachingSectorIDs) == 0 && tests[i].OwnerUserID == userID || intersectsSectorIDs(tests[i].TeachingSectorIDs, sectors) {
+		if intersectsSectorIDs(tests[i].TeachingSectorIDs, sectors) {
 			filtered = append(filtered, tests[i])
 		}
 	}
@@ -1465,7 +1434,7 @@ func (s *TestService) filterCurrentSessions(ctx context.Context, userID int64, s
 	filtered := make([]models.Session, 0, len(sessions))
 	for i := range sessions {
 		test := &sessions[i].Test
-		if len(test.TeachingSectorIDs) == 0 && test.OwnerUserID == userID || intersectsSectorIDs(test.TeachingSectorIDs, sectors) {
+		if intersectsSectorIDs(test.TeachingSectorIDs, sectors) {
 			filtered = append(filtered, sessions[i])
 		}
 	}

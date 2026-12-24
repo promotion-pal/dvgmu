@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"net/http"
+	"sort"
 	"strconv"
 	"time"
 
@@ -1073,4 +1074,47 @@ func (c *TestController) ExamStatementDocumentGenerate(ctx context.Context, req 
 		return nil, testError(err)
 	}
 	return connect.NewResponse(&servicepb.TestDocumentGenerateResponse{File: file}), nil
+}
+
+func (c *TestController) TeachingAssignmentsList(ctx context.Context, req *connect.Request[servicepb.TeachingAssignmentsListRequest]) (*connect.Response[servicepb.TeachingAssignmentsListResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	sectors, assignments, err := c.service.TeachingAssignments(ctx, userID)
+	if err != nil {
+		return nil, testError(err)
+	}
+	result := &servicepb.TeachingAssignmentsListResponse{}
+	for id, name := range sectors {
+		result.Sectors = append(result.Sectors, &servicepb.TeachingSector{Id: id, Name: name})
+	}
+	sort.Slice(result.Sectors, func(i, j int) bool { return result.Sectors[i].Name < result.Sectors[j].Name })
+	for _, row := range assignments {
+		result.Assignments = append(result.Assignments, &servicepb.TeachingAssignment{Subject: row.Subject, SectorIds: row.SectorIDs})
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (c *TestController) TeachingAssignmentSave(ctx context.Context, req *connect.Request[servicepb.TeachingAssignmentSaveRequest]) (*connect.Response[servicepb.TeachingAssignmentSaveResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.service.SaveTeachingAssignment(ctx, userID, req.Msg.GetSubject(), req.Msg.GetSectorIds()); err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TeachingAssignmentSaveResponse{}), nil
+}
+
+func (c *TestController) TeachingSubjectsList(ctx context.Context, req *connect.Request[servicepb.TeachingSubjectsListRequest]) (*connect.Response[servicepb.TeachingSubjectsListResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	subjects, err := c.service.TeachingSubjects(ctx, userID)
+	if err != nil {
+		return nil, testError(err)
+	}
+	return connect.NewResponse(&servicepb.TeachingSubjectsListResponse{Subjects: subjects}), nil
 }

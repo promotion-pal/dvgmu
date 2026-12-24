@@ -232,3 +232,13 @@ export function archiveTest(testId: bigint, archived: boolean) {
 export function archiveTestSession(sessionId: bigint, archived: boolean) {
   return testClient.testSessionArchive({ sessionId, archived });
 }
+
+export async function listTeachingAssignments() {
+  return testClient.teachingAssignmentsList({});
+}
+export async function saveTeachingAssignment(subject: string, sectorIds: bigint[]) {
+  await testClient.teachingAssignmentSave({ subject, sectorIds });
+}
+export async function listTeachingSubjects() {
+  return (await testClient.teachingSubjectsList({})).subjects;
+}
