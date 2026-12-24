@@ -10,7 +10,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { roomClient, saveRoom } from "./facilities.api";
 import { siteLabels } from "./site-labels";
-import { roomTitle } from "./room-import.model";
+import { roomTitle } from "@/shared/lib/room-labels";
 
 import { Field, SiteField, selectClass } from "./fields.ui";
 
@@ -24,8 +24,6 @@ function minute(value: string) {
     const [hour, min] = value.split(":").map(Number);
     return hour * 60 + min;
 }
-
-const multipleDepartments = -1;
 
 export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentError, canEditRoom, canAssignDepartment, onClose, onSaved, onConflict, onReload, onRetryEquipment }: {
     record?: RoomRecord; roomTypes: RoomType[]; sites: Site[]; equipmentNames?: string[]; equipmentError: string;
@@ -44,7 +42,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [conflict, setConflict] = useState(false);
-    const [departmentChoice, setDepartmentChoice] = useState<number>();
+    const departmentField = useId();
     const [departmentIds, setDepartmentIds] = useState(() => room?.departments?.ids ?? []);
     const [siteId, setSiteId] = useState(room?.siteId ?? "");
     const [address, setAddress] = useState(room?.siteId ? "" : room?.location ?? "");
@@ -58,10 +56,11 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
     const addressRequired = !room || !!room.siteId || !!room.location;
     const siteFloors = ownership !== RoomOwnership.EXTERNAL ? site?.floors?.numbers : undefined;
     const isTeaching = purpose === RoomPurpose.TEACHING;
-    const initialDepartment = departmentIds.length > 1 ? multipleDepartments : departmentIds[0] ?? 0;
-    const canAttach = !record?.archived;
-    const department = canAttach || departmentChoice === 0 ? departmentChoice ?? initialDepartment : initialDepartment;
-    const departmentChanged = canAssignDepartment && department !== initialDepartment;
+    const original = room?.departments?.ids ?? [];
+    const departmentChanged = canAssignDepartment && (original.length !== departmentIds.length || departmentIds.some(id => !original.includes(id)));
+    const choices = record?.archived ? [] : TEACHING_DEPARTMENT_OPTIONS;
+    const departmentOptions = [...choices, ...original.filter(id => !choices.some(d => d.value === id))
+        .map(value => ({ value, label: teachingDepartmentLabel(value) }))];
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -94,28 +93,22 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                     opensAt: minute(text("opens")), closesAt: closes === 0 ? 1440 : closes,
                     closures: closures.map(c => ({ dateFrom: c.dateFrom, dateTo: c.dateTo, reason: c.reason.trim() })),
                 });
-                const saved = await saveRoom(details, placement, record, departmentChanged ? department : undefined);
+                const saved = await saveRoom(details, placement, record, departmentChanged ? departmentIds : undefined);
                 if (!saved) {
                     setConflict(true);
                     onConflict();
                     return;
                 }
             } else if (departmentChanged) {
-                await roomClient.roomDepartmentSave({ roomId: id, departmentId: department, expectedDepartmentIds: departmentIds });
+                await roomClient.roomDepartmentSave({ roomId: id, departments: { ids: departmentIds }, expectedDepartmentIds: original, expectedRevision: record?.revision });
             }
             onSaved();
         } catch (cause) {
             const failure = ConnectError.from(cause);
-            if (!canEditRoom && failure.code === Code.Aborted) {
-                try {
-                    const latest = await roomClient.roomByID({ id });
-                    setDepartmentChoice(undefined);
-                    setDepartmentIds(latest.room?.departments?.ids ?? []);
-                    onConflict();
-                } catch (loadError) {
-                    setError(ConnectError.from(loadError).rawMessage);
-                    return;
-                }
+            if (failure.code === Code.Aborted) {
+                setConflict(true);
+                onConflict();
+                return;
             }
             setError(failure.rawMessage);
         } finally {
@@ -164,15 +157,12 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                 </>}
                 {canEditRoom && <h3 className="h4 border-t pt-4">Ответственные</h3>}
                 {canAssignDepartment && <div className="grid min-w-0 gap-1">
-                    <Field title="Кафедра"><select className={`${selectClass} w-full min-w-0`} value={department}
-                        disabled={!canAttach && !initialDepartment} onChange={event => setDepartmentChoice(Number(event.target.value))}>
-                        <option value={0}>Не закреплено</option>
-                        {initialDepartment === multipleDepartments && <option value={multipleDepartments} disabled>Закреплено за несколькими кафедрами</option>}
-                        {initialDepartment > 0 && !TEACHING_DEPARTMENT_OPTIONS.some(d => d.value === initialDepartment) &&
-                            <option value={initialDepartment} disabled>{teachingDepartmentLabel(initialDepartment)}</option>}
-                        {TEACHING_DEPARTMENT_OPTIONS.map(d => <option key={d.value} value={d.value} disabled={!canAttach}>{d.label}</option>)}
-                    </select></Field>
-                    {department === multipleDepartments && <p className="text-sm text-muted-foreground">{departmentIds.map(teachingDepartmentLabel).join(", ")}</p>}
+                    <label htmlFor={departmentField}>Закрепление за кафедрами</label>
+                    <SearchableFilterSelect id={departmentField} label="Кафедры" multiple values={departmentIds.map(String)}
+                        onChange={values => setDepartmentIds(values.map(Number))} emptyLabel="Не закреплено" allLabel="Снять все закрепления"
+                        options={departmentOptions.map(d => ({ label: d.label, value: String(d.value) }))}
+                        disabled={busy || !departmentOptions.length} wrap modal />
+                    {departmentIds.length > 1 && <p className="text-sm text-muted-foreground">Межкафедральное помещение</p>}
                 </div>}
                 {canEditRoom && <>
                     <Field title="Ответственное подразделение">

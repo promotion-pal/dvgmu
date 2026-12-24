@@ -5,7 +5,7 @@ import { useCan } from "@/features/access";
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
-import { Building2Icon, FileSpreadsheetIcon, MapIcon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
+import { Building2Icon, MapIcon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
 import { CommonFilter, CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
@@ -15,7 +15,6 @@ import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
 import { siteLabels } from "./site-labels";
 import { EquipmentForm } from "./equipment-form.ui";
 import { RoomForm } from "./room-form.ui";
-import { RoomImport } from "./room-import.ui";
 import { RoomDetails } from "./room-details.ui";
 import { matchesSearch } from "./room-map.model";
 import { useRoomFilter } from "./room-filter";
@@ -56,7 +55,6 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const [version, setVersion] = useState(0);
     const [catalogVersion, setCatalogVersion] = useState(0);
     const [editing, setEditing] = useState<RoomRecord | "new">();
-    const [importing, setImporting] = useState(false);
     const [editingSites, setEditingSites] = useState(false);
     const [editingEquipment, setEditingEquipment] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -162,13 +160,10 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
             <h1 className="h1">Реестр помещений</h1>
             {viewToggle}
         </header>
-        {canAssignDepartment && <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setImporting(true)}><FileSpreadsheetIcon />Загрузить из Excel</Button>
-            {canEditRoom && <>
-                <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
-                <Button variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
-                <Button className="@min-[45rem]/page:ms-auto" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
-            </>}
+        {canEditRoom && <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
+            <Button variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
+            <Button className="@min-[45rem]/page:ms-auto" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
         </div>}
         <CommonFilter
             search={<CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" />}
@@ -232,8 +227,6 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
             record={editing === "new" ? undefined : editing} roomTypes={roomTypes} sites={sites} equipmentNames={equipmentNames} equipmentError={equipmentError}
             canEditRoom={canEditRoom} canAssignDepartment={canAssignDepartment} onConflict={refresh} onReload={setEditing} onRetryEquipment={refreshEquipment}
             onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); refresh(); }} />}
-        {importing && roomTypes && <RoomImport canEditRoom={canEditRoom} roomTypes={roomTypes}
-            onClose={() => setImporting(false)} onSaved={() => { refreshCatalog(); refresh(); }} />}
         {editingSites && <SitesForm sites={sites} onClose={() => setEditingSites(false)}
             onSaved={() => { setEditingSites(false); refreshCatalog(); refresh(); }} onConflict={refreshCatalog} />}
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}

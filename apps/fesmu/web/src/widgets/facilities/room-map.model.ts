@@ -1,5 +1,5 @@
 import type { Room, RoomRecord, Site } from "@fesmu/contract/facilities/service/room.service_pb";
-import { normalize, numberKey, siteName } from "./room-import.model";
+import { normalize, numberKey, siteName } from "@/shared/lib/room-labels";
 
 export function firstBuilding(sites: Site[]) {
     const matches = sites.filter(site => !site.archived && !site.clinical && siteName(site.name) === "корпус 1");

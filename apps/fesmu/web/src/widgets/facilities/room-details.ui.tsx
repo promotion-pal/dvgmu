@@ -1,7 +1,7 @@
 import { RoomOwnership, RoomPurpose, type Room, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import { DEPARTMENT_OPTIONS, teachingDepartmentLabel } from "@/shared/config/departments";
 import { CalendarCheckIcon, CalendarXIcon, MapPinIcon } from "lucide-react";
-import { roomTitle } from "./room-import.model";
+import { roomTitle } from "@/shared/lib/room-labels";
 
 function time(minutes: number) {
     return [Math.floor(minutes / 60), minutes % 60].map(value => String(value).padStart(2, "0")).join(":");
@@ -34,7 +34,7 @@ export function RoomDetails({ room, titleId, site, siteLabel, types }: {
                 <dt>Время работы</dt><dd className="font-mono">{time(room.opensAt)}–{time(room.closesAt)}</dd>
             </div>}
             {(labels.length > 0 || room.purpose === RoomPurpose.TEACHING) && <div className="flex w-full flex-wrap gap-x-2">
-                <dt className={labels.length ? undefined : "sr-only"}>Кафедра</dt><dd>{labels.join(" · ") || "За кафедрой не закреплено"}</dd>
+                <dt className={labels.length ? undefined : "sr-only"}>{labels.length > 1 ? "Кафедры" : "Кафедра"}</dt><dd>{labels.length > 1 && <strong>Межкафедральное · </strong>}{labels.join(" · ") || "За кафедрой не закреплено"}</dd>
             </div>}
             {!!room.equipment.length && <div className="flex w-full flex-wrap gap-x-2"><dt>Оборудование</dt><dd>{room.equipment.join(", ")}</dd></div>}
             {department !== undefined && <div className="flex w-full flex-wrap gap-x-2">
