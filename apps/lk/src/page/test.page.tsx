@@ -14,7 +14,7 @@ import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 import { TeachingAssignmentsPanel } from "@/widgets/test/teaching-assignments.ui";
 import { TestingWorkspaceActions } from "@/widgets/test/testing-workspace.ui";
 import "@/widgets/test/testing-workspace.css";
-import { TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, TestBuilder, SessionIssueForm, MemoManagerSessions, SessionAnalysisPage, StudentSessions, AttemptRunner, Notice, inputClass } from "@/widgets/test";
+import { TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, TestBuilder, SessionIssueForm, MemoManagerSessions, SessionAnalysisPage, TestGlobalAnalytics, StudentSessions, AttemptRunner, Notice, inputClass } from "@/widgets/test";
 import type { TestDraft, TestCategory, CatalogCategory, ManagerTab, SessionTargetDraft } from "@/widgets/test";
 import { errorMessage, isAttemptExpired, isAttemptTimeRemaining, gradeTitle, categoryPath, testRequiresSingleAnswer } from "@/widgets/test";
 
@@ -530,7 +530,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
 
   const activeAttemptSession = activeAttempt ? visibleStudentSessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
   const showingWorkspace = !analysisSessionId && !issuingTest && !viewingTest && !editingSession;
-  const openWorkspaceAction = (action: "bank" | "create" | "sessions" | "archive" | "teaching") => {
+  const openWorkspaceAction = (action: "bank" | "create" | "sessions" | "archive" | "teaching" | "analytics") => {
     setShowTeaching(action === "teaching");
     if (action === "teaching") {
       setEditingTest(null); setCloneSource(null); setBuildingCategory(null);
@@ -548,7 +548,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     setIssuingTest(null);
     setEditingSession(null);
     setEditingSessionTest(null);
-    setManagerTab(action === "archive" ? "archive" : action === "sessions" ? "sessions" : "bank");
+    setManagerTab(action === "archive" ? "archive" : action === "sessions" ? "sessions" : action === "analytics" ? "analytics" : "bank");
   };
 
   return (
@@ -576,7 +576,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
         ) : (
           <>
             {canManage && showingWorkspace && <TestingWorkspaceActions
-              active={showTeaching ? "teaching" : managerTab === "builder" ? "create" : managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : "bank"}
+              active={showTeaching ? "teaching" : managerTab === "builder" ? "create" : managerTab === "archive" ? "archive" : managerTab === "sessions" ? "sessions" : managerTab === "analytics" ? "analytics" : "bank"}
               canManageBank={canManageBank} canConfigureTeaching={hasRole(UserRole.ADMIN)} onAction={openWorkspaceAction} />}
 
 
@@ -593,6 +593,8 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
                 <TestBuilder key={editingTest?.id.toString() ?? (cloneSource ? "clone-" + cloneSource.id : "new-test")} category={buildingCategory ?? defaultBuilderCategory} initialTest={editingTest ?? cloneSource ?? undefined} cloning={Boolean(cloneSource)} availableBanks={activeTests} busy={busy} onCancel={() => { setEditingTest(null); setCloneSource(null); setBuildingCategory(null); setManagerTab("bank"); }} onCreate={handleSave} />
               ) : managerTab === "archive" ? (
                 <ArchiveManager tests={archivedTests} sessions={archivedSessions} busy={busy} onRestoreTest={handleTestRestore} onRestoreSession={handleSessionRestore} />
+              ) : managerTab === "analytics" && hasRole(UserRole.ADMIN) ? (
+                <TestGlobalAnalytics sessions={sessions} />
               ) : managerTab === "bank" ? (
                 issuingTest ? <SessionIssueForm key={issuingTest.id.toString()} test={issuingTest} busy={busy} onCancel={() => setIssuingTest(null)} onIssue={handleIssue} />
                   : viewingTest ? <MemoTestDetails test={viewingTest} onBack={handleTestDetailsBack} onEdit={handleTestDetailsEdit} />

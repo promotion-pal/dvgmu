@@ -23,7 +23,7 @@ export type TestBuilderQuestionDraft = { id: string; prompt: string; sectionId: 
 
 export type CatalogCategory = "all" | "current" | "exam" | "gia";
 
-export type ManagerTab = "bank" | "builder" | "sessions" | "archive";
+export type ManagerTab = "bank" | "builder" | "sessions" | "archive" | "analytics";
 
 export type SessionTargetDraft = { groupCode: string; faculty: string; specialty: string; discipline: string; semester: string };
 

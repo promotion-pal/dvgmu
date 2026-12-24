@@ -7,5 +7,6 @@ export { TestCatalog, TestStructureDialog, MemoTestCatalog, ArchiveManager, Memo
 export { TestBuilder } from "./test-builder.ui";
 export { SessionIssueForm, MemoManagerSessions, SessionAudience, SessionTimeBlock } from "./test-sessions.ui";
 export { SessionAnalysisPage } from "./test-analysis.ui";
+export { TestGlobalAnalytics } from "./test-global-analytics.ui";
 export { StudentSessions, AttemptRunner } from "./test-student.ui";
 export { TestingPagination, TabButton, Field, TimePicker, SessionDatePicker, KPI, EmptyPanel, Notice, inputClass, questionNumber } from "./test-common.ui";
