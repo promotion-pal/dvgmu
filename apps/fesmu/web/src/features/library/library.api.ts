@@ -25,8 +25,8 @@ const itemInput = (v: LibraryItemInput) => ({
 });
 
 export const libraryApi = {
-    async items(query = "", discipline = ""): Promise<LibraryItem[]> {
-        const res = await client.libraryItemFetch({ query, discipline });
+    async items(query = "", discipline = "", signal?: AbortSignal): Promise<LibraryItem[]> {
+        const res = await client.libraryItemFetch({ query, discipline }, { signal });
         return res.items.map(fromItem);
     },
 
@@ -65,8 +65,8 @@ export const libraryApi = {
         return { name: res.file?.name ?? "file", mimeType: res.file?.mimeType ?? "application/octet-stream", content: res.content };
     },
 
-    async manuals(discipline = "", query = ""): Promise<Manual[]> {
-        const res = await client.manualFetch({ discipline, query });
+    async manuals(discipline = "", query = "", signal?: AbortSignal): Promise<Manual[]> {
+        const res = await client.manualFetch({ discipline, query }, { signal });
         return res.manuals.map(fromManual);
     },
 
@@ -97,8 +97,8 @@ export const libraryApi = {
     },
 
     /** Без refId — последние позиции по всему, новые сначала. */
-    async progress(kind?: ReaderKind, refId?: string): Promise<ReaderProgress[]> {
-        const res = await client.readerProgressFetch({ kind: kind ? READER_KIND[kind] : 0, refId: refId ? BigInt(refId) : 0n });
+    async progress(kind?: ReaderKind, refId?: string, signal?: AbortSignal): Promise<ReaderProgress[]> {
+        const res = await client.readerProgressFetch({ kind: kind ? READER_KIND[kind] : 0, refId: refId ? BigInt(refId) : 0n }, { signal });
         return res.progress.map(fromProgress);
     },
 

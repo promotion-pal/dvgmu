@@ -37,6 +37,7 @@ export const fromItem = (m: ItemMessage): LibraryItem => ({
     file: fromFile(m.file),
     url: m.url,
     createdBy: m.createdBy,
+    createdAt: toDate(m.createdAt),
     updatedAt: toDate(m.updatedAt),
 });
 

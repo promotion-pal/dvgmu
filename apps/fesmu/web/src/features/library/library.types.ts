@@ -22,6 +22,7 @@ export interface LibraryItem {
     file?: LibraryFile;
     url: string;
     createdBy: string;
+    createdAt?: Date;
     updatedAt?: Date;
 }
 
