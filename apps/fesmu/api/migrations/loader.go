@@ -48,6 +48,7 @@ func main() {
 	case "infrastructure":
 		stmts, err = gormschema.New("postgres").Load(
 			&models.Inventory{},
+			&models.PortalPreference{},
 			&archivedInfrastructure{},
 			&roomLink{},
 			&models.Schedule{},
