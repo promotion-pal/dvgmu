@@ -12,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const planFile = "../../../web/src/widgets/infrastructure/model/building-1.json"
+const planFile = "../../internal/modules/facilities/building-1.json"
 
 func TestMapping(t *testing.T) {
 	var p plan

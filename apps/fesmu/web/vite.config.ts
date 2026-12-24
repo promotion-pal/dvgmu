@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   server: {
+    fs: { allow: ['.', '../../../packages/ts', '../../../node_modules'] },
     proxy: tasksProxy(tasksProxyTarget ?? 'http://127.0.0.1:4052'),
   },
   preview: {

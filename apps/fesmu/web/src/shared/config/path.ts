@@ -62,6 +62,7 @@ const ROUTE = {
   SCHEDULA_SUBJECTS: `${LK}/schedula/workload/subjects`,
   SCHEDULA_TERMS: `${LK}/schedula/terms`,
   SCHEDULA_PLANNER: `${LK}/schedula/planner`,
+  FACILITIES_MAP: `${LK}/infrastructure/map`,
   FACILITIES: `${LK}/infrastructure/rooms`,
   TASKS: `${LK}/tasks`,
   MY_TASKS: `${LK}/tasks/my`,

@@ -5,10 +5,13 @@ import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { filterInfrastructureMap } from "@/widgets/infrastructure/infrastructure-map.model";
 import { RoomDetails, RoomDirectory, RoomInventory, mapSelection, useMapRooms } from "@/widgets/facilities";
+import { useCan } from "@/features/access";
+import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
+import { fetchBasicMap } from "@/widgets/facilities/use-map-rooms";
 import { useRoomFilter } from "@/widgets/facilities/room-filter";
 import { resolveLegacyRoom } from "@/widgets/facilities/legacy-room";
 import { ROUTE } from "@/shared/config/path";
-import { CommonServiceError } from "@/shared/components/state";
+import { CommonError, CommonServiceError } from "@/shared/components/state";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ArrowUpRightIcon, BoxIcon, ListIcon, MapPinIcon, XIcon } from "lucide-react";
@@ -73,6 +76,60 @@ export default function InfrastructurePage() {
     return <BuildingMap facilityId={facilityId} onSelect={id => setView({ view, facilityId: id })} toggle={toggle} />;
 }
 
+const mapLoading = <div role="status" className="grid h-[60dvh] min-h-80 place-items-center rounded-2xl bg-muted text-sm text-muted-foreground">Загрузка макета…</div>;
+
+export function BasicMapPage() {
+    const canViewDetails = useCan(PermissionSection.INFRASTRUCTURE, PermissionAction.FETCH);
+    const [map, setMap] = useState<Awaited<ReturnType<typeof fetchBasicMap>>>();
+    const [failed, setFailed] = useState(false);
+    const [version, setVersion] = useState(0);
+    const [floor, setFloor] = useState<number>();
+    const [selected, setSelected] = useState<string>();
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        fetchBasicMap(signal).then(result => {
+            if (!signal.aborted) setMap(result);
+        }, () => {
+            if (!signal.aborted) setFailed(true);
+        });
+        return () => controller.abort();
+    }, [version]);
+
+    const current = floor ?? map?.floors[0]?.floor;
+    const selectRoom = (id?: string) => {
+        const room = id && map?.rooms.get(id);
+        if (room) setFloor(room.floor);
+        setSelected(id);
+    };
+    return <CommonWrapper title="Карта помещений" description={map && `Учебный корпус № ${map.building}`}
+        action={canViewDetails && <Button asChild variant="outline">
+            <Link to={`${ROUTE.USER.INFRASTRUCTURE}?view=model`}>Подробная карта<ArrowUpRightIcon /></Link>
+        </Button>}>
+        {failed ? <CommonError title="Не удалось загрузить карту" onRetry={() => { setFailed(false); setVersion(v => v + 1); }} />
+            : !map ? mapLoading
+            : current === undefined || !map.rooms.size ? <p role="status">На карте пока нет доступных кабинетов.</p>
+            : <div className="grid min-w-0 grid-cols-1 gap-4">
+                <div className="flex flex-wrap items-end gap-4">
+                    <div role="group" aria-label="Этаж" className="grid gap-1">
+                        <span className="text-xs font-medium text-muted-foreground">Этаж</span>
+                        <div className="flex flex-wrap gap-1.5">
+                            {map.floors.map(({ floor }) => <Button key={floor} type="button" className="min-w-11 px-3"
+                                aria-label={`${floor} этаж`} aria-pressed={floor === current} variant={floor === current ? "default" : "outline"}
+                                onClick={() => { setFloor(floor); setSelected(undefined); }}>{floor}</Button>)}
+                        </div>
+                    </div>
+                    <CommonFilterSelect searchable wrap className="max-w-sm flex-1 basis-64" label="Номер кабинета"
+                        allLabel="Выберите кабинет" options={map.options} value={selected} onChange={selectRoom} />
+                </div>
+                <Suspense fallback={mapLoading}>
+                    <InfrastructureModel plan={map.floors} highlighted={map.highlighted} basic floors={[current]}
+                        facilities={map.rooms} selectedFacility={selected} onSelect={selectRoom} />
+                </Suspense>
+            </div>}
+    </CommonWrapper>;
+}
+
 function BuildingMap({ facilityId, onSelect, toggle }: {
     facilityId?: string;
     onSelect: (id?: string) => void;
@@ -109,10 +166,10 @@ function BuildingMap({ facilityId, onSelect, toggle }: {
             }}
         >
             <div className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(18.75rem,34%)]">
-                <Suspense fallback={<div role="status" className="grid h-[60dvh] min-h-80 place-items-center rounded-2xl bg-muted text-sm text-muted-foreground">Загрузка макета…</div>}>
-                    <InfrastructureModel highlighted={highlighted} floors={floors} facilities={facilities}
+                {map.plan ? <Suspense fallback={mapLoading}>
+                    <InfrastructureModel plan={map.plan.floors} highlighted={highlighted} floors={floors} facilities={facilities}
                         selectedFacility={facility?.id} onSelect={onSelect} />
-                </Suspense>
+                </Suspense> : map.loading && mapLoading}
                 <aside aria-label="Помещение на макете" aria-busy={map.loading} className="grid min-w-0 grid-cols-1 content-start gap-3 wrap-anywhere">
                     {map.error && <CommonServiceError hint={map.error} onRetry={map.retry} />}
                     {map.loading && <p role="status" className="text-sm text-muted-foreground">Загрузка карточек…</p>}

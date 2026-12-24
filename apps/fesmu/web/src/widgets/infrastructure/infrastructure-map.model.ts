@@ -19,7 +19,7 @@ export function visibleLabels(labels: { bounds: LabelBounds; priority: number }[
     return visible;
 }
 
-export function pickMapRoom<T extends { mesh: Mesh; facility?: Room }>(raycaster: Raycaster, rooms: T[]) {
+export function pickMapRoom<T extends { mesh: Mesh; facility?: Pick<Room, "id"> }>(raycaster: Raycaster, rooms: T[]) {
     const visible = rooms.filter(room => room.mesh.parent?.visible);
     const hit = raycaster.intersectObjects(visible.map(room => room.mesh), false)[0];
     return hit && visible.find(room => room.mesh === hit.object && room.facility);

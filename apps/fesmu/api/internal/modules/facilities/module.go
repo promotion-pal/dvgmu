@@ -24,6 +24,8 @@ func (m *Module) Mount(mux *http.ServeMux, _ ...connect.HandlerOption) []string 
 	if m.auth == nil || m.token == "" || m.url == "" {
 		return nil
 	}
+	mux.Handle("GET /facilities/map", m.auth.HTTPMiddleware(http.HandlerFunc(m.basicMap)))
+	mux.Handle("GET /facilities/map/plan", m.auth.HTTPMiddleware(http.HandlerFunc(fullPlan)))
 	procedures := []string{
 		api.RoomServiceRoomFetchProcedure, api.RoomServiceRoomByIDProcedure, api.RoomServiceRoomChangesFetchProcedure,
 		api.RoomServiceRoomSaveProcedure, api.RoomServiceRoomProfileSaveProcedure, api.RoomServiceRoomArchiveProcedure, api.RoomServiceRoomDepartmentSaveProcedure,
