@@ -12,18 +12,14 @@ import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTr
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { addDays, calendarEventTiming, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
+import { CalendarBandRows } from "./schedula-calendar-bands.ui";
+import { calendarBands, lessonCountLabel } from "./schedula-calendar-bands.utils";
 import { RoomChange } from "./room-change.ui";
 import { TimelineTime } from "./timeline-time.ui";
 
 export type CalendarEvent = Event | PublicEvent;
-const lessonCountRules = new Intl.PluralRules("ru");
 const calendarCardStyle = "flex h-36 w-full min-w-0 cursor-pointer flex-col gap-0.5 overflow-hidden rounded-lg border border-s-3 bg-card px-2 py-1.5 text-left text-xs leading-4 wrap-anywhere transition-colors hover:bg-primary/10 focus-visible:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring @sm/list:h-24 @sm/list:flex-row @sm/list:gap-4 @sm/list:px-3 @sm/list:py-2";
 const calendarTimeStyle = "shrink-0 font-mono font-semibold @sm/list:w-24 @sm/list:text-sm";
-
-function lessonCountLabel(count: number) {
-    const form = lessonCountRules.select(count);
-    return `${count} ${form === "one" ? "пара" : form === "few" ? "пары" : "пар"}`;
-}
 
 const mobileWeekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" });
 const mobileWeekLabel = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -78,8 +74,9 @@ export function MobileCalendarNav({ from, to, day, today, days, loaded, list, on
     </div>;
 }
 
-function calendarColumn(date: string, items: CalendarEvent[]) {
+function calendarColumn(date: string, items: CalendarEvent[], general: boolean) {
     const groups = calendarEventsByStart(items);
+    if (general) return { date, bands: calendarBands(groups), blocks: [], width: 136, untimed: groups.get(undefined) };
     const blocks = [];
     let lanes: number[] = [];
     for (const [start, events] of [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))) {
@@ -98,8 +95,8 @@ function calendarColumn(date: string, items: CalendarEvent[]) {
 
 const calendarHeight = (minutes: number) => `${minutes / 10}rem`;
 
-export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, renderEvent }: {
-    from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; desktop: boolean; eventOpen: boolean;
+export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, renderEvent, general = false }: {
+    general?: boolean; from: string; to: string; today: string; days: Map<string, CalendarEvent[]>; desktop: boolean; eventOpen: boolean;
     onDay: (date: string) => void; renderEvent: (event: CalendarEvent, inGroup?: boolean) => ReactNode;
 }) {
     const region = useRef<HTMLDivElement>(null);
@@ -117,7 +114,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
     let dayEnd = dayStart + 60;
     for (let date = from; date <= to; date = addDays(date, 1)) {
         if (isSunday(date)) continue;
-        const column = calendarColumn(date, days.get(date) ?? []);
+        const column = calendarColumn(date, days.get(date) ?? [], general);
         for (const { start, end } of column.blocks) {
             dayStart = Math.min(dayStart, Math.floor(start / 30) * 30);
             dayEnd = Math.max(dayEnd, end);
@@ -127,25 +124,26 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
     const hours = Array.from({ length: Math.ceil((dayEnd - dayStart) / 60) }, (_, index) => dayStart + index * 60);
     const hourHeight = calendarHeight(60);
     const unscheduled = days.get("") ?? [];
+    const labelWidth = general ? 112 : 96;
 
     return <>
         {overflowing && <p className="mb-2 text-sm text-muted-foreground">Прокрутите сетку по горизонтали или выберите «Список».</p>}
         <div ref={region} className="overflow-x-auto rounded-2xl border" role="region" aria-label="Недельная сетка" tabIndex={0}>
-            <table className="w-full table-fixed text-left text-sm" style={{ minWidth: columns.reduce((sum, column) => sum + column.width, 96) }}>
+            <table className="w-full table-fixed text-left text-sm" style={{ minWidth: columns.reduce((sum, column) => sum + column.width, labelWidth) }}>
                 <colgroup>
-                    <col className="w-24" />
+                    <col style={{ width: labelWidth }} />
                     {columns.map(({ date, width }) => <col key={date} style={{ width }} />)}
                 </colgroup>
                 <thead>
                     <tr className="border-b bg-muted/70">
-                        <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">Время</th>
+                        <th scope="col" className="sticky left-0 bg-muted px-3 py-2 font-medium">{general ? "Начало" : "Время"}</th>
                         {columns.map(({ date }) => <th scope="col" key={date} className={cn("border-l px-1 py-1", date === today && "bg-primary/10")}>
-                            <Button size="sm" variant="ghost" onClick={() => onDay(date)}>{dateLabel(date)}</Button>
+                            <Button size="sm" variant="ghost" className={general ? "h-auto w-full whitespace-normal" : undefined} onClick={() => onDay(date)}>{dateLabel(date)}</Button>
                         </th>)}
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
+                    {general ? <CalendarBandRows columns={columns} renderEvent={renderEvent} /> : <tr>
                         <th scope="row" className="sticky left-0 z-10 bg-card p-0 align-top font-mono text-sm">
                             {hours.map(hour => <div key={hour} className="border-b px-3 pt-1 last:border-0" style={{ height: hourHeight }}>
                                 {timeLabel(hour)}
@@ -165,11 +163,11 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
                                     </div>)}
                             </div>
                         </td>)}
-                    </tr>
+                    </tr>}
                     {columns.some(column => column.untimed) && <tr className="border-t">
                         <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 align-top text-xs">Без времени</th>
                         {columns.map(({ date, untimed }) => <td key={date} className="border-l p-1 align-top">
-                            <div className="space-y-1">{untimed?.map(event => renderEvent(event))}</div>
+                            <div className="space-y-1">{untimed?.map(event => renderEvent(event, general))}</div>
                         </td>)}
                     </tr>}
                 </tbody>

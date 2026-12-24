@@ -33,6 +33,7 @@ import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, useCanViewGeneralCalendar, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
 import { CalendarSubscription } from "./schedula-calendar-subscription.ui";
 import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
+import { CalendarDayBands } from "./schedula-calendar-bands.ui";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
 type EditorState = { kind: "event" | "change" | "move" | "request" | "departmentRequest"; event: Event };
@@ -98,7 +99,6 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const list = filter.layout === "list";
     const mobileDayView = mobile && !upcoming && !list;
     const transfers = (upcoming ? undefined : internal?.transfers) ?? [];
-    const visibleTransfers = mobileDayView ? [] : transfers;
     const from = dateFrom ?? internal?.dateFrom ?? external?.dateFrom;
     const to = dateTo ?? dateFrom ?? internal?.dateTo ?? external?.dateTo;
     const firstDay = from && skipSunday(from);
@@ -171,6 +171,8 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const activeDay = from && to ? scheduleDayInRange(filter.day && from <= filter.day && filter.day <= to ? filter.day : initialDay, from, to) : from;
     const chooseFilters = groupView && !selectedGroups.length && !filter.course && !selectedRoomIds.length;
     const currentView = upcoming ?? (groupView ? "groups" : personal ? "mine" : "all");
+    const general = !publicView && currentView === "all";
+    const visibleTransfers = !mobileDayView ? transfers : general ? transfers.filter(event => event.details?.date === activeDay) : [];
     const changeTab = (tab?: "requests" | "slots") => {
         const params = new URLSearchParams(search);
         if (tab) params.set("tab", tab);
@@ -283,7 +285,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     };
 
     const renderEntry = (event: CalendarEvent, timeline: boolean) => <EventCard key={event.id} event={event}
-        timeline={timeline} canReadHistory={internal?.canOpenChangeQueue} hideAudience={makeupsView || !groupView && personalTabs && student && !teacher}
+        timeline={timeline} canReadHistory={internal?.canOpenChangeQueue} hideAudience={makeupsView || personal && student && !teacher}
         to={eventLink(event)} onOpen={(trigger) => { cardTrigger.current = trigger; }} />;
     const renderEvent = (event: CalendarEvent) => renderEntry(event, true);
     const workloads = new Map<string, { name: string; hours: number; unknown: number }>();
@@ -306,7 +308,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         bucket.push(item);
         days.set(date, bucket);
     }
-    const visibleDays = [...days].filter(([day]) => !mobile || upcoming || page?.paged && list || !activeDay ||
+    const visibleDays = [...days].filter(([day]) => !mobile || upcoming || general && (!day || list) || page?.paged && list || !activeDay ||
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
     const item = selected?.$typeName === "contract.schedula.entity.Event" ? selected : undefined;
     const makeup = item && isDepartmentMakeup(item);
@@ -502,13 +504,14 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     : groupOptions.length || groupRoomOptions.size ? "Выберите группы, курс или аудитории для просмотра расписания."
                         : "За выбранный период расписания нет."}</p> : emptySchedule}
                 error={<CommonServiceError service="schedula" hint={state?.kind === "error" ? state.error.rawMessage : undefined} onRetry={reload} />}>
-                {showGrid && from && to ? <WeekGrid from={from} to={to} today={calendarDay} days={days} desktop={desktop} eventOpen={Boolean(selectedId)}
+                {showGrid && from && to ? <WeekGrid general={general} from={from} to={to} today={calendarDay} days={days} desktop={desktop} eventOpen={Boolean(selectedId)}
                     onDay={selectRange} renderEvent={(event, inGroup) => renderEntry(event, !!inGroup)} /> :
                     visibleDays.length > 0 && <div className="max-w-4xl space-y-5">
                         {visibleDays.map(([day, items]) => <section key={day} className="min-w-0">
                             <h2 className="border-b pb-2 text-lg font-semibold first-letter:uppercase">{dateLabel(day, !!upcoming)}</h2>
                             <div className="schedule-timeline">
-                                {day && !makeupsView ? [...calendarEventsByStart(items)]
+                                {day && general ? <CalendarDayBands date={day} items={items} renderEvent={renderEvent} /> :
+                                    day && !makeupsView ? [...calendarEventsByStart(items)]
                                     .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
                                     .map(([start, events]) => (
                                         <CalendarEventGroup timeline key={start ?? "untimed"} date={day} start={start} events={events} desktop={desktop} eventOpen={Boolean(selectedId)}>
