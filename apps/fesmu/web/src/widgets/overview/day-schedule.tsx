@@ -6,7 +6,7 @@ import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { ChangeType, EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
-import { dayLessons } from "./day-lessons";
+import { dayLessons, lessonPreview, lessonTime } from "./day-lessons";
 import { RoomChange } from "@/widgets/schedula/room-change.ui";
 import { TimelineTime } from "@/widgets/schedula/timeline-time.ui";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
@@ -19,10 +19,29 @@ import {
   eventStatuses,
   eventTypes,
   scheduleDate,
-  today,
 } from "@/widgets/schedula/schedula.utils";
 
-const limit = 3;
+function useLessonTime() {
+  const [time, setTime] = useState(lessonTime);
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      setTime(lessonTime(now));
+      timer = window.setTimeout(refresh, 60_000 - now % 60_000);
+    }
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, []);
+  return time;
+}
 
 function venue(event: Event) {
   const { room } = event;
@@ -33,10 +52,12 @@ function venue(event: Event) {
 
 function Lesson({
   event,
+  current,
   calendar,
   canReadHistory,
 }: {
   event: Event;
+  current: boolean;
   calendar: string;
   canReadHistory: boolean;
 }) {
@@ -52,12 +73,14 @@ function Lesson({
   return (
     <Link
       className="schedule-entry"
+      aria-current={current ? "time" : undefined}
       data-change={changed}
       to={calendar + "#" + new URLSearchParams({ event: event.id })}
     >
       <TimelineTime start={start} duration={duration} />
       <span className="grid min-w-0 gap-1">
         <strong className="text-base font-semibold">
+          {current && <span className="rounded-full bg-primary px-2 text-sm text-primary-foreground">Сейчас</span>}{" "}
           {event.subject?.name || eventTypes[kind]}
         </strong>
         <span className={changed ? "text-transfer font-semibold" : "text-muted-foreground"}>
@@ -79,13 +102,15 @@ function Lesson({
   );
 }
 
-type DayResult = { events: Event[]; canReadHistory: boolean; total: number };
+type DayResult = { events: Event[]; canReadHistory: boolean };
 
 function Lessons({
   day,
+  time,
   calendar,
 }: {
   day: string;
+  time: ReturnType<typeof lessonTime>;
   calendar: string;
 }) {
   const [result, setResult] = useState<DayResult>();
@@ -105,11 +130,9 @@ function Lessons({
         { signal },
       );
       if (signal.aborted) return;
-      const all = dayLessons(data.events, day, true);
       setResult({
-        events: all.slice(0, limit),
+        events: dayLessons(data.events, day, true),
         canReadHistory: data.canOpenChangeQueue,
-        total: all.length,
       });
     }
     load().catch((cause) => {
@@ -118,6 +141,7 @@ function Lessons({
     return () => controller.abort();
   }, [day, retry]);
 
+  const { visible, current } = lessonPreview(result?.events ?? [], time);
   return (
     <CommonControlState
       isLoading={!result && !error}
@@ -143,18 +167,19 @@ function Lessons({
       {result && (
         <>
           <div className="schedule-timeline">
-            {result.events.map((event) => (
+            {visible.map((event) => (
               <Lesson
                 key={event.id}
+                current={current.includes(event)}
                 event={event}
                 calendar={calendar}
                 canReadHistory={result.canReadHistory}
               />
             ))}
           </div>
-          {result.total > limit && (
+          {result.events.length > visible.length && (
             <Link className="portal-link" to={calendar}>
-              Все занятия за день ({result.total}) <ArrowRight />
+              Все занятия за день ({result.events.length}) <ArrowRight />
             </Link>
           )}
         </>
@@ -164,7 +189,9 @@ function Lessons({
 }
 
 export function DaySchedule() {
-  const [day, setDay] = useState(today);
+  const time = useLessonTime();
+  const [selected, setDay] = useState<string>();
+  const day = selected ?? time.date;
   const calendar =
     ROUTE.SCHEDULA +
     "?" +
@@ -175,7 +202,7 @@ export function DaySchedule() {
       view: "mine",
       layout: "list",
     });
-  const label = dateLabel(day, day.slice(0, 4) !== today().slice(0, 4));
+  const label = dateLabel(day, day.slice(0, 4) !== time.date.slice(0, 4));
   const prev = scheduleDate(addDays(day, -1));
   const next = scheduleDate(addDays(day, 1));
   return (
@@ -198,7 +225,7 @@ export function DaySchedule() {
         <time dateTime={day} aria-live="polite">
           {label[0].toUpperCase() + label.slice(1)}
         </time>
-        <button className="portal-link" onClick={() => setDay(today())}>
+        <button className="portal-link" onClick={() => setDay(undefined)}>
           Сегодня
         </button>
         <button
@@ -210,7 +237,7 @@ export function DaySchedule() {
           <ChevronRight />
         </button>
       </div>
-      <Lessons key={day} day={day} calendar={calendar} />
+      <Lessons key={day} day={day} time={time} calendar={calendar} />
     </section>
   );
 }
