@@ -243,7 +243,7 @@ export function calendarAudienceFilter(audiences: CalendarAudience[]) {
 
 export const calendarRoomIdsCodec = {
     parse: (value: string | null) => {
-        const ids = new URLSearchParams(value ?? "").getAll("id").filter(Boolean);
+        const ids = [...new Set(new URLSearchParams(value ?? "").getAll("id").filter(Boolean))];
         return ids.length ? ids : undefined;
     },
     format: (ids: string[]) => new URLSearchParams(ids.map((id) => ["id", id])).toString() || undefined,
@@ -333,6 +333,14 @@ export function roomLabel(room?: RoomLabelFields, withAddress = false) {
     const numberedName = name.replace(/^ауд(?:итория|\.)?\s*/iu, "").replace(/^№\s*/u, "");
     const caption = number && numberedName.toLocaleLowerCase("ru") === number.toLocaleLowerCase("ru") ? "" : name;
     return [...new Set([site, number && `ауд. ${number}`, caption, withAddress && address].filter(Boolean))].join(" · ");
+}
+
+export function calendarRoomOptions(rooms: (RoomLabelFields & { id: string })[] = [], selected: string[], previous?: ReadonlyMap<string, string>) {
+    const options = new Map(rooms.map((room) => [room.id, roomLabel(room)]));
+    for (const id of selected) {
+        if (!options.has(id)) options.set(id, previous?.get(id) ?? id);
+    }
+    return options;
 }
 
 export function publicRoomLabel(room: PublicOption, siteName?: string) {
