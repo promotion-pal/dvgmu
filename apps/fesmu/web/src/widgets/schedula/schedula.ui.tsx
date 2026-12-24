@@ -32,7 +32,7 @@ import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, useCanViewGeneralCalendar, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
 import { CalendarSubscription } from "./schedula-calendar-subscription.ui";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarRoomOptions, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { CalendarDayBands } from "./schedula-calendar-bands.ui";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
@@ -76,6 +76,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [lastAudiences, setLastAudiences] = useState<CalendarAudience[]>([]);
     const [lastRoomIds, setLastRoomIds] = useState<string[]>([]);
+    const [roomLabels, setRoomLabels] = useState<{ userId?: string; labels: Map<string, string> }>();
     const personalRole = publicView ? undefined : student ? "student" : teacher ? "teacher" : undefined;
     const personalTabs = !!personalRole;
     const groupOnly = !publicView && !personalTabs && !canViewGeneralCalendar;
@@ -132,9 +133,11 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const selectedSubgroups = subgroupOptions.filter(({ group, subgroup }) => selectedByGroup.get(group)?.has(subgroup))
         .map(({ value }) => value);
     const selectedRoomIds = groupOnly ? [] : filter.roomIds ?? (filter.roomId ? [filter.roomId] : []);
-    const groupRoomOptions = new Map(roomOptions?.map((room) => [room.id, roomLabel(room)]));
-    for (const id of selectedRoomIds) {
-        if (!groupRoomOptions.has(id)) groupRoomOptions.set(id, id);
+    const previousLabels = roomLabels?.userId === userId ? roomLabels?.labels : undefined;
+    const groupRoomOptions = calendarRoomOptions(roomOptions, selectedRoomIds, previousLabels);
+    if (groupView && roomOptions && (selectedRoomIds.length !== (previousLabels?.size ?? 0) ||
+        selectedRoomIds.some((id) => groupRoomOptions.get(id) !== previousLabels?.get(id)))) {
+        setRoomLabels({ userId, labels: new Map(selectedRoomIds.map((id) => [id, groupRoomOptions.get(id)!])) });
     }
     const subscriptionGroup = publicView ? filter.group : selectedGroups.length === 1 ? selectedGroups[0] : undefined;
     const changeAudiences = (audiences: CalendarAudience[]) => setFilter((f) => ({

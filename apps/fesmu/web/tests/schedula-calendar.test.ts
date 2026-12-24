@@ -219,6 +219,16 @@ test("department makeup cards show the teacher, room and personal conflict outsi
     assert.match(card(false), />Отработка<\/h3>/);
 });
 
+test("selected room stays searchable by number outside its week without adding other previous rooms", () => {
+    const { calendarRoomOptions } = utils;
+    const previous = new Map([["legacy-8", "Корпус · ауд. 107"], ["legacy-12", "Корпус · ауд. 111"]]);
+    const current = [{ id: "new", name: "ауд. 504", site: { name: "Корпус" } }];
+    const options = calendarRoomOptions(current, ["legacy-8", "unknown"], previous);
+    assert.deepEqual([...options], [["new", "Корпус · ауд. 504"], ["legacy-8", "Корпус · ауд. 107"], ["unknown", "unknown"]]);
+    assert.equal(calendarRoomOptions(current, [], previous).has("legacy-8"), false);
+    assert.equal(calendarRoomOptions([{ ...current[0], id: "legacy-8" }], ["legacy-8"], previous).get("legacy-8"), "Корпус · ауд. 504");
+});
+
 test("personal event links open a full group, course or room scope and restore the original query", () => {
     const { calendarRoomFilter, calendarScopeParams, calendarViewParams } = utils;
     const search = "view=mine&day=2026-12-09&layout=list&teacher=mine&rooms=id%3Dold&subject=old&type=2";
@@ -334,6 +344,7 @@ test("calendar URLs restore multiple rooms only in the schedule tab", () => {
     const groups = calendarViewParams(grid.toString(), "all", "groups", [], roomIds);
     const opened = new URLSearchParams(groups.toString());
     assert.deepEqual(calendarRoomIdsCodec.parse(opened.get("rooms")), roomIds);
+    assert.deepEqual(calendarRoomIdsCodec.parse("id=a&id=b&id=a"), ["a", "b"]);
     assert.equal(opened.has("room"), false);
     assert.deepEqual(calendarViewParams(opened.toString(), "groups", "all"), grid);
     assert.equal(calendarViewParams(opened.toString(), "groups", "mine").has("rooms"), false);
