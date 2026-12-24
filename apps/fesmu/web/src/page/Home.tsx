@@ -10,6 +10,7 @@ import { quickActions, roleNames, useNavigation } from "@/widgets/layout/navigat
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { schedulaClient } from "@/widgets/schedula/schedula.api";
 import { usePlannerQuery } from "@/widgets/schedula/schedula-planner.fn";
+import { QuickActionSettings } from "@/widgets/overview/quick-action-settings";
 import { HomeHighlights } from "@/widgets/overview/home-highlights";
 import { DaySchedule } from "@/widgets/overview/day-schedule";
 import { campusTime } from "@/widgets/overview/campus-time";
@@ -94,8 +95,8 @@ function Favorites() {
 }
 
 function QuickActions({ showCalendar }: { showCalendar: boolean }) {
-  const { role, items } = useNavigation();
-  const actions = quickActions(role, items, showCalendar);
+  const { role, items, preferredActions, actionsKey } = useNavigation();
+  const actions = quickActions(role, items, showCalendar, preferredActions);
   const tasks = useTaskAccess();
   return (
     <nav aria-label="Быстрые действия" className="mt-4 flex flex-wrap justify-center gap-2">
@@ -106,11 +107,12 @@ function QuickActions({ showCalendar }: { showCalendar: boolean }) {
           <Button key={url} variant="outline" className="rounded-full text-brand" asChild>
             <Link to={url}>
               <Icon />
-              {title}
+              <span className="min-w-0 whitespace-normal wrap-anywhere">{title}</span>
             </Link>
           </Button>
         ),
       )}
+      <QuickActionSettings key={actionsKey} showCalendar={showCalendar} />
       {tasks?.failed && (
         <div role="status">
           Не удалось проверить доступ к очередям заявок.{" "}
