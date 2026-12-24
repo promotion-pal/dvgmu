@@ -45,7 +45,7 @@
         padding-block: .5rem;
     }
 
-    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled:not(.sr-only)):not(.stage-option) {
+    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled:not(.sr-only)):not(.stage-option, .portal-action-row > label) {
         cursor: pointer;
         border-radius: var(--radius-md);
         &:is(:hover, :has(:focus-visible)) {
