@@ -37,3 +37,21 @@ test("the home page excludes cancelled lessons from personal days and keeps them
     assert.deepEqual(dayLessons(events, date, true), [published]);
     assert.deepEqual(dayLessons(events, date, false), [cancelled, published]);
 });
+
+test("only heads see the rooms link directly before the calendar in the planner header", async () => {
+    const vite = await createSchedulaServer([{ name: "planner-access", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            export const access = { assignmentDepartments: [30], cycleDepartments: [], headedDepartments: [] };
+            export const usePlannerQuery = () => ({ data: access });
+        `;
+    } }]);
+    const { SchedulaPlanner } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.ui.tsx");
+    const { access } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
+    const render = () => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/lk/schedula/planner?stage=department"] },
+        createElement(SchedulaPlanner)));
+    assert.doesNotMatch(render(), /Мои закреплённые аудитории/);
+    access.headedDepartments = [30];
+    const html = render();
+    assert.equal(html.match(/Мои закреплённые аудитории/g)?.length, 1);
+    assert.match(html, /<\/nav>.*href="[^"]*stage=department&amp;tab=rooms"[^>]*>Мои закреплённые аудитории<\/a><a [^>]*>К календарю<\/a>/);
+});
