@@ -92,3 +92,17 @@ func TestExpiredExceptionsDoNotCancelGroupsOrGrantAccess(t *testing.T) {
 		t.Fatalf("effective permissions: %v", got)
 	}
 }
+
+func TestHeadedDepartmentsFollowEachAppointment(t *testing.T) {
+	first := enum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII
+	second := enum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY
+	user := User{Employees: []Employee{
+		{Department: first, Position: enum.UserEmployeePosition_USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY},
+		{Department: first, Position: enum.UserEmployeePosition_USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY},
+		{Department: second, Position: enum.UserEmployeePosition_USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY_K_N},
+		{Department: enum.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_DERMATOVENEROLOGII},
+	}}
+	if got := user.HeadedDepartments(); !slices.Equal(got, []enum.UserEmployeeDepartment{first, second}) {
+		t.Fatal(got)
+	}
+}

@@ -754,6 +754,7 @@ type UserFetchByUUIDResponse struct {
 	Username             string                        `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
 	EffectivePermissions []string                      `protobuf:"bytes,3,rep,name=effective_permissions,json=effectivePermissions,proto3" json:"effective_permissions,omitempty"`
 	Departments          []enum.UserEmployeeDepartment `protobuf:"varint,4,rep,packed,name=departments,proto3,enum=contract.enum.UserEmployeeDepartment" json:"departments,omitempty"`
+	HeadedDepartments    []enum.UserEmployeeDepartment `protobuf:"varint,5,rep,packed,name=headed_departments,json=headedDepartments,proto3,enum=contract.enum.UserEmployeeDepartment" json:"headed_departments,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -812,6 +813,13 @@ func (x *UserFetchByUUIDResponse) GetEffectivePermissions() []string {
 func (x *UserFetchByUUIDResponse) GetDepartments() []enum.UserEmployeeDepartment {
 	if x != nil {
 		return x.Departments
+	}
+	return nil
+}
+
+func (x *UserFetchByUUIDResponse) GetHeadedDepartments() []enum.UserEmployeeDepartment {
+	if x != nil {
+		return x.HeadedDepartments
 	}
 	return nil
 }
@@ -3793,12 +3801,13 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"\x15UserFetchByIDResponse\x123\n" +
 	"\aprofile\x18\x01 \x01(\v2\x19.contract.entity.UserFullR\aprofile\",\n" +
 	"\x16UserFetchByUUIDRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xde\x01\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xb4\x02\n" +
 	"\x17UserFetchByUUIDResponse\x12)\n" +
 	"\x04user\x18\x01 \x01(\v2\x15.contract.entity.UserR\x04user\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x123\n" +
 	"\x15effective_permissions\x18\x03 \x03(\tR\x14effectivePermissions\x12G\n" +
-	"\vdepartments\x18\x04 \x03(\x0e2%.contract.enum.UserEmployeeDepartmentR\vdepartments\"@\n" +
+	"\vdepartments\x18\x04 \x03(\x0e2%.contract.enum.UserEmployeeDepartmentR\vdepartments\x12T\n" +
+	"\x12headed_departments\x18\x05 \x03(\x0e2%.contract.enum.UserEmployeeDepartmentR\x11headedDepartments\"@\n" +
 	"\x1cUserFetchByADObjectIDRequest\x12 \n" +
 	"\fad_object_id\x18\x01 \x01(\tR\n" +
 	"adObjectId\"\xe4\x01\n" +
@@ -4166,113 +4175,114 @@ var file_mdm_service_user_service_proto_depIdxs = []int32{
 	66, // 3: contract.service.UserFetchByIDResponse.profile:type_name -> contract.entity.UserFull
 	64, // 4: contract.service.UserFetchByUUIDResponse.user:type_name -> contract.entity.User
 	67, // 5: contract.service.UserFetchByUUIDResponse.departments:type_name -> contract.enum.UserEmployeeDepartment
-	64, // 6: contract.service.UserFetchByADObjectIDResponse.user:type_name -> contract.entity.User
-	67, // 7: contract.service.UserFetchByADObjectIDResponse.departments:type_name -> contract.enum.UserEmployeeDepartment
-	65, // 8: contract.service.ActivationIssueResponse.expires_at:type_name -> google.protobuf.Timestamp
-	64, // 9: contract.service.UserPermissionsSetResponse.user:type_name -> contract.entity.User
-	65, // 10: contract.service.UserPermissionException.created_at:type_name -> google.protobuf.Timestamp
-	65, // 11: contract.service.UserPermissionException.expires_at:type_name -> google.protobuf.Timestamp
-	20, // 12: contract.service.UserPermissionExceptionsFetchResponse.exceptions:type_name -> contract.service.UserPermissionException
-	65, // 13: contract.service.UserPermissionExceptionSaveRequest.expires_at:type_name -> google.protobuf.Timestamp
-	20, // 14: contract.service.UserPermissionExceptionSaveResponse.exception:type_name -> contract.service.UserPermissionException
-	64, // 15: contract.service.UserPermissionGroupsSetResponse.user:type_name -> contract.entity.User
-	30, // 16: contract.service.UserPermissionGroupAssignmentsFetchResponse.assignments:type_name -> contract.service.UserPermissionGroupAssignment
-	67, // 17: contract.service.UserDepartmentsSetRequest.departments:type_name -> contract.enum.UserEmployeeDepartment
-	64, // 18: contract.service.UserDepartmentsSetResponse.user:type_name -> contract.entity.User
-	64, // 19: contract.service.UserPositionSetResponse.user:type_name -> contract.entity.User
-	68, // 20: contract.service.UserPermissionGroupFetchResponse.groups:type_name -> contract.entity.UserPermissionGroup
-	68, // 21: contract.service.UserPermissionGroupSaveResponse.group:type_name -> contract.entity.UserPermissionGroup
-	69, // 22: contract.service.UserRolesSetRequest.roles:type_name -> contract.enum.UserRole
-	64, // 23: contract.service.UserRolesSetResponse.user:type_name -> contract.entity.User
-	45, // 24: contract.service.UserCreateBatchRequest.users:type_name -> contract.service.UserCreateBatchItem
-	65, // 25: contract.service.UserCreateBatchItem.birthday:type_name -> google.protobuf.Timestamp
-	48, // 26: contract.service.UserCreateBatchItem.passport:type_name -> contract.service.PassportCreateRequest
-	50, // 27: contract.service.UserCreateBatchItem.educations:type_name -> contract.service.EducationCreateRequest
-	52, // 28: contract.service.UserCreateBatchItem.military:type_name -> contract.service.MilitaryCreateRequest
-	47, // 29: contract.service.UserCreateBatchResponse.results:type_name -> contract.service.UserCreateBatchResult
-	70, // 30: contract.service.PassportCreateRequest.gender:type_name -> contract.enum.UserGender
-	71, // 31: contract.service.PassportCreateRequest.nationality:type_name -> contract.enum.UserNationality
-	72, // 32: contract.service.EducationCreateRequest.type:type_name -> contract.enum.EducationType
-	73, // 33: contract.service.EducationCreateRequest.status:type_name -> contract.enum.EducationStatus
-	65, // 34: contract.service.EducationCreateRequest.issue_date:type_name -> google.protobuf.Timestamp
-	74, // 35: contract.service.MilitaryCreateRequest.rank:type_name -> contract.enum.MilitaryRank
-	75, // 36: contract.service.MilitaryCreateRequest.document:type_name -> contract.enum.MilitaryDocument
-	76, // 37: contract.service.MilitaryCreateRequest.validity:type_name -> contract.enum.MilitaryValidity
-	65, // 38: contract.service.MilitaryCreateRequest.deferment_expires_at:type_name -> google.protobuf.Timestamp
-	77, // 39: contract.service.StudentCreateRequest.status:type_name -> contract.enum.UserStudentStatus
-	78, // 40: contract.service.StudentCreateRequest.education_form:type_name -> contract.enum.UserStudentEducationForm
-	79, // 41: contract.service.StudentWithUser.student:type_name -> contract.entity.Student
-	64, // 42: contract.service.StudentWithUser.user:type_name -> contract.entity.User
-	57, // 43: contract.service.StudentFetchResponse.students:type_name -> contract.service.StudentWithUser
-	67, // 44: contract.service.EmployeeCreateRequest.department:type_name -> contract.enum.UserEmployeeDepartment
-	80, // 45: contract.service.EmployeeCreateRequest.status:type_name -> contract.enum.UserEmployeeStatus
-	81, // 46: contract.service.EmployeeCreateRequest.position:type_name -> contract.enum.UserEmployeePosition
-	82, // 47: contract.service.EmployeeWithUser.employee:type_name -> contract.entity.Employee
-	64, // 48: contract.service.EmployeeWithUser.user:type_name -> contract.entity.User
-	62, // 49: contract.service.EmployeeFetchResponse.employees:type_name -> contract.service.EmployeeWithUser
-	0,  // 50: contract.service.UserService.UserFetch:input_type -> contract.service.UserFetchRequest
-	2,  // 51: contract.service.UserService.UserCreate:input_type -> contract.service.UserCreateRequest
-	10, // 52: contract.service.UserService.UserFetchByID:input_type -> contract.service.UserFetchByIDRequest
-	44, // 53: contract.service.UserService.UserCreateBatch:input_type -> contract.service.UserCreateBatchRequest
-	4,  // 54: contract.service.UserService.UserUpdate:input_type -> contract.service.UserUpdateRequest
-	6,  // 55: contract.service.UserService.UserDelete:input_type -> contract.service.UserDeleteRequest
-	8,  // 56: contract.service.UserService.UserDeleteBatch:input_type -> contract.service.UserDeleteBatchRequest
-	12, // 57: contract.service.UserService.UserFetchByUUID:input_type -> contract.service.UserFetchByUUIDRequest
-	14, // 58: contract.service.UserService.UserFetchByADObjectID:input_type -> contract.service.UserFetchByADObjectIDRequest
-	16, // 59: contract.service.UserService.ActivationIssue:input_type -> contract.service.ActivationIssueRequest
-	42, // 60: contract.service.UserService.UserRolesSet:input_type -> contract.service.UserRolesSetRequest
-	18, // 61: contract.service.UserService.UserPermissionsSet:input_type -> contract.service.UserPermissionsSetRequest
-	21, // 62: contract.service.UserService.UserPermissionExceptionsFetch:input_type -> contract.service.UserPermissionExceptionsFetchRequest
-	23, // 63: contract.service.UserService.UserPermissionExceptionSave:input_type -> contract.service.UserPermissionExceptionSaveRequest
-	25, // 64: contract.service.UserService.UserPermissionExceptionDelete:input_type -> contract.service.UserPermissionExceptionDeleteRequest
-	27, // 65: contract.service.UserService.UserPermissionGroupsSet:input_type -> contract.service.UserPermissionGroupsSetRequest
-	29, // 66: contract.service.UserService.UserPermissionGroupAssignmentsFetch:input_type -> contract.service.UserPermissionGroupAssignmentsFetchRequest
-	32, // 67: contract.service.UserService.UserDepartmentsSet:input_type -> contract.service.UserDepartmentsSetRequest
-	34, // 68: contract.service.UserService.UserPositionSet:input_type -> contract.service.UserPositionSetRequest
-	36, // 69: contract.service.UserService.UserPermissionGroupFetch:input_type -> contract.service.UserPermissionGroupFetchRequest
-	38, // 70: contract.service.UserService.UserPermissionGroupSave:input_type -> contract.service.UserPermissionGroupSaveRequest
-	40, // 71: contract.service.UserService.UserPermissionGroupDelete:input_type -> contract.service.UserPermissionGroupDeleteRequest
-	48, // 72: contract.service.UserService.PassportCreate:input_type -> contract.service.PassportCreateRequest
-	50, // 73: contract.service.UserService.EducationCreate:input_type -> contract.service.EducationCreateRequest
-	52, // 74: contract.service.UserService.MilitaryCreate:input_type -> contract.service.MilitaryCreateRequest
-	54, // 75: contract.service.UserService.StudentCreate:input_type -> contract.service.StudentCreateRequest
-	56, // 76: contract.service.UserService.StudentFetch:input_type -> contract.service.StudentFetchRequest
-	59, // 77: contract.service.UserService.EmployeeCreate:input_type -> contract.service.EmployeeCreateRequest
-	61, // 78: contract.service.UserService.EmployeeFetch:input_type -> contract.service.EmployeeFetchRequest
-	1,  // 79: contract.service.UserService.UserFetch:output_type -> contract.service.UserFetchResponse
-	3,  // 80: contract.service.UserService.UserCreate:output_type -> contract.service.UserCreateResponse
-	11, // 81: contract.service.UserService.UserFetchByID:output_type -> contract.service.UserFetchByIDResponse
-	46, // 82: contract.service.UserService.UserCreateBatch:output_type -> contract.service.UserCreateBatchResponse
-	5,  // 83: contract.service.UserService.UserUpdate:output_type -> contract.service.UserUpdateResponse
-	7,  // 84: contract.service.UserService.UserDelete:output_type -> contract.service.UserDeleteResponse
-	9,  // 85: contract.service.UserService.UserDeleteBatch:output_type -> contract.service.UserDeleteBatchResponse
-	13, // 86: contract.service.UserService.UserFetchByUUID:output_type -> contract.service.UserFetchByUUIDResponse
-	15, // 87: contract.service.UserService.UserFetchByADObjectID:output_type -> contract.service.UserFetchByADObjectIDResponse
-	17, // 88: contract.service.UserService.ActivationIssue:output_type -> contract.service.ActivationIssueResponse
-	43, // 89: contract.service.UserService.UserRolesSet:output_type -> contract.service.UserRolesSetResponse
-	19, // 90: contract.service.UserService.UserPermissionsSet:output_type -> contract.service.UserPermissionsSetResponse
-	22, // 91: contract.service.UserService.UserPermissionExceptionsFetch:output_type -> contract.service.UserPermissionExceptionsFetchResponse
-	24, // 92: contract.service.UserService.UserPermissionExceptionSave:output_type -> contract.service.UserPermissionExceptionSaveResponse
-	26, // 93: contract.service.UserService.UserPermissionExceptionDelete:output_type -> contract.service.UserPermissionExceptionDeleteResponse
-	28, // 94: contract.service.UserService.UserPermissionGroupsSet:output_type -> contract.service.UserPermissionGroupsSetResponse
-	31, // 95: contract.service.UserService.UserPermissionGroupAssignmentsFetch:output_type -> contract.service.UserPermissionGroupAssignmentsFetchResponse
-	33, // 96: contract.service.UserService.UserDepartmentsSet:output_type -> contract.service.UserDepartmentsSetResponse
-	35, // 97: contract.service.UserService.UserPositionSet:output_type -> contract.service.UserPositionSetResponse
-	37, // 98: contract.service.UserService.UserPermissionGroupFetch:output_type -> contract.service.UserPermissionGroupFetchResponse
-	39, // 99: contract.service.UserService.UserPermissionGroupSave:output_type -> contract.service.UserPermissionGroupSaveResponse
-	41, // 100: contract.service.UserService.UserPermissionGroupDelete:output_type -> contract.service.UserPermissionGroupDeleteResponse
-	49, // 101: contract.service.UserService.PassportCreate:output_type -> contract.service.PassportCreateResponse
-	51, // 102: contract.service.UserService.EducationCreate:output_type -> contract.service.EducationCreateResponse
-	53, // 103: contract.service.UserService.MilitaryCreate:output_type -> contract.service.MilitaryCreateResponse
-	55, // 104: contract.service.UserService.StudentCreate:output_type -> contract.service.StudentCreateResponse
-	58, // 105: contract.service.UserService.StudentFetch:output_type -> contract.service.StudentFetchResponse
-	60, // 106: contract.service.UserService.EmployeeCreate:output_type -> contract.service.EmployeeCreateResponse
-	63, // 107: contract.service.UserService.EmployeeFetch:output_type -> contract.service.EmployeeFetchResponse
-	79, // [79:108] is the sub-list for method output_type
-	50, // [50:79] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	67, // 6: contract.service.UserFetchByUUIDResponse.headed_departments:type_name -> contract.enum.UserEmployeeDepartment
+	64, // 7: contract.service.UserFetchByADObjectIDResponse.user:type_name -> contract.entity.User
+	67, // 8: contract.service.UserFetchByADObjectIDResponse.departments:type_name -> contract.enum.UserEmployeeDepartment
+	65, // 9: contract.service.ActivationIssueResponse.expires_at:type_name -> google.protobuf.Timestamp
+	64, // 10: contract.service.UserPermissionsSetResponse.user:type_name -> contract.entity.User
+	65, // 11: contract.service.UserPermissionException.created_at:type_name -> google.protobuf.Timestamp
+	65, // 12: contract.service.UserPermissionException.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 13: contract.service.UserPermissionExceptionsFetchResponse.exceptions:type_name -> contract.service.UserPermissionException
+	65, // 14: contract.service.UserPermissionExceptionSaveRequest.expires_at:type_name -> google.protobuf.Timestamp
+	20, // 15: contract.service.UserPermissionExceptionSaveResponse.exception:type_name -> contract.service.UserPermissionException
+	64, // 16: contract.service.UserPermissionGroupsSetResponse.user:type_name -> contract.entity.User
+	30, // 17: contract.service.UserPermissionGroupAssignmentsFetchResponse.assignments:type_name -> contract.service.UserPermissionGroupAssignment
+	67, // 18: contract.service.UserDepartmentsSetRequest.departments:type_name -> contract.enum.UserEmployeeDepartment
+	64, // 19: contract.service.UserDepartmentsSetResponse.user:type_name -> contract.entity.User
+	64, // 20: contract.service.UserPositionSetResponse.user:type_name -> contract.entity.User
+	68, // 21: contract.service.UserPermissionGroupFetchResponse.groups:type_name -> contract.entity.UserPermissionGroup
+	68, // 22: contract.service.UserPermissionGroupSaveResponse.group:type_name -> contract.entity.UserPermissionGroup
+	69, // 23: contract.service.UserRolesSetRequest.roles:type_name -> contract.enum.UserRole
+	64, // 24: contract.service.UserRolesSetResponse.user:type_name -> contract.entity.User
+	45, // 25: contract.service.UserCreateBatchRequest.users:type_name -> contract.service.UserCreateBatchItem
+	65, // 26: contract.service.UserCreateBatchItem.birthday:type_name -> google.protobuf.Timestamp
+	48, // 27: contract.service.UserCreateBatchItem.passport:type_name -> contract.service.PassportCreateRequest
+	50, // 28: contract.service.UserCreateBatchItem.educations:type_name -> contract.service.EducationCreateRequest
+	52, // 29: contract.service.UserCreateBatchItem.military:type_name -> contract.service.MilitaryCreateRequest
+	47, // 30: contract.service.UserCreateBatchResponse.results:type_name -> contract.service.UserCreateBatchResult
+	70, // 31: contract.service.PassportCreateRequest.gender:type_name -> contract.enum.UserGender
+	71, // 32: contract.service.PassportCreateRequest.nationality:type_name -> contract.enum.UserNationality
+	72, // 33: contract.service.EducationCreateRequest.type:type_name -> contract.enum.EducationType
+	73, // 34: contract.service.EducationCreateRequest.status:type_name -> contract.enum.EducationStatus
+	65, // 35: contract.service.EducationCreateRequest.issue_date:type_name -> google.protobuf.Timestamp
+	74, // 36: contract.service.MilitaryCreateRequest.rank:type_name -> contract.enum.MilitaryRank
+	75, // 37: contract.service.MilitaryCreateRequest.document:type_name -> contract.enum.MilitaryDocument
+	76, // 38: contract.service.MilitaryCreateRequest.validity:type_name -> contract.enum.MilitaryValidity
+	65, // 39: contract.service.MilitaryCreateRequest.deferment_expires_at:type_name -> google.protobuf.Timestamp
+	77, // 40: contract.service.StudentCreateRequest.status:type_name -> contract.enum.UserStudentStatus
+	78, // 41: contract.service.StudentCreateRequest.education_form:type_name -> contract.enum.UserStudentEducationForm
+	79, // 42: contract.service.StudentWithUser.student:type_name -> contract.entity.Student
+	64, // 43: contract.service.StudentWithUser.user:type_name -> contract.entity.User
+	57, // 44: contract.service.StudentFetchResponse.students:type_name -> contract.service.StudentWithUser
+	67, // 45: contract.service.EmployeeCreateRequest.department:type_name -> contract.enum.UserEmployeeDepartment
+	80, // 46: contract.service.EmployeeCreateRequest.status:type_name -> contract.enum.UserEmployeeStatus
+	81, // 47: contract.service.EmployeeCreateRequest.position:type_name -> contract.enum.UserEmployeePosition
+	82, // 48: contract.service.EmployeeWithUser.employee:type_name -> contract.entity.Employee
+	64, // 49: contract.service.EmployeeWithUser.user:type_name -> contract.entity.User
+	62, // 50: contract.service.EmployeeFetchResponse.employees:type_name -> contract.service.EmployeeWithUser
+	0,  // 51: contract.service.UserService.UserFetch:input_type -> contract.service.UserFetchRequest
+	2,  // 52: contract.service.UserService.UserCreate:input_type -> contract.service.UserCreateRequest
+	10, // 53: contract.service.UserService.UserFetchByID:input_type -> contract.service.UserFetchByIDRequest
+	44, // 54: contract.service.UserService.UserCreateBatch:input_type -> contract.service.UserCreateBatchRequest
+	4,  // 55: contract.service.UserService.UserUpdate:input_type -> contract.service.UserUpdateRequest
+	6,  // 56: contract.service.UserService.UserDelete:input_type -> contract.service.UserDeleteRequest
+	8,  // 57: contract.service.UserService.UserDeleteBatch:input_type -> contract.service.UserDeleteBatchRequest
+	12, // 58: contract.service.UserService.UserFetchByUUID:input_type -> contract.service.UserFetchByUUIDRequest
+	14, // 59: contract.service.UserService.UserFetchByADObjectID:input_type -> contract.service.UserFetchByADObjectIDRequest
+	16, // 60: contract.service.UserService.ActivationIssue:input_type -> contract.service.ActivationIssueRequest
+	42, // 61: contract.service.UserService.UserRolesSet:input_type -> contract.service.UserRolesSetRequest
+	18, // 62: contract.service.UserService.UserPermissionsSet:input_type -> contract.service.UserPermissionsSetRequest
+	21, // 63: contract.service.UserService.UserPermissionExceptionsFetch:input_type -> contract.service.UserPermissionExceptionsFetchRequest
+	23, // 64: contract.service.UserService.UserPermissionExceptionSave:input_type -> contract.service.UserPermissionExceptionSaveRequest
+	25, // 65: contract.service.UserService.UserPermissionExceptionDelete:input_type -> contract.service.UserPermissionExceptionDeleteRequest
+	27, // 66: contract.service.UserService.UserPermissionGroupsSet:input_type -> contract.service.UserPermissionGroupsSetRequest
+	29, // 67: contract.service.UserService.UserPermissionGroupAssignmentsFetch:input_type -> contract.service.UserPermissionGroupAssignmentsFetchRequest
+	32, // 68: contract.service.UserService.UserDepartmentsSet:input_type -> contract.service.UserDepartmentsSetRequest
+	34, // 69: contract.service.UserService.UserPositionSet:input_type -> contract.service.UserPositionSetRequest
+	36, // 70: contract.service.UserService.UserPermissionGroupFetch:input_type -> contract.service.UserPermissionGroupFetchRequest
+	38, // 71: contract.service.UserService.UserPermissionGroupSave:input_type -> contract.service.UserPermissionGroupSaveRequest
+	40, // 72: contract.service.UserService.UserPermissionGroupDelete:input_type -> contract.service.UserPermissionGroupDeleteRequest
+	48, // 73: contract.service.UserService.PassportCreate:input_type -> contract.service.PassportCreateRequest
+	50, // 74: contract.service.UserService.EducationCreate:input_type -> contract.service.EducationCreateRequest
+	52, // 75: contract.service.UserService.MilitaryCreate:input_type -> contract.service.MilitaryCreateRequest
+	54, // 76: contract.service.UserService.StudentCreate:input_type -> contract.service.StudentCreateRequest
+	56, // 77: contract.service.UserService.StudentFetch:input_type -> contract.service.StudentFetchRequest
+	59, // 78: contract.service.UserService.EmployeeCreate:input_type -> contract.service.EmployeeCreateRequest
+	61, // 79: contract.service.UserService.EmployeeFetch:input_type -> contract.service.EmployeeFetchRequest
+	1,  // 80: contract.service.UserService.UserFetch:output_type -> contract.service.UserFetchResponse
+	3,  // 81: contract.service.UserService.UserCreate:output_type -> contract.service.UserCreateResponse
+	11, // 82: contract.service.UserService.UserFetchByID:output_type -> contract.service.UserFetchByIDResponse
+	46, // 83: contract.service.UserService.UserCreateBatch:output_type -> contract.service.UserCreateBatchResponse
+	5,  // 84: contract.service.UserService.UserUpdate:output_type -> contract.service.UserUpdateResponse
+	7,  // 85: contract.service.UserService.UserDelete:output_type -> contract.service.UserDeleteResponse
+	9,  // 86: contract.service.UserService.UserDeleteBatch:output_type -> contract.service.UserDeleteBatchResponse
+	13, // 87: contract.service.UserService.UserFetchByUUID:output_type -> contract.service.UserFetchByUUIDResponse
+	15, // 88: contract.service.UserService.UserFetchByADObjectID:output_type -> contract.service.UserFetchByADObjectIDResponse
+	17, // 89: contract.service.UserService.ActivationIssue:output_type -> contract.service.ActivationIssueResponse
+	43, // 90: contract.service.UserService.UserRolesSet:output_type -> contract.service.UserRolesSetResponse
+	19, // 91: contract.service.UserService.UserPermissionsSet:output_type -> contract.service.UserPermissionsSetResponse
+	22, // 92: contract.service.UserService.UserPermissionExceptionsFetch:output_type -> contract.service.UserPermissionExceptionsFetchResponse
+	24, // 93: contract.service.UserService.UserPermissionExceptionSave:output_type -> contract.service.UserPermissionExceptionSaveResponse
+	26, // 94: contract.service.UserService.UserPermissionExceptionDelete:output_type -> contract.service.UserPermissionExceptionDeleteResponse
+	28, // 95: contract.service.UserService.UserPermissionGroupsSet:output_type -> contract.service.UserPermissionGroupsSetResponse
+	31, // 96: contract.service.UserService.UserPermissionGroupAssignmentsFetch:output_type -> contract.service.UserPermissionGroupAssignmentsFetchResponse
+	33, // 97: contract.service.UserService.UserDepartmentsSet:output_type -> contract.service.UserDepartmentsSetResponse
+	35, // 98: contract.service.UserService.UserPositionSet:output_type -> contract.service.UserPositionSetResponse
+	37, // 99: contract.service.UserService.UserPermissionGroupFetch:output_type -> contract.service.UserPermissionGroupFetchResponse
+	39, // 100: contract.service.UserService.UserPermissionGroupSave:output_type -> contract.service.UserPermissionGroupSaveResponse
+	41, // 101: contract.service.UserService.UserPermissionGroupDelete:output_type -> contract.service.UserPermissionGroupDeleteResponse
+	49, // 102: contract.service.UserService.PassportCreate:output_type -> contract.service.PassportCreateResponse
+	51, // 103: contract.service.UserService.EducationCreate:output_type -> contract.service.EducationCreateResponse
+	53, // 104: contract.service.UserService.MilitaryCreate:output_type -> contract.service.MilitaryCreateResponse
+	55, // 105: contract.service.UserService.StudentCreate:output_type -> contract.service.StudentCreateResponse
+	58, // 106: contract.service.UserService.StudentFetch:output_type -> contract.service.StudentFetchResponse
+	60, // 107: contract.service.UserService.EmployeeCreate:output_type -> contract.service.EmployeeCreateResponse
+	63, // 108: contract.service.UserService.EmployeeFetch:output_type -> contract.service.EmployeeFetchResponse
+	80, // [80:109] is the sub-list for method output_type
+	51, // [51:80] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_mdm_service_user_service_proto_init() }

@@ -135,6 +135,7 @@ message UserFetchByUUIDResponse {
     string username = 2;
     repeated string effective_permissions = 3;
     repeated contract.enum.UserEmployeeDepartment departments = 4;
+    repeated contract.enum.UserEmployeeDepartment headed_departments = 5;
 }
 
 message UserFetchByADObjectIDRequest {

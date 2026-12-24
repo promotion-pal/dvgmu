@@ -129,6 +129,7 @@ func (h *UserHandler) UserFetchByUUID(
 		Username:             username,
 		EffectivePermissions: user.EffectivePermissions(),
 		Departments:          user.DepartmentList(),
+		HeadedDepartments:    user.HeadedDepartments(),
 	}), nil
 }
 

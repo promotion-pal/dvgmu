@@ -122,6 +122,19 @@ func (u *User) DepartmentList() []enum.UserEmployeeDepartment {
 	return NormalizeDepartments(out)
 }
 
+// HeadedDepartments scopes chair privileges to the corresponding employee records.
+func (u *User) HeadedDepartments() []enum.UserEmployeeDepartment {
+	var out []enum.UserEmployeeDepartment
+	for _, e := range u.Employees {
+		switch e.Position {
+		case enum.UserEmployeePosition_USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY,
+			enum.UserEmployeePosition_USER_EMPLOYEE_POSITION_ZAVEDUYUSHCHIY_KAFEDROY_K_N:
+			out = append(out, e.Department)
+		}
+	}
+	return NormalizeDepartments(out)
+}
+
 // EffectivePermissions — итоговые права пользователя и назначенных ему групп.
 func (u *User) EffectivePermissions() []string {
 	out := u.PermissionList()
