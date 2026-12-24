@@ -21,8 +21,8 @@ function course(facultyCode: UserStudentFaculty, curriculumCourse: number, subje
 // Transcribed from the winter curriculum document (columns 1/1 … 6/11).
 export const educationDisciplineCatalog: EducationDiscipline[] = [
   ...course(UserStudentFaculty.MEDICAL, 1, ["Основы общего ухода за больными"]),
-  ...course(UserStudentFaculty.MEDICAL, 2, ["Анатомия", "Гистология, эмбриология, цитология"]),
-  ...course(UserStudentFaculty.MEDICAL, 3, ["Микробиология, вирусология", "Гигиена"]),
+  ...course(UserStudentFaculty.MEDICAL, 2, ["Анатомия", "Гистология, эмбриология, цитология", "Физиология"]),
+  ...course(UserStudentFaculty.MEDICAL, 3, ["Микробиология, вирусология", "Гигиена", "Патофизиология"]),
   ...course(UserStudentFaculty.MEDICAL, 4, ["Топографическая анатомия и оперативная хирургия"]),
   ...course(UserStudentFaculty.MEDICAL, 5, ["Психиатрия, медицинская психология", "Общественное здоровье и здравоохранение, экономика здравоохранения"]),
   ...course(UserStudentFaculty.MEDICAL, 6, ["Судебная медицина", "Поликлиническая терапия", "Госпитальная хирургия", "Безопасность жизнедеятельности"]),
@@ -35,15 +35,15 @@ export const educationDisciplineCatalog: EducationDiscipline[] = [
   ...course(UserStudentFaculty.MEDICAL_BIOCHEMISTRY, 6, ["Гигиена и экология человека", "Введение в судебно-медицинскую экспертизу", "Клиническая лабораторная диагностика: лабораторная аналитика. Менеджмент качества. Клиническая диагностика", "Медицинские технологии"]),
 
   ...course(UserStudentFaculty.PEDIATRIC, 1, ["Основы общего ухода за больными"]),
-  ...course(UserStudentFaculty.PEDIATRIC, 2, ["Анатомия", "Гистология, эмбриология, цитология"]),
-  ...course(UserStudentFaculty.PEDIATRIC, 3, ["Микробиология, вирусология", "Пропедевтика внутренних болезней", "Гигиена", "Общая хирургия"]),
+  ...course(UserStudentFaculty.PEDIATRIC, 2, ["Анатомия", "Гистология, эмбриология, цитология", "Физиология"]),
+  ...course(UserStudentFaculty.PEDIATRIC, 3, ["Микробиология, вирусология", "Пропедевтика внутренних болезней", "Гигиена", "Общая хирургия", "Патофизиология"]),
   ...course(UserStudentFaculty.PEDIATRIC, 4, ["Факультетская хирургия", "Топографическая анатомия и оперативная хирургия"]),
   ...course(UserStudentFaculty.PEDIATRIC, 5, ["Психиатрия, медицинская психология", "Госпитальная терапия", "Инфекционные болезни"]),
   ...course(UserStudentFaculty.PEDIATRIC, 6, ["Детская хирургия", "Госпитальная педиатрия", "Инфекционные болезни у детей", "Поликлиническая и неотложная педиатрия"]),
 
   ...course(UserStudentFaculty.DENTISTRY, 1, ["Биоорганическая химия", "Биология"]),
   ...course(UserStudentFaculty.DENTISTRY, 2, ["Биологическая химия", "Физиология"]),
-  ...course(UserStudentFaculty.DENTISTRY, 3, ["Безопасность жизнедеятельности"]),
+  ...course(UserStudentFaculty.DENTISTRY, 3, ["Безопасность жизнедеятельности", "Патофизиология"]),
   ...course(UserStudentFaculty.DENTISTRY, 4, ["Внутренние болезни", "Хирургическая стоматология"]),
   ...course(UserStudentFaculty.DENTISTRY, 5, ["Детская стоматология", "Ортодонтия и детское протезирование"]),
 
