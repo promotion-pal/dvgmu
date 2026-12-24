@@ -340,3 +340,21 @@ test("home picks three role actions after checking permissions, available servic
         .flatMap(group => group.items).filter(item => item.url !== ROUTE.TASKS);
     assert.deepEqual(quickActions(STAFF, staff, false).map(item => item.url), [hall, ROUTE.SCHEDULA_PLANNER, ROUTE.PURCHASE.V3]);
 });
+
+test("custom shortcuts keep their order and use role defaults for inaccessible or duplicate choices", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { UserRole } = await vite.ssrLoadModule("@fesmu/contract/fesmu/enum/v1/user.enum_pb");
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { sectionGroups, quickActions } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
+    const role = UserRole.STAFF;
+    const groups = visibleGroups((...roles) => roles.includes(role), () => false, [role]);
+    const items = sectionGroups(groups, role).flatMap(group => group.items);
+    const { CATALOG, MANUALS } = ROUTE.LIBRARY;
+    const hall = ROUTE.STUDY.SCHEDULE_HALL;
+    const urls = (preferred: string[], lessons = false) => quickActions(role, items, lessons, preferred).map(item => item.url);
+    assert.deepEqual(urls([CATALOG, MANUALS, hall]), [CATALOG, MANUALS, hall]);
+    assert.deepEqual(urls([CATALOG, ROUTE.SCHEDULA_PLANNER, CATALOG]), [CATALOG, hall, ROUTE.TASKS]);
+    assert.deepEqual(urls([ROUTE.SCHEDULA, MANUALS, CATALOG]), [MANUALS, CATALOG, hall]);
+    assert.deepEqual(urls([ROUTE.SCHEDULA, MANUALS, CATALOG], true), [ROUTE.SCHEDULA, MANUALS, CATALOG]);
+    assert.deepEqual(urls([]), quickActions(role, items, false).map(item => item.url));
+});

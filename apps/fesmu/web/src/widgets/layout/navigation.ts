@@ -196,12 +196,20 @@ const actions: Record<UserRole, Action[]> = {
   [UserRole.UNSPECIFIED]: [calendar, request, manuals, catalog],
 };
 
-export function quickActions(role: UserRole, items: Section[], showCalendar = true) {
-  return (actions[role] ?? []).flatMap(([url, title]) => {
-    if (!url || (!showCalendar && url === ROUTE.SCHEDULA)) return [];
-    const item = items.find((item) => item.url === url);
-    return item ? [{ ...item, title }] : [];
-  }).slice(0, 3);
+export function quickActions(role: UserRole, items: Section[], showCalendar = true, preferred: string[] = []) {
+  const available = new Map(items.filter(item => showCalendar || item.url !== ROUTE.SCHEDULA)
+    .map(item => [item.url, item]));
+  const labels = new Map(actions[role]);
+  const selected: Section[] = [];
+  for (const url of [...preferred, ...labels.keys()]) {
+    if (!url) continue;
+    const item = available.get(url);
+    if (!item) continue;
+    selected.push({ ...item, title: labels.get(url) ?? item.title });
+    available.delete(url);
+    if (selected.length === 3) break;
+  }
+  return selected;
 }
 
 function defaults(role: UserRole, items: Section[]) {
@@ -343,6 +351,8 @@ export function useNavigationModel() {
   const { account, roles, role, groups, items, links, active, key, historyKey } = useNavigationHistory();
   const [panel, setPanel] = useState<Panel>();
   const [query, setQuery] = useState("");
+  const actionsKey = key + ":quick-actions";
+  const preferredActions = useStoredList(actionsKey) ?? [];
   const favoritesKey = key + ":favorites";
   const resolve = (urls: string[]) => urls.flatMap((url) => links.get(url) ?? []);
   const favorites = useStoredList(favoritesKey) ?? defaults(role, items);
@@ -360,6 +370,9 @@ export function useNavigationModel() {
     role,
     groups,
     items,
+    actionsKey,
+    preferredActions,
+    saveActions: (urls: string[]) => save(actionsKey, urls),
     active,
     panel,
     setPanel,
