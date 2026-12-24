@@ -53,6 +53,8 @@ export function TeachingAssignmentsPanel({ existingSubjects = [] }: { existingSu
   const filteredSectors = useMemo(() => (directory?.sectors ?? []).filter((sector) =>
     sector.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())), [directory, query]);
   const selectedSectors = useMemo(() => (directory?.sectors ?? []).filter((sector) => selected.includes(sector.id)), [directory, selected]);
+  const sectorNames = useMemo(() => new Map((directory?.sectors ?? []).map((sector) => [sector.id, sector.name])), [directory]);
+  const savedAssignments = useMemo(() => [...(directory?.assignments ?? [])].sort((a, b) => a.subject.localeCompare(b.subject, "ru")), [directory]);
   const chooseSubject = (value: string) => {
     setSubject(value);
     setSubjectQuery("");
@@ -131,6 +133,25 @@ export function TeachingAssignmentsPanel({ existingSubjects = [] }: { existingSu
         </div>
         <Button type="button" disabled={busy} onClick={() => void save()}>{tr("Сохранить привязку")}</Button>
       </>}
+      <section aria-labelledby="teaching-assignment-list-title" className="space-y-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="teaching-assignment-list-title" className="m-0 text-lg font-semibold">{tr("Сохранённые привязки")}</h3>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">{savedAssignments.length}</span>
+        </div>
+        {savedAssignments.length === 0 ? <p className="m-0 text-sm text-slate-500">{tr("Пока нет привязок.")}</p> :
+          <div className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
+            {savedAssignments.map((assignment) => <button key={assignment.subject} type="button" disabled={busy}
+              onClick={() => chooseSubject(assignment.subject)}
+              className="grid w-full gap-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition-colors hover:border-blue-300 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-700 dark:hover:bg-slate-800">
+              <span className="font-semibold">{tr(assignment.subject)}</span>
+              <span className="flex flex-wrap gap-2">
+                {assignment.sectorIds.map((id) => <span key={id.toString()} className="max-w-full whitespace-normal break-words rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-normal text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+                  {sectorNames.get(id) ?? `${tr("Кафедра")} ${id.toString()}`}
+                </span>)}
+              </span>
+            </button>)}
+          </div>}
+      </section>
     </>}
   </Card>;
 }
