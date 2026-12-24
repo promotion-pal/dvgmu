@@ -309,19 +309,26 @@ func changedRoom() error {
 	return connect.NewError(connect.CodeAborted, errors.New("карточка уже изменилась, обновите список"))
 }
 
-func setDepartment(record *pb.RoomRecord, department int32) error {
-	departments := &pb.RoomDepartments{}
-	if department != 0 {
-		if !strings.HasPrefix(mdm.UserEmployeeDepartment_name[department], "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
+func setDepartments(record *pb.RoomRecord, ids []int32) error {
+	ids = slices.Clone(ids)
+	slices.Sort(ids)
+	for _, id := range ids {
+		if !strings.HasPrefix(mdm.UserEmployeeDepartment_name[id], "USER_EMPLOYEE_DEPARTMENT_KAFEDRA_") {
 			return invalid("выберите кафедру")
 		}
-		if record.Archived {
+		if record.Archived && !slices.Contains(record.Room.GetDepartments().GetIds(), id) {
 			return invalid("помещение находится в архиве")
 		}
-		departments.Ids = []int32{department}
 	}
-	record.Room.Departments = departments
+	record.Room.Departments = &pb.RoomDepartments{Ids: slices.Compact(ids)}
 	return nil
+}
+
+func setDepartment(record *pb.RoomRecord, department int32) error {
+	if department == 0 {
+		return setDepartments(record, nil)
+	}
+	return setDepartments(record, []int32{department})
 }
 
 func setRoomPlacement(tx *gorm.DB, room, previous *pb.Room, placement *pb.RoomPlacement) error {
@@ -433,13 +440,21 @@ func checkRoomPlacement(tx *gorm.DB, room, previous *pb.Room) error {
 }
 
 func requireActiveTeachingRoom(tx *gorm.DB, room *pb.Room, archived bool) error {
+	if err := checkTeachingSite(tx, room, archived); err != nil {
+		return err
+	}
+	if room.SiteId == "" && strings.TrimSpace(room.Location) == "" {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New("укажите полный адрес помещения"))
+	}
+	return nil
+}
+
+// Existing teaching rooms may predate the requirement for a street address.
+func checkTeachingSite(tx *gorm.DB, room *pb.Room, archived bool) error {
 	if archived || room.GetPurpose() != pb.RoomPurpose_ROOM_PURPOSE_TEACHING {
 		return connect.NewError(connect.CodeFailedPrecondition, errors.New("выберите действующее учебное помещение"))
 	}
 	if room.SiteId == "" {
-		if strings.TrimSpace(room.Location) == "" {
-			return connect.NewError(connect.CodeFailedPrecondition, errors.New("укажите полный адрес помещения"))
-		}
 		return nil
 	}
 	var site siteRow
@@ -518,6 +533,12 @@ func (s *Service) RoomSave(ctx context.Context, req *connect.Request[pb.RoomSave
 			room.Description = record.Room.Description
 		}
 		record.Room = room
+		if in.Departments != nil {
+			if in.DepartmentId != nil {
+				return invalid("укажите один набор кафедр")
+			}
+			return setDepartments(record, in.Departments.Ids)
+		}
 		if in.DepartmentId != nil {
 			return setDepartment(record, *in.DepartmentId)
 		}
@@ -542,6 +563,15 @@ func (s *Service) RoomDepartmentSave(ctx context.Context, req *connect.Request[p
 			}
 		}
 		previous := record.Room.GetDepartments().GetIds()
+		if in.Departments != nil {
+			if in.DepartmentId != 0 || in.RemoveOnly {
+				return invalid("укажите один набор кафедр")
+			}
+			if !slices.Equal(previous, expected) {
+				return changedRoom()
+			}
+			return setDepartments(record, in.Departments.Ids)
+		}
 		if in.RemoveOnly {
 			if slices.Contains(previous, in.DepartmentId) {
 				record.Room.Departments.Ids = slices.DeleteFunc(previous, func(id int32) bool { return id == in.DepartmentId })

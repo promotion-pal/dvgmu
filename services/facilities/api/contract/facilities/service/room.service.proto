@@ -96,6 +96,7 @@ message RoomSaveRequest {
   RoomPlacement placement = 4;
   RoomEquipmentSelection equipment = 5;
   bool require_active_teaching = 6;
+  RoomDepartments departments = 7;
 }
 message RoomPlacement {
   string site_id = 1;
@@ -116,6 +117,7 @@ message RoomDepartmentSaveRequest {
   bool remove_only = 4;
   optional int64 expected_revision = 5;
   bool require_active_teaching = 6;
+  RoomDepartments departments = 7;
 }
 message RoomDepartmentSaveResponse { RoomRecord record = 1; }
 
@@ -195,5 +197,19 @@ service RoomService {
   rpc RoomEquipmentFetch(RoomEquipmentFetchRequest) returns (RoomEquipmentFetchResponse);
   rpc RoomEquipmentSave(RoomEquipmentSaveRequest) returns (RoomEquipmentSaveResponse);
   rpc RoomEquipmentDelete(RoomEquipmentDeleteRequest) returns (RoomEquipmentDeleteResponse);
+  // Internal, called by Schedula after checking the head's department.
+  rpc DepartmentRoomsApply(DepartmentRoomsApplyRequest) returns (DepartmentRoomsApplyResponse);
   rpc SiteArchive(SiteArchiveRequest) returns (Site);
 }
+
+message DepartmentRoomsApplyRequest {
+  int32 department_id = 1;
+  repeated DepartmentRoomChange changes = 2;
+}
+message DepartmentRoomChange {
+  string room_id = 1;
+  int64 expected_revision = 2;
+  bool assigned = 3;
+  optional int32 capacity = 4;
+}
+message DepartmentRoomsApplyResponse { repeated RoomRecord rooms = 1; }

@@ -1140,3 +1140,40 @@ func TestSiteArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSharedTeachingRooms(t *testing.T) {
+	ctx := t.Context()
+	s := New(roomDB(t))
+	first := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GOSPITALNOI_TERAPII)
+	other := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_DERMATOVENEROLOGII)
+	third := int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY)
+	create := func(id string) *pb.RoomRecord {
+		res, err := s.RoomSave(ctx, connect.NewRequest(&pb.RoomSaveRequest{Room: &pb.Room{Id: id, Name: id, Location: "Улица 1", Purpose: pb.RoomPurpose_ROOM_PURPOSE_TEACHING}, Departments: &pb.RoomDepartments{Ids: []int32{first, other, first}}}))
+		if err != nil || len(res.Msg.Room.Departments.Ids) != 2 {
+			t.Fatal(res, err)
+		}
+		return res.Msg
+	}
+	a, b := create("101"), create("201")
+	change := &pb.DepartmentRoomChange{RoomId: "101", ExpectedRevision: a.Revision, Assigned: true, Capacity: new(int32(50))}
+	req := connect.NewRequest(&pb.DepartmentRoomsApplyRequest{DepartmentId: third, Changes: []*pb.DepartmentRoomChange{change, {RoomId: "201", ExpectedRevision: b.Revision + 1, Assigned: true}}})
+	if _, err := s.DepartmentRoomsApply(ctx, req); connect.CodeOf(err) != connect.CodeAborted {
+		t.Fatal(err)
+	}
+	latest, err := s.RoomByID(ctx, connect.NewRequest(&pb.RoomByIDRequest{Id: "101"}))
+	if err != nil || latest.Msg.Revision != a.Revision {
+		t.Fatal("partial write", latest, err)
+	}
+	req.Msg.Changes = req.Msg.Changes[:1]
+	added, err := s.DepartmentRoomsApply(ctx, req)
+	if err != nil || len(added.Msg.Rooms[0].Room.Departments.Ids) != 3 || added.Msg.Rooms[0].Room.GetCapacity() != 50 {
+		t.Fatal(added, err)
+	}
+	change.ExpectedRevision = added.Msg.Rooms[0].Revision
+	change.Assigned = false
+	change.Capacity = nil
+	removed, err := s.DepartmentRoomsApply(ctx, req)
+	if err != nil || !slices.Equal(removed.Msg.Rooms[0].Room.Departments.Ids, a.Room.Departments.Ids) || removed.Msg.Rooms[0].Room.GetCapacity() != 50 {
+		t.Fatal(removed, err)
+	}
+}

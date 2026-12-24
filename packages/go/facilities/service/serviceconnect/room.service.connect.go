@@ -69,6 +69,9 @@ const (
 	// RoomServiceRoomEquipmentDeleteProcedure is the fully-qualified name of the RoomService's
 	// RoomEquipmentDelete RPC.
 	RoomServiceRoomEquipmentDeleteProcedure = "/contract.facilities.service.RoomService/RoomEquipmentDelete"
+	// RoomServiceDepartmentRoomsApplyProcedure is the fully-qualified name of the RoomService's
+	// DepartmentRoomsApply RPC.
+	RoomServiceDepartmentRoomsApplyProcedure = "/contract.facilities.service.RoomService/DepartmentRoomsApply"
 	// RoomServiceSiteArchiveProcedure is the fully-qualified name of the RoomService's SiteArchive RPC.
 	RoomServiceSiteArchiveProcedure = "/contract.facilities.service.RoomService/SiteArchive"
 )
@@ -89,6 +92,8 @@ type RoomServiceClient interface {
 	RoomEquipmentFetch(context.Context, *connect.Request[service.RoomEquipmentFetchRequest]) (*connect.Response[service.RoomEquipmentFetchResponse], error)
 	RoomEquipmentSave(context.Context, *connect.Request[service.RoomEquipmentSaveRequest]) (*connect.Response[service.RoomEquipmentSaveResponse], error)
 	RoomEquipmentDelete(context.Context, *connect.Request[service.RoomEquipmentDeleteRequest]) (*connect.Response[service.RoomEquipmentDeleteResponse], error)
+	// Internal, called by Schedula after checking the head's department.
+	DepartmentRoomsApply(context.Context, *connect.Request[service.DepartmentRoomsApplyRequest]) (*connect.Response[service.DepartmentRoomsApplyResponse], error)
 	SiteArchive(context.Context, *connect.Request[service.SiteArchiveRequest]) (*connect.Response[service.Site], error)
 }
 
@@ -187,6 +192,12 @@ func NewRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(roomServiceMethods.ByName("RoomEquipmentDelete")),
 			connect.WithClientOptions(opts...),
 		),
+		departmentRoomsApply: connect.NewClient[service.DepartmentRoomsApplyRequest, service.DepartmentRoomsApplyResponse](
+			httpClient,
+			baseURL+RoomServiceDepartmentRoomsApplyProcedure,
+			connect.WithSchema(roomServiceMethods.ByName("DepartmentRoomsApply")),
+			connect.WithClientOptions(opts...),
+		),
 		siteArchive: connect.NewClient[service.SiteArchiveRequest, service.Site](
 			httpClient,
 			baseURL+RoomServiceSiteArchiveProcedure,
@@ -198,21 +209,22 @@ func NewRoomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // roomServiceClient implements RoomServiceClient.
 type roomServiceClient struct {
-	roomFetch           *connect.Client[service.RoomFetchRequest, service.RoomFetchResponse]
-	roomByID            *connect.Client[service.RoomByIDRequest, service.RoomRecord]
-	roomChangesFetch    *connect.Client[service.RoomChangesFetchRequest, service.RoomChangesFetchResponse]
-	roomSave            *connect.Client[service.RoomSaveRequest, service.RoomRecord]
-	roomProfileSave     *connect.Client[service.RoomSaveRequest, service.RoomRecord]
-	roomArchive         *connect.Client[service.RoomArchiveRequest, service.RoomRecord]
-	roomDepartmentSave  *connect.Client[service.RoomDepartmentSaveRequest, service.RoomDepartmentSaveResponse]
-	siteFetch           *connect.Client[service.SiteFetchRequest, service.SiteFetchResponse]
-	siteSave            *connect.Client[service.SiteSaveRequest, service.SiteSaveResponse]
-	directoryImport     *connect.Client[service.DirectoryImportRequest, service.DirectoryImportResponse]
-	roomTypeFetch       *connect.Client[service.RoomTypeFetchRequest, service.RoomTypeFetchResponse]
-	roomEquipmentFetch  *connect.Client[service.RoomEquipmentFetchRequest, service.RoomEquipmentFetchResponse]
-	roomEquipmentSave   *connect.Client[service.RoomEquipmentSaveRequest, service.RoomEquipmentSaveResponse]
-	roomEquipmentDelete *connect.Client[service.RoomEquipmentDeleteRequest, service.RoomEquipmentDeleteResponse]
-	siteArchive         *connect.Client[service.SiteArchiveRequest, service.Site]
+	roomFetch            *connect.Client[service.RoomFetchRequest, service.RoomFetchResponse]
+	roomByID             *connect.Client[service.RoomByIDRequest, service.RoomRecord]
+	roomChangesFetch     *connect.Client[service.RoomChangesFetchRequest, service.RoomChangesFetchResponse]
+	roomSave             *connect.Client[service.RoomSaveRequest, service.RoomRecord]
+	roomProfileSave      *connect.Client[service.RoomSaveRequest, service.RoomRecord]
+	roomArchive          *connect.Client[service.RoomArchiveRequest, service.RoomRecord]
+	roomDepartmentSave   *connect.Client[service.RoomDepartmentSaveRequest, service.RoomDepartmentSaveResponse]
+	siteFetch            *connect.Client[service.SiteFetchRequest, service.SiteFetchResponse]
+	siteSave             *connect.Client[service.SiteSaveRequest, service.SiteSaveResponse]
+	directoryImport      *connect.Client[service.DirectoryImportRequest, service.DirectoryImportResponse]
+	roomTypeFetch        *connect.Client[service.RoomTypeFetchRequest, service.RoomTypeFetchResponse]
+	roomEquipmentFetch   *connect.Client[service.RoomEquipmentFetchRequest, service.RoomEquipmentFetchResponse]
+	roomEquipmentSave    *connect.Client[service.RoomEquipmentSaveRequest, service.RoomEquipmentSaveResponse]
+	roomEquipmentDelete  *connect.Client[service.RoomEquipmentDeleteRequest, service.RoomEquipmentDeleteResponse]
+	departmentRoomsApply *connect.Client[service.DepartmentRoomsApplyRequest, service.DepartmentRoomsApplyResponse]
+	siteArchive          *connect.Client[service.SiteArchiveRequest, service.Site]
 }
 
 // RoomFetch calls contract.facilities.service.RoomService.RoomFetch.
@@ -285,6 +297,11 @@ func (c *roomServiceClient) RoomEquipmentDelete(ctx context.Context, req *connec
 	return c.roomEquipmentDelete.CallUnary(ctx, req)
 }
 
+// DepartmentRoomsApply calls contract.facilities.service.RoomService.DepartmentRoomsApply.
+func (c *roomServiceClient) DepartmentRoomsApply(ctx context.Context, req *connect.Request[service.DepartmentRoomsApplyRequest]) (*connect.Response[service.DepartmentRoomsApplyResponse], error) {
+	return c.departmentRoomsApply.CallUnary(ctx, req)
+}
+
 // SiteArchive calls contract.facilities.service.RoomService.SiteArchive.
 func (c *roomServiceClient) SiteArchive(ctx context.Context, req *connect.Request[service.SiteArchiveRequest]) (*connect.Response[service.Site], error) {
 	return c.siteArchive.CallUnary(ctx, req)
@@ -306,6 +323,8 @@ type RoomServiceHandler interface {
 	RoomEquipmentFetch(context.Context, *connect.Request[service.RoomEquipmentFetchRequest]) (*connect.Response[service.RoomEquipmentFetchResponse], error)
 	RoomEquipmentSave(context.Context, *connect.Request[service.RoomEquipmentSaveRequest]) (*connect.Response[service.RoomEquipmentSaveResponse], error)
 	RoomEquipmentDelete(context.Context, *connect.Request[service.RoomEquipmentDeleteRequest]) (*connect.Response[service.RoomEquipmentDeleteResponse], error)
+	// Internal, called by Schedula after checking the head's department.
+	DepartmentRoomsApply(context.Context, *connect.Request[service.DepartmentRoomsApplyRequest]) (*connect.Response[service.DepartmentRoomsApplyResponse], error)
 	SiteArchive(context.Context, *connect.Request[service.SiteArchiveRequest]) (*connect.Response[service.Site], error)
 }
 
@@ -400,6 +419,12 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(roomServiceMethods.ByName("RoomEquipmentDelete")),
 		connect.WithHandlerOptions(opts...),
 	)
+	roomServiceDepartmentRoomsApplyHandler := connect.NewUnaryHandler(
+		RoomServiceDepartmentRoomsApplyProcedure,
+		svc.DepartmentRoomsApply,
+		connect.WithSchema(roomServiceMethods.ByName("DepartmentRoomsApply")),
+		connect.WithHandlerOptions(opts...),
+	)
 	roomServiceSiteArchiveHandler := connect.NewUnaryHandler(
 		RoomServiceSiteArchiveProcedure,
 		svc.SiteArchive,
@@ -436,6 +461,8 @@ func NewRoomServiceHandler(svc RoomServiceHandler, opts ...connect.HandlerOption
 			roomServiceRoomEquipmentSaveHandler.ServeHTTP(w, r)
 		case RoomServiceRoomEquipmentDeleteProcedure:
 			roomServiceRoomEquipmentDeleteHandler.ServeHTTP(w, r)
+		case RoomServiceDepartmentRoomsApplyProcedure:
+			roomServiceDepartmentRoomsApplyHandler.ServeHTTP(w, r)
 		case RoomServiceSiteArchiveProcedure:
 			roomServiceSiteArchiveHandler.ServeHTTP(w, r)
 		default:
@@ -501,6 +528,10 @@ func (UnimplementedRoomServiceHandler) RoomEquipmentSave(context.Context, *conne
 
 func (UnimplementedRoomServiceHandler) RoomEquipmentDelete(context.Context, *connect.Request[service.RoomEquipmentDeleteRequest]) (*connect.Response[service.RoomEquipmentDeleteResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.RoomEquipmentDelete is not implemented"))
+}
+
+func (UnimplementedRoomServiceHandler) DepartmentRoomsApply(context.Context, *connect.Request[service.DepartmentRoomsApplyRequest]) (*connect.Response[service.DepartmentRoomsApplyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.facilities.service.RoomService.DepartmentRoomsApply is not implemented"))
 }
 
 func (UnimplementedRoomServiceHandler) SiteArchive(context.Context, *connect.Request[service.SiteArchiveRequest]) (*connect.Response[service.Site], error) {
