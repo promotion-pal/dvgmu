@@ -51,7 +51,7 @@ function SectionGroup({ group }: { group: ReturnType<typeof useNavigation>["grou
 }
 
 function FavoriteRow({ item }: { item: Section }) {
-  const { toggleFavorite, active } = useNavigation();
+  const { toggleFavorite, active, preferences } = useNavigation();
   const { setOpenMobile } = useSidebar();
   return (
     <div className="nav-favorite flex items-center">
@@ -66,6 +66,7 @@ function FavoriteRow({ item }: { item: Section }) {
       </Link>
       <button
         className="portal-icon"
+        disabled={!preferences.ready}
         aria-label={`Убрать из избранного «${item.title}»`}
         onClick={() => toggleFavorite(item.url)}
       >

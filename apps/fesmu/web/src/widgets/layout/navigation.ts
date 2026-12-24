@@ -14,6 +14,7 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { payrollServer, payslipsDemo, ROUTE } from "@/shared/config/path";
+import { usePortalPreferences } from "./portal-preferences";
 import { userPermissionsUrl, visibleGroups } from "./sidebar/nav";
 
 export const roleNames: Record<UserRole, string> = {
@@ -352,17 +353,18 @@ export function useNavigationModel() {
   const [panel, setPanel] = useState<Panel>();
   const [query, setQuery] = useState("");
   const actionsKey = key + ":quick-actions";
-  const preferredActions = useStoredList(actionsKey) ?? [];
-  const favoritesKey = key + ":favorites";
+  const uuid = useUserProvider(state => state.user?.uuid ?? "");
+  const preferences = usePortalPreferences(key, uuid, role);
+  const preferredActions = preferences.quickActions ?? [];
   const resolve = (urls: string[]) => urls.flatMap((url) => links.get(url) ?? []);
-  const favorites = useStoredList(favoritesKey) ?? defaults(role, items);
+  const favorites = preferences.favorites ?? (preferences.ready ? defaults(role, items) : []);
   const recent = useStoredList(historyKey) ?? [];
 
   function toggleFavorite(url: string) {
     const next = favorites.includes(url)
       ? favorites.filter((item) => item !== url)
       : [...favorites, url];
-    save(favoritesKey, next);
+    preferences.update({ favorites: next });
   }
 
   return {
@@ -372,7 +374,8 @@ export function useNavigationModel() {
     items,
     actionsKey,
     preferredActions,
-    saveActions: (urls: string[]) => save(actionsKey, urls),
+    preferences,
+    saveActions: (urls: string[]) => preferences.update({ quickActions: urls }),
     active,
     panel,
     setPanel,

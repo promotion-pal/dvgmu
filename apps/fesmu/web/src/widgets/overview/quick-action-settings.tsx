@@ -8,7 +8,7 @@ import {
 import { quickActions, roleNames, useNavigation } from "@/widgets/layout/navigation";
 
 export function QuickActionSettings({ showCalendar }: { showCalendar: boolean }) {
-  const { role, items, groups, preferredActions, saveActions } = useNavigation();
+  const { role, items, groups, preferredActions, preferences, saveActions } = useNavigation();
   const [draft, setDraft] = useState<string[]>();
   const selected = quickActions(role, items, showCalendar, draft ?? preferredActions);
 
@@ -24,7 +24,7 @@ export function QuickActionSettings({ showCalendar }: { showCalendar: boolean })
     <Dialog onOpenChange={open => { if (open) setDraft(undefined); }}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full text-brand"
-          aria-label="Настроить быстрые действия" title="Настроить быстрые действия">
+          disabled={!preferences.ready} aria-label="Настроить быстрые действия" title="Настроить быстрые действия">
           <SlidersHorizontal />
         </Button>
       </DialogTrigger>

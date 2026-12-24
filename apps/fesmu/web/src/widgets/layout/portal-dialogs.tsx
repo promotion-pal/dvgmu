@@ -55,7 +55,7 @@ function Account({ close }: { close: () => void }) {
 }
 
 function Directory({ close }: { close: () => void }) {
-  const { groups, favorites, recent, toggleFavorite, panel, active, query, setQuery } = useNavigation();
+  const { groups, preferences, favorites, recent, toggleFavorite, panel, active, query, setQuery } = useNavigation();
   const suggestions = [
     { label: "Недавние разделы", items: recent },
     { label: "Избранное", items: favorites.filter((item) => !recent.includes(item)) },
@@ -91,6 +91,7 @@ function Directory({ close }: { close: () => void }) {
                   className="nav-row"
                   data-option
                   key={item.url}
+                  disabled={!preferences.ready}
                   aria-pressed={saved}
                   onClick={() => toggleFavorite(item.url)}
                 >
