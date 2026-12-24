@@ -588,7 +588,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
               <TeachingAssignmentsPanel existingSubjects={tests.filter((test) => test.type === TestType.CURRENT).map((test) => test.subject)} />
             ) : canManage ? (
               analysisSessionId ? (
-                <SessionAnalysisPage key={`${analysisSessionId}:${analysisReloadKey}`} sessionId={analysisSessionId} onTitleChange={setAnalysisTitle} onBack={() => { const path = categoryPath(catalogCategory); navigate(path + (path.includes("?") ? "&" : "?") + "tab=sessions", { replace: true }); }} />
+                <SessionAnalysisPage key={`${analysisSessionId}:${analysisReloadKey}`} sessionId={analysisSessionId} isAdmin={hasRole(UserRole.ADMIN)} onTitleChange={setAnalysisTitle} onBack={() => { const path = categoryPath(catalogCategory); navigate(path + (path.includes("?") ? "&" : "?") + "tab=sessions", { replace: true }); }} />
               ) : managerTab === "builder" ? (
                 <TestBuilder key={editingTest?.id.toString() ?? (cloneSource ? "clone-" + cloneSource.id : "new-test")} category={buildingCategory ?? defaultBuilderCategory} initialTest={editingTest ?? cloneSource ?? undefined} cloning={Boolean(cloneSource)} availableBanks={activeTests} busy={busy} onCancel={() => { setEditingTest(null); setCloneSource(null); setBuildingCategory(null); setManagerTab("bank"); }} onCreate={handleSave} />
               ) : managerTab === "archive" ? (

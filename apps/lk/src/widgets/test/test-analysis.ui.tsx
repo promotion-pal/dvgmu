@@ -22,7 +22,7 @@ import { SessionAudience } from "./test-sessions.ui";
 import { PreExamStatementPrint } from "./test-pre-exam-print.ui";
 import { GiaStatementPrint } from "./test-gia-print.ui";
 
-export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sessionId: bigint; onBack: () => void; onTitleChange: (title: string) => void }) {
+export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin = false }: { sessionId: bigint; onBack: () => void; onTitleChange: (title: string) => void; isAdmin?: boolean }) {
   const { tr } = useTestingLanguage();
   const listStudentGroupMembers = useUserProvider((state) => state.listStudentGroupMembers);
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
@@ -38,6 +38,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
   const [notice, setNotice] = useState("");
   const [resettingUserId, setResettingUserId] = useState<bigint | null>(null);
   const [groupFilter, setGroupFilter] = useState("");
+  const [adminResultFilter, setAdminResultFilter] = useState<"all" | "passed" | "failed" | "unfinished">("all");
   const [resultsPage, setResultsPage] = useState(1);
   const [resultsPageSize, setResultsPageSize] = useState(25);
 
@@ -111,9 +112,15 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
   }
   const learners = [...rows.values()].sort((a, b) => a.groupCode.localeCompare(b.groupCode, "ru") || a.fullName.localeCompare(b.fullName, "ru"));
   const groups = [...new Set(learners.map((learner) => learner.groupCode).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
-  const filteredLearners = groupFilter ? learners.filter((learner) => learner.groupCode === groupFilter) : learners;
+  const groupFilteredLearners = groupFilter ? learners.filter((learner) => learner.groupCode === groupFilter) : learners;
+  const isPassed = (learner: SessionLearner) => learner.attempt?.status === AttemptStatus.COMPLETED
+    && learner.attempt.scorePercent >= (statistics?.session?.satisfactoryFromPercent ?? 0);
+  const filteredLearners = adminResultFilter === "passed" ? groupFilteredLearners.filter(isPassed)
+    : adminResultFilter === "failed" ? groupFilteredLearners.filter((learner) => learner.attempt?.status === AttemptStatus.COMPLETED && !isPassed(learner))
+      : adminResultFilter === "unfinished" ? groupFilteredLearners.filter((learner) => learner.attempt?.status !== AttemptStatus.COMPLETED)
+        : groupFilteredLearners;
   const resultsPageCount = Math.max(1, Math.ceil(filteredLearners.length / resultsPageSize));
-  const completedLearners = filteredLearners.filter((learner) => learner.attempt?.status === AttemptStatus.COMPLETED);
+  const printLearners = groupFilteredLearners.filter((learner) => learner.attempt?.status === AttemptStatus.COMPLETED);
   const currentResultsPage = Math.min(resultsPage, resultsPageCount);
   const visibleLearners = filteredLearners.slice((currentResultsPage - 1) * resultsPageSize, currentResultsPage * resultsPageSize);
   const session = statistics?.session;
@@ -160,11 +167,11 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
 
   return <div className="space-y-3">
     {session && createPortal(<div className="test-results-print">
-      {session.type === TestType.GIA && statistics ? <GiaStatementPrint statistics={statistics} learners={completedLearners} /> : session.type === TestType.PRE_EXAM ? <PreExamStatementPrint session={session} learners={completedLearners} /> : <>
+      {session.type === TestType.GIA && statistics ? <GiaStatementPrint statistics={statistics} learners={printLearners} /> : session.type === TestType.PRE_EXAM ? <PreExamStatementPrint session={session} learners={printLearners} /> : <>
       <h1>{session.testTitle}</h1>
       <p>{disciplineTitle(session.discipline, session.subject)} · {educationFacultyOptionLabels[session.faculty]} · {educationCourseTitle(session.course)}{groupFilter ? " · " + groupFilter : ""}</p>
       <table><thead><tr><th>{tr("Студент")}</th><th>{tr("Зачётка")}</th><th>{tr("Группа")}</th><th>{tr("Статус")}</th><th>{tr("Результат")}</th></tr></thead>
-      <tbody>{completedLearners.map((learner) => <tr key={learner.userId.toString()}>
+      <tbody>{printLearners.map((learner) => <tr key={learner.userId.toString()}>
         <td>{learner.fullName}</td><td>{learner.recordBook || "—"}</td><td>{learner.groupCode || "—"}</td>
         <td>{tr(attemptStatusPresentation(learner.attempt?.status).title)}</td>
         <td>{learner.attempt?.status === AttemptStatus.COMPLETED ? Math.round(learner.attempt.scorePercent) + "% · " + tr(gradeTitle(learner.attempt.scorePercent, session)) : "—"}</td>
@@ -180,22 +187,16 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {session && <CommonPopover comfortable triggerLabel={tr("Действия")} items={[
-            ...(session.type === TestType.PRE_EXAM ? [{ label: tr("Распечатать ведомость"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults }] : [
-            { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !completedLearners.length, onClick: printResults },
-            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("results") },
-            ...(isExamTestType(session.type) ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : session.type === TestType.GIA ? tr("Ведомость ГИА (DOCX)") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !completedLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
+            ...(session.type === TestType.PRE_EXAM ? [{ label: tr("Распечатать ведомость"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !printLearners.length, onClick: printResults }] : [
+            { label: tr("Печать результатов"), icon: <Printer aria-hidden="true" className="size-4" />, disabled: !statistics || loading || !printLearners.length, onClick: printResults },
+            { label: exportingDocument === "results" ? tr("Формирую ведомость…") : tr("Ведомость результатов (DOCX)"), icon: <Download aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !printLearners.length, onClick: () => void exportSessionDocument("results") },
+            ...(isExamTestType(session.type) ? [{ label: exportingDocument === "statement" ? tr("Формирую экзаменационную ведомость…") : session.type === TestType.GIA ? tr("Ведомость ГИА (DOCX)") : tr("Экзаменационная ведомость по образцу"), icon: <FileSpreadsheet aria-hidden="true" className="size-4" />, disabled: exportingDocument !== null || !printLearners.length, onClick: () => void exportSessionDocument("statement") }] : []),
             ]),
           ]} />}
           <Button type="button" variant="outline" className="gap-2" onClick={onBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К сессиям")}</Button>
         </div>
       </header>
       {exportError && <p role="alert" className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{tr(exportError)}</p>}
-      {session && <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 text-xs">
-        <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">{tr("Окно:")} {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
-        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{tr(questionCountTitle(session.questionCount))}</span>
-        <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} {tr("мин. на попытку")}</span>
-        <SessionAudience session={session} />
-      </div>}
     </Card>
 
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
@@ -210,6 +211,19 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         <KPI label={tr("Завершили")} value={String(statistics.completedCount)} />
         <KPI label={tr("Средний результат")} value={`${Math.round(statistics.averageScorePercent)}%`} />
       </div>
+      {isAdmin && <Card className="space-y-3 p-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="m-0 text-base font-semibold text-slate-900">{tr("Статистика тестирования")}</h3>
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">{tr("Группа")}
+            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+          </label>
+        </header>
+        <div className="grid gap-2 sm:grid-cols-3">
+          <KPI label={tr("Сдали")} value={String(groupFilteredLearners.filter(isPassed).length)} />
+          <KPI label={tr("Не сдали")} value={String(groupFilteredLearners.filter((learner) => learner.attempt?.status === AttemptStatus.COMPLETED && !isPassed(learner)).length)} />
+          <KPI label={tr("Не завершили")} value={String(groupFilteredLearners.filter((learner) => learner.attempt?.status !== AttemptStatus.COMPLETED).length)} />
+        </div>
+      </Card>}
       <Card className="space-y-3 p-4">
         <header>
           <h3 className="m-0 text-base font-semibold text-slate-900">{tr("Аналитика вопросов")}</h3>
@@ -238,9 +252,13 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
           <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты завершённых попыток.")}</p></div>
-          <div className="flex flex-wrap items-center gap-2"><label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
+          <div className="flex flex-wrap items-center gap-2">{!isAdmin && <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
             <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
-          </label><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{learners.length}</span></div>
+          </label>}{isAdmin && <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Результат")}
+            <select aria-label={tr("Фильтр по результату")} className="h-9 min-w-40 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={adminResultFilter} onChange={(event) => { setAdminResultFilter(event.target.value as typeof adminResultFilter); setResultsPage(1); }}>
+              <option value="all">{tr("Все результаты")}</option><option value="passed">{tr("Сдали")}</option><option value="failed">{tr("Не сдали")}</option><option value="unfinished">{tr("Не завершили")}</option>
+            </select>
+          </label>}<span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{groupFilteredLearners.length}</span></div>
         </header>
         {learners.length ? <>
         <div className="testing-results-list space-y-3 p-4">
@@ -311,5 +329,11 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange }: { sess
         {filteredLearners.length > 10 && <div className="px-4 pb-4 sm:px-5"><TestingPagination page={currentResultsPage} pageCount={resultsPageCount} pageSize={resultsPageSize} totalItems={filteredLearners.length} onPageChange={setResultsPage} onPageSizeChange={(size) => { setResultsPageSize(size); setResultsPage(1); }} /></div>}
       </Card>
     </>}
+    {session && <Card className="flex flex-wrap items-start gap-1.5 p-3 text-xs sm:p-4">
+      <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-medium text-blue-800">{tr("Окно:")} {formatSessionClock(session.opensAt)} — {formatSessionClock(session.closesAt)}</span>
+      <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{tr(questionCountTitle(session.questionCount))}</span>
+      <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 font-medium text-violet-800">{session.durationMinutes} {tr("мин. на попытку")}</span>
+      <SessionAudience session={session} />
+    </Card>}
   </div>;
 }
