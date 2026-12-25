@@ -1,4 +1,8 @@
-import type { ProtectedGroup, ProtectedRight } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
+import type { PayrollGrant, ProtectedGroup, ProtectedRight } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
+
+export function summaryGrantKey(grants: Pick<PayrollGrant, "permission" | "unitId">[]) {
+  return JSON.stringify(grants.map(({ permission, unitId }) => [permission, unitId]));
+}
 
 export type Right = Pick<ProtectedRight, "permission" | "unitId">;
 export type Assignment = Pick<ProtectedGroup, "id" | "name" | "members" | "expiresAt" | "individual"> & { rights: Right[] };

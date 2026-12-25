@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  benefits, changeKind, personalRights, type Assignment,
+  benefits, changeKind, personalRights, summaryGrantKey, type Assignment,
 } from "../src/widgets/payroll-analytics/protected-access.ts";
 
 const summary = { permission: "unit_summary", unitId: "it" };
@@ -48,4 +48,14 @@ test("для детализации нужна действующая сводк
   assert.equal(personalRights([grant, university, other], "head", end - 1)[0].needsSummary, true);
   assert.equal(personalRights([grant, group], "head", end - 1)[0].needsSummary, false);
   assert.equal(personalRights([grant, group], "head", end)[0].needsSummary, true);
+});
+
+test("ключ сводки меняется при отзыве доступа к подразделению даже при сохранении общей сводки", () => {
+  const university = { permission: 1, unitId: "" };
+  const unit = { permission: 2, unitId: "it" };
+  const original = summaryGrantKey([university, unit]);
+  assert.equal(original, summaryGrantKey([{ ...university }, { ...unit }]));
+  assert.notEqual(original, summaryGrantKey([university]));
+  assert.notEqual(original, summaryGrantKey([university, { ...unit, unitId: "nursing" }]));
+  assert.notEqual(original, summaryGrantKey([university, { ...unit, permission: 3 }]));
 });

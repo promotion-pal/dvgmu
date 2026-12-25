@@ -22,6 +22,7 @@ import { MonthlyTable, Trend } from "./Trend";
 import { EmployeeDetail } from "./EmployeeDetail";
 import { PersonnelCategories } from "./PersonnelCategories";
 import { Employees } from "./Employees";
+import { summaryGrantKey } from "./protected-access";
 import { active, aggregate } from "./aggregate";
 import type { RecordVersion } from "./model";
 import { PayrollPage } from "./PayrollPage";
@@ -271,6 +272,7 @@ export function ServerPayroll() {
   const units = useMemo(() => (info?.units ?? []).filter((unit) =>
     info?.grants.some((grant) => grant.permission === PayrollPermission.UNIT_SUMMARY && grant.unitId === unit.id),
   ), [info]);
+  const grantKey = summaryGrantKey(info?.grants ?? []);
   const firstScope = university ? "" : units[0]?.id ?? "";
   const unitId = params.get("unit") ?? firstScope;
   const requested = params.get("period") ?? defaultPeriod;
@@ -327,7 +329,7 @@ export function ServerPayroll() {
       )}
       {typeof locationState?.notice === "string" && <Warning text={locationState.notice} />}
       {allowedScope && (!person || canDetail)
-        ? <SummaryDetails key={`${key}/${access?.refreshCount}`} year={year} month={month} annual={annual} unitId={unitId}
+        ? <SummaryDetails key={`${key}/${access?.refreshCount}/${grantKey}`} year={year} month={month} annual={annual} unitId={unitId}
             roster={roster} person={person} restoreFocus={typeof locationState?.notice === "string"} filters={filters} chooseUnit={chooseUnit}
             choosePerson={choosePerson} chooseTrend={chooseTrend} chooseMonth={(value) => chooseMonth(monthKey(year, value))} />
         : <>{filters}<CommonError title="Сводка недоступна" description={person ? "У вашей учётной записи нет права на эту карточку." : "Выберите область, на которую у вас есть право."} /></>}
