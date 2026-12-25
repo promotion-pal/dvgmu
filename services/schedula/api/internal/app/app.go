@@ -22,6 +22,7 @@ import (
 	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
+	"fesmu/contract/inboxdelivery"
 	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
 	"fesmu/contract/schedula/service/serviceconnect"
 )
@@ -75,6 +76,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 	schedule := service.New(store, location, students, cfg.PublicArchiveTerms...)
 	schedule.SetLectureHalls(cfg.LectureHallIDs)
+	go inboxdelivery.Run(ctx, sqlDB, "schedula", schedule.ChangeAlerts(grpc.AlertRoster(directory)))
 	controller := grpc.New(schedule, users, directory, log)
 	path, handler := serviceconnect.NewSchedulaServiceHandler(controller,
 		connect.WithInterceptors(grpc.Authenticate(cfg.InternalToken, users, directory)),

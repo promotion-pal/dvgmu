@@ -91,3 +91,31 @@ func reviewFaculty(program int32) int32 {
 		return 0
 	}
 }
+
+// Resolve only active members of this exact cohort. The service additionally
+// intersects these IDs with dated subgroup memberships.
+func AlertRoster(directory mdmconnect.UserDirectoryServiceClient) service.Roster {
+	return func(ctx context.Context, group string, course int32) ([]string, error) {
+		var ids []string
+		for offset := int32(0); ; {
+			resp, err := directory.UserDirectoryFetch(ctx, connect.NewRequest(&mdm.UserDirectoryFetchRequest{
+				ProfileKind: "student", ActiveStudentsOnly: true, StudentGroup: group, Course: course, Limit: 200, Offset: offset,
+			}))
+			if err != nil || resp.Msg.GetProfileKind() != "student" {
+				return nil, directoryUnavailable()
+			}
+			for _, u := range resp.Msg.Users {
+				for _, e := range u.Students {
+					if strings.TrimSpace(e.Group) == group && e.Course == course {
+						ids = append(ids, u.Uuid)
+						break
+					}
+				}
+			}
+			if resp.Msg.NextOffset <= offset {
+				return ids, nil
+			}
+			offset = resp.Msg.NextOffset
+		}
+	}
+}
