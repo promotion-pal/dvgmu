@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"log/slog"
 	"net/http"
 	"os"
@@ -23,6 +24,7 @@ import (
 )
 
 type App struct {
+	db         *sql.DB
 	groups     *groupAccess
 	GRPCServer *grpcapp.App
 	taskStore  *storage.TaskStorage
@@ -107,5 +109,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		groups.resolve = applicant.Resolve
 	}
 	certificateToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
-	return &App{groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, certificateToken, log), studyCertificateDocument(db, templates, certificateToken, log))}
+	return &App{db: sqlDB, groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, certificateToken, log), studyCertificateDocument(db, templates, certificateToken, log))}
 }
