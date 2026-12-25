@@ -156,6 +156,26 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			}
 		}
 	}
+	if personal && actor.Student && len(actor.Groups) > 0 {
+		lessons, err := s.store.UnassignedLessons(ctx, actor.Groups, from, to)
+		if err != nil {
+			return nil, err
+		}
+		for _, lesson := range lessons {
+			lesson = personalEvent(lesson, actor, memberships)
+			if matchesEvent(lesson, f) {
+				preview := calendarEventSnapshot(lesson, draft)
+				preview.UnassignedPreview = true
+				result.Events = append(result.Events, preview)
+			}
+		}
+		if len(lessons) > 0 {
+			slices.SortFunc(result.Events, func(a, b *pb.Event) int {
+				return cmp.Or(strings.Compare(a.Details.Date, b.Details.Date),
+					cmp.Compare(a.Details.GetStartMinute(), b.Details.GetStartMinute()), strings.Compare(a.Id, b.Id))
+			})
+		}
+	}
 	transfers, err := s.store.Transfers(ctx, from, to, loadDrafts, scope, input.GetTransfersInRange())
 	if err != nil {
 		return nil, err

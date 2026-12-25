@@ -10,7 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { CollapsibleTrigger } from "@/shared/ui/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
-import { addDays, calendarEventTiming, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatuses, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
+import { addDays, calendarEventTiming, calendarEventsByStart, changeTypes, dateLabel, eventFields, eventStatusLabel, eventSubjectBorder, eventTime, eventTypes, isDepartmentMakeup, isSunday, mobileCalendarRange, scheduleDate, scheduleDayInRange, timeLabel } from "./schedula.utils";
 
 import { CalendarBandRows } from "./schedula-calendar-bands.ui";
 import { calendarBands, lessonCountLabel } from "./schedula-calendar-bands.utils";
@@ -250,7 +250,7 @@ export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHi
     const { date, start, duration, kind, groups, courses, location, remote, instructor: person } = eventFields(event, true);
     const item = event.$typeName === "contract.schedula.entity.Event" ? event : undefined;
     const subjectBorder = eventSubjectBorder(event);
-    const status = eventStatuses[event.status];
+    const status = eventStatusLabel(event);
     const audience = hideAudience ? "" : [
         ...courses.map((course) => `${course}-й курс`),
         ...groups.map(({ group, subgroup }) => subgroup ? `${group} (${subgroup})` : group),

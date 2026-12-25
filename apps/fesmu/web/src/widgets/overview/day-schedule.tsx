@@ -16,7 +16,7 @@ import {
   dateLabel,
   eventFields,
   eventGroupsLabel,
-  eventStatuses,
+  eventStatusLabel,
   eventTypes,
   scheduleDate,
 } from "@/widgets/schedula/schedula.utils";
@@ -68,7 +68,7 @@ function Lesson({
     ? (event.details?.audiences.length === 1 ? "Группа " : "Группы ") + groups
     : eventTypes[kind];
   const room = venue(event);
-  const note = eventStatuses[event.status] || (!changed && changeTypes[event.change]);
+  const note = eventStatusLabel(event) || (!changed && changeTypes[event.change]);
   const details = [note, audience, !changed && room].filter(Boolean).join(" · ");
   return (
     <Link

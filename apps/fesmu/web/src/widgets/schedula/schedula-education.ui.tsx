@@ -28,6 +28,7 @@ import { selectedLectureRows, workloadRemaining } from "./schedula-lecture.utils
 import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } from "./schedula-placement.utils";
 import { SchedulaHallIssues } from "./schedula-issues.ui";
 import { SchedulaRemote } from "./schedula-remote.ui";
+import { SchedulaUnassigned } from "./schedula-unassigned.ui";
 import { lectureHallSelection, seriesDates, workloadTypeFilter, type EducationBlock } from "./schedula-education-blocks.utils";
 import { isCycleType } from "./schedula-cycles.utils";
 import { EducationGrid, type FlowBoard } from "./schedula-education-grid.ui";
@@ -158,6 +159,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                     <Link to={{ pathname: ROUTE.SCHEDULA_TERMS, search: workloadSearch("", term?.id) }}>Учебные годы и праздники</Link>
                 </Button>}
                 <SchedulaRemote initialDate={params.get("from") ?? today()} canPublish={canPublish} onSaved={reload} />
+                {canPublish && term && <SchedulaUnassigned key={term.id + "/" + semester} termId={term.id} termName={term.name} semester={semester} />}
             </div></div>
         {catalog?.error || state?.error ? <CommonServiceError service="schedula" hint={catalog?.error ?? state?.error}
             onRetry={catalog?.error ? () => setVersion(v => v + 1) : reload} /> :

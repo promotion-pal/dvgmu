@@ -313,7 +313,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     }
     const visibleDays = [...days].filter(([day]) => !mobile || upcoming || general && (!day || list) || page?.paged && list || !activeDay ||
         (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
-    const item = selected?.$typeName === "contract.schedula.entity.Event" ? selected : undefined;
+    const item = selected?.$typeName === "contract.schedula.entity.Event" && !selected.unassignedPreview ? selected : undefined;
     const makeup = item && isDepartmentMakeup(item);
     const selectedEdit = item && editEvent(item);
     const published = item && (item.status === EventStatus.PUBLISHED || item.status === EventStatus.TRANSFER);
@@ -557,7 +557,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     {detail.current?.error && <CommonServiceError service="schedula" hint={detail.current.error.rawMessage} onRetry={detail.retry} />}
                     {selected && <SchedulaEventDetails key={selected.id + ":" + ("revision" in selected ? selected.revision : "")}
                         event={selected} canReadHistory={internal?.canOpenChangeQueue} audienceLink={groupView || upcoming ? undefined : audienceLink} venueLink={groupView || upcoming ? undefined : venueLink}
-                        withWorkload={planningDesktop && !makeup && !upcoming && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
+                        withWorkload={planningDesktop && !!item && !makeup && !upcoming && !groupView && !!(internal?.canEdit || internal?.canPublish)} canCancel={planningDesktop && !!publishedEvent}
                         canGoRemote={planningDesktop && !upcoming && !groupView && !!item &&
                             canGoRemote(item, !!internal?.canPublish, !!internal?.canEdit)}
                         academicDurations={catalog?.academicDurations} onRefresh={reload}>

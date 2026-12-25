@@ -68,7 +68,7 @@ func startTestRPC(t *testing.T, svc *service.Service, token string, users mdmcon
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	_, handler := serviceconnect.NewSchedulaServiceHandler(grpc.New(svc, users, profiles, log),
-		connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
+		grpc.RequestLimits(), connect.WithInterceptors(grpc.Authenticate(token, users, profiles)))
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	return serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL), server

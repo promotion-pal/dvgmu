@@ -201,6 +201,12 @@ const (
 	// SchedulaServicePlxDepartmentSaveProcedure is the fully-qualified name of the SchedulaService's
 	// PlxDepartmentSave RPC.
 	SchedulaServicePlxDepartmentSaveProcedure = "/contract.schedula.service.SchedulaService/PlxDepartmentSave"
+	// SchedulaServiceUnassignedVisibilityFetchProcedure is the fully-qualified name of the
+	// SchedulaService's UnassignedVisibilityFetch RPC.
+	SchedulaServiceUnassignedVisibilityFetchProcedure = "/contract.schedula.service.SchedulaService/UnassignedVisibilityFetch"
+	// SchedulaServiceUnassignedVisibilityUpdateProcedure is the fully-qualified name of the
+	// SchedulaService's UnassignedVisibilityUpdate RPC.
+	SchedulaServiceUnassignedVisibilityUpdateProcedure = "/contract.schedula.service.SchedulaService/UnassignedVisibilityUpdate"
 )
 
 // SchedulaServiceClient is a client for the contract.schedula.service.SchedulaService service.
@@ -261,6 +267,8 @@ type SchedulaServiceClient interface {
 	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
 	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
 	PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error)
+	UnassignedVisibilityFetch(context.Context, *connect.Request[service.UnassignedVisibilityFetchRequest]) (*connect.Response[service.UnassignedVisibilityFetchResponse], error)
+	UnassignedVisibilityUpdate(context.Context, *connect.Request[service.UnassignedVisibilityUpdateRequest]) (*connect.Response[service.UnassignedVisibilityUpdateResponse], error)
 }
 
 // NewSchedulaServiceClient constructs a client for the contract.schedula.service.SchedulaService
@@ -610,6 +618,18 @@ func NewSchedulaServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 			connect.WithSchema(schedulaServiceMethods.ByName("PlxDepartmentSave")),
 			connect.WithClientOptions(opts...),
 		),
+		unassignedVisibilityFetch: connect.NewClient[service.UnassignedVisibilityFetchRequest, service.UnassignedVisibilityFetchResponse](
+			httpClient,
+			baseURL+SchedulaServiceUnassignedVisibilityFetchProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("UnassignedVisibilityFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		unassignedVisibilityUpdate: connect.NewClient[service.UnassignedVisibilityUpdateRequest, service.UnassignedVisibilityUpdateResponse](
+			httpClient,
+			baseURL+SchedulaServiceUnassignedVisibilityUpdateProcedure,
+			connect.WithSchema(schedulaServiceMethods.ByName("UnassignedVisibilityUpdate")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -671,6 +691,8 @@ type schedulaServiceClient struct {
 	workloadDelete             *connect.Client[service.WorkloadDeleteRequest, service.WorkloadDeleteResponse]
 	subjectDelete              *connect.Client[service.SubjectDeleteRequest, service.SubjectDeleteResponse]
 	plxDepartmentSave          *connect.Client[service.PlxDepartmentSaveRequest, service.PlxDepartmentSaveResponse]
+	unassignedVisibilityFetch  *connect.Client[service.UnassignedVisibilityFetchRequest, service.UnassignedVisibilityFetchResponse]
+	unassignedVisibilityUpdate *connect.Client[service.UnassignedVisibilityUpdateRequest, service.UnassignedVisibilityUpdateResponse]
 }
 
 // ScheduleFetch calls contract.schedula.service.SchedulaService.ScheduleFetch.
@@ -954,6 +976,18 @@ func (c *schedulaServiceClient) PlxDepartmentSave(ctx context.Context, req *conn
 	return c.plxDepartmentSave.CallUnary(ctx, req)
 }
 
+// UnassignedVisibilityFetch calls
+// contract.schedula.service.SchedulaService.UnassignedVisibilityFetch.
+func (c *schedulaServiceClient) UnassignedVisibilityFetch(ctx context.Context, req *connect.Request[service.UnassignedVisibilityFetchRequest]) (*connect.Response[service.UnassignedVisibilityFetchResponse], error) {
+	return c.unassignedVisibilityFetch.CallUnary(ctx, req)
+}
+
+// UnassignedVisibilityUpdate calls
+// contract.schedula.service.SchedulaService.UnassignedVisibilityUpdate.
+func (c *schedulaServiceClient) UnassignedVisibilityUpdate(ctx context.Context, req *connect.Request[service.UnassignedVisibilityUpdateRequest]) (*connect.Response[service.UnassignedVisibilityUpdateResponse], error) {
+	return c.unassignedVisibilityUpdate.CallUnary(ctx, req)
+}
+
 // SchedulaServiceHandler is an implementation of the contract.schedula.service.SchedulaService
 // service.
 type SchedulaServiceHandler interface {
@@ -1013,6 +1047,8 @@ type SchedulaServiceHandler interface {
 	WorkloadDelete(context.Context, *connect.Request[service.WorkloadDeleteRequest]) (*connect.Response[service.WorkloadDeleteResponse], error)
 	SubjectDelete(context.Context, *connect.Request[service.SubjectDeleteRequest]) (*connect.Response[service.SubjectDeleteResponse], error)
 	PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error)
+	UnassignedVisibilityFetch(context.Context, *connect.Request[service.UnassignedVisibilityFetchRequest]) (*connect.Response[service.UnassignedVisibilityFetchResponse], error)
+	UnassignedVisibilityUpdate(context.Context, *connect.Request[service.UnassignedVisibilityUpdateRequest]) (*connect.Response[service.UnassignedVisibilityUpdateResponse], error)
 }
 
 // NewSchedulaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1358,6 +1394,18 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 		connect.WithSchema(schedulaServiceMethods.ByName("PlxDepartmentSave")),
 		connect.WithHandlerOptions(opts...),
 	)
+	schedulaServiceUnassignedVisibilityFetchHandler := connect.NewUnaryHandler(
+		SchedulaServiceUnassignedVisibilityFetchProcedure,
+		svc.UnassignedVisibilityFetch,
+		connect.WithSchema(schedulaServiceMethods.ByName("UnassignedVisibilityFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	schedulaServiceUnassignedVisibilityUpdateHandler := connect.NewUnaryHandler(
+		SchedulaServiceUnassignedVisibilityUpdateProcedure,
+		svc.UnassignedVisibilityUpdate,
+		connect.WithSchema(schedulaServiceMethods.ByName("UnassignedVisibilityUpdate")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.schedula.service.SchedulaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case SchedulaServiceScheduleFetchProcedure:
@@ -1472,6 +1520,10 @@ func NewSchedulaServiceHandler(svc SchedulaServiceHandler, opts ...connect.Handl
 			schedulaServiceSubjectDeleteHandler.ServeHTTP(w, r)
 		case SchedulaServicePlxDepartmentSaveProcedure:
 			schedulaServicePlxDepartmentSaveHandler.ServeHTTP(w, r)
+		case SchedulaServiceUnassignedVisibilityFetchProcedure:
+			schedulaServiceUnassignedVisibilityFetchHandler.ServeHTTP(w, r)
+		case SchedulaServiceUnassignedVisibilityUpdateProcedure:
+			schedulaServiceUnassignedVisibilityUpdateHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1703,4 +1755,12 @@ func (UnimplementedSchedulaServiceHandler) SubjectDelete(context.Context, *conne
 
 func (UnimplementedSchedulaServiceHandler) PlxDepartmentSave(context.Context, *connect.Request[service.PlxDepartmentSaveRequest]) (*connect.Response[service.PlxDepartmentSaveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.PlxDepartmentSave is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) UnassignedVisibilityFetch(context.Context, *connect.Request[service.UnassignedVisibilityFetchRequest]) (*connect.Response[service.UnassignedVisibilityFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.UnassignedVisibilityFetch is not implemented"))
+}
+
+func (UnimplementedSchedulaServiceHandler) UnassignedVisibilityUpdate(context.Context, *connect.Request[service.UnassignedVisibilityUpdateRequest]) (*connect.Response[service.UnassignedVisibilityUpdateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.schedula.service.SchedulaService.UnassignedVisibilityUpdate is not implemented"))
 }

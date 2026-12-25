@@ -31,6 +31,8 @@ test("personal home preview uses campus dates, published intervals and the actua
         moved,
     ];
     assert.deepEqual(lessonPreview(events, start).current, []);
+    const preview = { ...lesson, status: EventStatus.DRAFT, unassignedPreview: true };
+    assert.deepEqual(lessonPreview([...events, preview], start).current, [preview]);
     assert.deepEqual(lessonPreview(events, { date, minute: 640 }).current, [moved]);
 });
 

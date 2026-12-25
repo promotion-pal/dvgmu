@@ -63,6 +63,8 @@ service SchedulaService {
   rpc WorkloadDelete(WorkloadDeleteRequest) returns (WorkloadDeleteResponse);
   rpc SubjectDelete(SubjectDeleteRequest) returns (SubjectDeleteResponse);
   rpc PlxDepartmentSave(PlxDepartmentSaveRequest) returns (PlxDepartmentSaveResponse);
+  rpc UnassignedVisibilityFetch(UnassignedVisibilityFetchRequest) returns (UnassignedVisibilityFetchResponse);
+  rpc UnassignedVisibilityUpdate(UnassignedVisibilityUpdateRequest) returns (UnassignedVisibilityUpdateResponse);
 }
 
 message CyclesFetchRequest {
@@ -1085,3 +1087,43 @@ message TeachingRoomChange {
   optional int32 capacity = 4;
 }
 message MyRoomsSaveResponse {}
+
+message UnassignedVisibilityFetchRequest {
+  string term_id = 1;
+  int32 semester = 2;
+}
+
+message UnassignedVisibilityRow {
+  string event_id = 1;
+  int32 revision = 2;
+  string date = 3;
+  int32 start_minute = 4;
+  contract.schedula.enum.EventType type = 5;
+  string subject_name = 6;
+  string group = 7;
+  int32 course = 8;
+  string faculty_name = 9;
+  bool visible = 10;
+  string subgroup_label = 11;
+}
+
+message UnassignedVisibilityFetchResponse {
+  repeated UnassignedVisibilityRow rows = 1;
+}
+
+message UnassignedVisibilityChange {
+  string event_id = 1;
+  int32 revision = 2;
+  string group = 3;
+  bool visible = 4;
+}
+
+message UnassignedVisibilityUpdateRequest {
+  string term_id = 1;
+  int32 semester = 2;
+  repeated UnassignedVisibilityChange changes = 3;
+}
+
+message UnassignedVisibilityUpdateResponse {
+  int32 updated = 1;
+}
