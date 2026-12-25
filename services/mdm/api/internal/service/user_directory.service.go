@@ -41,6 +41,16 @@ func (s *UserDirectoryService) Fetch(ctx context.Context, input *pb.UserDirector
 	if q.ProfileKind != "" && q.ProfileKind != "student" && q.ProfileKind != "employee" {
 		return nil, ErrDirectoryQuery
 	}
+	if len(q.UserIds) > 0 {
+		if q.ProfileKind != "employee" || len(q.UserIds) > 200 {
+			return nil, ErrDirectoryQuery
+		}
+		for _, id := range q.UserIds {
+			if id <= 0 {
+				return nil, ErrDirectoryQuery
+			}
+		}
+	}
 	studentFilter := q.ProfileKind == "student" || q.ActiveStudentsOnly || q.Course > 0 || q.FacultyCode > 0 || q.StudentGroup != "" || q.RecordBook != "" || q.StudentStatus != 0
 	employeeFilter := q.ProfileKind == "employee" || q.EmployeeDepartment != 0 || q.EmployeePosition != ""
 	if studentFilter && employeeFilter {

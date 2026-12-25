@@ -1,6 +1,7 @@
 import { connectTransport } from "@/shared/config/api";
 import { createClient } from "@connectrpc/connect";
 import { InventoryService } from "@fesmu/contract/fesmu/service/v1/inventory.service_pb";
+import type { InventoryEmployeeSearchResponse } from "@fesmu/contract/fesmu/service/v1/inventory.service_pb";
 import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity_pb";
 
 export const inventoryClient = createClient(InventoryService, connectTransport);
@@ -18,4 +19,22 @@ export async function fetchInventory(filter: InventoryFilter, signal: AbortSigna
 export async function fetchInventoryRooms(signal: AbortSignal) {
     const { rooms } = await inventoryClient.inventoryRoomFetch({}, { signal });
     return rooms;
+}
+
+export function searchInventoryEmployees(
+    { query, offset, debounce }: { query: string; offset: number; debounce: boolean },
+    done: (page?: InventoryEmployeeSearchResponse) => void,
+) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(() => {
+        inventoryClient.inventoryEmployeeSearch({ query: query.trim(), offset }, { signal }).then(
+            page => { if (!signal.aborted) done(page); },
+            () => { if (!signal.aborted) done(); },
+        );
+    }, debounce ? 300 : 0);
+    return () => {
+        clearTimeout(timer);
+        controller.abort();
+    };
 }

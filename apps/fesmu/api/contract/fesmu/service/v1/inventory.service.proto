@@ -12,6 +12,7 @@ option go_package = "service_v1;service_pb";
 service InventoryService {
     rpc InventoryFetch (InventoryFetchRequest) returns (InventoryFetchResponse);
     rpc InventoryRoomFetch (InventoryRoomFetchRequest) returns (InventoryRoomFetchResponse);
+    rpc InventoryEmployeeSearch (InventoryEmployeeSearchRequest) returns (InventoryEmployeeSearchResponse);
     rpc InventoryCreate (InventoryCreateRequest) returns (InventoryCreateResponse);
     rpc InventoryByID (InventoryByIDRequest) returns (InventoryByIDResponse);
     rpc InventoryUpdate (InventoryUpdateRequest) returns (InventoryUpdateResponse);
@@ -108,4 +109,19 @@ message InventoryDeleteRequest {
 message InventoryDeleteResponse {
     bool success = 1;
     string message = 2;
+}
+
+message InventoryEmployeeSearchRequest {
+    string query = 1;
+    int32 offset = 2;
+}
+
+message InventoryEmployee {
+    int64 user_id = 1;
+    string full_name = 2;
+}
+
+message InventoryEmployeeSearchResponse {
+    repeated InventoryEmployee employees = 1;
+    int32 next_offset = 2;
 }

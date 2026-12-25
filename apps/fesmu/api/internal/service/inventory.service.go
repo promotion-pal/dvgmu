@@ -30,14 +30,15 @@ type InventoryRooms interface {
 }
 
 type InventoryService struct {
-	rooms    InventoryRooms
-	log      *slog.Logger
-	saver    InventorySaver
-	provider InventoryProvider
+	rooms     InventoryRooms
+	directory InventoryDirectory
+	log       *slog.Logger
+	saver     InventorySaver
+	provider  InventoryProvider
 }
 
-func NewInventoryService(log *slog.Logger, saver InventorySaver, provider InventoryProvider, rooms InventoryRooms) *InventoryService {
-	return &InventoryService{log: log, saver: saver, provider: provider, rooms: rooms}
+func NewInventoryService(log *slog.Logger, saver InventorySaver, provider InventoryProvider, rooms InventoryRooms, directory InventoryDirectory) *InventoryService {
+	return &InventoryService{log: log, saver: saver, provider: provider, rooms: rooms, directory: directory}
 }
 
 func (s *InventoryService) InventoryRoomFetch(ctx context.Context) ([]*pb.InventoryRoom, error) {
@@ -54,6 +55,7 @@ func (s *InventoryService) InventoryFetch(ctx context.Context, roomID *string, u
 		return nil, err
 	}
 
+	s.fillResponsibleNames(ctx, list)
 	log.Info(utils.MSGFetchSuccess("inventory", len(list)))
 	return list, nil
 }
@@ -72,6 +74,7 @@ func (s *InventoryService) InventoryByID(ctx context.Context, id int64) (*models
 		return nil, err
 	}
 
+	s.fillResponsibleNames(ctx, []*models.Inventory{item})
 	return item, nil
 }
 
@@ -89,6 +92,10 @@ func (s *InventoryService) InventoryCreate(ctx context.Context, params models.In
 		return 0, connect.NewError(connect.CodeInvalidArgument, errors.New("выберите помещение"))
 	}
 	if err := s.rooms.ValidateRoom(ctx, *inventory.RoomID); err != nil {
+		return 0, err
+	}
+
+	if err := s.validateResponsible(ctx, inventory.ResponsibleUserID); err != nil {
 		return 0, err
 	}
 
@@ -132,6 +139,12 @@ func (s *InventoryService) InventoryUpdate(ctx context.Context, id int64, params
 	inventory.ID = id
 	if inventory.RoomID != nil {
 		if err := s.rooms.ValidateRoom(ctx, *inventory.RoomID); err != nil {
+			return err
+		}
+	}
+
+	if len(paths) == 0 || slices.Contains(paths, "responsible_user_id") {
+		if err := s.validateResponsible(ctx, inventory.ResponsibleUserID); err != nil {
 			return err
 		}
 	}

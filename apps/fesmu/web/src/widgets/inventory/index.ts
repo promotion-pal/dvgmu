@@ -1,5 +1,5 @@
 export { InventoryList } from "./inventory.ui";
-export { searchInventory, unmappedLabel } from "./inventory.utils";
+export { responsibleLabel, searchInventory, unmappedLabel } from "./inventory.utils";
 export {
     useInventory,
     useInventoryList,

@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { fetchInventory, fetchInventoryRooms, inventoryClient } from "./inventory.api";
 import type { InventoryFilter } from "./inventory.api";
-import { inventoryCreateSchema, inventorySchema } from "./inventory.schema";
+import { inventoryCreateSchema, inventoryEditSchema, type inventorySchema } from "./inventory.schema";
 import { inventoryDefaults, inventoryPayload, roomOptions } from "./inventory.utils";
 
 const INVENTORY_TYPE_LABEL: Record<InventoryType, string> = {
@@ -95,7 +95,7 @@ export function useInventory(filter: InventoryFilter) {
 
 export function useInventoryForm(onSaved: () => void, item?: Inventory, roomId?: string) {
     const form = useForm<z.input<typeof inventorySchema>, unknown, z.output<typeof inventorySchema>>({
-        resolver: zodResolver(item ? inventorySchema : inventoryCreateSchema),
+        resolver: zodResolver(item ? inventoryEditSchema(item.responsibleUserId) : inventoryCreateSchema),
         defaultValues: inventoryDefaults(item, roomId),
     });
 
@@ -107,7 +107,10 @@ export function useInventoryForm(onSaved: () => void, item?: Inventory, roomId?:
         }
         try {
             const response = item
-                ? await inventoryClient.inventoryUpdate({ ...payload, id: item.id })
+                ? await inventoryClient.inventoryUpdate({
+                    ...payload, id: item.id,
+                    responsibleUserId: payload.responsibleUserId === item.responsibleUserId ? undefined : payload.responsibleUserId,
+                })
                 : await inventoryClient.inventoryCreate(payload);
 
             if (!response.success) {

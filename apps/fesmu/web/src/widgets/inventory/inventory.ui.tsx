@@ -16,7 +16,7 @@ import { INVENTORY_STATUS_BADGE_VARIANT, INVENTORY_STATUS_LABEL, INVENTORY_TYPE_
 import type { useInventory } from "./Inventory.fn";
 import { InventoryForm } from "./inventory.form";
 import { inventoryClient } from "./inventory.api";
-import { roomMappingIssue, unmappedLabel } from "./inventory.utils";
+import { responsibleLabel, roomMappingIssue, unmappedLabel } from "./inventory.utils";
 
 type InventoryState = ReturnType<typeof useInventory>;
 
@@ -166,6 +166,10 @@ function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemP
             </div>
 
             <dl className="mt-auto flex flex-wrap justify-between gap-x-4 gap-y-2 text-sm tabular-nums">
+                <div className="w-full">
+                    <dt className="text-muted-foreground">Ответственный</dt>
+                    <dd>{responsibleLabel(item.responsibleUserId, item.responsibleFullName)}</dd>
+                </div>
                 <div>
                     <dt className="text-muted-foreground">Цена покупки</dt>
                     <dd className="text-base font-medium">{item.purchasePrice === undefined ? "—" : formatMoney(item.purchasePrice)}</dd>
@@ -178,7 +182,6 @@ function InventoryListItem({ item, locationLabel, expanded }: InventoryListItemP
             {expanded && (
                 <dl className="grid gap-2 border-t border-divider pt-3 text-sm tabular-nums">
                     {[
-                        ["Ответственный (ID)", item.responsibleUserId ? String(item.responsibleUserId) : "—"],
                         ["Создано", formatDate("datetime", item.createdAt)],
                         ["Обновлено", formatDate("datetime", item.updatedAt)],
                     ].map(([label, value]) => (

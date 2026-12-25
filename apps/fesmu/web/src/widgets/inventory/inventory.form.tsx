@@ -5,6 +5,7 @@ import type { Inventory } from "@fesmu/contract/fesmu/entity/v1/inventory.entity
 import { useReducer } from "react";
 import { Controller, FormProvider } from "react-hook-form";
 import { INVENTORY_STATUS_LABEL, INVENTORY_TYPE_LABEL, useInventoryForm } from "./Inventory.fn";
+import { ResponsiblePicker } from "./responsible-picker";
 import type { InventorySchema } from "./inventory.schema";
 import { roomMappingIssue, type RoomOptions } from "./inventory.utils";
 
@@ -86,11 +87,10 @@ export function InventoryForm({ item, roomId, options, onSaved }: InventoryFormP
                     </div>
                 )} />
 
-                <FieldInput
-                    name="responsibleUserId"
-                    label="Ответственный (ID пользователя)"
-                    placeholder="Необязательно"
-                />
+                <Controller name="responsibleUserId" control={form.control} render={({ field, fieldState }) => (
+                    <ResponsiblePicker value={field.value ?? ""} onChange={field.onChange}
+                        initialName={item?.responsibleFullName} error={fieldState.error?.message} />
+                )} />
 
                 <FieldInput
                     name="purchasePrice"

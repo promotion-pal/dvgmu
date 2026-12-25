@@ -209,10 +209,11 @@ func TestAuthorize_BySections(t *testing.T) {
 		return context.WithValue(context.Background(), userKey, &User{UUID: "u", Roles: roles, Permissions: perms})
 	}
 	const (
-		rooms = "/contract.service.v1.InventoryService/InventoryRoomFetch"
-		read  = "/contract.service.v1.InventoryService/InventoryFetch"
-		byID  = "/contract.service.v1.InventoryService/InventoryByID"
-		write = "/contract.service.v1.InventoryService/InventoryUpdate"
+		employees = "/contract.service.v1.InventoryService/InventoryEmployeeSearch"
+		rooms     = "/contract.service.v1.InventoryService/InventoryRoomFetch"
+		read      = "/contract.service.v1.InventoryService/InventoryFetch"
+		byID      = "/contract.service.v1.InventoryService/InventoryByID"
+		write     = "/contract.service.v1.InventoryService/InventoryUpdate"
 	)
 	fetch, post := Perm(SectionInventory, ActionFetch), Perm(SectionInventory, ActionPost)
 	cases := []struct {
@@ -226,6 +227,9 @@ func TestAuthorize_BySections(t *testing.T) {
 		{"fetch → by id", as(nil, fetch), byID, true},
 		{"fetch → rooms", as(nil, fetch), rooms, true},
 		{"post → rooms", as(nil, post), rooms, true},
+		{"fetch → employees", as(nil, fetch), employees, false},
+		{"post → employees", as(nil, post), employees, true},
+		{"infrastructure → employees", as(nil, Perm(SectionInfrastructure, ActionPost)), employees, false},
 		{"infrastructure → rooms", as(nil, Perm(SectionInfrastructure, ActionPost)), rooms, false},
 		{"infrastructure → inventory", as(nil, Perm(SectionInfrastructure, ActionPost)), read, false},
 		{"fetch → write", as(nil, fetch), write, false},

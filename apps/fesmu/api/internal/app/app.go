@@ -64,7 +64,7 @@ func New(
 
 	inventoryStorage := storage.InventoryStorageNew(db)
 	inventoryRooms := storage.NewInventoryRooms(cfg.Packages.Facilities, cfg.Packages.FacilitiesToken)
-	inventoryService := service.NewInventoryService(log, inventoryStorage, inventoryStorage, inventoryRooms)
+	inventoryService := service.NewInventoryService(log, inventoryStorage, inventoryStorage, inventoryRooms, mdm.NewDirectory(cfg.Packages.MDM))
 	inventoryHandler := grpc.InventoryNewController(inventoryService)
 
 	scheduleStorage := storage.ScheduleStorageNew(db)

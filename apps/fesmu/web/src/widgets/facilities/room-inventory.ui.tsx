@@ -5,7 +5,7 @@ import { CommonControlState, CommonServiceError } from "@/shared/components/stat
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { Button } from "@/shared/ui/button";
-import { useInventoryList } from "@/widgets/inventory";
+import { responsibleLabel, useInventoryList } from "@/widgets/inventory";
 
 export function RoomInventory({ roomId }: { roomId: string }) {
     if (!roomId.trim()) return null;
@@ -36,6 +36,9 @@ function InventoryPanel({ roomId }: { roomId: string }) {
                 {list.map(item => <li key={item.id.toString()} className="flex flex-wrap items-baseline justify-between gap-x-2 py-2 wrap-anywhere">
                     <span>{item.title}</span>
                     {item.inventoryNumber && <span className="text-muted-foreground tabular-nums">Инв. №{item.inventoryNumber}</span>}
+                    {!!item.responsibleUserId && <span className="w-full text-muted-foreground">
+                        Ответственный: {responsibleLabel(item.responsibleUserId, item.responsibleFullName)}
+                    </span>}
                 </li>)}
             </ul>
         </CommonControlState>

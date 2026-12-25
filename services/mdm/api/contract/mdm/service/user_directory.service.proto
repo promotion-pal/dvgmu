@@ -28,6 +28,7 @@ message UserDirectoryFetchRequest {
   string profile_kind = 16;
   // Current enrollments, including imported records with unspecified status.
   bool active_students_only = 17;
+  repeated int64 user_ids = 18; // Employee profiles only.
 }
 message UserDirectoryStudent {
   int32 faculty_code = 1;
@@ -47,6 +48,7 @@ message UserDirectoryEntry {
   repeated contract.enum.UserRole roles = 3;
   repeated UserDirectoryStudent students = 4;
   repeated UserDirectoryEmployee employees = 5;
+  int64 user_id = 6; // Employee profiles only.
 }
 message UserDirectoryStudentFacet {
   int32 faculty_code = 1;

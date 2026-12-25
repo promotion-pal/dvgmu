@@ -5,6 +5,11 @@ import type { InventorySchema } from "./inventory.schema";
 
 export const unmappedLabel = "Помещение не сопоставлено";
 
+export function responsibleLabel(id: bigint | string, fullName?: string) {
+    if (!id) return "Не назначен";
+    return fullName ? `${fullName} · ID ${id}` : `ID ${id}`;
+}
+
 export function roomMappingIssue(item: Inventory) {
     return item.roomMappingIssue || "Нет подтверждённой привязки к помещению";
 }

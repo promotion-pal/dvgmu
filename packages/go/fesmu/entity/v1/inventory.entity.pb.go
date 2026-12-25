@@ -33,16 +33,17 @@ type Inventory struct {
 	PurchasePrice   *float64               `protobuf:"fixed64,6,opt,name=purchase_price,json=purchasePrice,proto3,oneof" json:"purchase_price,omitempty"`
 	PurchaseDate    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=purchase_date,json=purchaseDate,proto3" json:"purchase_date,omitempty"`
 	// Deprecated: Marked as deprecated in fesmu/entity/v1/inventory.entity.proto.
-	InfrastructureId  int64                  `protobuf:"varint,8,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
-	ResponsibleUserId int64                  `protobuf:"varint,9,opt,name=responsible_user_id,json=responsibleUserId,proto3" json:"responsible_user_id,omitempty"`
-	Status            v1.InventoryStatus     `protobuf:"varint,10,opt,name=status,proto3,enum=contract.enum.v1.InventoryStatus" json:"status,omitempty"`
-	Type              v1.InventoryType       `protobuf:"varint,11,opt,name=type,proto3,enum=contract.enum.v1.InventoryType" json:"type,omitempty"`
-	CreatedAt         *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt         *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	RoomId            *string                `protobuf:"bytes,14,opt,name=room_id,json=roomId,proto3,oneof" json:"room_id,omitempty"`
-	RoomMappingIssue  string                 `protobuf:"bytes,15,opt,name=room_mapping_issue,json=roomMappingIssue,proto3" json:"room_mapping_issue,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	InfrastructureId    int64                  `protobuf:"varint,8,opt,name=infrastructure_id,json=infrastructureId,proto3" json:"infrastructure_id,omitempty"`
+	ResponsibleUserId   int64                  `protobuf:"varint,9,opt,name=responsible_user_id,json=responsibleUserId,proto3" json:"responsible_user_id,omitempty"`
+	Status              v1.InventoryStatus     `protobuf:"varint,10,opt,name=status,proto3,enum=contract.enum.v1.InventoryStatus" json:"status,omitempty"`
+	Type                v1.InventoryType       `protobuf:"varint,11,opt,name=type,proto3,enum=contract.enum.v1.InventoryType" json:"type,omitempty"`
+	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt           *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	RoomId              *string                `protobuf:"bytes,14,opt,name=room_id,json=roomId,proto3,oneof" json:"room_id,omitempty"`
+	RoomMappingIssue    string                 `protobuf:"bytes,15,opt,name=room_mapping_issue,json=roomMappingIssue,proto3" json:"room_mapping_issue,omitempty"`
+	ResponsibleFullName string                 `protobuf:"bytes,16,opt,name=responsible_full_name,json=responsibleFullName,proto3" json:"responsible_full_name,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Inventory) Reset() {
@@ -181,11 +182,18 @@ func (x *Inventory) GetRoomMappingIssue() string {
 	return ""
 }
 
+func (x *Inventory) GetResponsibleFullName() string {
+	if x != nil {
+		return x.ResponsibleFullName
+	}
+	return ""
+}
+
 var File_fesmu_entity_v1_inventory_entity_proto protoreflect.FileDescriptor
 
 const file_fesmu_entity_v1_inventory_entity_proto_rawDesc = "" +
 	"\n" +
-	"&fesmu/entity/v1/inventory.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"fesmu/enum/v1/inventory.enum.proto\"\xc2\x05\n" +
+	"&fesmu/entity/v1/inventory.entity.proto\x12\x12contract.entity.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"fesmu/enum/v1/inventory.enum.proto\"\xf6\x05\n" +
 	"\tInventory\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -204,7 +212,8 @@ const file_fesmu_entity_v1_inventory_entity_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1c\n" +
 	"\aroom_id\x18\x0e \x01(\tH\x01R\x06roomId\x88\x01\x01\x12,\n" +
-	"\x12room_mapping_issue\x18\x0f \x01(\tR\x10roomMappingIssueB\x11\n" +
+	"\x12room_mapping_issue\x18\x0f \x01(\tR\x10roomMappingIssue\x122\n" +
+	"\x15responsible_full_name\x18\x10 \x01(\tR\x13responsibleFullNameB\x11\n" +
 	"\x0f_purchase_priceB\n" +
 	"\n" +
 	"\b_room_idB\xc1\x01\n" +

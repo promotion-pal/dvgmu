@@ -23,4 +23,12 @@ export const inventorySchema = z.object({
 });
 
 export const inventoryCreateSchema = inventorySchema.required({ roomId: true });
+
+export function inventoryEditSchema(responsibleUserId: bigint) {
+    if (responsibleUserId >= 0n) return inventorySchema;
+    return inventorySchema.extend({
+        responsibleUserId: inventorySchema.shape.responsibleUserId.or(z.literal(String(responsibleUserId))),
+    });
+}
+
 export type InventorySchema = z.infer<typeof inventorySchema>;

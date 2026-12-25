@@ -75,6 +75,66 @@ func TestUserDirectoryPostgresPaginationAndFacets(t *testing.T) {
 	}
 }
 
+func TestEmployeeDirectoryPostgresPagesAndUserIDs(t *testing.T) {
+	db := testDB(t)
+	dir := UserDirectoryStorageNew(db)
+	const count = 123
+	users := make([]models.User, count+1)
+	for i := range users {
+		users[i] = models.User{LastName: "Roster", FirstName: "Test", Email: fmt.Sprintf("roster%d@example.test", i)}
+	}
+	users[count-1].LastName = "RosterZ"
+	users[0].Roles = []models.UserRole{{Role: enum.UserRole_USER_ROLE_TEACHER}}
+	for _, i := range []int{1, count} {
+		users[i].Roles = []models.UserRole{{Role: enum.UserRole_USER_ROLE_STUDENT}}
+		users[i].Student = &models.Student{Group: "201", RecordBook: fmt.Sprintf("2025%03d", i)}
+	}
+	if err := db.Create(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	employees := []models.Employee{{UserID: users[0].ID, Department: 2}}
+	for _, u := range users[:count] {
+		employees = append(employees, models.Employee{UserID: u.ID, Department: 1})
+	}
+	if err := db.Create(&employees).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	fetch := func(q *pb.UserDirectoryFetchRequest) *pb.UserDirectoryFetchResponse {
+		t.Helper()
+		page, err := dir.UserDirectoryFetch(context.Background(), q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page
+	}
+	q := &pb.UserDirectoryFetchRequest{ProfileKind: "employee", Query: "Roster", Limit: 50}
+	for _, tc := range []struct{ offset, size, next int }{{0, 50, 50}, {50, 50, 100}, {100, 23, 0}} {
+		offset := tc.offset
+		q.Offset = int32(offset)
+		page := fetch(q)
+		if page.Total != count || len(page.Users) != tc.size || int(page.NextOffset) != tc.next {
+			t.Fatalf("offset %d: total=%d size=%d next=%d", offset, page.Total, len(page.Users), page.NextOffset)
+		}
+		for i, entry := range page.Users {
+			if entry.UserId != users[offset+i].ID || len(entry.Employees) == 0 || len(entry.Students) != 0 {
+				t.Fatalf("unexpected employee at %d: %v", offset+i, entry)
+			}
+		}
+	}
+	q.Offset, q.Query = 0, "rosterz test"
+	if page := fetch(q); page.Total != 1 || len(page.Users) != 1 || page.Users[0].UserId != users[count-1].ID {
+		t.Fatalf("employee search missed last page: %v", page)
+	}
+	q.Query, q.UserIds = "", []int64{users[1].ID, users[count].ID}
+	if page := fetch(q); page.Total != 1 || len(page.Users) != 1 || page.Users[0].UserId != users[1].ID {
+		t.Fatalf("employee filter must exclude student-only ID: %v", page)
+	}
+	if page := fetch(&pb.UserDirectoryFetchRequest{ProfileKind: "student", Query: "Roster", Limit: 50}); len(page.Users) != 2 || page.Users[0].UserId != 0 {
+		t.Fatal("student directory should not expose employee user IDs")
+	}
+}
+
 func TestStudentProfileDoesNotRequireLoginRoleOrActivatedAccount(t *testing.T) {
 	db, err := gorm.Open(postgres.New(postgres.Config{DSN: "host=localhost user=test dbname=test"}), &gorm.Config{DryRun: true, DisableAutomaticPing: true})
 	if err != nil {

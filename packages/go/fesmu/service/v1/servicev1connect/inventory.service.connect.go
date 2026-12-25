@@ -39,6 +39,9 @@ const (
 	// InventoryServiceInventoryRoomFetchProcedure is the fully-qualified name of the InventoryService's
 	// InventoryRoomFetch RPC.
 	InventoryServiceInventoryRoomFetchProcedure = "/contract.service.v1.InventoryService/InventoryRoomFetch"
+	// InventoryServiceInventoryEmployeeSearchProcedure is the fully-qualified name of the
+	// InventoryService's InventoryEmployeeSearch RPC.
+	InventoryServiceInventoryEmployeeSearchProcedure = "/contract.service.v1.InventoryService/InventoryEmployeeSearch"
 	// InventoryServiceInventoryCreateProcedure is the fully-qualified name of the InventoryService's
 	// InventoryCreate RPC.
 	InventoryServiceInventoryCreateProcedure = "/contract.service.v1.InventoryService/InventoryCreate"
@@ -57,6 +60,7 @@ const (
 type InventoryServiceClient interface {
 	InventoryFetch(context.Context, *connect.Request[v1.InventoryFetchRequest]) (*connect.Response[v1.InventoryFetchResponse], error)
 	InventoryRoomFetch(context.Context, *connect.Request[v1.InventoryRoomFetchRequest]) (*connect.Response[v1.InventoryRoomFetchResponse], error)
+	InventoryEmployeeSearch(context.Context, *connect.Request[v1.InventoryEmployeeSearchRequest]) (*connect.Response[v1.InventoryEmployeeSearchResponse], error)
 	InventoryCreate(context.Context, *connect.Request[v1.InventoryCreateRequest]) (*connect.Response[v1.InventoryCreateResponse], error)
 	InventoryByID(context.Context, *connect.Request[v1.InventoryByIDRequest]) (*connect.Response[v1.InventoryByIDResponse], error)
 	InventoryUpdate(context.Context, *connect.Request[v1.InventoryUpdateRequest]) (*connect.Response[v1.InventoryUpdateResponse], error)
@@ -84,6 +88,12 @@ func NewInventoryServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+InventoryServiceInventoryRoomFetchProcedure,
 			connect.WithSchema(inventoryServiceMethods.ByName("InventoryRoomFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		inventoryEmployeeSearch: connect.NewClient[v1.InventoryEmployeeSearchRequest, v1.InventoryEmployeeSearchResponse](
+			httpClient,
+			baseURL+InventoryServiceInventoryEmployeeSearchProcedure,
+			connect.WithSchema(inventoryServiceMethods.ByName("InventoryEmployeeSearch")),
 			connect.WithClientOptions(opts...),
 		),
 		inventoryCreate: connect.NewClient[v1.InventoryCreateRequest, v1.InventoryCreateResponse](
@@ -115,12 +125,13 @@ func NewInventoryServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // inventoryServiceClient implements InventoryServiceClient.
 type inventoryServiceClient struct {
-	inventoryFetch     *connect.Client[v1.InventoryFetchRequest, v1.InventoryFetchResponse]
-	inventoryRoomFetch *connect.Client[v1.InventoryRoomFetchRequest, v1.InventoryRoomFetchResponse]
-	inventoryCreate    *connect.Client[v1.InventoryCreateRequest, v1.InventoryCreateResponse]
-	inventoryByID      *connect.Client[v1.InventoryByIDRequest, v1.InventoryByIDResponse]
-	inventoryUpdate    *connect.Client[v1.InventoryUpdateRequest, v1.InventoryUpdateResponse]
-	inventoryDelete    *connect.Client[v1.InventoryDeleteRequest, v1.InventoryDeleteResponse]
+	inventoryFetch          *connect.Client[v1.InventoryFetchRequest, v1.InventoryFetchResponse]
+	inventoryRoomFetch      *connect.Client[v1.InventoryRoomFetchRequest, v1.InventoryRoomFetchResponse]
+	inventoryEmployeeSearch *connect.Client[v1.InventoryEmployeeSearchRequest, v1.InventoryEmployeeSearchResponse]
+	inventoryCreate         *connect.Client[v1.InventoryCreateRequest, v1.InventoryCreateResponse]
+	inventoryByID           *connect.Client[v1.InventoryByIDRequest, v1.InventoryByIDResponse]
+	inventoryUpdate         *connect.Client[v1.InventoryUpdateRequest, v1.InventoryUpdateResponse]
+	inventoryDelete         *connect.Client[v1.InventoryDeleteRequest, v1.InventoryDeleteResponse]
 }
 
 // InventoryFetch calls contract.service.v1.InventoryService.InventoryFetch.
@@ -131,6 +142,11 @@ func (c *inventoryServiceClient) InventoryFetch(ctx context.Context, req *connec
 // InventoryRoomFetch calls contract.service.v1.InventoryService.InventoryRoomFetch.
 func (c *inventoryServiceClient) InventoryRoomFetch(ctx context.Context, req *connect.Request[v1.InventoryRoomFetchRequest]) (*connect.Response[v1.InventoryRoomFetchResponse], error) {
 	return c.inventoryRoomFetch.CallUnary(ctx, req)
+}
+
+// InventoryEmployeeSearch calls contract.service.v1.InventoryService.InventoryEmployeeSearch.
+func (c *inventoryServiceClient) InventoryEmployeeSearch(ctx context.Context, req *connect.Request[v1.InventoryEmployeeSearchRequest]) (*connect.Response[v1.InventoryEmployeeSearchResponse], error) {
+	return c.inventoryEmployeeSearch.CallUnary(ctx, req)
 }
 
 // InventoryCreate calls contract.service.v1.InventoryService.InventoryCreate.
@@ -157,6 +173,7 @@ func (c *inventoryServiceClient) InventoryDelete(ctx context.Context, req *conne
 type InventoryServiceHandler interface {
 	InventoryFetch(context.Context, *connect.Request[v1.InventoryFetchRequest]) (*connect.Response[v1.InventoryFetchResponse], error)
 	InventoryRoomFetch(context.Context, *connect.Request[v1.InventoryRoomFetchRequest]) (*connect.Response[v1.InventoryRoomFetchResponse], error)
+	InventoryEmployeeSearch(context.Context, *connect.Request[v1.InventoryEmployeeSearchRequest]) (*connect.Response[v1.InventoryEmployeeSearchResponse], error)
 	InventoryCreate(context.Context, *connect.Request[v1.InventoryCreateRequest]) (*connect.Response[v1.InventoryCreateResponse], error)
 	InventoryByID(context.Context, *connect.Request[v1.InventoryByIDRequest]) (*connect.Response[v1.InventoryByIDResponse], error)
 	InventoryUpdate(context.Context, *connect.Request[v1.InventoryUpdateRequest]) (*connect.Response[v1.InventoryUpdateResponse], error)
@@ -180,6 +197,12 @@ func NewInventoryServiceHandler(svc InventoryServiceHandler, opts ...connect.Han
 		InventoryServiceInventoryRoomFetchProcedure,
 		svc.InventoryRoomFetch,
 		connect.WithSchema(inventoryServiceMethods.ByName("InventoryRoomFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	inventoryServiceInventoryEmployeeSearchHandler := connect.NewUnaryHandler(
+		InventoryServiceInventoryEmployeeSearchProcedure,
+		svc.InventoryEmployeeSearch,
+		connect.WithSchema(inventoryServiceMethods.ByName("InventoryEmployeeSearch")),
 		connect.WithHandlerOptions(opts...),
 	)
 	inventoryServiceInventoryCreateHandler := connect.NewUnaryHandler(
@@ -212,6 +235,8 @@ func NewInventoryServiceHandler(svc InventoryServiceHandler, opts ...connect.Han
 			inventoryServiceInventoryFetchHandler.ServeHTTP(w, r)
 		case InventoryServiceInventoryRoomFetchProcedure:
 			inventoryServiceInventoryRoomFetchHandler.ServeHTTP(w, r)
+		case InventoryServiceInventoryEmployeeSearchProcedure:
+			inventoryServiceInventoryEmployeeSearchHandler.ServeHTTP(w, r)
 		case InventoryServiceInventoryCreateProcedure:
 			inventoryServiceInventoryCreateHandler.ServeHTTP(w, r)
 		case InventoryServiceInventoryByIDProcedure:
@@ -235,6 +260,10 @@ func (UnimplementedInventoryServiceHandler) InventoryFetch(context.Context, *con
 
 func (UnimplementedInventoryServiceHandler) InventoryRoomFetch(context.Context, *connect.Request[v1.InventoryRoomFetchRequest]) (*connect.Response[v1.InventoryRoomFetchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.InventoryService.InventoryRoomFetch is not implemented"))
+}
+
+func (UnimplementedInventoryServiceHandler) InventoryEmployeeSearch(context.Context, *connect.Request[v1.InventoryEmployeeSearchRequest]) (*connect.Response[v1.InventoryEmployeeSearchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.InventoryService.InventoryEmployeeSearch is not implemented"))
 }
 
 func (UnimplementedInventoryServiceHandler) InventoryCreate(context.Context, *connect.Request[v1.InventoryCreateRequest]) (*connect.Response[v1.InventoryCreateResponse], error) {

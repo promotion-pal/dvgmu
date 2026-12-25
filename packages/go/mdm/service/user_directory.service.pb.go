@@ -41,7 +41,8 @@ type UserDirectoryFetchRequest struct {
 	// Educational/employment record type, independent of manually granted login roles.
 	ProfileKind string `protobuf:"bytes,16,opt,name=profile_kind,json=profileKind,proto3" json:"profile_kind,omitempty"`
 	// Current enrollments, including imported records with unspecified status.
-	ActiveStudentsOnly bool `protobuf:"varint,17,opt,name=active_students_only,json=activeStudentsOnly,proto3" json:"active_students_only,omitempty"`
+	ActiveStudentsOnly bool    `protobuf:"varint,17,opt,name=active_students_only,json=activeStudentsOnly,proto3" json:"active_students_only,omitempty"`
+	UserIds            []int64 `protobuf:"varint,18,rep,packed,name=user_ids,json=userIds,proto3" json:"user_ids,omitempty"` // Employee profiles only.
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -188,6 +189,13 @@ func (x *UserDirectoryFetchRequest) GetActiveStudentsOnly() bool {
 	return false
 }
 
+func (x *UserDirectoryFetchRequest) GetUserIds() []int64 {
+	if x != nil {
+		return x.UserIds
+	}
+	return nil
+}
+
 type UserDirectoryStudent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FacultyCode   int32                  `protobuf:"varint,1,opt,name=faculty_code,json=facultyCode,proto3" json:"faculty_code,omitempty"`
@@ -323,6 +331,7 @@ type UserDirectoryEntry struct {
 	Roles         []enum.UserRole          `protobuf:"varint,3,rep,packed,name=roles,proto3,enum=contract.enum.UserRole" json:"roles,omitempty"`
 	Students      []*UserDirectoryStudent  `protobuf:"bytes,4,rep,name=students,proto3" json:"students,omitempty"`
 	Employees     []*UserDirectoryEmployee `protobuf:"bytes,5,rep,name=employees,proto3" json:"employees,omitempty"`
+	UserId        int64                    `protobuf:"varint,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // Employee profiles only.
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -390,6 +399,13 @@ func (x *UserDirectoryEntry) GetEmployees() []*UserDirectoryEmployee {
 		return x.Employees
 	}
 	return nil
+}
+
+func (x *UserDirectoryEntry) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
 }
 
 type UserDirectoryStudentFacet struct {
@@ -549,7 +565,7 @@ var File_mdm_service_user_directory_service_proto protoreflect.FileDescriptor
 
 const file_mdm_service_user_directory_service_proto_rawDesc = "" +
 	"\n" +
-	"(mdm/service/user_directory.service.proto\x12\x10contract.service\x1a\x18mdm/enum/user.enum.proto\"\xb8\x05\n" +
+	"(mdm/service/user_directory.service.proto\x12\x10contract.service\x1a\x18mdm/enum/user.enum.proto\"\xd3\x05\n" +
 	"\x19UserDirectoryFetchRequest\x12+\n" +
 	"\x04role\x18\x01 \x01(\x0e2\x17.contract.enum.UserRoleR\x04role\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12!\n" +
@@ -569,7 +585,8 @@ const file_mdm_service_user_directory_service_proto_rawDesc = "" +
 	"\vuser_status\x18\x0f \x01(\x0e2\x19.contract.enum.UserStatusR\n" +
 	"userStatus\x12!\n" +
 	"\fprofile_kind\x18\x10 \x01(\tR\vprofileKind\x120\n" +
-	"\x14active_students_only\x18\x11 \x01(\bR\x12activeStudentsOnlyJ\x04\b\n" +
+	"\x14active_students_only\x18\x11 \x01(\bR\x12activeStudentsOnly\x12\x19\n" +
+	"\buser_ids\x18\x12 \x03(\x03R\auserIdsJ\x04\b\n" +
 	"\x10\v\"\xc4\x01\n" +
 	"\x14UserDirectoryStudent\x12!\n" +
 	"\ffaculty_code\x18\x01 \x01(\x05R\vfacultyCode\x12\x16\n" +
@@ -581,13 +598,14 @@ const file_mdm_service_user_directory_service_proto_rawDesc = "" +
 	"\n" +
 	"department\x18\x01 \x01(\x0e2%.contract.enum.UserEmployeeDepartmentR\n" +
 	"department\x12\x1a\n" +
-	"\bposition\x18\x02 \x01(\tR\bpositionJ\x04\b\x03\x10\x04\"\xff\x01\n" +
+	"\bposition\x18\x02 \x01(\tR\bpositionJ\x04\b\x03\x10\x04\"\x98\x02\n" +
 	"\x12UserDirectoryEntry\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x1b\n" +
 	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12-\n" +
 	"\x05roles\x18\x03 \x03(\x0e2\x17.contract.enum.UserRoleR\x05roles\x12B\n" +
 	"\bstudents\x18\x04 \x03(\v2&.contract.service.UserDirectoryStudentR\bstudents\x12E\n" +
-	"\temployees\x18\x05 \x03(\v2'.contract.service.UserDirectoryEmployeeR\temployees\"\xa5\x01\n" +
+	"\temployees\x18\x05 \x03(\v2'.contract.service.UserDirectoryEmployeeR\temployees\x12\x17\n" +
+	"\auser_id\x18\x06 \x01(\x03R\x06userId\"\xa5\x01\n" +
 	"\x19UserDirectoryStudentFacet\x12!\n" +
 	"\ffaculty_code\x18\x01 \x01(\x05R\vfacultyCode\x12\x16\n" +
 	"\x06course\x18\x02 \x01(\x05R\x06course\x12\x14\n" +

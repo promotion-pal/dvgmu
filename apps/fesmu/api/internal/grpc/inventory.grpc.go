@@ -24,6 +24,17 @@ func InventoryNewController(service *service.InventoryService) *InventoryHandler
 	return &InventoryHandler{service: service}
 }
 
+func (h *InventoryHandler) InventoryEmployeeSearch(
+	ctx context.Context,
+	req *connect.Request[pb.InventoryEmployeeSearchRequest],
+) (*connect.Response[pb.InventoryEmployeeSearchResponse], error) {
+	page, err := h.service.InventoryEmployeeSearch(ctx, req.Msg.Query, req.Msg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(page), nil
+}
+
 func (h *InventoryHandler) InventoryRoomFetch(
 	ctx context.Context,
 	_ *connect.Request[pb.InventoryRoomFetchRequest],

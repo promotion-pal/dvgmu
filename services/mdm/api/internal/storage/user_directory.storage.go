@@ -77,6 +77,9 @@ func directoryUsers(q *pb.UserDirectoryFetchRequest, db *gorm.DB) *gorm.DB {
 	if len(q.UserUuids) > 0 {
 		db = db.Where("users.uuid IN ?", q.UserUuids)
 	}
+	if len(q.UserIds) > 0 {
+		db = db.Where("users.id IN ?", q.UserIds)
+	}
 	if q.ProfileKind == "student" || q.ActiveStudentsOnly || q.Role == enum.UserRole_USER_ROLE_STUDENT || q.FacultyCode > 0 || q.Course > 0 || q.StudentGroup != "" || q.RecordBook != "" || q.StudentStatus != 0 {
 		sub := directoryStudents(q, db.Session(&gorm.Session{NewDB: true}).Table("students").Select("1").Where("students.user_id=users.id"))
 		db = db.Where("EXISTS (?)", sub)
@@ -113,6 +116,9 @@ func (s *UserDirectoryStorage) UserDirectoryFetch(ctx context.Context, q *pb.Use
 	}
 	for _, u := range users {
 		entry := &pb.UserDirectoryEntry{Uuid: u.UUID, FullName: strings.Join(strings.Fields(u.LastName+" "+u.FirstName+" "+u.Patronymic), " ")}
+		if q.ProfileKind == "employee" {
+			entry.UserId = u.ID
+		}
 		for _, r := range u.Roles {
 			entry.Roles = append(entry.Roles, r.Role)
 		}

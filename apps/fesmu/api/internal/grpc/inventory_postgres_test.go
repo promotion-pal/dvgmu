@@ -14,6 +14,7 @@ import (
 	"dvgmu/api/internal/service"
 	"dvgmu/api/internal/storage"
 	pb "fesmu/contract/fesmu/service/v1"
+	mdm "fesmu/contract/mdm/service"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -21,6 +22,25 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
+
+type inventoryTestDirectory struct {
+	offline bool
+}
+
+func (d *inventoryTestDirectory) Fetch(_ context.Context, q *mdm.UserDirectoryFetchRequest) (*mdm.UserDirectoryFetchResponse, error) {
+	if d.offline {
+		return nil, connect.NewError(connect.CodeUnavailable, nil)
+	}
+	out := &mdm.UserDirectoryFetchResponse{ProfileKind: q.ProfileKind}
+	for _, id := range q.UserIds {
+		if id == 3 || id == 4 {
+			out.Users = append(out.Users, &mdm.UserDirectoryEntry{
+				UserId: id, FullName: "Сотрудник", Employees: []*mdm.UserDirectoryEmployee{{}},
+			})
+		}
+	}
+	return out, nil
+}
 
 type inventoryTestRooms struct {
 	offline bool
@@ -63,7 +83,7 @@ func TestInventoryPurchaseValidation(t *testing.T) {
 }
 
 func TestInventoryRejectsLegacyRequests(t *testing.T) {
-	h := InventoryNewController(service.NewInventoryService(slog.Default(), nil, nil, &inventoryTestRooms{}))
+	h := InventoryNewController(service.NewInventoryService(slog.Default(), nil, nil, &inventoryTestRooms{}, nil))
 	ctx := t.Context()
 	filter := &pb.InventoryFetchRequest{}
 	if err := proto.Unmarshal([]byte("\x0a\x05a-205"), filter); err != nil {
@@ -155,7 +175,8 @@ func TestInventoryPostgres(t *testing.T) {
 
 	store := storage.InventoryStorageNew(tx)
 	rooms := &inventoryTestRooms{}
-	h := InventoryNewController(service.NewInventoryService(slog.Default(), store, store, rooms))
+	directory := &inventoryTestDirectory{}
+	h := InventoryNewController(service.NewInventoryService(slog.Default(), store, store, rooms, directory))
 	ctx := t.Context()
 	fetch := func(id *string, unmapped bool, want ...string) {
 		t.Helper()
@@ -227,9 +248,42 @@ func TestInventoryPostgres(t *testing.T) {
 		t.Fatal("accepted unknown room", err)
 	}
 	create.RoomId = b
+	create.ResponsibleUserId = 42
+	if _, err := h.InventoryCreate(ctx, connect.NewRequest(create)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("accepted a non-employee", err)
+	}
+	create.ResponsibleUserId = 3
 	res, err := h.InventoryCreate(ctx, connect.NewRequest(create))
 	must(err)
 	id := res.Msg.InventoryId
+	if asset := byID(id).Entity; asset.ResponsibleUserId != 3 || asset.ResponsibleFullName != "Сотрудник" {
+		t.Fatal("incorrect responsible employee", asset)
+	}
+	change := &pb.InventoryUpdateRequest{Id: id, Title: "new", InventoryNumber: "003", ResponsibleUserId: 42}
+	if _, err := h.InventoryUpdate(ctx, connect.NewRequest(change)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("unmasked update accepted a non-employee", err)
+	}
+	change.UpdateMask = &fieldmaskpb.FieldMask{Paths: []string{"responsible_user_id"}}
+	if _, err := h.InventoryUpdate(ctx, connect.NewRequest(change)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatal("masked update accepted a non-employee", err)
+	}
+	change.ResponsibleUserId = 4
+	directory.offline = true
+	if _, err := h.InventoryUpdate(ctx, connect.NewRequest(change)); connect.CodeOf(err) != connect.CodeUnavailable {
+		t.Fatal("accepted unchecked employee", err)
+	}
+	if asset := byID(id).Entity; asset.ResponsibleUserId != 3 || asset.ResponsibleFullName != "" {
+		t.Fatal("missing directory must preserve ID", asset)
+	}
+	directory.offline = false
+	_, err = h.InventoryUpdate(ctx, connect.NewRequest(change))
+	must(err)
+	if asset := byID(id).Entity; asset.ResponsibleUserId != 4 || asset.ResponsibleFullName != "Сотрудник" {
+		t.Fatal("same-name employees confused", asset)
+	}
+	change.ResponsibleUserId = 3
+	_, err = h.InventoryUpdate(ctx, connect.NewRequest(change))
+	must(err)
 	var hasLegacy bool
 	must(tx.Raw("SELECT infrastructure_id IS NOT NULL FROM inventories WHERE id = ?", id).Scan(&hasLegacy).Error)
 	if hasLegacy {

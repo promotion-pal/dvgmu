@@ -18,6 +18,8 @@ func TestDirectoryFiltersValidateRoleFeaturesBeforeFetching(t *testing.T) {
 	invalid := []*pb.UserDirectoryFetchRequest{
 		{Role: 999}, {Course: 7}, {Limit: 201}, {Offset: -1}, {RecordBook: "invalid"}, {Role: enum.UserRole_USER_ROLE_STAFF, Course: 2},
 		{Role: enum.UserRole_USER_ROLE_STUDENT, EmployeeDepartment: 1}, {Course: 2, EmployeePosition: "Врач"}, {UserUuids: []string{"bad"}}, {ProfileKind: "bad"}, {ProfileKind: "employee", Course: 2},
+		{UserIds: []int64{1}}, {ProfileKind: "student", UserIds: []int64{1}},
+		{ProfileKind: "employee", UserIds: []int64{0}}, {ProfileKind: "employee", UserIds: []int64{1, -1}},
 	}
 	for _, q := range invalid {
 		store := &directoryTestStore{}
@@ -25,6 +27,24 @@ func TestDirectoryFiltersValidateRoleFeaturesBeforeFetching(t *testing.T) {
 		if !errors.Is(err, ErrDirectoryQuery) || store.query != nil {
 			t.Fatalf("invalid query reached storage: %v / %v", q, err)
 		}
+	}
+}
+func TestDirectoryEmployeeIDBatch(t *testing.T) {
+	store := &directoryTestStore{}
+	s := NewUserDirectoryService(store)
+	q := &pb.UserDirectoryFetchRequest{ProfileKind: "employee", UserIds: make([]int64, 200)}
+	for i := range q.UserIds {
+		q.UserIds[i] = 9007199254740993 + int64(i)
+	}
+	if _, err := s.Fetch(context.Background(), q); err != nil {
+		t.Fatal(err)
+	}
+	if store.query.Limit != 50 || store.query.Role != 0 || store.query.UserIds[0] != q.UserIds[0] {
+		t.Fatalf("unexpected employee query: %v", store.query)
+	}
+	q.UserIds = append(q.UserIds, 1)
+	if _, err := s.Fetch(context.Background(), q); !errors.Is(err, ErrDirectoryQuery) {
+		t.Fatalf("oversized employee batch: %v", err)
 	}
 }
 func TestDirectoryStudentFiltersAreServerSideAndDoNotMutateCaller(t *testing.T) {

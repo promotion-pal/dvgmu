@@ -25,10 +25,11 @@ type Inventory struct {
 	PurchasePrice *float64
 	PurchaseDate  *time.Time
 
-	RoomID            *string         `gorm:"index:inventories_room_id"`
-	RoomMappingIssue  *sql.NullString `gorm:"type:text;<-:update"`
-	InfrastructureID  int64           `gorm:"->"`
-	ResponsibleUserID int64
+	RoomID              *string         `gorm:"index:inventories_room_id"`
+	RoomMappingIssue    *sql.NullString `gorm:"type:text;<-:update"`
+	InfrastructureID    int64           `gorm:"->"`
+	ResponsibleUserID   int64
+	ResponsibleFullName string `gorm:"-"`
 
 	Status enum.InventoryStatus `gorm:"type:smallint"`
 	Type   enum.InventoryType   `gorm:"type:smallint"`
@@ -39,17 +40,18 @@ type Inventory struct {
 
 func (i *Inventory) ToProto() *entity.Inventory {
 	pb := &entity.Inventory{
-		Id:                i.ID,
-		Title:             i.Title,
-		Description:       i.Description,
-		InventoryNumber:   i.InventoryNumber,
-		SerialNumber:      i.SerialNumber,
-		PurchasePrice:     i.PurchasePrice,
-		RoomId:            i.RoomID,
-		InfrastructureId:  i.InfrastructureID,
-		ResponsibleUserId: i.ResponsibleUserID,
-		Status:            i.Status,
-		Type:              i.Type,
+		Id:                  i.ID,
+		Title:               i.Title,
+		Description:         i.Description,
+		InventoryNumber:     i.InventoryNumber,
+		SerialNumber:        i.SerialNumber,
+		PurchasePrice:       i.PurchasePrice,
+		RoomId:              i.RoomID,
+		InfrastructureId:    i.InfrastructureID,
+		ResponsibleUserId:   i.ResponsibleUserID,
+		ResponsibleFullName: i.ResponsibleFullName,
+		Status:              i.Status,
+		Type:                i.Type,
 	}
 	if i.CreatedAt != nil {
 		pb.CreatedAt = timestamppb.New(*i.CreatedAt)
