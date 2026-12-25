@@ -12,11 +12,17 @@ import (
 )
 
 type CertificateStorage struct {
-	db *gorm.DB
+	db           *gorm.DB
+	inboxEnabled bool
 }
 
 func CertificateStorageNew(db *gorm.DB) *CertificateStorage {
 	return &CertificateStorage{db: db}
+}
+
+func (s *CertificateStorage) WithInbox(enabled bool) *CertificateStorage {
+	s.inboxEnabled = enabled
+	return s
 }
 
 func (s *CertificateStorage) CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error {
@@ -83,7 +89,7 @@ LEFT JOIN certificate_tasks t ON t.order_id=o.id WHERE o.id=? FOR UPDATE OF o`, 
 			o.RegistryNumber, o.RegisteredAt = "", nil
 		}
 		if o.Status == statusOrdered {
-			return CertificateStorageNew(tx).CertificateOrderMarkReady(ctx, o.ID, by, at)
+			return CertificateStorageNew(tx).WithInbox(s.inboxEnabled).CertificateOrderMarkReady(ctx, o.ID, by, at)
 		}
 		return nil
 	})
@@ -146,10 +152,17 @@ func (s *CertificateStorage) CertificateOrderSetFaculty(ctx context.Context, id 
 func (s *CertificateStorage) CertificateOrderMarkReady(ctx context.Context, id int64, by string, at time.Time) error {
 	return s.db.WithContext(ctx).Exec(`WITH prepared AS (
  UPDATE certificate_orders SET status=?, prepared_by=?, ready_at=?
- WHERE id=? AND status=? RETURNING id,delivery_method)
+ WHERE id=? AND status=? RETURNING id,delivery_method,ready_at),
+ alerts AS (
+ INSERT INTO inbox_outbox(event_key,target,occurred_at,retry_at)
+ SELECT kind||':'||p.id,p.id::text,due,due
+ FROM prepared p JOIN certificate_tasks t ON t.order_id=p.id
+ CROSS JOIN LATERAL (VALUES ('ready',p.ready_at),
+ ('reminder',((p.ready_at AT TIME ZONE 'Asia/Vladivostok')+interval '3 days') AT TIME ZONE 'Asia/Vladivostok')) jobs(kind,due)
+ WHERE ? AND p.delivery_method='paper' ON CONFLICT DO NOTHING)
  UPDATE certificate_tasks SET ready_pending=true,retry_at=now()
  FROM prepared WHERE order_id=prepared.id AND prepared.delivery_method='paper'`,
-		statusReady, by, at, id, statusOrdered).Error
+		statusReady, by, at, id, statusOrdered, s.inboxEnabled).Error
 }
 
 // The first receipt wins, even if the student and clerk submit concurrently.
