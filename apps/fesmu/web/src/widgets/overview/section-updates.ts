@@ -154,7 +154,7 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
     if (!links.length) return summary(manuals ? "Опубликованных методичек пока нет" : "В каталоге пока нет изданий");
     return { title: heading, detail: "", links };
   }
-  return new Map<string, Loader>([
+  const loaders = new Map<string, Loader>([
     [ROUTE.ASSIGNED_TASKS, () => task(true, signal)],
     [ROUTE.TASK_REVIEW, async () => {
       const { reviews } = await taskClient.listTaskResultReviews({ pageSize: 1 }, { signal });
@@ -218,4 +218,7 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
     [ROUTE.LIBRARY.MANUALS, () => reading("manual")],
     [ROUTE.LIBRARY.CATALOG, () => reading("item")],
   ]);
+  const rooms = loaders.get(ROUTE.FACILITIES);
+  if (rooms) loaders.set(ROUTE.USER.INFRASTRUCTURE, rooms);
+  return loaders;
 }

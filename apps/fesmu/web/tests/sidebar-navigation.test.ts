@@ -35,7 +35,7 @@ test("navigation shows Schedula and hides the legacy timetable even with full ac
     assert.ok(!basic.includes(ROUTE.SCHEDULA_WORKLOAD));
 });
 
-test("infrastructure navigation lists only the pages each user can open", async (t) => {
+test("infrastructure has one directory entry with the destination allowed by the user's permissions", async (t) => {
     const { vite, ROUTE } = await navigationFixture(t);
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
 
@@ -49,13 +49,9 @@ test("infrastructure navigation lists only the pages each user can open", async 
         const groups = visibleGroups(() => false, (...permissions) => permissions.includes(permission));
         assert.equal(groups.some(group => group.items.some(item => item.url === ROUTE.SCHEDULA_SUBJECTS)),
             permission === "schedule_catalog.post" || permission === "schedule_drafts.post", permission);
-        const directoryGroups = groups.filter(group => group.items.some(item => item.url === ROUTE.FACILITIES));
-        assert.deepEqual(directoryGroups.map(group => group.label), ["Инфраструктура"], permission);
-        const expected = [map, { url: ROUTE.FACILITIES, title: "Реестр помещений" }];
-        if (permission.startsWith("infrastructure.")) {
-            expected.push({ url: ROUTE.USER.INFRASTRUCTURE, title: "Инфраструктура" });
-        }
-        assert.deepEqual(directoryGroups[0].items.map(({ url, title }) => ({ url, title })), expected, permission);
+        const url = permission.startsWith("infrastructure.") ? ROUTE.USER.INFRASTRUCTURE : ROUTE.FACILITIES;
+        assert.deepEqual(groups.find(group => group.label === "Инфраструктура")?.items
+            .map(({ url, title }) => ({ url, title })), [map, { url, title: "Инфраструктура" }], permission);
     }
 
     const groups = visibleGroups(() => false, (...permissions) => permissions.includes("schedule_assignments.post"));
@@ -79,7 +75,7 @@ test("only the current infrastructure page is active with or without a trailing 
                 createElement(SidebarProvider, null, createElement(AppSidebar))));
             const active = [...html.matchAll(/<a\b[^>]*>/g)].filter(([tag]) => tag.includes('data-active="true"'));
             assert.equal(active.length, 1, entry);
-            assert.ok(active[0][0].includes(`href="${url}"`), entry);
+            assert.ok(active[0][0].includes(`href="${url === ROUTE.FACILITIES ? ROUTE.USER.INFRASTRUCTURE : url}"`), entry);
         }
     }
 });
@@ -220,6 +216,35 @@ test("student shortcuts keep extra grants searchable alongside personal services
         assert.deepEqual(search("Пользователи"), []);
         assert.deepEqual(search("Проверить доступ"), []);
         assert.deepEqual(search("зарплата"), []);
+    }
+});
+
+test("room search and the home shortcut use the single infrastructure entry", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { UserRole } = await vite.ssrLoadModule("@fesmu/contract/fesmu/enum/v1/user.enum_pb");
+    const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
+    const { sectionGroups, quickActions, searchSections } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
+    for (const [role, grants, destination] of [
+        [UserRole.ADMIN, ["infrastructure.fetch", "schedule_drafts.post"], ROUTE.USER.INFRASTRUCTURE],
+        [UserRole.TEACHER, ["schedule_drafts.post"], ROUTE.FACILITIES],
+        [UserRole.STUDENT, [], undefined],
+        [UserRole.UNSPECIFIED, [], undefined],
+    ] as const) {
+        const groups = sectionGroups(visibleGroups(() => false,
+            (...codes) => codes.some(code => grants.some(grant => grant === code))), role);
+        const search = (query: string) => searchSections(groups, query).flatMap(group => group.items);
+        assert.deepEqual(search("Карта помещений").map(item => item.url), [ROUTE.FACILITIES_MAP]);
+        assert.deepEqual(search("Инфраструктура").filter(item => item.title === "Инфраструктура").map(item => item.url),
+            destination ? [destination] : []);
+        assert.deepEqual(search("Реестр помещений"), []);
+        const items = groups.flatMap(group => group.items);
+        assert.equal(quickActions(role, items).find(item => item.title === "Найти помещение")?.url,
+            role === UserRole.ADMIN ? destination : undefined);
+        const saved = quickActions(role, items, false, [ROUTE.FACILITIES, ROUTE.USER.INFRASTRUCTURE, ROUTE.SCHEDULA]);
+        assert.deepEqual(saved.map(item => item.url).filter(url => url === ROUTE.FACILITIES || url === ROUTE.USER.INFRASTRUCTURE),
+            destination ? [destination] : []);
+        assert.ok(saved.length <= 3 && !saved.some(item => item.url === ROUTE.SCHEDULA));
+        if (destination) assert.equal(saved[0].url, destination);
     }
 });
 

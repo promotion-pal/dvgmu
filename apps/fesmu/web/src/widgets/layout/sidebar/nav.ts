@@ -2,7 +2,7 @@ import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/perm
 import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, MapIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, MapIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, HALL_ACCESS, PURCHASE_ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
 import { FACILITIES_PERMISSIONS, PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
@@ -52,8 +52,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Инфраструктура",
         items: [
             { title: "Карта помещений", url: ROUTE.FACILITIES_MAP, icon: MapIcon, end: true },
-            { title: "Реестр помещений", url: ROUTE.FACILITIES, icon: ListIcon, permissions: FACILITIES_PERMISSIONS },
-            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: permsFor(PermissionSection.INFRASTRUCTURE), end: true },
+            { title: "Инфраструктура", url: ROUTE.USER.INFRASTRUCTURE, icon: Building2Icon, permissions: FACILITIES_PERMISSIONS, end: true },
         ],
     },
     {
@@ -154,6 +153,7 @@ export const visibleGroups = (
     payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions"> | null,
     tasks?: TaskAccess,
 ) => {
+    const canOpenInfrastructure = hasPermission(...permsFor(PermissionSection.INFRASTRUCTURE));
     const groups = NAV_GROUPS
         .map((group) => ({
             ...group,
@@ -163,7 +163,9 @@ export const visibleGroups = (
                     (!item.taskCapability || tasks?.[item.taskCapability]) &&
                     (!item.roles || hasRole(...item.roles)) &&
                     (!item.permissions || hasPermission(...item.permissions) || (item.orRoles && hasRole(...item.orRoles))),
-            ),
+            ).map((item) => item.url === ROUTE.USER.INFRASTRUCTURE && !canOpenInfrastructure
+                ? { ...item, url: ROUTE.FACILITIES }
+                : item),
         }))
         .filter((group) => group.items.length > 0);
     const showPayslips = payroll?.hasPersonalPayslips ||

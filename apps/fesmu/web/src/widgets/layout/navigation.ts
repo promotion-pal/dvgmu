@@ -31,6 +31,11 @@ export type Section = ReturnType<typeof visibleGroups>[number]["items"][number] 
 };
 export type Panel = "search" | "directory" | "favorites" | "account";
 
+function sectionUrl(url: string, items: { url: string }[]) {
+  if (url !== ROUTE.FACILITIES && url !== ROUTE.USER.INFRASTRUCTURE) return url;
+  return items.find(item => item.url === ROUTE.USER.INFRASTRUCTURE || item.url === ROUTE.FACILITIES)?.url ?? url;
+}
+
 const categories = {
   schedule: { label: "Расписание", icon: CalendarDays, groups: ["Учёба"] },
   rooms: {
@@ -110,7 +115,7 @@ export function sectionGroups(allowed: ReturnType<typeof visibleGroups>, role: U
       );
       const byLabel = order.findIndex((entry) => entry.groups.some((group) => group === label));
       const group = groups[byUrl >= 0 ? byUrl : byLabel] ?? other;
-      const section = { ...item, source: label, action: labels.get(item.url) };
+      const section = { ...item, source: label, action: labels.get(item.url === ROUTE.USER.INFRASTRUCTURE ? ROUTE.FACILITIES : item.url) };
       if (bothServices && item.url === ROUTE.USER.TICKETS) {
         section.title += " по общежитиям и учебным корпусам";
       } else if (bothServices && item.url === ROUTE.TASKS) {
@@ -204,10 +209,10 @@ export function quickActions(role: UserRole, items: Section[], showCalendar = tr
   const selected: Section[] = [];
   for (const url of [...preferred, ...labels.keys()]) {
     if (!url) continue;
-    const item = available.get(url);
+    const item = available.get(sectionUrl(url, items));
     if (!item) continue;
-    selected.push({ ...item, title: labels.get(url) ?? item.title });
-    available.delete(url);
+    selected.push({ ...item, title: item.action ?? item.title });
+    available.delete(item.url);
     if (selected.length === 3) break;
   }
   return selected;
@@ -241,7 +246,7 @@ function defaults(role: UserRole, items: Section[]) {
             ROUTE.LIBRARY.MANUALS,
             ROUTE.FACILITIES,
           ];
-  return [...new Set([...preferred, ...items.map((item) => item.url)])]
+  return [...new Set([...preferred.map(url => sectionUrl(url, items)), ...items.map((item) => item.url)])]
     .filter((url) => items.some((item) => item.url === url))
     .slice(0, 6);
 }
@@ -334,7 +339,7 @@ export function useNavigationHistory() {
         ? userPermissionsUrl
         : matchPath(ROUTE.TEST_SESSION_ANALYSIS, path)
           ? ROUTE.TESTING
-          : path;
+          : sectionUrl(path, items);
   const active = items
     .filter((item) => route === item.url || (!item.end && route.startsWith(item.url + "/")))
     .sort((a, b) => b.url.length - a.url.length)[0]?.url;
@@ -357,8 +362,9 @@ export function useNavigationModel() {
   const preferences = usePortalPreferences(key, uuid, role);
   const preferredActions = preferences.quickActions ?? [];
   const resolve = (urls: string[]) => urls.flatMap((url) => links.get(url) ?? []);
-  const favorites = preferences.favorites ?? (preferences.ready ? defaults(role, items) : []);
-  const recent = useStoredList(historyKey) ?? [];
+  const normalizeLinks = (urls: string[]) => [...new Set(urls.map(url => sectionUrl(url, items)))];
+  const favorites = normalizeLinks(preferences.favorites ?? (preferences.ready ? defaults(role, items) : []));
+  const recent = normalizeLinks(useStoredList(historyKey) ?? []);
 
   function toggleFavorite(url: string) {
     const next = favorites.includes(url)

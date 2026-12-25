@@ -21,7 +21,7 @@ export function HomeHighlights() {
   const infrastructure = useCan(PermissionSection.INFRASTRUCTURE);
   const catalog = useCan(PermissionSection.SCHEDULE_CATALOG);
   const sections = favorites.filter(({ url }) => {
-    if (url === ROUTE.FACILITIES) return infrastructure || catalog;
+    if (url === ROUTE.FACILITIES || url === ROUTE.USER.INFRASTRUCTURE) return infrastructure || catalog;
     if (url === ROUTE.MY.CERTIFICATE) return user?.roles.includes(UserRole.STUDENT);
     return true;
   });
