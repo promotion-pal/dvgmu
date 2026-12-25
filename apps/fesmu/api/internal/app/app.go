@@ -313,6 +313,7 @@ func New(
 	}
 	libraryModule := library.New(log, libraryDB, libraryFiles)
 
+	salariaModule := salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor)
 	grpcApp := grpcapp.New(
 		log,
 		inventoryHandler,
@@ -339,7 +340,7 @@ func New(
 		cfg.GRPC.Port,
 		debtorModule,
 		inbox.New(os.Getenv("PACKAGE_NOTIFICATION"), os.Getenv("INBOX_READER_TOKEN"), authInterceptor),
-		salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor),
+		salariaModule,
 		purchaseModule,
 		purchaseV3Module,
 		libraryModule,
@@ -358,6 +359,7 @@ func New(
 		DeliverCertificates: func(ctx context.Context) {
 			pool, _ := db.DB()
 			go inboxdelivery.Run(ctx, pool, "certificates", certStore.CertificateAlerts)
+			go salariaModule.RunInbox(ctx)
 			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), certificateTaskToken, log)
 		},
 	}

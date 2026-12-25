@@ -65,9 +65,39 @@ services:
     ports: ["127.0.0.1:19201:4000"]
     depends_on: [postgres, mdm, adfs]
 
+  notification-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: inbox
+      POSTGRES_PASSWORD: local-inbox
+    volumes:
+      - notification-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "inbox"]
+      interval: 2s
+      retries: 30
+
+  notification:
+    build: { context: .., dockerfile: services/notification/api/Dockerfile }
+    depends_on:
+      notification-db: { condition: service_healthy }
+    environment:
+      GRPC_PORT: "4000"
+      NOTIFICATION_DSN: postgres://postgres:local-inbox@notification-db/inbox?sslmode=disable
+      INBOX_READER_TOKEN: local-inbox-reader
+      INBOX_CERTIFICATES_TOKEN: local-inbox-certificates
+      INBOX_TASKS_TOKEN: local-inbox-tasks
+      INBOX_SCHEDULA_TOKEN: local-inbox-schedula
+      INBOX_SALARIA_TOKEN: local-inbox-salaria
+
   api:
     build: { context: .., dockerfile: apps/fesmu/api/Dockerfile }
     environment:
+      PACKAGE_NOTIFICATION: http://notification:4000
+      INBOX_PILOT_UUIDS: "${INBOX_PILOT_UUIDS:-}"
+      INBOX_READER_TOKEN: local-inbox-reader
+      INBOX_CERTIFICATES_TOKEN: local-inbox-certificates
+      INBOX_SALARIA_TOKEN: local-inbox-salaria
       ENV: local
       GRPC_PORT: "4000"
       ALLOWED_ORIGINS: http://127.0.0.1:19300
@@ -166,4 +196,5 @@ services:
     depends_on: { postgres: { condition: service_healthy } }
 
 volumes:
+  notification-pgdata:
   pgdata:

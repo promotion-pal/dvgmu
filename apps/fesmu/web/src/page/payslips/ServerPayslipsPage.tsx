@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
-import { ArrowLeft, Bell, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
+import { ArrowLeft, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
 import { MonthGrid } from "@/features/salaria/MonthGrid";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
@@ -100,7 +100,7 @@ function Workspace({ reload, drafts, setDrafts }: {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Snapshot>();
   const [failed, setFailed] = useState(false);
-  const [popup, setPopup] = useState<"month" | "notice" | QuestionTarget>();
+  const [popup, setPopup] = useState<"month" | QuestionTarget>();
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [questionError, setQuestionError] = useState("");
@@ -286,20 +286,6 @@ function Workspace({ reload, drafts, setDrafts }: {
         </Button>
         <div className={s.jumps}>
           {myQuestions}
-          {info.notices.length > 0 && (
-            <Button
-              aria-label="Уведомления об обновлении"
-              className={s.valueTake}
-              variant="ghost"
-              size="icon"
-              onClick={(e) => {
-                opener.current = e.currentTarget;
-                setPopup("notice");
-              }}
-            >
-              <Bell />
-            </Button>
-          )}
           {summary ? (
             <Button variant="outline" onClick={() => show(period)}>
               <ArrowLeft />К листкам
@@ -382,27 +368,10 @@ function Workspace({ reload, drafts, setDrafts }: {
               edit={(text) => setDrafts((all) => ({ ...all, [popup.question.key]: { text } }))}
               submit={() => sendQuestion(popup, period)}
             />
-          ) : popup === "month" ? (
+          ) : (
             <>
               <DialogTitle>Выберите месяц</DialogTitle>
               <PayslipMonths periods={info.periods} selected={period} onSelect={show} />
-            </>
-          ) : (
-            <>
-              <DialogTitle>Уведомления</DialogTitle>
-              <div className="grid gap-1 max-h-[65vh] overflow-y-auto p-1">
-                {info.notices.map((n) => (
-                  <Button
-                    key={n.id}
-                    variant="ghost"
-                    className={s.choice}
-                    onClick={() => show(n.period, n.id)}
-                  >
-                    Листок обновлён · {label(n.period)}
-                    {info.notices.length > 1 && " · № " + n.id}
-                  </Button>
-                ))}
-              </div>
             </>
           )}
         </DialogContent>
