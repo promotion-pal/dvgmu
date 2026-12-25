@@ -25,6 +25,9 @@ func main() {
 	log.Info("starting notification-api", "version", Version)
 
 	application := app.New(log, cfg)
+	if application.DB != nil {
+		defer application.DB.Close()
+	}
 
 	go func() {
 		application.GRPCServer.MustRun()

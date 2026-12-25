@@ -94,12 +94,11 @@ async function first(p) {
   await p.locator("article").last().waitFor();
   await month(p, "Ноябрь 2026", "Декабрь 2026");
   await visible(p, "Дата неизвестна");
-  const noticesButton = button(p, "Уведомления об обновлении");
-  if (await noticesButton.count()) {
-    await noticesButton.click();
-    assert.equal(await p.getByRole("dialog").getByRole("button", { name: /Листок обновлён · Октябрь 2026/ }).count(), 0);
-    await p.keyboard.press("Escape");
-  }
+  await p.getByRole("button", { name: /^Уведомления, непрочитанных/ }).click();
+  const panel = p.getByRole("dialog");
+  await panel.getByText("Загружаем уведомления…").waitFor({ state: "hidden" });
+  assert.equal(await panel.getByText(/Расчётный листок обновлён · 2026-10/).count(), 0);
+  await p.keyboard.press("Escape");
   await month(p, "Декабрь 2026", "Октябрь 2026");
   const settledSlip = p.locator("article#А-1026");
   await settledSlip.getByText("Выплачено полностью", { exact: true }).waitFor();
@@ -163,9 +162,15 @@ async function first(p) {
   await visible(p, "версия 2");
   await pdf(p, "А-1126-v2.pdf");
   await month(p, "Ноябрь 2026", "Октябрь 2026");
-  await button(p, "Уведомления об обновлении").click();
+  const notice = p.getByRole("dialog").getByText("Расчётный листок обновлён · 2026-11", { exact: true });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await p.getByRole("button", { name: /^Уведомления, непрочитанных/ }).click();
+    if (await notice.waitFor({ timeout: 2000 }).then(() => true, () => false)) break;
+    await p.keyboard.press("Escape");
+  }
+  await notice.waitFor();
   assert.ok(!(await p.getByRole("dialog").innerText()).includes("₽"));
-  await p.getByRole("dialog").getByRole("button", { name: /^Листок обновлён · Ноябрь 2026/ }).click();
+  await notice.click();
   await p.waitForURL((u) => u.searchParams.get("period") === "2026-11" && u.searchParams.get("slip") === "А-1126");
   await p.locator("article#А-1126").getByText("Листок обновлён", { exact: true }).waitFor();
   feed("delay");

@@ -48,6 +48,7 @@ export const payrollServer =
     : null;
 
 const ROUTE = {
+  NOTIFICATIONS: `${LK}/notifications`,
   HOME: LK,
   SURVEY_DASHBOARD: `${LK}/survey-dashboard`,
   GRADES: `${LK}/deanery/grades`,

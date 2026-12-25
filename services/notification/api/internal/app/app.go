@@ -1,16 +1,19 @@
 package app
 
 import (
+	"database/sql"
 	"log/slog"
 
 	grpcapp "dvgmu/notification/internal/app/grpc"
 	"dvgmu/notification/internal/config"
 	"dvgmu/notification/internal/grpc"
+	"dvgmu/notification/internal/inbox"
 	"dvgmu/notification/internal/service"
 	"dvgmu/notification/internal/utils"
 )
 
 type App struct {
+	DB         *sql.DB
 	GRPCServer *grpcapp.App
 }
 
@@ -35,14 +38,30 @@ func New(
 	notificationService := service.NewNotificationService(log, manager)
 	notificationHandler := grpc.NotificationNewController(notificationService, log)
 
+	var feed *inbox.Server
+	var db *sql.DB
+	if cfg.DSN != "" {
+		if cfg.Reader == "" {
+			panic("INBOX_READER_TOKEN is required for the inbox")
+		}
+		var err error
+		db, err = inbox.Open(cfg.DSN)
+		if err != nil {
+			log.Error("initialize inbox database", "error", err)
+			panic("inbox database unavailable")
+		}
+		feed = &inbox.Server{DB: db, Reader: cfg.Reader, Publishers: map[string]string{
+			"certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
+		}}
+	}
 	grpcApp := grpcapp.New(
 		log,
-		notificationHandler,
+		notificationHandler, feed,
 		cfg.GRPC.Port,
 		cfg.GRPC.CORSAllowedOrigins,
 	)
 
 	return &App{
-		GRPCServer: grpcApp,
+		GRPCServer: grpcApp, DB: db,
 	}
 }

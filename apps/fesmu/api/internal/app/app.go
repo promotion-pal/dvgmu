@@ -22,6 +22,7 @@ import (
 	"dvgmu/api/internal/modules/debtor"
 	"dvgmu/api/internal/modules/examv2"
 	"dvgmu/api/internal/modules/facilities"
+	"dvgmu/api/internal/modules/inbox"
 	"dvgmu/api/internal/modules/library"
 	"dvgmu/api/internal/modules/purchase"
 	"dvgmu/api/internal/modules/purchasev3"
@@ -40,6 +41,7 @@ import (
 	"fesmu/contract/fesmu/service/v2/servicev2connect"
 	"fesmu/contract/fesmu/service/v3/servicev3connect"
 	filesserviceconnect "fesmu/contract/file/service/serviceconnect"
+	"fesmu/contract/inboxdelivery"
 	mdmserviceconnect "fesmu/contract/mdm/service/serviceconnect"
 )
 
@@ -290,7 +292,7 @@ func New(
 	userImportService := user.NewImportService(log, filesClient, mdmImportClient)
 	userImportHandler := grpc.UserImportNewController(userImportService)
 
-	certStore := storage.CertificateStorageNew(db)
+	certStore := storage.CertificateStorageNew(db).WithInbox(inboxdelivery.Enabled("certificates"))
 	certificateTaskToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
 	studyDocuments := certificate.NewStudyDocuments(cfg.Packages.Requests, certificateTaskToken)
 	certificateService := certificate.NewService(log, mdmImportClient, filesClient, certStore, studyDocuments, mdm.NewDirectory(cfg.Packages.MDM))
@@ -311,6 +313,7 @@ func New(
 	}
 	libraryModule := library.New(log, libraryDB, libraryFiles)
 
+	salariaModule := salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor)
 	grpcApp := grpcapp.New(
 		log,
 		inventoryHandler,
@@ -336,7 +339,8 @@ func New(
 		cfg.GRPC.AllowedOrigins,
 		cfg.GRPC.Port,
 		debtorModule,
-		salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor),
+		inbox.New(os.Getenv("PACKAGE_NOTIFICATION"), os.Getenv("INBOX_READER_TOKEN"), authInterceptor),
+		salariaModule,
 		purchaseModule,
 		purchaseV3Module,
 		libraryModule,
@@ -353,6 +357,9 @@ func New(
 	return &App{
 		GRPCServer: grpcApp,
 		DeliverCertificates: func(ctx context.Context) {
+			pool, _ := db.DB()
+			go inboxdelivery.Run(ctx, pool, "certificates", certStore.CertificateAlerts)
+			go salariaModule.RunInbox(ctx)
 			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), certificateTaskToken, log)
 		},
 	}

@@ -27,6 +27,7 @@ func main() {
 		defer close(reviewsDone)
 		application.RunResultReviewWorker(ctx)
 	}()
+	go application.RunInbox(ctx)
 	go application.GRPCServer.MustRun()
 
 	<-ctx.Done()

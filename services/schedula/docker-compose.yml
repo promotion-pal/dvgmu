@@ -24,6 +24,9 @@ services:
       context: "../.."
       dockerfile: "services/schedula/api/Dockerfile"
     environment:
+      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION:-}
+      INBOX_PILOT_UUIDS: ${INBOX_PILOT_UUIDS:-}
+      INBOX_SCHEDULA_TOKEN: ${INBOX_SCHEDULA_TOKEN:-}
       DB_HOST: schedula_db
       DB_USER: ${POSTGRES_USER:-schedula}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}

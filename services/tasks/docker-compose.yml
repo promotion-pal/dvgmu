@@ -25,6 +25,9 @@ services:
       dvgmu_tasks_db:
         condition: service_healthy
     environment:
+      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION:-}
+      INBOX_PILOT_UUIDS: ${INBOX_PILOT_UUIDS:-}
+      INBOX_TASKS_TOKEN: ${INBOX_TASKS_TOKEN:-}
       DOCUMENT_RENDER_TOKEN: ${DOCUMENT_RENDER_TOKEN:-}
       PACKAGE_FILES: ${PACKAGE_FILES:-}
       CERTIFICATE_TASK_TOKEN: ${CERTIFICATE_TASK_TOKEN:-}

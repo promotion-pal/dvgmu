@@ -1,4 +1,19 @@
 services:
+  inbox_db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inbox
+      POSTGRES_USER: inbox
+      POSTGRES_PASSWORD: ${INBOX_DB_PASSWORD:?set INBOX_DB_PASSWORD}
+    volumes:
+      - inbox-pgdata:/var/lib/postgresql/data
+    networks: [inbox-private]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "inbox", "-d", "inbox"]
+      interval: 3s
+      retries: 30
+
   dvgmu_apps_notification_api:
     container_name: "dvgmu_apps_notification_api"
     build:
@@ -6,18 +21,36 @@ services:
       dockerfile: "services/notification/api/Dockerfile"
       network: host
     restart: unless-stopped
+    depends_on:
+      inbox_db: { condition: service_healthy }
     environment:
+      NOTIFICATION_DSN: sslmode=disable
+      PGHOST: inbox_db
+      PGDATABASE: inbox
+      PGUSER: inbox
+      PGPASSWORD: ${INBOX_DB_PASSWORD:?set INBOX_DB_PASSWORD}
+      INBOX_READER_TOKEN: ${INBOX_READER_TOKEN:?set INBOX_READER_TOKEN}
+      INBOX_CERTIFICATES_TOKEN: ${INBOX_CERTIFICATES_TOKEN:-}
+      INBOX_TASKS_TOKEN: ${INBOX_TASKS_TOKEN:-}
+      INBOX_SCHEDULA_TOKEN: ${INBOX_SCHEDULA_TOKEN:-}
+      INBOX_SALARIA_TOKEN: ${INBOX_SALARIA_TOKEN:-}
       GRPC_PORT: "4000"
       CORS_ALLOWED_ORIGINS: ${NOTIFICATION_CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      SMTP_HOST: ${SMTP_HOST}
+      SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_FROM: ${SMTP_FROM}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_TLS_SKIP_VERIFY: ${SMTP_TLS_SKIP_VERIFY:-false}
       TZ: ${NOTIFICATION_TZ:-Asia/Vladivostok}
     networks:
       - traefik-network
+      - inbox-private
+
+volumes:
+  inbox-pgdata:
 
 networks:
+  inbox-private:
+    internal: true
   traefik-network:
     external: true

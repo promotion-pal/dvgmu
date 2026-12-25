@@ -35,7 +35,7 @@
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **tasks** | `services/tasks` | Каталог услуг, формы и регистрация заявок | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
-| **notification** | `services/notification` | Отправка писем (SMTP) | — | сейчас в репозитории никто не вызывает |
+| **notification** | `services/notification` | [Уведомления кабинета](docs/PORTAL_NOTIFICATIONS.md) и отдельная отправка писем (SMTP) | PostgreSQL | fesmu api, tasks, schedula |
 | **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api, schedula |
 | **schedula** | [`services/schedula`](services/schedula/README.md) | Учебная нагрузка, назначения, проверки конфликтов и публикация датированных занятий | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
@@ -81,6 +81,8 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 
 | Откуда | Куда | Как | Зачем |
 |---|---|---|---|
+| fesmu api | notification | `InboxService` через `PACKAGE_NOTIFICATION` | личная история и отметки по UUID из сессии |
+| fesmu api, tasks, schedula | notification | внутренний `InboxPublisherService`, токен каждого источника | доставка из локальных очередей с защитой от дублей |
 | fesmu web | fesmu api | Connect RPC, cookie `fesmu_at` | все данные портала |
 | fesmu web | auth | `/login`, `/api/v1/auth/me`, `/refresh` | вход и сессия |
 | fesmu api | auth | `/.well-known/jwks.json` | проверка подписи `fesmu_at` |

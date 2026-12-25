@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package contract.notification.service;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "service;service_pb";
+
+// Only these four methods are mounted in the portal. The gateway supplies
+// the authenticated account in a separate, trusted service header.
+service InboxService {
+    rpc InboxFetch (InboxFetchRequest) returns (InboxPage);
+    rpc UnreadFetch (UnreadRequest) returns (UnreadCount);
+    rpc MarkRead (MarkReadRequest) returns (UnreadCount);
+    rpc MarkAllRead (MarkAllReadRequest) returns (UnreadCount);
+}
+
+service InboxPublisherService {
+    rpc Publish (PublishRequest) returns (PublishResponse);
+}
+
+enum InboxKind {
+    INBOX_KIND_UNSPECIFIED = 0;
+    INBOX_KIND_CERTIFICATE_READY = 1;
+    INBOX_KIND_CERTIFICATE_REMINDER = 2;
+    INBOX_KIND_TASK_ASSIGNED = 3;
+    INBOX_KIND_TASK_CLARIFICATION = 4;
+    INBOX_KIND_TASK_RESULT = 5;
+    INBOX_KIND_SCHEDULE_CHANGE = 6;
+    INBOX_KIND_PAYSLIP_CORRECTED = 7;
+}
+
+message InboxItem {
+    int64 id = 1;
+    InboxKind kind = 2;
+    string text = 3;
+    string target_id = 4;
+    google.protobuf.Timestamp occurred_at = 5;
+    google.protobuf.Timestamp read_at = 6;
+    string period = 7;
+    google.protobuf.Timestamp archive_at = 8;
+}
+
+message InboxFetchRequest {
+    bool unread_only = 1;
+    int64 before_id = 2;
+    int32 limit = 3;
+    bool archived = 4;
+}
+
+message InboxPage {
+    repeated InboxItem items = 1;
+    int64 next_before_id = 2;
+    int64 through_id = 3;
+    int64 unread = 4;
+    google.protobuf.Timestamp next_archive_at = 5;
+}
+
+message UnreadRequest {}
+message UnreadCount {
+    int64 unread = 1;
+    google.protobuf.Timestamp next_archive_at = 2;
+}
+message MarkReadRequest { int64 id = 1; }
+message MarkAllReadRequest { int64 through_id = 1; }
+
+message PublishRequest {
+    string recipient_uuid = 1;
+    string event_key = 2;
+    InboxKind kind = 3;
+    string target_id = 4;
+    google.protobuf.Timestamp occurred_at = 5;
+    string period = 6;
+    string previous_slot = 7;
+    string current_slot = 8;
+    // Absolute end of relevance, supplied by the source. Never a retention period.
+    google.protobuf.Timestamp archive_at = 9;
+}
+message PublishResponse { int64 id = 1; }

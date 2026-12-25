@@ -109,4 +109,10 @@ GRANT UPDATE(decided_by,approved) ON protected_access_proposals TO salaria_reade
 REVOKE INSERT ON payroll_analytics_grants FROM salaria_reader;
 GRANT DELETE ON grants TO salaria_reader;
 \endif
+SELECT to_regclass('inbox_outbox') IS NULL AS needs_inbox \gset
+\if :needs_inbox
+\i /fixtures/012.sql
+GRANT INSERT ON inbox_outbox TO salaria_writer;
+GRANT SELECT,DELETE,UPDATE(attempts,retry_at) ON inbox_outbox TO salaria_reader;
+\endif
 COMMIT;

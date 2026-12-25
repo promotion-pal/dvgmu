@@ -69,6 +69,8 @@ import ProfilePage from "./page/Profile";
 import AuthAdminPage from "./page/admin/auth";
 import DebtorAdminPage from "./page/admin/debtors";
 import VaccinationAdminPage from "./page/admin/vaccination";
+import NotificationsPage from "./page/Notifications";
+import { InboxProvider } from "@/widgets/notifications";
 import HomePage from "./page/Home";
 
 const LocalPayslips = payslipsDemo && lazy(payslipsDemo.load);
@@ -85,11 +87,15 @@ const Campus = lazy(() => import("@/features/campus/Campus"));
 
 function CabinetLayout() {
   const uuid = useUserProvider((s) => s.user?.uuid);
-  const layout = ENV.LOCAL_TASKS ? (
-    <TaskAccessProvider key={uuid}>
-      <QuickTaskDraftProvider><Layout /></QuickTaskDraftProvider>
-    </TaskAccessProvider>
-  ) : <Layout />;
+  const layout = (
+    <InboxProvider key={uuid}>
+      {ENV.LOCAL_TASKS ? (
+        <TaskAccessProvider>
+          <QuickTaskDraftProvider><Layout /></QuickTaskDraftProvider>
+        </TaskAccessProvider>
+      ) : <Layout />}
+    </InboxProvider>
+  );
   if (!PayrollAccessProvider) return layout;
   return (
     <Suspense fallback={<p role="status">Загрузка…</p>}>
@@ -175,6 +181,7 @@ function App() {
           </Route>
           <Route path={ROUTE.FACILITIES_MAP} element={<BasicMapPage />} />
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
+          <Route path={ROUTE.NOTIFICATIONS} element={<NotificationsPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />
           <Route element={<AllowSection section={PermissionSection.SCHEDULE_FEEDBACK} />}>

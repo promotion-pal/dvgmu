@@ -1,3 +1,4 @@
+import { NotificationBell } from "@/widgets/notifications";
 import { appConfig } from "@/shared/config/app";
 import { SidebarTrigger } from "@/shared/ui/sidebar";
 import { LayoutGrid, Moon, Search, Sun } from "lucide-react";
@@ -63,6 +64,7 @@ export const Header = () => {
           >
             <Search />
           </button>
+          <NotificationBell />
           <button
             className="portal-icon"
             aria-label={dark ? "Включить светлую тему" : "Включить тёмную тему"}
