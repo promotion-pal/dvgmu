@@ -13,8 +13,9 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 
-	"fesmu/contract/notification/service/serviceconnect"
 	"dvgmu/notification/internal/grpc"
+	"dvgmu/notification/internal/inbox"
+	"fesmu/contract/notification/service/serviceconnect"
 )
 
 type App struct {
@@ -26,10 +27,14 @@ type App struct {
 func New(
 	log *slog.Logger,
 	notificationHandler *grpc.NotificationHandler,
+	feed *inbox.Server,
 	port int,
 	corsAllowedOrigins []string,
 ) *App {
 	mux := http.NewServeMux()
+	if feed != nil {
+		feed.Mount(mux)
+	}
 
 	if len(corsAllowedOrigins) == 0 {
 		corsAllowedOrigins = []string{"http://localhost:3000"}
