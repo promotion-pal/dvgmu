@@ -120,6 +120,7 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
           <DurationFields label="Срок оспаривания" minutes={dispute?.disputeTimeoutMinutes} />
         </SettingsForm>
       )}
+      <div id="task-service-deadline">
       <SettingsForm
         title="Срок выполнения заявки (SLA)"
         onSave={async (form) => {
@@ -130,6 +131,11 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
         <DurationFields label="Срок выполнения" minutes={sla.completionMinutes} min={0} />
         <p className="text-sm text-muted-foreground">0 отключает срок для новых заявок.</p>
       </SettingsForm>
+      </div>
+      <section id="task-service-alerts" className={dictionaryCard}>
+        <h2 className="text-lg font-semibold">Уведомления</h2>
+        <p className="text-sm text-muted-foreground">Обязательные уведомления отправляются автоматически. Предупреждения о сроке доступны для заявок с назначенным исполнителем и сроком.</p>
+      </section>
     </>
   );
 }

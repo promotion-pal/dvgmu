@@ -20,6 +20,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assigned = true;
         }
         const data = {
+          GetServiceConfiguration: {service:{id:"1",directionId:"1",name:"Тестовая услуга",active:true}},
           ListDirections: { directions:[{id:"1",name:"Учёба",active:true}] },
           ListRequestServices: {services:[{id:"1",directionId:"1",name:"Выписка",description:"Итоги сессии",completionMinutes:120,pdfAvailable:true,active:true}]},
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
@@ -123,7 +124,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await page.getByText(/Срок исполнения · 2 ч/).waitFor();
           await page.getByText("☆ В избранное").click();
           await page.reload();
-          await page.getByRole("heading",{name:"Избранное"}).waitFor();
+          await page.getByRole("heading",{name:"Избранное",level:3}).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (role === 1) {
@@ -145,6 +146,13 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert.equal(matrix[1][0], "REQ-2");
           await nav.getByText("В работе").click();
           await page.waitForURL("**/lk/tasks/assigned");
+          await page.goto(origin+"/lk/tasks/admin/services/1");
+          const steps=page.getByRole("navigation",{name:"Шаги настройки услуги"});
+          await steps.getByText("5. Исполнители").click();
+          await page.getByText("Исполнители и права направления").waitFor();
+          await steps.getByText("8. Уведомления").click();
+          await page.locator("#task-service-alerts").waitFor();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
       }
       assert.deepEqual(errors, []);

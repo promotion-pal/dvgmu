@@ -1,3 +1,4 @@
+import { DirectionAccess } from "./direction-access";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { WorkflowEditor } from "./workflow-editor";
@@ -313,6 +314,22 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
 
   return (
     <div className="grid min-w-0 gap-3">
+      <nav aria-label="Шаги настройки услуги" className={dictionaryCard}>
+        <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["main","Основное"],["audience","Заявители"],["fields","Форма заявки"],
+            ["routing","Маршрут"],["executors","Исполнители"],["deadline","Срок исполнения"],
+            ["result","Результат и документы"],["alerts","Уведомления"],["check","Проверка и сохранение"],
+          ].map(([id,title],i) => (
+            <li key={id}><Button type="button" className="min-h-11 w-full justify-start whitespace-normal text-left" variant="ghost"
+              disabled={!service && i>=4 && i<8} onClick={()=>{
+                const target=document.getElementById("task-service-"+id);
+                if (target) {target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"center"});}
+              }}>{i+1}. {title}</Button></li>
+          ))}
+        </ol>
+        <p className="mt-2 text-sm text-muted-foreground">{service ? "Права, переходы, сроки и дополнительные настройки сохраняются в своих разделах." : "Дополнительные настройки откроются после создания услуги."}</p>
+      </nav>
       <form id={formId} onSubmit={submit}>
         <fieldset className="grid min-w-0 gap-3" disabled={pending !== null}>
           <fieldset className="grid min-w-0 gap-3" disabled={createdServiceId !== undefined}>
@@ -341,7 +358,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                   </select>
                 </label>
               </DictionaryFields>
-              <label className="grid gap-1.5 text-sm font-medium">
+              <label id="task-service-audience" className="grid gap-1.5 text-sm font-medium">
                 Кто может подать заявку
                 <select name="applicantRole" className={selectClass} defaultValue={service?.applicantRole ?? "all"}>
                   <option value="all">Все пользователи портала</option>
@@ -443,14 +460,24 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
       </form>
       {service && (
         <>
+          <section className={dictionaryCard} id="task-service-executors">
+            <h2 className="text-lg font-semibold">Исполнители и права направления</h2>
+            <p className="mb-3 text-sm text-muted-foreground">Изменения затронут все услуги сохранённого направления. При смене направления сначала сохраните услугу.</p>
+            <DirectionAccess key={String(service.directionId)} directionId={service.directionId} />
+          </section>
           <WorkflowEditor directionId={service.directionId} serviceId={service.id} statuses={statuses} queues={queues} fields={fields} />
+          <section className={dictionaryCard} id="task-service-result">
+            <h2 className="text-lg font-semibold">Результат и документы</h2>
+            <p className="my-2 text-sm">Выберите переход завершения ниже. Настройте поля и выдачу PDF в шаблоне услуги.</p>
+            <Button asChild variant="outline"><Link target="_blank" rel="noopener" to={ROUTE.TASK_DICTIONARIES+"?tab=templates"}>Открыть шаблоны документов</Link></Button>
+          </section>
           <ServiceTransitions serviceId={service.id} statuses={statuses} />
           <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
           <AutoPrioritySettings serviceId={service.id} fields={configuration?.form?.fields ?? []} priorities={priorities} />
           <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
         </>
       )}
-      <div className="flex flex-wrap justify-between gap-2">
+      <div id="task-service-check" className="flex flex-wrap justify-between gap-2">
         <Button asChild variant="ghost">
           <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
         </Button>
