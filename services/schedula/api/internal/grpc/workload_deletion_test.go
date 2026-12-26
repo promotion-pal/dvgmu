@@ -205,6 +205,16 @@ func TestDeleteWorkloadWithPublishedAndDraftLessons(t *testing.T) {
 	if err != nil || eventLoad.Msg.Workload.GetPlacementHours() != 2 || len(eventLoad.Msg.Workload.GetItems()) != 0 || eventLoad.Msg.Workload.GetItem() != nil {
 		t.Fatalf("expected historical hours without a balance for the removed workload: %v, %v", eventLoad, err)
 	}
+	removed := &rpc.EventWorkloadFetchRequest{EventId: placed.Msg.EventIds[1]}
+	if _, err := client.EventWorkloadFetch(ctx, signed(removed, office)); connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("lookup of removed draft: %v", err)
+	}
+	if _, err := client.EventWorkloadFetch(ctx, signed(removed, client.as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("student lookup of removed draft: %v", err)
+	}
+	if _, err := client.EventWorkloadFetch(ctx, signed(&rpc.EventWorkloadFetchRequest{EventId: "bad"}, office)); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("invalid event id: %v", err)
+	}
 }
 
 func TestDeleteWorkloadOfSharedCycle(t *testing.T) {
