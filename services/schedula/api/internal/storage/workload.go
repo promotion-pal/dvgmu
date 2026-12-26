@@ -53,7 +53,7 @@ func (s *Storage) ActiveWorkloadEvents(ctx context.Context, workloads, cycles []
 func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]models.WorkloadPlacement, error) {
 	var linked []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Model(&models.WorkloadPlacement{}).
-		Where("event_id IN ?", ids).Select("event_id, hours").Order("event_id").Find(&linked).Error
+		Where("event_id = ANY(?::text[])", &ids).Select("event_id, hours").Order("event_id").Find(&linked).Error
 	return linked, err
 }
 

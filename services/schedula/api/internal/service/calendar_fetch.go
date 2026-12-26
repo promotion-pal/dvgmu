@@ -82,9 +82,16 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	withDrafts := !byGroup && input.IncludeDrafts && actor.CanSeeDrafts() && !input.Personal
 	loadDrafts := withDrafts || !byGroup && groupOptionsIncluded && actor.CanSeeDrafts()
 	personal := !byGroup && (actor.personalOnly() || (input.Personal && !hasAudience))
-	var scope *storage.PersonalCalendar
-	if personal && !groupOptionsIncluded {
-		scope = personalCalendar(actor)
+	var scope *storage.CalendarScope
+	if !groupOptionsIncluded && !byGroup {
+		switch {
+		case personal:
+			scope = personalCalendar(actor)
+		case f.GetGroup() != "":
+			scope = &storage.CalendarScope{Groups: []string{f.Group}}
+		case len(f.GetAudiences()) == 1 && f.Audiences[0].GetGroup() != "":
+			scope = &storage.CalendarScope{Groups: []string{f.Audiences[0].Group}}
+		}
 	}
 	events, err := s.store.Events(ctx, from, to, loadDrafts, scope)
 	if err != nil {
@@ -331,8 +338,8 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 	return moves, nil
 }
 
-func personalCalendar(actor Actor) *storage.PersonalCalendar {
-	p := &storage.PersonalCalendar{}
+func personalCalendar(actor Actor) *storage.CalendarScope {
+	p := &storage.CalendarScope{}
 	if actor.Teacher {
 		p.InstructorID = actor.ID
 	}

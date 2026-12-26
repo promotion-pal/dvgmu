@@ -42,7 +42,7 @@ func (s *Storage) Event(ctx context.Context, id string) (models.Event, error) {
 	return event, err
 }
 
-type PersonalCalendar struct {
+type CalendarScope struct {
 	InstructorID string
 	Groups       []string
 }
@@ -74,7 +74,7 @@ func matchingResources(db *gorm.DB, groups, instructors, rooms []string) *gorm.D
 	return db.Where(match)
 }
 
-func (p *PersonalCalendar) filter(query *gorm.DB) *gorm.DB {
+func (p *CalendarScope) filter(query *gorm.DB) *gorm.DB {
 	if p == nil {
 		return query
 	}
@@ -85,13 +85,12 @@ func (p *PersonalCalendar) filter(query *gorm.DB) *gorm.DB {
 	return matchingResources(query, p.Groups, instructors, nil)
 }
 
-func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar) ([]models.Event, error) {
-	var events []models.Event
-	err := calendarEventsInRange(personal.filter(s.events(ctx)), from, to, drafts).Find(&events).Error
-	return events, err
+func (s *Storage) Events(ctx context.Context, from, to time.Time, drafts bool, scope *CalendarScope) ([]models.Event, error) {
+	query := scope.filter(s.db.WithContext(ctx).Model(&models.Event{}))
+	return s.eventsWithRooms(ctx, calendarEventsInRange(query, from, to, drafts))
 }
 
-func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, personal *PersonalCalendar) ([]models.Event, error) {
+func (s *Storage) UpcomingMoves(ctx context.Context, from time.Time, personal *CalendarScope) ([]models.Event, error) {
 	var events []models.Event
 	err := personal.filter(s.events(ctx)).
 		Where("events.date >= ?", from).
@@ -116,13 +115,12 @@ func calendarEventsInRange(query *gorm.DB, from, to time.Time, drafts bool) *gor
 	})
 }
 
-func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool, personal *PersonalCalendar, inRange bool) ([]models.Event, error) {
-	var events []models.Event
+func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool, scope *CalendarScope, inRange bool) ([]models.Event, error) {
 	statuses := []scheduleenum.EventStatus{scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED}
 	if drafts {
 		statuses = append(statuses, scheduleenum.EventStatus_EVENT_STATUS_DRAFT)
 	}
-	query := personal.filter(s.events(ctx)).
+	query := scope.filter(s.db.WithContext(ctx).Model(&models.Event{})).
 		Joins("JOIN holidays ON holidays.date = events.date").
 		Where("events.status IN ?", statuses)
 	if inRange {
@@ -131,8 +129,7 @@ func (s *Storage) Transfers(ctx context.Context, from, to time.Time, drafts bool
 		query = query.Joins("JOIN terms ON terms.id = events.term_id").
 			Where("terms.date_from <= ? AND terms.date_to >= ?", to, from)
 	}
-	err := query.Find(&events).Error
-	return events, err
+	return s.eventsWithRooms(ctx, query)
 }
 
 func (s *Storage) Series(ctx context.Context, id string) ([]models.Event, error) {
@@ -191,14 +188,18 @@ func (s *Storage) PlanCalendarEvents(ctx context.Context, term models.Term, grou
 }
 
 func (s *Storage) TermEvents(ctx context.Context, term models.Term) ([]models.Event, error) {
+	return s.eventsWithRooms(ctx, s.activeTermEvents(ctx, term))
+}
+
+func (s *Storage) eventsWithRooms(ctx context.Context, query *gorm.DB) ([]models.Event, error) {
 	var events []models.Event
-	err := s.activeTermEvents(ctx, term).Joins("Subject").Joins("Room.Site").Order(eventOrder).Find(&events).Error
+	err := query.Session(&gorm.Session{}).Joins("Subject").Joins("Room.Site").Order(eventOrder).Find(&events).Error
 	if err != nil || len(events) == 0 {
 		return events, err
 	}
 	// Preloading allocations by ID can exceed PostgreSQL's parameter limit for a full year.
 	var rooms []models.EventRoom
-	err = s.db.WithContext(ctx).Joins("Room.Site").Where("event_id IN (?)", s.activeTermEvents(ctx, term).Select("id")).
+	err = s.db.WithContext(ctx).Joins("Room.Site").Where("event_id IN (?)", query.Select("events.id")).
 		Order("event_rooms.room_id").Find(&rooms).Error
 	if err != nil {
 		return nil, err
