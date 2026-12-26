@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -949,7 +950,8 @@ func TestSiteCatalogRevision(t *testing.T) {
 }
 
 func TestRoomMultiFilters(t *testing.T) {
-	_, handler := api.NewRoomServiceHandler(New(roomDB(t)), connect.WithInterceptors(Authenticate("read", "write")))
+	db := roomDB(t)
+	_, handler := api.NewRoomServiceHandler(New(db), connect.WithInterceptors(Authenticate("read", "write")))
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	c := api.NewRoomServiceClient(server.Client(), server.URL, connect.WithProtoJSON())
@@ -984,6 +986,21 @@ func TestRoomMultiFilters(t *testing.T) {
 		}
 		if _, err := c.RoomSave(ctx, request(&pb.RoomSaveRequest{Room: room, Placement: placement}, "write")); err != nil {
 			t.Fatal(err)
+		}
+	}
+	var queries atomic.Int32
+	if err := db.Callback().Query().Before("gorm:query").Register("test:room_fetch", func(*gorm.DB) { queries.Add(1) }); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.RoomFetch(ctx, request(&pb.RoomFetchRequest{Limit: 6, IncludeAvailableFloors: true}, "read"))
+	if err != nil || len(all.Msg.Rooms) != 6 || !slices.Equal(all.Msg.AvailableFloors, []int32{-1, 0, 2}) || queries.Load() != 1 {
+		t.Fatalf("complete page: %v, %v, %d queries", all, err, queries.Load())
+	}
+	for _, page := range []*pb.RoomFetchRequest{{Limit: 1}, {Floor: new(int32(0))}} {
+		page.IncludeAvailableFloors = true
+		got, err := c.RoomFetch(ctx, request(page, "read"))
+		if err != nil || !slices.Equal(got.Msg.AvailableFloors, all.Msg.AvailableFloors) {
+			t.Fatal("incomplete page narrowed the available floors", got, err)
 		}
 	}
 	filter := &pb.RoomFetchRequest{

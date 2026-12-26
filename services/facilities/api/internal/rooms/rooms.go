@@ -198,14 +198,6 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	if in.SiteArchived != nil {
 		q = q.Where("COALESCE(sites.archived, FALSE) = ?", *in.SiteArchived)
 	}
-	out := &pb.RoomFetchResponse{}
-	if in.IncludeAvailableFloors && in.AfterId == "" {
-		floor := "(details->>'floor')::integer"
-		if err := q.Session(&gorm.Session{}).Where("sites.clinical IS NOT TRUE AND details->>'floor' IS NOT NULL").
-			Distinct(floor).Order(floor).Pluck(floor, &out.AvailableFloors).Error; err != nil {
-			return nil, err
-		}
-	}
 	floors := in.Floors
 	if len(floors) == 0 && in.Floor != nil {
 		floors = []int32{*in.Floor}
@@ -214,17 +206,35 @@ func (s *Service) RoomFetch(ctx context.Context, req *connect.Request[pb.RoomFet
 	for i, floor := range floors {
 		floorValues[i] = strconv.Itoa(int(floor))
 	}
+	page := q.Session(&gorm.Session{})
 	if len(floorValues) != 0 {
-		q = whereIn(q.Where("sites.clinical IS NOT TRUE"), "details->>'floor'", floorValues)
+		page = whereIn(page.Where("sites.clinical IS NOT TRUE"), "details->>'floor'", floorValues)
 	}
-	rooms, err := records(q.Order("room_id").Limit(limit + 1))
+	rooms, err := records(page.Order("room_id").Limit(limit + 1))
 	if err != nil {
 		return nil, err
 	}
-	out.Rooms = rooms
+	out := &pb.RoomFetchResponse{Rooms: rooms}
 	if len(rooms) > limit {
 		out.Rooms = rooms[:limit]
 		out.NextAfterId = rooms[limit-1].Room.Id
+	}
+	if in.IncludeAvailableFloors && in.AfterId == "" {
+		if len(floors) == 0 && len(rooms) <= limit {
+			for _, record := range rooms {
+				if floor := record.Room.Floor; floor != nil {
+					out.AvailableFloors = append(out.AvailableFloors, *floor)
+				}
+			}
+			slices.Sort(out.AvailableFloors)
+			out.AvailableFloors = slices.Compact(out.AvailableFloors)
+		} else {
+			floor := "(details->>'floor')::integer"
+			if err := q.Where("sites.clinical IS NOT TRUE AND details->>'floor' IS NOT NULL").
+				Distinct(floor).Order(floor).Pluck(floor, &out.AvailableFloors).Error; err != nil {
+				return nil, err
+			}
+		}
 	}
 	return connect.NewResponse(out), nil
 }
