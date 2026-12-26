@@ -226,8 +226,21 @@ function Editor({ initial, services, sources, certificateServiceIds }: {
                         busy={busy} checked={draft.autoPdfServiceIds.includes(service.id)}
                         change={checked => edit(d => {
                           if (checked) d.autoPdfServiceIds.push(service.id);
-                          else d.autoPdfServiceIds = d.autoPdfServiceIds.filter(id => id !== service.id);
+                          else {
+                            d.autoPdfServiceIds = d.autoPdfServiceIds.filter(id => id !== service.id);
+                            d.preparationServiceIds = d.preparationServiceIds.filter(id => id !== service.id);
+                          }
                         })} />
+                    )}
+                    {draft.autoPdfServiceIds.includes(service.id) && !certificateServiceIds.includes(service.id) && (
+                      <TaskToggleRow className="ml-6">
+                        <Checkbox disabled={busy} checked={draft.preparationServiceIds.includes(service.id)}
+                          onCheckedChange={checked => edit(d => {
+                            d.preparationServiceIds = d.preparationServiceIds.filter(id => id !== service.id);
+                            if (checked === true) d.preparationServiceIds.push(service.id);
+                          })} />
+                        <span>Разрешить исполнителю подготовить документ и проверить данные перед выдачей</span>
+                      </TaskToggleRow>
                     )}
                   </div>
                 ))}

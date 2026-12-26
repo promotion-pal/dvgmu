@@ -79,3 +79,39 @@ func (s *TaskStorage) ResultPDFSize(ctx context.Context, actor, uuid string) (ui
 	err := s.resultPDFQuery(ctx, actor, uuid).Select("COALESCE(MAX(octet_length(doc.content)),0)").Scan(&size).Error
 	return size, err
 }
+
+// Preparation follows the same executor and stage checks as completion.
+func (s *TaskStorage) WithDocumentTask(ctx context.Context, uuid, actor string, expected int64, fn func(*gorm.DB, models.Task) error) error {
+	details, err := s.GetAssigned(ctx, actor, uuid)
+	if err != nil {
+		return err
+	}
+	if details.Version != expected {
+		return ErrTaskVersionConflict
+	}
+	if !details.CanComplete {
+		actions, err := s.GetWorkflowActions(ctx, uuid, actor)
+		if err != nil {
+			return err
+		}
+		allowed := false
+		for _, a := range actions.Actions {
+			if a.CloseStatusID > 0 && a.IssueResultPDF != nil && *a.IssueResultPDF {
+				allowed = true
+			}
+		}
+		if !allowed {
+			return gorm.ErrRecordNotFound
+		}
+	}
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var task models.Task
+		if err := tx.Where("uuid=? AND "+assignedExecutor, uuid, actor).Where("completed_at IS NULL AND certificate_ready_at IS NULL").Take(&task).Error; err != nil {
+			return err
+		}
+		if task.Version != expected {
+			return ErrTaskVersionConflict
+		}
+		return fn(tx, task)
+	})
+}

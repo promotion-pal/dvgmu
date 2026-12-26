@@ -238,3 +238,57 @@ func TestTaskPDFPublicationAndFormVersion(t *testing.T) {
 		}
 	}
 }
+
+func TestAssignedDocumentPreparation(t *testing.T) {
+	tx := taskPDFTestDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	server := httptest.NewServer(connect.NewUnaryHandler(serviceconnect.FilesServiceRenderDocumentProcedure, func(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
+		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-preview")}), nil
+	}))
+	defer server.Close()
+	t.Setenv("PACKAGE_FILES", server.URL)
+	t.Setenv("DOCUMENT_RENDER_TOKEN", "test")
+	actor, author := uuid.NewString(), uuid.NewString()
+	dir := models.Direction{Code: "prepare", Name: "Подготовка"}
+	must(tx.Create(&dir).Error)
+	svc := models.Service{Code: "prepare", Name: "Документ", DirectionID: dir.ID}
+	must(tx.Create(&svc).Error)
+	working, done := models.Status{Code: "prepare", Name: "В работе"}, models.Status{Code: "sent", Name: "Готово", Terminal: true}
+	must(tx.Create(&working).Error)
+	must(tx.Create(&done).Error)
+	must(tx.Exec("INSERT INTO service_complete_transitions VALUES(?,?,?)", svc.ID, working.ID, done.ID).Error)
+	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: actor}).Error)
+	task := models.Task{Title: "Заявка", Number: "REQ-1", AuthorID: author, AssigneeUUID: &actor, DirectionID: &dir.ID, ServiceID: &svc.ID, StatusID: &working.ID, ExtraFields: "{}"}
+	must(tx.Create(&task).Error)
+	ids := []int64{svc.ID}
+	templates := DocumentTemplates{storage.DocumentTemplates{DB: tx}}
+	draft := &api.DocumentDraft{Title: "Документ", Html: "{{code}}", Fields: []*api.DocumentField{{Name: "code", Label: "Номер", Type: "text", SourceKey: "order.task_number"}}, AutoPdfServiceIds: ids, PreparationServiceIds: ids}
+	m, err := templates.Save(ctx, &api.DocumentTemplate{Draft: draft, Services: &api.DocumentTemplateServices{ServiceIds: ids}})
+	must(err)
+	m, err = templates.Publish(ctx, m.Id, m.Revision, "test")
+	must(err)
+	store := storage.NewTaskStorage(tx)
+	service := NewTaskService(store, nil, nil)
+	request := &api.PrepareTaskDocumentRequest{Uuid: task.UUID, ExpectedVersion: task.Version, TemplateVersion: m.Versions[0].Id, Preview: true}
+	if _, err := service.PrepareDocument(ctx, author, request, TaskPDFRenderer{}); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("author: %v", err)
+	}
+	result, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
+	must(err)
+	if string(result.Document.Content) != "%PDF-preview" || result.Document.Resolved.Fields["code"].GetStringValue() != task.Number {
+		t.Fatal("incorrect preview")
+	}
+	if ok, err := store.HasResultPDF(ctx, author, task.UUID); ok || err != nil {
+		t.Fatalf("premature issue: %v", err)
+	}
+	request.TemplateVersion++
+	if _, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{}); !errors.Is(err, storage.ErrTaskVersionConflict) {
+		t.Fatalf("stale template: %v", err)
+	}
+}

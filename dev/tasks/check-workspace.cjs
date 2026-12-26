@@ -28,6 +28,16 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение" },
             assignedToMe: true, myAction: "completed", queueCode: "pilot", queueName: "Канцелярия", version: "1",
           }] },
+          GetAssignedTask: {
+            task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение", version: "2" },
+            canComplete: true, statusName: "В работе",
+          },
+          GetTaskWorkflowActions: { version: "2" },
+          PrepareTaskDocument: {
+            title: "Документ", templateVersion: "1",
+            fields: [{ name: "department", type: "text", label: "Подразделение", mdmKey: "department" }],
+            document: { resolved: { department: "Кафедра" } },
+          },
           GetMyTask: {
             task: { uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1", result: "Готово" },
             hasResultPdf: true, resultPdfBytes: 1200, statusName: "Завершена",
@@ -64,7 +74,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await groups.getByText("Ожидают проверки").waitFor();
           await nav.getByText("Архив").click();
           await page.getByText("Выполненные", { exact: true }).click();
-          await page.getByText("Заявка на распределение", { exact: true }).waitFor();
+          await page.getByText("Заявка на распределение", { exact: true }).click();
+          await page.getByRole("button", { name: "Подготовить документ" }).click();
+          const doc = page.getByRole("dialog");
+          await doc.getByText("Кафедра", { exact: true }).waitFor();
+          assert(await doc.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+          await page.keyboard.press("Escape");
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (target === "dispatch") {

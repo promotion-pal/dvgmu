@@ -318,14 +318,15 @@ func (x *DocumentPrintFields) GetFields() []*DocumentField {
 }
 
 type DocumentDraft struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Title             string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Html              string                 `protobuf:"bytes,2,opt,name=html,proto3" json:"html,omitempty"`
-	Css               string                 `protobuf:"bytes,3,opt,name=css,proto3" json:"css,omitempty"`
-	Fields            []*DocumentField       `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
-	AutoPdfServiceIds []int64                `protobuf:"varint,8,rep,packed,name=auto_pdf_service_ids,json=autoPdfServiceIds,proto3" json:"auto_pdf_service_ids,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Title                 string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Html                  string                 `protobuf:"bytes,2,opt,name=html,proto3" json:"html,omitempty"`
+	Css                   string                 `protobuf:"bytes,3,opt,name=css,proto3" json:"css,omitempty"`
+	Fields                []*DocumentField       `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
+	AutoPdfServiceIds     []int64                `protobuf:"varint,8,rep,packed,name=auto_pdf_service_ids,json=autoPdfServiceIds,proto3" json:"auto_pdf_service_ids,omitempty"`
+	PreparationServiceIds []int64                `protobuf:"varint,9,rep,packed,name=preparation_service_ids,json=preparationServiceIds,proto3" json:"preparation_service_ids,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *DocumentDraft) Reset() {
@@ -389,6 +390,13 @@ func (x *DocumentDraft) GetFields() []*DocumentField {
 func (x *DocumentDraft) GetAutoPdfServiceIds() []int64 {
 	if x != nil {
 		return x.AutoPdfServiceIds
+	}
+	return nil
+}
+
+func (x *DocumentDraft) GetPreparationServiceIds() []int64 {
+	if x != nil {
+		return x.PreparationServiceIds
 	}
 	return nil
 }
@@ -1007,13 +1015,14 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\x13DocumentPrintFields\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x01 \x01(\x03R\tversionId\x124\n" +
-	"\x06fields\x18\x02 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\"\xea\x01\n" +
+	"\x06fields\x18\x02 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\"\xa2\x02\n" +
 	"\rDocumentDraft\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04html\x18\x02 \x01(\tR\x04html\x12\x10\n" +
 	"\x03css\x18\x03 \x01(\tR\x03css\x124\n" +
 	"\x06fields\x18\x04 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\x12/\n" +
-	"\x14auto_pdf_service_ids\x18\b \x03(\x03R\x11autoPdfServiceIdsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\bbindingsR\tscenariosR\x0fmodule_template\"\xcf\x01\n" +
+	"\x14auto_pdf_service_ids\x18\b \x03(\x03R\x11autoPdfServiceIds\x126\n" +
+	"\x17preparation_service_ids\x18\t \x03(\x03R\x15preparationServiceIdsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\bbindingsR\tscenariosR\x0fmodule_template\"\xcf\x01\n" +
 	"\x0fDocumentVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x129\n" +

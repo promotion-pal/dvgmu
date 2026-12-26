@@ -7,8 +7,10 @@ import "google/protobuf/timestamp.proto";
 import "tasks/entity/service_form.proto";
 import "tasks/entity/queue.proto";
 import "tasks/entity/task.proto";
+import "tasks/service/document_template_service.proto";
 
 service TaskService {
+  rpc PrepareTaskDocument(PrepareTaskDocumentRequest) returns (PrepareTaskDocumentResponse);
   rpc ListTaskWorkspace(ListTaskWorkspaceRequest) returns (ListTaskWorkspaceResponse);
   rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
   rpc PreviewTaskRecipient(PreviewTaskRecipientRequest) returns (PreviewTaskRecipientResponse);
@@ -875,4 +877,20 @@ message ListTaskWorkspaceResponse {
   uint32 completed = 5;
   uint32 unassigned = 6;
   uint32 in_progress = 7;
+}
+
+message PrepareTaskDocumentRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 template_version = 3;
+  string result = 4;
+  bool preview = 5;
+  bool metadata_only = 6;
+}
+
+message PrepareTaskDocumentResponse {
+  string title = 1;
+  int64 template_version = 2;
+  repeated DocumentField fields = 3;
+  DocumentResult document = 4;
 }

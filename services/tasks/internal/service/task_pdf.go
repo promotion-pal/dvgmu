@@ -47,6 +47,11 @@ func (s DocumentTemplates) validateTaskPDF(ctx context.Context, draft *api.Docum
 	}
 	schemas := make(map[int64]*entity.ServiceFormSchema)
 	openSchemas := make(map[int64][]*entity.ServiceFormSchema)
+	for _, id := range draft.PreparationServiceIds {
+		if !enabled[id] {
+			return invalidDocument("подготовка документа требует выдачи PDF по этой услуге")
+		}
+	}
 	for _, f := range draft.Fields {
 		if len(enabled) > 0 && f.Required && !taskSourceAvailable(f) && emptyDocumentValue(f, f.DefaultValue) {
 			return invalidField(f, "для автоматической выдачи PDF выберите доступный источник данных заявки или задайте значение по умолчанию")

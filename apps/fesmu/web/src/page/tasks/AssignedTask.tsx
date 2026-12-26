@@ -13,6 +13,7 @@ import { taskCompletion } from "./task-completion";
 import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
 import { StatusBadge } from "./status-badge";
+import { TaskPreparation } from "./TaskPreparation";
 import { TaskTime } from "./task-time";
 import { slaStateLabel } from "./task-sla";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
@@ -139,6 +140,9 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             <p className="text-sm">Срок · <TaskTime value={task.sla.dueAt} /></p>
           </div>
         )}
+      {task && !task.completedAt && current && (canComplete || actions.stageCode) && (
+        <TaskPreparation key={String(task.version)} uuid={uuid} version={task.version} result={ordinary ? trimmed : comment.trim()} />
+      )}
       {task && !task.completedAt && !current && (workflow.state.status === "loading"
         ? <p role="status">Загружаем действия…</p>
         : <CommonError title={actions ? "Версия заявки изменилась" : "Не удалось получить действия"} onRetry={retry} />)}

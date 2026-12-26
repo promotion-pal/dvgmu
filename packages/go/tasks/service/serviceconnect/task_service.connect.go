@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TaskServicePrepareTaskDocumentProcedure is the fully-qualified name of the TaskService's
+	// PrepareTaskDocument RPC.
+	TaskServicePrepareTaskDocumentProcedure = "/tasks.service.TaskService/PrepareTaskDocument"
 	// TaskServiceListTaskWorkspaceProcedure is the fully-qualified name of the TaskService's
 	// ListTaskWorkspace RPC.
 	TaskServiceListTaskWorkspaceProcedure = "/tasks.service.TaskService/ListTaskWorkspace"
@@ -149,6 +152,7 @@ const (
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
 type TaskServiceClient interface {
+	PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error)
 	ListTaskWorkspace(context.Context, *connect.Request[service.ListTaskWorkspaceRequest]) (*connect.Response[service.ListTaskWorkspaceResponse], error)
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
 	PreviewTaskRecipient(context.Context, *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error)
@@ -204,6 +208,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
 	return &taskServiceClient{
+		prepareTaskDocument: connect.NewClient[service.PrepareTaskDocumentRequest, service.PrepareTaskDocumentResponse](
+			httpClient,
+			baseURL+TaskServicePrepareTaskDocumentProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("PrepareTaskDocument")),
+			connect.WithClientOptions(opts...),
+		),
 		listTaskWorkspace: connect.NewClient[service.ListTaskWorkspaceRequest, service.ListTaskWorkspaceResponse](
 			httpClient,
 			baseURL+TaskServiceListTaskWorkspaceProcedure,
@@ -443,6 +453,7 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
+	prepareTaskDocument       *connect.Client[service.PrepareTaskDocumentRequest, service.PrepareTaskDocumentResponse]
 	listTaskWorkspace         *connect.Client[service.ListTaskWorkspaceRequest, service.ListTaskWorkspaceResponse]
 	getMyTaskAccess           *connect.Client[service.GetMyTaskAccessRequest, service.GetMyTaskAccessResponse]
 	previewTaskRecipient      *connect.Client[service.PreviewTaskRecipientRequest, service.PreviewTaskRecipientResponse]
@@ -482,6 +493,11 @@ type taskServiceClient struct {
 	getTaskReports            *connect.Client[service.GetTaskReportsRequest, service.GetTaskReportsResponse]
 	submitTaskReport          *connect.Client[service.SubmitTaskReportRequest, service.SubmitTaskReportResponse]
 	downloadTaskReportFile    *connect.Client[service.DownloadTaskReportFileRequest, service.DownloadTaskReportFileResponse]
+}
+
+// PrepareTaskDocument calls tasks.service.TaskService.PrepareTaskDocument.
+func (c *taskServiceClient) PrepareTaskDocument(ctx context.Context, req *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error) {
+	return c.prepareTaskDocument.CallUnary(ctx, req)
 }
 
 // ListTaskWorkspace calls tasks.service.TaskService.ListTaskWorkspace.
@@ -681,6 +697,7 @@ func (c *taskServiceClient) DownloadTaskReportFile(ctx context.Context, req *con
 
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
+	PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error)
 	ListTaskWorkspace(context.Context, *connect.Request[service.ListTaskWorkspaceRequest]) (*connect.Response[service.ListTaskWorkspaceResponse], error)
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
 	PreviewTaskRecipient(context.Context, *connect.Request[service.PreviewTaskRecipientRequest]) (*connect.Response[service.PreviewTaskRecipientResponse], error)
@@ -732,6 +749,12 @@ type TaskServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
+	taskServicePrepareTaskDocumentHandler := connect.NewUnaryHandler(
+		TaskServicePrepareTaskDocumentProcedure,
+		svc.PrepareTaskDocument,
+		connect.WithSchema(taskServiceMethods.ByName("PrepareTaskDocument")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServiceListTaskWorkspaceHandler := connect.NewUnaryHandler(
 		TaskServiceListTaskWorkspaceProcedure,
 		svc.ListTaskWorkspace,
@@ -968,6 +991,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TaskServicePrepareTaskDocumentProcedure:
+			taskServicePrepareTaskDocumentHandler.ServeHTTP(w, r)
 		case TaskServiceListTaskWorkspaceProcedure:
 			taskServiceListTaskWorkspaceHandler.ServeHTTP(w, r)
 		case TaskServiceGetMyTaskAccessProcedure:
@@ -1054,6 +1079,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedTaskServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTaskServiceHandler struct{}
+
+func (UnimplementedTaskServiceHandler) PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.PrepareTaskDocument is not implemented"))
+}
 
 func (UnimplementedTaskServiceHandler) ListTaskWorkspace(context.Context, *connect.Request[service.ListTaskWorkspaceRequest]) (*connect.Response[service.ListTaskWorkspaceResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.ListTaskWorkspace is not implemented"))

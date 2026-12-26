@@ -36,6 +36,7 @@ export function taskFieldPatch(field: DocumentField, id: string, code: string) {
 }
 
 export function detachDocumentService(draft: DocumentDraft, serviceId: bigint) {
+  draft.preparationServiceIds = (draft.preparationServiceIds ?? []).filter(id => id !== serviceId);
   draft.autoPdfServiceIds = draft.autoPdfServiceIds.filter(id => id !== serviceId);
   const id = String(serviceId);
   for (const field of draft.fields) {
