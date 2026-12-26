@@ -80,7 +80,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	controller := grpc.New(schedule, users, directory, log)
 	path, handler := serviceconnect.NewSchedulaServiceHandler(controller,
 		connect.WithInterceptors(grpc.Authenticate(cfg.InternalToken, users, directory)),
-		connect.WithReadMaxBytes(1<<20),
+		grpc.RequestLimits(),
 	)
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)

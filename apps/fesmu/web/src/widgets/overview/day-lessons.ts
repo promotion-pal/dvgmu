@@ -21,8 +21,9 @@ export function lessonTime(now = Date.now()) {
 }
 
 export function lessonPreview(events: Event[], { date, minute }: ReturnType<typeof lessonTime>) {
-  const current = events.filter(({ status, change, details }) => {
-    if (status !== EventStatus.PUBLISHED || change === ChangeType.CANCEL || details?.date !== date) return false;
+  const current = events.filter(({ status, change, details, unassignedPreview }) => {
+    const scheduled = status === EventStatus.PUBLISHED || (status === EventStatus.DRAFT && unassignedPreview);
+    if (!scheduled || change === ChangeType.CANCEL || details?.date !== date) return false;
     const { startMinute: start, durationMinutes: duration } = details;
     return start !== undefined && start >= 0 && start <= minute && minute < start + duration && start + duration <= 1440;
   });

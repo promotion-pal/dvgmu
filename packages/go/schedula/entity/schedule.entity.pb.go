@@ -980,6 +980,7 @@ type Event struct {
 	AssignmentWarnings  []string               `protobuf:"bytes,14,rep,name=assignment_warnings,json=assignmentWarnings,proto3" json:"assignment_warnings,omitempty"`
 	CycleId             string                 `protobuf:"bytes,15,opt,name=cycle_id,json=cycleId,proto3" json:"cycle_id,omitempty"`
 	LectureHallAssigned bool                   `protobuf:"varint,16,opt,name=lecture_hall_assigned,json=lectureHallAssigned,proto3" json:"lecture_hall_assigned,omitempty"`
+	UnassignedPreview   bool                   `protobuf:"varint,17,opt,name=unassigned_preview,json=unassignedPreview,proto3" json:"unassigned_preview,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1122,6 +1123,13 @@ func (x *Event) GetCycleId() string {
 func (x *Event) GetLectureHallAssigned() bool {
 	if x != nil {
 		return x.LectureHallAssigned
+	}
+	return false
+}
+
+func (x *Event) GetUnassignedPreview() bool {
+	if x != nil {
+		return x.UnassignedPreview
 	}
 	return false
 }
@@ -2355,7 +2363,7 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"recurrence\x18\x01 \x01(\x0e2\".contract.schedula.enum.RecurrenceR\n" +
 	"recurrence\x12\x17\n" +
 	"\adate_to\x18\x02 \x01(\tR\x06dateTo\x12:\n" +
-	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\xba\x06\n" +
+	"\x05slots\x18\x03 \x03(\v2$.contract.schedula.entity.WeeklySlotR\x05slots\"\xe9\x06\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x12;\n" +
@@ -2375,7 +2383,8 @@ const file_schedula_entity_schedule_entity_proto_rawDesc = "" +
 	"\x10room_allocations\x18\r \x03(\v2(.contract.schedula.entity.RoomAllocationR\x0froomAllocations\x12/\n" +
 	"\x13assignment_warnings\x18\x0e \x03(\tR\x12assignmentWarnings\x12\x19\n" +
 	"\bcycle_id\x18\x0f \x01(\tR\acycleId\x122\n" +
-	"\x15lecture_hall_assigned\x18\x10 \x01(\bR\x13lectureHallAssigned\"Z\n" +
+	"\x15lecture_hall_assigned\x18\x10 \x01(\bR\x13lectureHallAssigned\x12-\n" +
+	"\x12unassigned_preview\x18\x11 \x01(\bR\x11unassignedPreview\"Z\n" +
 	"\x0eRoomAllocation\x122\n" +
 	"\x04room\x18\x01 \x01(\v2\x1e.contract.schedula.entity.RoomR\x04room\x12\x14\n" +
 	"\x05seats\x18\x02 \x01(\x05R\x05seats\"\x88\x01\n" +

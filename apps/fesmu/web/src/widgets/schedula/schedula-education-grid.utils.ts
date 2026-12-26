@@ -17,6 +17,12 @@ export type EducationFlow = { id: string; course: number; faculty: string; numbe
 const compare = new Intl.Collator("ru", { numeric: true }).compare;
 const programOrder = [...programs.values()];
 
+export function educationGroup(group: string, course: number) {
+    const code = /^(\d{2})[1-6](\d{2})$/.exec(group);
+    const number = code?.[1] === "10" && course <= 3 && Number(code[2]) > 10 ? 2 : 1;
+    return { faculty: programs.get(code?.[1] ?? ""), number };
+}
+
 export function educationFlows(items: WorkloadItem[]) {
     const known = new Map<string, string>();
     for (const item of items) {
@@ -24,9 +30,8 @@ export function educationFlows(items: WorkloadItem[]) {
     }
     const flows = new Map<string, EducationFlow>();
     for (const item of items) for (const { group, course } of item.audiences) {
-        const code = /^(\d{2})[1-6](\d{2})$/.exec(group);
-        const faculty = programs.get(code?.[1] ?? "") ?? known.get(group) ?? "Без факультета";
-        const number = code?.[1] === "10" && course <= 3 ? (Number(code[2]) > 10 ? 2 : 1) : 1;
+        const { faculty: program, number } = educationGroup(group, course);
+        const faculty = program ?? known.get(group) ?? "Без факультета";
         const id = JSON.stringify([faculty, course, number]);
         const flow = flows.get(id) ?? { id, course, faculty, number, groups: [] };
         if (!flow.groups.includes(group)) flow.groups.push(group);

@@ -24,9 +24,10 @@ const vite = await createSchedulaServer([{ name: "planner-periods", enforce: "pr
         const catalog = ${JSON.stringify({ terms, subjects })};
         export const requests = [];
         export const officeCycles = [];
+        export const rights = { canEdit: true, canPublish: false };
         export function usePlannerQuery(method, input) {
             if (!input) return;
-            if (method === schedulaClient.scheduleFetch) return { data: { canEdit: true, assignmentDepartments: [30], cycleDepartments: [30] } };
+            if (method === schedulaClient.scheduleFetch) return { data: { ...rights, assignmentDepartments: [30], cycleDepartments: [30] } };
             if (method === schedulaClient.catalogFetch) return { data: { catalog } };
             if (method === schedulaClient.cyclesFetch && !input.cycleId) {
                 const workload = ${JSON.stringify(items)};
@@ -137,4 +138,19 @@ test("office palette and department requests follow the same semester in a direc
         assert.match(cycles, /Предмет 2/);
         assert.doesNotMatch(cycles, /Предмет 1/);
     }
+});
+
+test("only schedule editors with publication rights can open the visibility dialog from the office grid", async t => {
+    const { SchedulaPlanner } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.ui.tsx");
+    const { rights } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.fn.ts");
+    t.after(() => Object.assign(rights, { canEdit: true, canPublish: false }));
+    const render = (stage: string) => renderToStaticMarkup(createElement(MemoryRouter, {
+        initialEntries: ["/lk/schedula/planner?workload=year&semester=2&stage=" + stage],
+    }, createElement(SchedulaPlanner)));
+    assert.doesNotMatch(render("education"), /Отображение пар/);
+    rights.canPublish = true;
+    assert.match(render("education"), /Дистант.*Отображение пар/);
+    assert.doesNotMatch(render("department"), /Отображение пар/);
+    rights.canEdit = false;
+    assert.doesNotMatch(render("education"), /Отображение пар/);
 });

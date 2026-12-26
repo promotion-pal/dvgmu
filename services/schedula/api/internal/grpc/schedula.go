@@ -613,3 +613,19 @@ func (h *Handler) EventWorkloadFetch(ctx context.Context, req *connect.Request[r
 	}
 	return connect.NewResponse(&rpc.EventWorkloadFetchResponse{Workload: workload}), nil
 }
+
+func (h *Handler) UnassignedVisibilityFetch(ctx context.Context, req *connect.Request[rpc.UnassignedVisibilityFetchRequest]) (*connect.Response[rpc.UnassignedVisibilityFetchResponse], error) {
+	result, err := h.service.UnassignedVisibility(ctx, req.Msg, actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (h *Handler) UnassignedVisibilityUpdate(ctx context.Context, req *connect.Request[rpc.UnassignedVisibilityUpdateRequest]) (*connect.Response[rpc.UnassignedVisibilityUpdateResponse], error) {
+	result, err := h.service.UpdateUnassignedVisibility(ctx, req.Msg, actorFromContext(ctx))
+	if err != nil {
+		return nil, h.rpcError(ctx, err)
+	}
+	return connect.NewResponse(result), nil
+}

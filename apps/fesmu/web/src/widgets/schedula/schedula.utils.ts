@@ -32,13 +32,18 @@ export const periodTypes = {
     [PeriodType.HOLIDAYS]: "Каникулы",
 };
 
-export const eventStatuses = {
+const eventStatuses = {
     [EventStatus.UNSPECIFIED]: "",
     [EventStatus.DRAFT]: "Черновик",
     [EventStatus.PUBLISHED]: "",
     [EventStatus.CANCELLED]: "Отменено",
     [EventStatus.TRANSFER]: "К переносу",
 };
+
+export function eventStatusLabel(event: Event | PublicEvent, status = event.status) {
+    return status === EventStatus.DRAFT && event.$typeName === "contract.schedula.entity.Event" && event.unassignedPreview
+        ? "Без назначения" : eventStatuses[status];
+}
 
 export const changeTypes = {
     [ChangeType.UNSPECIFIED]: "",

@@ -108,6 +108,10 @@ func actorFromMDM(ctx context.Context, users mdmconnect.UserServiceClient, direc
 	if procedure == schedulaconnect.SchedulaServiceScheduleFetchProcedure && schedule.GetByGroup() && !schedule.GetUpcomingMoves() && !schedule.GetUpcomingMakeups() {
 		return actor, nil
 	}
+	if procedure == schedulaconnect.SchedulaServiceUnassignedVisibilityFetchProcedure ||
+		procedure == schedulaconnect.SchedulaServiceUnassignedVisibilityUpdateProcedure {
+		return actor, require(actor.CanEdit && actor.CanPublish)
+	}
 	if procedure == schedulaconnect.SchedulaServiceFeedbackFetchProcedure {
 		return actor, require(actor.CanViewFeedback)
 	}
@@ -190,4 +194,13 @@ func require(allowed bool) error {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("недостаточно прав"))
 	}
 	return nil
+}
+
+func RequestLimits() connect.HandlerOption {
+	return connect.WithConditionalHandlerOptions(func(spec connect.Spec) []connect.HandlerOption {
+		if spec.Procedure == schedulaconnect.SchedulaServiceUnassignedVisibilityUpdateProcedure {
+			return []connect.HandlerOption{connect.WithReadMaxBytes(8 << 20)}
+		}
+		return []connect.HandlerOption{connect.WithReadMaxBytes(1 << 20)}
+	})
 }

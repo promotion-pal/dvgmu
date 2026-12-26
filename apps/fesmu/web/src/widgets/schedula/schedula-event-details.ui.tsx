@@ -11,7 +11,7 @@ import { RoomChange } from "./room-change.ui";
 import { SchedulaCancel } from "./schedula-cancel.ui";
 import { SchedulaRemote } from "./schedula-remote.ui";
 import { eventAcademicHours, workloadGroups, workloadRemaining } from "./schedula-lecture.utils";
-import { changeTypes, eventFields, eventStatuses, eventTime, eventTypes, isDepartmentMakeup, roomLabel } from "./schedula.utils";
+import { changeTypes, eventFields, eventStatusLabel, eventTime, eventTypes, isDepartmentMakeup, roomLabel } from "./schedula.utils";
 
 interface Props {
     event: Event | PublicEvent;
@@ -47,7 +47,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, canReadHi
     const { start, duration, kind, groups, courses, location, point, instructor, remote } = eventFields(event);
     const makeup = item && isDepartmentMakeup(item);
     const cancelled = !!receipt || event.status === EventStatus.CANCELLED;
-    const status = eventStatuses[cancelled ? EventStatus.CANCELLED : event.status];
+    const status = eventStatusLabel(event, cancelled ? EventStatus.CANCELLED : event.status);
     const variant = cancelled ? "destructive" : "secondary";
     const workload = receipt ? receipt.workload : result?.workload;
     const linked = workload?.items ?? [];

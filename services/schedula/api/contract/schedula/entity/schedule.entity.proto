@@ -122,6 +122,7 @@ message Event {
   repeated string assignment_warnings = 14;
   string cycle_id = 15;
   bool lecture_hall_assigned = 16;
+  bool unassigned_preview = 17;
 }
 
 message RoomAllocation { Room room = 1; int32 seats = 2; }
