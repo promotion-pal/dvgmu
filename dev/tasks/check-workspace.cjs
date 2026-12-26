@@ -16,6 +16,11 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         const data = {
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
+          GetMyTask: {
+            task: { uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1", result: "Готово" },
+            hasResultPdf: true, resultPdfBytes: 1200, statusName: "Завершена",
+          },
+          GetMyTaskPDF: { content: Buffer.from("%PDF-test").toString("base64") },
           ListMyTasks: { tasks: method === "ListMyTasks" && route.request().postDataJSON().completed ? [] : [{
             uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1",
             action: "APPLICANT_ACTION_REPLY", statusName: "Нужно уточнение",
@@ -45,6 +50,14 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await page.getByRole("searchbox", { name: "Название или номер заявки" }).fill("REQ");
           await page.getByRole("button", { name: "Найти", exact: true }).click();
           await page.waitForURL("**/my?tab=completed&q=REQ");
+          await page.goto(origin + "/lk/tasks/my/11111111-1111-4111-8111-111111111112");
+          const button = page.getByRole("button", { name: "Скачать PDF" });
+          await button.waitFor();
+          assert((await button.boundingBox()).height >= 48);
+          const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
+          assert.equal(file.suggestedFilename(), "Результат заявки № REQ-1.pdf");
+          assert.equal(await file.failure(), null);
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (role === 1) {
           await nav.getByText("В работе").click();

@@ -16,9 +16,10 @@ const routingIssueLabels = new Map([
   ["queue_inactive", "Очередь маршрута неактивна"],
 ]);
 
-export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema, hasResultPdf }, assignee, assigneeAction, routingOutcome }: {
+export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema, hasResultPdf, resultPdfBytes }, children, assignee, assigneeAction, routingOutcome }: {
   data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">
-    & Partial<Pick<GetMyTaskResponse, "hasResultPdf">>;
+    & Partial<Pick<GetMyTaskResponse, "hasResultPdf" | "resultPdfBytes">>;
+  children?: ReactNode;
   assignee?: string;
   assigneeAction?: ReactNode;
   routingOutcome?: string;
@@ -35,59 +36,68 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
   });
 
   return (
-    <section aria-label="Данные заявки" className={`${dictionaryCard} space-y-5`}>
-      <dl className="portal-kpis">
-        <Detail label="Услуга">{serviceName}</Detail>
-        {task.roomId && (
-          <Detail label="Помещение">{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
-        )}
-        <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
-        <Detail label="Приоритет">{priorityName}</Detail>
-        <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
-        <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
-        {assignee !== undefined && (
-          <Detail label="Исполнитель">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{assignee || "Не назначен"}</span>
-              {assigneeAction}
-            </div>
-          </Detail>
-        )}
-        {routingIssue && <Detail label="Первичная маршрутизация">{routingIssue}</Detail>}
-        {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
-        {task.sla && (
-          <>
-            <Detail label="Срок выполнения"><TaskTime value={task.sla.dueAt} /></Detail>
-            <Detail label="Состояние SLA">{slaStateLabel(task.sla.state)}</Detail>
-            <Detail label="Первый отклик">
-              <TaskTime value={task.sla.firstResponseAt} />
-              {task.sla.firstResponseSeconds !== undefined && ` · ${formatResponseTime(task.sla.firstResponseSeconds)}`}
-            </Detail>
-          </>
-        )}
-      </dl>
+    <>
       {(task.result || hasResultPdf) && (
-        <div className="space-y-1 border-t pt-4">
-          <h2 className="text-lg font-semibold">Результат</h2>
-          {task.result && <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.result}</p>}
-          {hasResultPdf && <TaskResultPdf uuid={task.uuid} number={task.number} />}
-        </div>
+        <section aria-label="Результат" className={`${dictionaryCard} space-y-3 border-primary/30`}>
+          <h2 className="text-xl font-semibold">{hasResultPdf ? "Ваш документ готов" : "Результат"}</h2>
+          {task.result && <p className="whitespace-pre-wrap wrap-anywhere">{task.result}</p>}
+          {hasResultPdf && (
+            <>
+              <p className="text-sm text-muted-foreground wrap-anywhere">{serviceName || task.title} · PDF{resultPdfBytes ? " · " + Math.ceil(resultPdfBytes / 1024) + " КБ" : ""}</p>
+              <TaskResultPdf key={task.uuid} uuid={task.uuid} number={task.number} />
+            </>
+          )}
+        </section>
       )}
-      {task.description && (
-        <div className="space-y-1 border-t pt-4">
-          <h2 className="text-lg font-semibold">Описание</h2>
-          <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>
-        </div>
-      )}
-      {!!fields?.length && (
-        <div className="space-y-3 border-t pt-4">
-          <h2 className="text-lg font-semibold">Дополнительные поля</h2>
-          <dl className="portal-pair">
-            {fields.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
-          </dl>
-        </div>
-      )}
-    </section>
+      {children}
+      <details open={assigneeAction !== undefined || undefined} className={`${dictionaryCard} space-y-5`}>
+        <summary className="cursor-pointer text-lg font-semibold">Данные заявки</summary>
+        <dl className="portal-kpis">
+          <Detail label="Услуга">{serviceName}</Detail>
+          {task.roomId && (
+            <Detail label="Помещение">{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
+          )}
+          <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
+          <Detail label="Приоритет">{priorityName}</Detail>
+          <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
+          <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
+          {assignee !== undefined && (
+            <Detail label="Исполнитель">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>{assignee || "Не назначен"}</span>
+                {assigneeAction}
+              </div>
+            </Detail>
+          )}
+          {routingIssue && <Detail label="Первичная маршрутизация">{routingIssue}</Detail>}
+          {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
+          {task.sla && (
+            <>
+              <Detail label="Срок выполнения"><TaskTime value={task.sla.dueAt} /></Detail>
+              <Detail label="Состояние SLA">{slaStateLabel(task.sla.state)}</Detail>
+              <Detail label="Первый отклик">
+                <TaskTime value={task.sla.firstResponseAt} />
+                {task.sla.firstResponseSeconds !== undefined && ` · ${formatResponseTime(task.sla.firstResponseSeconds)}`}
+              </Detail>
+            </>
+          )}
+        </dl>
+        {task.description && (
+          <div className="space-y-1 border-t pt-4">
+            <h2 className="text-lg font-semibold">Описание</h2>
+            <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>
+          </div>
+        )}
+        {!!fields?.length && (
+          <div className="space-y-3 border-t pt-4">
+            <h2 className="text-lg font-semibold">Дополнительные поля</h2>
+            <dl className="portal-pair">
+              {fields.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
+            </dl>
+          </div>
+        )}
+    </details>
+    </>
   );
 }
 

@@ -10,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskActionForm } from "./task-action-form";
 import { TaskClarifications } from "./task-clarifications";
+import { StatusBadge } from "./status-badge";
 import { TaskDetails } from "./task-details";
 import { TaskReports } from "./task-reports";
 import { historyLabels } from "./task-history-labels";
@@ -38,7 +39,12 @@ const getTask = (uuid: string, options: CallOptions) => taskClient.getMyTask({ u
 const getHistory = (uuid: string, options: CallOptions) => taskClient.getMyTaskHistory({ uuid }, options);
 
 function MyTaskContent({ uuid }: { uuid: string }) {
-  const { state, retry } = useTaskRequest(getTask, uuid);
+  const { state, retry: refreshTask } = useTaskRequest(getTask, uuid);
+  const history = useTaskRequest(getHistory, uuid);
+  function retry() {
+    refreshTask();
+    history.retry();
+  }
   const action = useTaskAction(retry);
 
   if (state.status === "loading") {
@@ -55,18 +61,19 @@ function MyTaskContent({ uuid }: { uuid: string }) {
   return (
     <>
       <div className="space-y-1">
+        <h1 className="h1 wrap-anywhere">{task.title}</h1>
+        {state.data.statusName && <StatusBadge name={state.data.statusName} color={state.data.statusColor} />}
         <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
-        <h1 className="wrap-anywhere h1">
-          {task.title}
-        </h1>
       </div>
-      <TaskDetails data={state.data} />
-      <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />
-      {action.error && <p role="alert" className="text-sm text-destructive">{action.error}</p>}
-      <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={action} onRefresh={retry} />
-      <TaskClarifications task={task} mode="applicant" pending={action.pending} run={action.run} />
-      <ApplicantResultActions data={state.data} pending={action.pending} run={action.run} />
-      <MyTaskHistory uuid={uuid} />
+      <TaskDetails data={state.data}>
+        <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />
+        {action.error && <p role="alert" className="text-sm text-destructive">{action.error}</p>}
+        <TaskResultReview uuid={uuid} resultShown={Boolean(task.result)} action={action} onRefresh={retry} />
+        <TaskClarifications task={task} mode="applicant" pending={action.pending} run={action.run} />
+        <ApplicantResultActions data={state.data} pending={action.pending} run={action.run} />
+        {history.state.status === "ready" && <Progress events={history.state.data.events} />}
+      </TaskDetails>
+      <MyTaskHistory {...history} />
     </>
   );
 }
@@ -130,17 +137,35 @@ function ApplicantResultActions({ data, pending, run }: {
   );
 }
 
-function MyTaskHistory({ uuid }: { uuid: string }) {
-  const { state, retry } = useTaskRequest(getHistory, uuid);
+function Progress({ events }: { events: MyTaskHistoryEvent[] }) {
+  const steps = events.filter(event => historyLabels.has(event.kind) &&
+    !["priority_changed", "deadline_changed", "result_rated"].includes(event.kind)).slice(-3);
+  if (!steps.length) return null;
+  return (
+    <section aria-label="Ход выполнения" className="space-y-2">
+      <h2 className="text-lg font-semibold">Ход выполнения</h2>
+      <ol className="flex flex-wrap gap-3">
+        {steps.map((event, index) => (
+          <li key={index} className="min-w-0 flex-[1_1_12rem] border-s-2 ps-3 text-sm text-muted-foreground last:border-primary last:text-foreground">
+            <p className="font-medium">{historyLabels.get(event.kind)}</p>
+            <TaskTime value={event.createdAt} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function MyTaskHistory({ state, retry }: ReturnType<typeof useTaskRequest<Awaited<ReturnType<typeof getHistory>>>>) {
 
   return (
-    <section aria-labelledby="task-history-title" className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
-      <h2 id="task-history-title" className="text-lg font-semibold">История заявки</h2>
+    <details aria-labelledby="task-history-title" className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs sm:p-5">
+      <summary id="task-history-title" className="cursor-pointer text-lg font-semibold">История заявки</summary>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем историю…</p>}
       {state.status === "missing" && <p className="text-sm text-muted-foreground">Заявка не найдена.</p>}
       {state.status === "error" && <CommonError title="Не удалось загрузить историю" onRetry={retry} />}
       {state.status === "ready" && <HistoryEvents events={state.data.events} />}
-    </section>
+    </details>
   );
 }
 

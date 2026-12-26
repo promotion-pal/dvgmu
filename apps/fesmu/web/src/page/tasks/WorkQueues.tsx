@@ -13,6 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { readQueueTaskFilters } from "./read-task-filters";
 import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskAssignment } from "./task-assignment";
+import { StatusBadge } from "./status-badge";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { QueueTaskHistory } from "./task-history";
@@ -262,8 +263,9 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
       {state.status === "ready" && task && (
         <>
           <div className="space-y-1">
+            <h2 className="h1 wrap-anywhere">{task.title}</h2>
+            {state.data.statusName && <StatusBadge name={state.data.statusName} color={state.data.statusColor} />}
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
-            <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
           </div>
           {task.assignmentOnly ? (
             <div className="space-y-3">

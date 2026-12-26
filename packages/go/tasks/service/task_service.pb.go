@@ -1106,13 +1106,14 @@ type GetMyTaskResponse struct {
 	StatusName   string                 `protobuf:"bytes,3,opt,name=status_name,json=statusName,proto3" json:"status_name,omitempty"`
 	PriorityName string                 `protobuf:"bytes,4,opt,name=priority_name,json=priorityName,proto3" json:"priority_name,omitempty"`
 	// The form version recorded on the task. Absent if submitted without a saved form.
-	FormSchema    *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
-	StatusColor   string                    `protobuf:"bytes,6,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
-	ResultRating  *int32                    `protobuf:"varint,7,opt,name=result_rating,json=resultRating,proto3,oneof" json:"result_rating,omitempty"`
-	CanRateResult bool                      `protobuf:"varint,8,opt,name=can_rate_result,json=canRateResult,proto3" json:"can_rate_result,omitempty"`
-	HasResultPdf  bool                      `protobuf:"varint,9,opt,name=has_result_pdf,json=hasResultPdf,proto3" json:"has_result_pdf,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FormSchema     *entity.ServiceFormSchema `protobuf:"bytes,5,opt,name=form_schema,json=formSchema,proto3" json:"form_schema,omitempty"`
+	StatusColor    string                    `protobuf:"bytes,6,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
+	ResultRating   *int32                    `protobuf:"varint,7,opt,name=result_rating,json=resultRating,proto3,oneof" json:"result_rating,omitempty"`
+	CanRateResult  bool                      `protobuf:"varint,8,opt,name=can_rate_result,json=canRateResult,proto3" json:"can_rate_result,omitempty"`
+	HasResultPdf   bool                      `protobuf:"varint,9,opt,name=has_result_pdf,json=hasResultPdf,proto3" json:"has_result_pdf,omitempty"`
+	ResultPdfBytes uint32                    `protobuf:"varint,10,opt,name=result_pdf_bytes,json=resultPdfBytes,proto3" json:"result_pdf_bytes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetMyTaskResponse) Reset() {
@@ -1206,6 +1207,13 @@ func (x *GetMyTaskResponse) GetHasResultPdf() bool {
 		return x.HasResultPdf
 	}
 	return false
+}
+
+func (x *GetMyTaskResponse) GetResultPdfBytes() uint32 {
+	if x != nil {
+		return x.ResultPdfBytes
+	}
+	return 0
 }
 
 type GetMyTaskPDFRequest struct {
@@ -7012,7 +7020,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\vnext_cursor\x18\x02 \x01(\v2\x1c.tasks.service.MyTasksCursorR\n" +
 	"nextCursor\"&\n" +
 	"\x10GetMyTaskRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\x93\x03\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xbd\x03\n" +
 	"\x11GetMyTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -7024,7 +7032,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\fstatus_color\x18\x06 \x01(\tR\vstatusColor\x12(\n" +
 	"\rresult_rating\x18\a \x01(\x05H\x00R\fresultRating\x88\x01\x01\x12&\n" +
 	"\x0fcan_rate_result\x18\b \x01(\bR\rcanRateResult\x12$\n" +
-	"\x0ehas_result_pdf\x18\t \x01(\bR\fhasResultPdfB\x10\n" +
+	"\x0ehas_result_pdf\x18\t \x01(\bR\fhasResultPdf\x12(\n" +
+	"\x10result_pdf_bytes\x18\n" +
+	" \x01(\rR\x0eresultPdfBytesB\x10\n" +
 	"\x0e_result_rating\")\n" +
 	"\x13GetMyTaskPDFRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"0\n" +

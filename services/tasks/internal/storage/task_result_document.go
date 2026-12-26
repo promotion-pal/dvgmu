@@ -70,7 +70,12 @@ func (s *TaskStorage) MyResultPDF(ctx context.Context, actor, uuid string) ([]by
 }
 
 func (s *TaskStorage) HasResultPDF(ctx context.Context, actor, uuid string) (bool, error) {
-	var count int64
-	err := s.resultPDFQuery(ctx, actor, uuid).Count(&count).Error
-	return count != 0, err
+	size, err := s.ResultPDFSize(ctx, actor, uuid)
+	return size > 0, err
+}
+
+func (s *TaskStorage) ResultPDFSize(ctx context.Context, actor, uuid string) (uint32, error) {
+	var size uint32
+	err := s.resultPDFQuery(ctx, actor, uuid).Select("COALESCE(MAX(octet_length(doc.content)),0)").Scan(&size).Error
+	return size, err
 }

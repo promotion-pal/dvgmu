@@ -54,7 +54,8 @@ func (s *TaskService) GetMine(ctx context.Context, applicantID, taskUUID string)
 	}
 	details, err := s.storage.GetMine(ctx, applicantID, id)
 	if err == nil && details.CompletedAt != nil {
-		details.HasResultPDF, err = s.storage.HasResultPDF(ctx, applicantID, id)
+		details.ResultPDFBytes, err = s.storage.ResultPDFSize(ctx, applicantID, id)
+		details.HasResultPDF = details.ResultPDFBytes > 0
 	}
 	return details, err
 }

@@ -12,6 +12,7 @@ import { dictionaryCard, dictionaryPage } from "./dictionary-shared";
 import { taskCompletion } from "./task-completion";
 import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
+import { StatusBadge } from "./status-badge";
 import { TaskDetails } from "./task-details";
 import { TaskReports } from "./task-reports";
 import { TaskResultReview } from "./task-result-review";
@@ -103,8 +104,9 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
       {state.status === "ready" && task && (
         <>
           <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
             <h1 className="h1 wrap-anywhere">{task.title}</h1>
+            {state.data.statusName && <StatusBadge name={state.data.statusName} color={state.data.statusColor} />}
+            <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
           </div>
           <TaskDetails data={state.data} />
           <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />

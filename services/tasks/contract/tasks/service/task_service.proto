@@ -176,6 +176,7 @@ message GetMyTaskResponse {
   optional int32 result_rating = 7;
   bool can_rate_result = 8;
   bool has_result_pdf = 9;
+  uint32 result_pdf_bytes = 10;
 }
 
 message GetMyTaskPDFRequest {
