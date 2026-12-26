@@ -130,7 +130,7 @@ services:
         VERSION: ${VERSION:-dev}
     restart: unless-stopped
     env_file:
-      - .env
+      - ../../.env
     environment:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://${APP_DOMAIN:-core.fesmu.ru}}
       AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-https://${AUTH_DOMAIN:-auth.fesmu.ru}}

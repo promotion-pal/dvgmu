@@ -3,9 +3,9 @@ services:
     container_name: "dvgmu_apps_file_db"
     image: postgres:17
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${FILE_DB_USER}
+      POSTGRES_PASSWORD: ${FILE_DB_PASSWORD}
+      POSTGRES_DB: ${FILE_DB_NAME}
     volumes:
       - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks:
@@ -28,11 +28,11 @@ services:
       dvgmu_apps_file_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${POSTGRES_HOST:-dvgmu_apps_file_db}
+      DB_HOST: dvgmu_apps_file_db
       DB_PORT: 5432
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${FILE_DB_USER}
+      DB_PASSWORD: ${FILE_DB_PASSWORD}
+      DB_NAME: ${FILE_DB_NAME}
       DB_SSLMODE: disable
       GRPC_PORT: 4000
       DOCUMENT_RENDER_TOKEN: ${DOCUMENT_RENDER_TOKEN:-}

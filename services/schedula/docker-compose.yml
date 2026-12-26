@@ -5,9 +5,9 @@ services:
     container_name: dvgmu_apps${STAND:+_${STAND:-}}_schedula_db
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-schedula}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-schedula}
+      POSTGRES_USER: ${SCHEDULA_DB_USER:-schedula}
+      POSTGRES_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
+      POSTGRES_DB: ${SCHEDULA_DB_NAME:-schedula}
     volumes:
       - schedula_pgdata:/var/lib/postgresql/data
     networks: [schedula-db]
@@ -25,9 +25,9 @@ services:
       dockerfile: "services/schedula/api/Dockerfile"
     environment:
       DB_HOST: schedula_db
-      DB_USER: ${POSTGRES_USER:-schedula}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      DB_NAME: ${POSTGRES_DB:-schedula}
+      DB_USER: ${SCHEDULA_DB_USER:-schedula}
+      DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
+      DB_NAME: ${SCHEDULA_DB_NAME:-schedula}
       PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:?set PACKAGE_FACILITIES}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
       PACKAGE_MDM: ${PACKAGE_MDM:?set PACKAGE_MDM}

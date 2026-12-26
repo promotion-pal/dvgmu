@@ -13,10 +13,16 @@ services:
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/mdm/api/Dockerfile"
-    env_file:
-      - .env
     environment:
-      # Не из .env: mdm_db виден только во внутренней сети своего проекта.
+      # Значения приходят из общего корневого .env через `docker compose --env-file`.
+      POSTGRES_USER: ${MDM_DB_USER}
+      POSTGRES_PASSWORD: ${MDM_DB_PASSWORD}
+      POSTGRES_DB: ${MDM_DB_NAME}
+      MDM_INTERNAL_TOKEN: ${MDM_INTERNAL_TOKEN}
+      MDM_GROUPS_TOKEN: ${MDM_GROUPS_TOKEN:-}
+      PASSPORT_ENCRYPTION_KEY: ${PASSPORT_ENCRYPTION_KEY:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      # mdm_db виден только во внутренней сети своего проекта.
       POSTGRES_HOST: mdm_db
       POSTGRES_PORT: "5432"
     restart: unless-stopped
@@ -31,16 +37,16 @@ services:
     container_name: "dvgmu_apps${STAND:+_${STAND}}_mdm_db"
     image: postgres:17
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${MDM_DB_NAME}
+      POSTGRES_USER: ${MDM_DB_USER}
+      POSTGRES_PASSWORD: ${MDM_DB_PASSWORD}
     volumes:
       - ./db:/var/lib/postgresql/data
     restart: unless-stopped
     networks:
       - default
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${MDM_DB_USER} -d ${MDM_DB_NAME}" ]
       interval: 10s
       timeout: 5s
       retries: 5

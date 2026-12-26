@@ -5,10 +5,10 @@ services:
     image: mariadb:11.4
     container_name: ojs_db
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-ojs}
-      MARIADB_DATABASE: ${DB_NAME:-ojs}
-      MARIADB_USER: ${DB_USER:-ojs}
-      MARIADB_PASSWORD: ${DB_PASSWORD:-ojs}
+      MARIADB_ROOT_PASSWORD: ${OJS_DB_ROOT_PASSWORD:-ojs}
+      MARIADB_DATABASE: ${OJS_DB_NAME:-ojs}
+      MARIADB_USER: ${OJS_DB_USER:-ojs}
+      MARIADB_PASSWORD: ${OJS_DB_PASSWORD:-ojs}
     volumes:
       - db:/var/lib/mysql
     healthcheck:
@@ -33,9 +33,9 @@ services:
       PKP_CLI_INSTALL: "0"
       # Feeds the installer only; the running site uses config/config.inc.php
       PKP_DB_HOST: db
-      PKP_DB_NAME: ${DB_NAME:-ojs}
-      PKP_DB_USER: ${DB_USER:-ojs}
-      PKP_DB_PASSWORD: ${DB_PASSWORD:-ojs}
+      PKP_DB_NAME: ${OJS_DB_NAME:-ojs}
+      PKP_DB_USER: ${OJS_DB_USER:-ojs}
+      PKP_DB_PASSWORD: ${OJS_DB_PASSWORD:-ojs}
     volumes:
       - files:/var/www/files
       - public:/var/www/html/public

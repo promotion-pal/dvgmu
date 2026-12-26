@@ -5,9 +5,9 @@ services:
     container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_db
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-facilities}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-facilities}
+      POSTGRES_USER: ${FACILITIES_DB_USER:-facilities}
+      POSTGRES_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
+      POSTGRES_DB: ${FACILITIES_DB_NAME:-facilities}
     volumes:
       - facilities_pgdata:/var/lib/postgresql/data
     networks: [facilities-db]
@@ -25,9 +25,9 @@ services:
       dockerfile: "services/facilities/api/Dockerfile"
     environment:
       DB_HOST: facilities_db
-      DB_USER: ${POSTGRES_USER:-facilities}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      DB_NAME: ${POSTGRES_DB:-facilities}
+      DB_USER: ${FACILITIES_DB_USER:-facilities}
+      DB_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
+      DB_NAME: ${FACILITIES_DB_NAME:-facilities}
       FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?set FACILITIES_READ_TOKEN}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
     networks: [facilities-db, traefik-network]

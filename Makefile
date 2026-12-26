@@ -75,6 +75,7 @@ dev-down:
 #   make down / ps / logs S=auth
 SERVICES ?= mdm auth analytics tickets file notification sync dormitory mentor facilities schedula fesmu
 PANEL ?= 0
+ROOT_ENV := $(abspath .env)
 
 .PHONY: panel-up panel-down panel-logs
 
@@ -93,17 +94,17 @@ panel-logs:
 # Обновить только веб и API ФЭФМУ после git pull; базы и остальные сервисы не перезапускаются.
 .PHONY: fesmu-update
 fesmu-update:
-	@cd apps/fesmu && docker compose build core_api core_app
-	@cd apps/fesmu && docker compose up -d --no-deps core_api core_app
+	@cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" build core_api core_app
+	@cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" up -d --no-deps core_api core_app
 
 up:
 	@for s in $(SERVICES); do \
 		if [ "$$s" = fesmu ]; then \
 			[ -d apps/fesmu/api/db ] || echo "⚠️  нет apps/fesmu/api/db — базы fesmu будут новые, пустые"; \
-			echo "$(CYAN)== fesmu: базы, api и веб$(NC)"; (cd apps/fesmu && docker compose up -d --build) || exit 1; \
+			echo "$(CYAN)== fesmu: базы, api и веб$(NC)"; (cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" up -d --build) || exit 1; \
 		else \
 			[ "$$s" != mdm ] || [ -d services/mdm/db ] || echo "⚠️  нет services/mdm/db — база mdm будет новая, пустая"; \
-			echo "$(CYAN)== $$s$(NC)"; (cd services/$$s && docker compose up -d --build) || exit 1; \
+			echo "$(CYAN)== $$s$(NC)"; (cd services/$$s && docker compose --env-file "$(ROOT_ENV)" up -d --build) || exit 1; \
 		fi; \
 		docker builder prune -af >/dev/null; \
 	done
@@ -122,16 +123,16 @@ deploy:
 down:
 	@for s in $(SERVICES); do \
 		if [ "$$s" = fesmu ]; then \
-			(cd apps/fesmu && docker compose down); \
-		else (cd services/$$s && docker compose down); fi; \
+			(cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" down); \
+		else (cd services/$$s && docker compose --env-file "$(ROOT_ENV)" down); fi; \
 	done
 
 ps:
 	@docker ps -a --format '{{.Names}}\t{{.Status}}' | sort
 
 logs:
-	@if [ "$(S)" = fesmu ]; then cd apps/fesmu && docker compose logs -f --tail=100; \
-	else cd services/$(S) && docker compose logs -f --tail=100; fi
+	@if [ "$(S)" = fesmu ]; then cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" logs -f --tail=100; \
+	else cd services/$(S) && docker compose --env-file "$(ROOT_ENV)" logs -f --tail=100; fi
 
 # MDM ↔ AD sync. Одноразовые create targets пишут в AD выключенные учётки
 # без пароля; перед ними запускайте sync-check.
@@ -139,22 +140,22 @@ SYNC_LIMIT ?= 10
 .PHONY: sync-build sync-check sync-create sync-create-students sync-create-staff sync-up
 
 sync-build:
-	@cd services/sync && docker compose build sync_api
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" build sync_api
 
 sync-check: sync-build
-	@cd services/sync && docker compose run --rm sync_api ./sync --config=config/prod.yaml --check-missing
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" run --rm sync_api ./sync --config=config/prod.yaml --check-missing
 
 sync-create: sync-build
-	@cd services/sync && docker compose run --rm sync_api ./sync --config=config/prod.yaml --create-missing=$(SYNC_LIMIT)
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" run --rm sync_api ./sync --config=config/prod.yaml --create-missing=$(SYNC_LIMIT)
 
 sync-create-students: sync-build
-	@cd services/sync && docker compose run --rm sync_api ./sync --config=config/prod.yaml --create-missing-students=$(SYNC_LIMIT)
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" run --rm sync_api ./sync --config=config/prod.yaml --create-missing-students=$(SYNC_LIMIT)
 
 sync-create-staff: sync-build
-	@cd services/sync && docker compose run --rm sync_api ./sync --config=config/prod.yaml --create-missing-staff=$(SYNC_LIMIT)
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" run --rm sync_api ./sync --config=config/prod.yaml --create-missing-staff=$(SYNC_LIMIT)
 
 sync-up:
-	@cd services/sync && docker compose up -d --build sync_api
+	@cd services/sync && docker compose --env-file "$(ROOT_ENV)" up -d --build sync_api
 
 # Самостоятельный сервис заявок, пока доступный в локальном окружении.
 TASKS_COMPOSE := docker compose -f services/tasks/docker-compose.dev.yml
