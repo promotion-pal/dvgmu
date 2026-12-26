@@ -145,6 +145,7 @@ func TestTripReportWorkflow(t *testing.T) {
 	details, err := store.GetMine(ctx, author, task.UUID)
 	must(err)
 	state = get(author)
+	checkWorkflowAlerts(t, db, task.UUID)
 	if details.Number != task.Number || details.CompletedAt == nil || state.CanSubmit ||
 		len(state.Reports) != 2 || !state.Reports[0].Accepted || state.Reports[1].ReturnReason != reason {
 		t.Fatal("report process must finish under the original number with both submissions")

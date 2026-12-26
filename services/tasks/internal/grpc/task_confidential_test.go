@@ -181,4 +181,9 @@ func TestConfidentialDispatch(t *testing.T) {
 			}
 		}
 	}
+
+	var leaked int
+	if err := db.Raw(`SELECT count(*) FROM inbox_outbox o JOIN task_events e ON o.event_key='task:'||e.id JOIN tasks t ON e.task_id=t.id WHERE t.confidential`).Scan(&leaked).Error; err != nil || leaked != 0 {
+		t.Fatal("confidential notifications", leaked, err)
+	}
 }

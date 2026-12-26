@@ -68,7 +68,7 @@ func TestPaperInbox(t *testing.T) {
 	must(store.CertificateOrderMarkIssued(ctx, 3, "staff", uuid.NewString(), now))
 	must(store.CertificateOrderCancel(ctx, 4, "reason", "clerk"))
 	must(db.Raw("SELECT count(*) FROM inbox_outbox").Scan(&count).Error)
-	if count != 4 {
+	if count != 5 {
 		t.Fatal("pending jobs after pickup or cancellation", count)
 	}
 	var delivered sync.Map
@@ -97,7 +97,7 @@ func TestPaperInbox(t *testing.T) {
 		})
 	}
 	group.Wait()
-	for key, kind := range map[string]pb.InboxKind{"ready:1": pb.InboxKind_INBOX_KIND_CERTIFICATE_READY, "reminder:5": pb.InboxKind_INBOX_KIND_CERTIFICATE_REMINDER} {
+	for key, kind := range map[string]pb.InboxKind{"refused:4": pb.InboxKind_INBOX_KIND_CERTIFICATE_REFUSED, "ready:1": pb.InboxKind_INBOX_KIND_CERTIFICATE_READY, "reminder:5": pb.InboxKind_INBOX_KIND_CERTIFICATE_REMINDER} {
 		if v, _ := delivered.LoadAndDelete(key); v != kind {
 			t.Fatalf("%s: %v", key, v)
 		}

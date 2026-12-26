@@ -31,6 +31,7 @@ func (s *Server) Mount(mux *http.ServeMux) {
 
 var campus, _ = time.LoadLocation("Asia/Vladivostok")
 var uuid = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+var taskNumber = regexp.MustCompile(`^[A-Za-z0-9/-]{1,64}$`)
 var period = regexp.MustCompile("^[0-9]{4}-(0[1-9]|1[012])$")
 
 func invalid() error {
@@ -55,10 +56,42 @@ func (s *Server) account(h http.Header) (string, error) {
 
 func content(m *pb.PublishRequest) (string, string) {
 	switch m.Kind {
+	case pb.InboxKind_INBOX_KIND_TASK_REVIEW:
+		return "tasks", "Результат заявки ожидает вашей проверки"
+	case pb.InboxKind_INBOX_KIND_TASK_DUE:
+		return "tasks", "Приближается срок исполнения заявки"
+	case pb.InboxKind_INBOX_KIND_TASK_OVERDUE:
+		return "tasks", "Срок исполнения заявки истёк"
+	case pb.InboxKind_INBOX_KIND_TASK_REGISTERED:
+		return "tasks", "Заявка зарегистрирована"
+	case pb.InboxKind_INBOX_KIND_TASK_DELEGATED:
+		return "tasks", "По вашей заявке назначен исполнитель"
+	case pb.InboxKind_INBOX_KIND_TASK_ANSWERED:
+		return "tasks", "Заявитель ответил на уточнение"
+	case pb.InboxKind_INBOX_KIND_TASK_AUTO_CLOSED:
+		return "tasks", "Заявка закрыта автоматически после окончания срока проверки"
+	case pb.InboxKind_INBOX_KIND_TASK_DISPUTED:
+		return "tasks", "Заявитель сообщил, что проблема не решена"
+	case pb.InboxKind_INBOX_KIND_TASK_RETURNED:
+		return "tasks", "Заявитель вернул результат на доработку"
+	case pb.InboxKind_INBOX_KIND_CERTIFICATE_REFUSED:
+		return "certificates", "В выдаче справки отказано. Причина доступна в личном кабинете"
+	case pb.InboxKind_INBOX_KIND_HALL_PENDING:
+		return "halls", "Новая заявка на бронирование помещения"
+	case pb.InboxKind_INBOX_KIND_HALL_APPROVED:
+		return "halls", "Бронирование помещения подтверждено"
+	case pb.InboxKind_INBOX_KIND_HALL_REJECTED:
+		return "halls", "Заявка на бронирование помещения отклонена"
+	case pb.InboxKind_INBOX_KIND_HALL_CANCELLED:
+		return "halls", "Бронирование помещения отменено сотрудником"
+	case pb.InboxKind_INBOX_KIND_HALL_WITHDRAWN:
+		return "halls", "Заявитель отменил бронирование помещения"
+	case pb.InboxKind_INBOX_KIND_HALL_CONFLICT:
+		return "halls", "Бронирование пересекается с занятием. Требуется ваше решение"
 	case pb.InboxKind_INBOX_KIND_CERTIFICATE_READY:
 		return "certificates", "Справка готова к выдаче"
 	case pb.InboxKind_INBOX_KIND_CERTIFICATE_REMINDER:
-		return "certificates", "Напоминаем, что справку можно забрать"
+		return "certificates", "Бумажная справка готова к выдаче. Если вы уже её получили, подтвердите получение в личном кабинете"
 	case pb.InboxKind_INBOX_KIND_TASK_ASSIGNED:
 		return "tasks", "Вам назначена заявка"
 	case pb.InboxKind_INBOX_KIND_TASK_CLARIFICATION:
@@ -108,6 +141,18 @@ func (s *Server) Publish(ctx context.Context, req *connect.Request[pb.PublishReq
 			return nil, invalid()
 		}
 		m.ArchiveAt = timestamppb.New(day.AddDate(0, 0, 1))
+	}
+	if source == "tasks" && m.TaskNumber != "" {
+		if !taskNumber.MatchString(m.TaskNumber) {
+			return nil, invalid()
+		}
+		body = "№ " + m.TaskNumber + " · " + body
+	}
+	if m.ReviewDue != nil {
+		if !m.ReviewDue.IsValid() || (m.Kind != pb.InboxKind_INBOX_KIND_TASK_RESULT && m.Kind != pb.InboxKind_INBOX_KIND_TASK_REVIEW) {
+			return nil, invalid()
+		}
+		body += ". Срок проверки до " + m.ReviewDue.AsTime().In(campus).Format("02.01.2006 15:04") + " (Владивосток)"
 	}
 	id, err := s.publish(ctx, source, body, m)
 	if err != nil {

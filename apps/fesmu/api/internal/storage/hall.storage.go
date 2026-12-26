@@ -15,10 +15,12 @@ import (
 )
 
 type HallStorage struct {
-	schedule *rc.Client
-	member   hallMember
-	rooms    roomLookup
-	db       *gorm.DB
+	schedule    *rc.Client
+	member      hallMember
+	members     func(context.Context, int64) ([]string, error)
+	canModerate func(context.Context, string) (bool, error)
+	rooms       roomLookup
+	db          *gorm.DB
 }
 
 func HallStorageNew(db *gorm.DB) *HallStorage {

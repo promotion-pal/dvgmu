@@ -42,7 +42,7 @@ import SchedulaPage from "./page/Schedula";
 import SchedulaFeedbackPage from "./page/SchedulaFeedback";
 import PublicSchedulaPage from "./page/public/Schedula";
 import ScheduleEditorPage from "./page/ScheduleEditor";
-import ScheduleHallPage from "./page/ScheduleHall";
+import ScheduleHallPage, { MyHallBookingsPage } from "./page/ScheduleHall";
 import ComputerClassPage from "./page/ComputerClass";
 import TestBuilderPage from "./page/TestBuilder";
  import ExamV2Page, {MyExamResultsPage} from "./page/ExamV2";
@@ -181,6 +181,7 @@ function App() {
           </Route>
           <Route path={ROUTE.FACILITIES_MAP} element={<BasicMapPage />} />
           <Route path={ROUTE.FACILITIES} element={<FacilitiesPage />} />
+          <Route path={ROUTE.MY_HALL_BOOKINGS} element={<MyHallBookingsPage />} />
           <Route path={ROUTE.NOTIFICATIONS} element={<NotificationsPage />} />
           <Route path={ROUTE.HOME} element={<HomePage />} />
           <Route path={ROUTE.SCHEDULA} element={<SchedulaPage />} />

@@ -23,25 +23,30 @@ type hallMember func(context.Context, int64, string) (bool, error)
 
 func (s *HallStorage) ConfigureGroups(url, token string) {
 	client := &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	s.canModerate = hallModeratorLookup(client, url)
 	s.member = func(ctx context.Context, id int64, user string) (bool, error) {
+		users, err := s.members(ctx, id)
+		return slices.Contains(users, user), err
+	}
+	s.members = func(ctx context.Context, id int64) ([]string, error) {
 		if url == "" || token == "" {
-			return false, errors.New("groups not configured")
+			return nil, errors.New("groups not configured")
 		}
 		req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("%s/internal/v1/groups/%d/members", strings.TrimRight(url, "/"), id), nil)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 		res, err := client.Do(req)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		defer res.Body.Close()
 		var members struct{ UserUuids []string }
 		if res.StatusCode != 200 || json.NewDecoder(res.Body).Decode(&members) != nil || members.UserUuids == nil {
-			return false, errors.New("MDM group unavailable")
+			return nil, errors.New("MDM group unavailable")
 		}
-		return slices.Contains(members.UserUuids, user), nil
+		return members.UserUuids, nil
 	}
 }
 

@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
     for (const width of [1280, 360, 320]) {
       const p = await b.newPage({
@@ -14,6 +14,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       p.setDefaultTimeout(5000);
       const errors = [];
       p.on("pageerror", (err) => errors.push(err.message));
+      let moderator = false;
       let account = "11111111-1111-4111-8111-111111111111";
       let items = Array.from({ length: 105 }, (_, i) => ({
         id: String(105 - i),
@@ -48,10 +49,18 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         let data = {};
         if (method === "UserMe")
           data = {
-            user: { uuid: account, mdmId: "1", roles: [3, 2] },
+            user: { uuid: account, mdmId: "1", roles: [3, 2], permissions: moderator ? ["halls.post"] : [] },
             firstName: "Анна",
             lastName: "Тестова",
           };
+        if (method === "HallFetch") data = { list: [{ id: "1", name: "Аудитория 1", tone: "sky" }] };
+        if (method === "HallBookingMineFetch" || method === "HallBookingFetch") {
+          data = { list: [{
+            id: "42", hallId: "1", title: "Тестовое мероприятие", date: "2099-12-26",
+            timeStart: "11:00", timeEnd: "12:00", status: moderator ? 1 : 3,
+            reviewComment: moderator ? "" : "Помещение занято",
+          }] };
+        }
         if (method === "UnreadFetch") data = { unread: String(count()), nextArchiveAt: nextArchive() };
         if (method === "InboxFetch") {
           if (mode === "error")
@@ -166,6 +175,36 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       assert.equal(await bell.innerText(), "");
       await p.getByRole("button", { name: "Архив", exact: true }).click();
       await p.getByText("Последняя пара", { exact: true }).waitFor();
+      if (process.env.CHECK_TASKS === "1") {
+        const uuid = "33333333-3333-4333-8333-333333333333";
+        await p.route("**/tasks.service.**", async (r) => {
+          const method = r.request().url().split("/").pop();
+          let data = {};
+          if (method === "GetMyTask") data = { task: { uuid, number: "REQ-1", title: "Тестовая заявка" } };
+          if (method === "GetTaskResultReview") data = { result: "Готово", dueAt: "2099-12-26T10:00:00Z", canDecide: true };
+          await r.fulfill({ json: data });
+        });
+        items = [{ id: "250", kind: 5, text: "№ REQ-1 · Результат готов", targetId: uuid, occurredAt: new Date().toISOString() }];
+        await p.goto(origin + "/lk/notifications");
+        await p.getByText("№ REQ-1 · Результат готов", { exact: true }).click();
+        await p.waitForURL(origin + "/lk/tasks/my/" + uuid);
+        await p.getByRole("button", { name: "Проблема не решена" }).click();
+        await p.getByRole("button", { name: "Вернуть в работу" }).waitFor();
+      }
+      const openHall = async (kind, text, path) => {
+        items = [{ id: "300", kind, text, targetId: "42", occurredAt: new Date().toISOString() }];
+        await p.goto(origin + "/lk/notifications");
+        await p.getByText(text, { exact: true }).click();
+        await p.waitForURL(origin + path + "?booking=42");
+        await p.getByText("Тестовое мероприятие", { exact: true }).waitFor();
+      };
+      await openHall(17, "Заявка на бронирование помещения отклонена", "/lk/my/hall-bookings");
+      await p.getByText(/Помещение занято/).waitFor();
+      await p.goto(origin + "/lk/my/hall-bookings?booking=99");
+      await p.getByText("Заявка недоступна.").waitFor();
+      moderator = true;
+      await openHall(15, "Новая заявка на бронирование помещения", "/lk/study/schedule-hall");
+      await p.getByRole("button", { name: "Одобрить" }).waitFor();
       await p.goto(origin + "/schedula");
       assert.equal(await p.getByRole("button", { name: /^Уведомления/ }).count(), 0);
       assert.deepEqual(errors, []);

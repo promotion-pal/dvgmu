@@ -72,7 +72,7 @@ export function TaskResultReview({ uuid, standalone = false, resultShown = false
           ) : (
             <div className="flex flex-wrap gap-2">
               <Button disabled={pending} onClick={() => decide(TaskResultDecision.ACCEPT)}>Принять результат</Button>
-              <Button variant="outline" disabled={pending} onClick={() => setReturning(true)}>Вернуть в работу</Button>
+              <Button variant="outline" disabled={pending} onClick={() => setReturning(true)}>Проблема не решена</Button>
             </div>
           ))}
         </section>

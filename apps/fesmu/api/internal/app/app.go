@@ -358,6 +358,7 @@ func New(
 		GRPCServer: grpcApp,
 		DeliverCertificates: func(ctx context.Context) {
 			pool, _ := db.DB()
+			go inboxdelivery.Run(ctx, pool, "halls", hallStorage.HallAlerts)
 			go inboxdelivery.Run(ctx, pool, "certificates", certStore.CertificateAlerts)
 			go salariaModule.RunInbox(ctx)
 			certStore.RunDelivery(ctx, strings.TrimRight(cfg.Packages.Requests, "/"), certificateTaskToken, log)

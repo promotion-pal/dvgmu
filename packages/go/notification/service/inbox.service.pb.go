@@ -33,19 +33,51 @@ const (
 	InboxKind_INBOX_KIND_TASK_RESULT          InboxKind = 5
 	InboxKind_INBOX_KIND_SCHEDULE_CHANGE      InboxKind = 6
 	InboxKind_INBOX_KIND_PAYSLIP_CORRECTED    InboxKind = 7
+	InboxKind_INBOX_KIND_TASK_REGISTERED      InboxKind = 8
+	InboxKind_INBOX_KIND_TASK_DELEGATED       InboxKind = 9
+	InboxKind_INBOX_KIND_TASK_ANSWERED        InboxKind = 10
+	InboxKind_INBOX_KIND_TASK_AUTO_CLOSED     InboxKind = 11
+	InboxKind_INBOX_KIND_TASK_DISPUTED        InboxKind = 12
+	InboxKind_INBOX_KIND_TASK_RETURNED        InboxKind = 13
+	InboxKind_INBOX_KIND_CERTIFICATE_REFUSED  InboxKind = 14
+	InboxKind_INBOX_KIND_HALL_PENDING         InboxKind = 15
+	InboxKind_INBOX_KIND_HALL_APPROVED        InboxKind = 16
+	InboxKind_INBOX_KIND_HALL_REJECTED        InboxKind = 17
+	InboxKind_INBOX_KIND_HALL_CANCELLED       InboxKind = 18
+	InboxKind_INBOX_KIND_HALL_WITHDRAWN       InboxKind = 19
+	InboxKind_INBOX_KIND_HALL_CONFLICT        InboxKind = 20
+	InboxKind_INBOX_KIND_TASK_REVIEW          InboxKind = 21
+	InboxKind_INBOX_KIND_TASK_DUE             InboxKind = 22
+	InboxKind_INBOX_KIND_TASK_OVERDUE         InboxKind = 23
 )
 
 // Enum value maps for InboxKind.
 var (
 	InboxKind_name = map[int32]string{
-		0: "INBOX_KIND_UNSPECIFIED",
-		1: "INBOX_KIND_CERTIFICATE_READY",
-		2: "INBOX_KIND_CERTIFICATE_REMINDER",
-		3: "INBOX_KIND_TASK_ASSIGNED",
-		4: "INBOX_KIND_TASK_CLARIFICATION",
-		5: "INBOX_KIND_TASK_RESULT",
-		6: "INBOX_KIND_SCHEDULE_CHANGE",
-		7: "INBOX_KIND_PAYSLIP_CORRECTED",
+		0:  "INBOX_KIND_UNSPECIFIED",
+		1:  "INBOX_KIND_CERTIFICATE_READY",
+		2:  "INBOX_KIND_CERTIFICATE_REMINDER",
+		3:  "INBOX_KIND_TASK_ASSIGNED",
+		4:  "INBOX_KIND_TASK_CLARIFICATION",
+		5:  "INBOX_KIND_TASK_RESULT",
+		6:  "INBOX_KIND_SCHEDULE_CHANGE",
+		7:  "INBOX_KIND_PAYSLIP_CORRECTED",
+		8:  "INBOX_KIND_TASK_REGISTERED",
+		9:  "INBOX_KIND_TASK_DELEGATED",
+		10: "INBOX_KIND_TASK_ANSWERED",
+		11: "INBOX_KIND_TASK_AUTO_CLOSED",
+		12: "INBOX_KIND_TASK_DISPUTED",
+		13: "INBOX_KIND_TASK_RETURNED",
+		14: "INBOX_KIND_CERTIFICATE_REFUSED",
+		15: "INBOX_KIND_HALL_PENDING",
+		16: "INBOX_KIND_HALL_APPROVED",
+		17: "INBOX_KIND_HALL_REJECTED",
+		18: "INBOX_KIND_HALL_CANCELLED",
+		19: "INBOX_KIND_HALL_WITHDRAWN",
+		20: "INBOX_KIND_HALL_CONFLICT",
+		21: "INBOX_KIND_TASK_REVIEW",
+		22: "INBOX_KIND_TASK_DUE",
+		23: "INBOX_KIND_TASK_OVERDUE",
 	}
 	InboxKind_value = map[string]int32{
 		"INBOX_KIND_UNSPECIFIED":          0,
@@ -56,6 +88,22 @@ var (
 		"INBOX_KIND_TASK_RESULT":          5,
 		"INBOX_KIND_SCHEDULE_CHANGE":      6,
 		"INBOX_KIND_PAYSLIP_CORRECTED":    7,
+		"INBOX_KIND_TASK_REGISTERED":      8,
+		"INBOX_KIND_TASK_DELEGATED":       9,
+		"INBOX_KIND_TASK_ANSWERED":        10,
+		"INBOX_KIND_TASK_AUTO_CLOSED":     11,
+		"INBOX_KIND_TASK_DISPUTED":        12,
+		"INBOX_KIND_TASK_RETURNED":        13,
+		"INBOX_KIND_CERTIFICATE_REFUSED":  14,
+		"INBOX_KIND_HALL_PENDING":         15,
+		"INBOX_KIND_HALL_APPROVED":        16,
+		"INBOX_KIND_HALL_REJECTED":        17,
+		"INBOX_KIND_HALL_CANCELLED":       18,
+		"INBOX_KIND_HALL_WITHDRAWN":       19,
+		"INBOX_KIND_HALL_CONFLICT":        20,
+		"INBOX_KIND_TASK_REVIEW":          21,
+		"INBOX_KIND_TASK_DUE":             22,
+		"INBOX_KIND_TASK_OVERDUE":         23,
 	}
 )
 
@@ -518,6 +566,8 @@ type PublishRequest struct {
 	CurrentSlot   string                 `protobuf:"bytes,8,opt,name=current_slot,json=currentSlot,proto3" json:"current_slot,omitempty"`
 	// Absolute end of relevance, supplied by the source. Never a retention period.
 	ArchiveAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=archive_at,json=archiveAt,proto3" json:"archive_at,omitempty"`
+	TaskNumber    string                 `protobuf:"bytes,10,opt,name=task_number,json=taskNumber,proto3" json:"task_number,omitempty"`
+	ReviewDue     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=review_due,json=reviewDue,proto3" json:"review_due,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -615,6 +665,20 @@ func (x *PublishRequest) GetArchiveAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *PublishRequest) GetTaskNumber() string {
+	if x != nil {
+		return x.TaskNumber
+	}
+	return ""
+}
+
+func (x *PublishRequest) GetReviewDue() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReviewDue
+	}
+	return nil
+}
+
 type PublishResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -696,7 +760,7 @@ const file_notification_service_inbox_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"3\n" +
 	"\x12MarkAllReadRequest\x12\x1d\n" +
 	"\n" +
-	"through_id\x18\x01 \x01(\x03R\tthroughId\"\x87\x03\n" +
+	"through_id\x18\x01 \x01(\x03R\tthroughId\"\xe3\x03\n" +
 	"\x0ePublishRequest\x12%\n" +
 	"\x0erecipient_uuid\x18\x01 \x01(\tR\rrecipientUuid\x12\x1b\n" +
 	"\tevent_key\x18\x02 \x01(\tR\beventKey\x12<\n" +
@@ -708,9 +772,14 @@ const file_notification_service_inbox_service_proto_rawDesc = "" +
 	"\rprevious_slot\x18\a \x01(\tR\fpreviousSlot\x12!\n" +
 	"\fcurrent_slot\x18\b \x01(\tR\vcurrentSlot\x129\n" +
 	"\n" +
-	"archive_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tarchiveAt\"!\n" +
+	"archive_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tarchiveAt\x12\x1f\n" +
+	"\vtask_number\x18\n" +
+	" \x01(\tR\n" +
+	"taskNumber\x129\n" +
+	"\n" +
+	"review_due\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\treviewDue\"!\n" +
 	"\x0fPublishResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\x03R\x02id*\x8d\x02\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id*\xf2\x05\n" +
 	"\tInboxKind\x12\x1a\n" +
 	"\x16INBOX_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cINBOX_KIND_CERTIFICATE_READY\x10\x01\x12#\n" +
@@ -719,7 +788,24 @@ const file_notification_service_inbox_service_proto_rawDesc = "" +
 	"\x1dINBOX_KIND_TASK_CLARIFICATION\x10\x04\x12\x1a\n" +
 	"\x16INBOX_KIND_TASK_RESULT\x10\x05\x12\x1e\n" +
 	"\x1aINBOX_KIND_SCHEDULE_CHANGE\x10\x06\x12 \n" +
-	"\x1cINBOX_KIND_PAYSLIP_CORRECTED\x10\a2\xb7\x03\n" +
+	"\x1cINBOX_KIND_PAYSLIP_CORRECTED\x10\a\x12\x1e\n" +
+	"\x1aINBOX_KIND_TASK_REGISTERED\x10\b\x12\x1d\n" +
+	"\x19INBOX_KIND_TASK_DELEGATED\x10\t\x12\x1c\n" +
+	"\x18INBOX_KIND_TASK_ANSWERED\x10\n" +
+	"\x12\x1f\n" +
+	"\x1bINBOX_KIND_TASK_AUTO_CLOSED\x10\v\x12\x1c\n" +
+	"\x18INBOX_KIND_TASK_DISPUTED\x10\f\x12\x1c\n" +
+	"\x18INBOX_KIND_TASK_RETURNED\x10\r\x12\"\n" +
+	"\x1eINBOX_KIND_CERTIFICATE_REFUSED\x10\x0e\x12\x1b\n" +
+	"\x17INBOX_KIND_HALL_PENDING\x10\x0f\x12\x1c\n" +
+	"\x18INBOX_KIND_HALL_APPROVED\x10\x10\x12\x1c\n" +
+	"\x18INBOX_KIND_HALL_REJECTED\x10\x11\x12\x1d\n" +
+	"\x19INBOX_KIND_HALL_CANCELLED\x10\x12\x12\x1d\n" +
+	"\x19INBOX_KIND_HALL_WITHDRAWN\x10\x13\x12\x1c\n" +
+	"\x18INBOX_KIND_HALL_CONFLICT\x10\x14\x12\x1a\n" +
+	"\x16INBOX_KIND_TASK_REVIEW\x10\x15\x12\x17\n" +
+	"\x13INBOX_KIND_TASK_DUE\x10\x16\x12\x1b\n" +
+	"\x17INBOX_KIND_TASK_OVERDUE\x10\x172\xb7\x03\n" +
 	"\fInboxService\x12h\n" +
 	"\n" +
 	"InboxFetch\x120.contract.notification.service.InboxFetchRequest\x1a(.contract.notification.service.InboxPage\x12g\n" +
@@ -768,21 +854,22 @@ var file_notification_service_inbox_service_proto_depIdxs = []int32{
 	0,  // 7: contract.notification.service.PublishRequest.kind:type_name -> contract.notification.service.InboxKind
 	10, // 8: contract.notification.service.PublishRequest.occurred_at:type_name -> google.protobuf.Timestamp
 	10, // 9: contract.notification.service.PublishRequest.archive_at:type_name -> google.protobuf.Timestamp
-	2,  // 10: contract.notification.service.InboxService.InboxFetch:input_type -> contract.notification.service.InboxFetchRequest
-	4,  // 11: contract.notification.service.InboxService.UnreadFetch:input_type -> contract.notification.service.UnreadRequest
-	6,  // 12: contract.notification.service.InboxService.MarkRead:input_type -> contract.notification.service.MarkReadRequest
-	7,  // 13: contract.notification.service.InboxService.MarkAllRead:input_type -> contract.notification.service.MarkAllReadRequest
-	8,  // 14: contract.notification.service.InboxPublisherService.Publish:input_type -> contract.notification.service.PublishRequest
-	3,  // 15: contract.notification.service.InboxService.InboxFetch:output_type -> contract.notification.service.InboxPage
-	5,  // 16: contract.notification.service.InboxService.UnreadFetch:output_type -> contract.notification.service.UnreadCount
-	5,  // 17: contract.notification.service.InboxService.MarkRead:output_type -> contract.notification.service.UnreadCount
-	5,  // 18: contract.notification.service.InboxService.MarkAllRead:output_type -> contract.notification.service.UnreadCount
-	9,  // 19: contract.notification.service.InboxPublisherService.Publish:output_type -> contract.notification.service.PublishResponse
-	15, // [15:20] is the sub-list for method output_type
-	10, // [10:15] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	10, // 10: contract.notification.service.PublishRequest.review_due:type_name -> google.protobuf.Timestamp
+	2,  // 11: contract.notification.service.InboxService.InboxFetch:input_type -> contract.notification.service.InboxFetchRequest
+	4,  // 12: contract.notification.service.InboxService.UnreadFetch:input_type -> contract.notification.service.UnreadRequest
+	6,  // 13: contract.notification.service.InboxService.MarkRead:input_type -> contract.notification.service.MarkReadRequest
+	7,  // 14: contract.notification.service.InboxService.MarkAllRead:input_type -> contract.notification.service.MarkAllReadRequest
+	8,  // 15: contract.notification.service.InboxPublisherService.Publish:input_type -> contract.notification.service.PublishRequest
+	3,  // 16: contract.notification.service.InboxService.InboxFetch:output_type -> contract.notification.service.InboxPage
+	5,  // 17: contract.notification.service.InboxService.UnreadFetch:output_type -> contract.notification.service.UnreadCount
+	5,  // 18: contract.notification.service.InboxService.MarkRead:output_type -> contract.notification.service.UnreadCount
+	5,  // 19: contract.notification.service.InboxService.MarkAllRead:output_type -> contract.notification.service.UnreadCount
+	9,  // 20: contract.notification.service.InboxPublisherService.Publish:output_type -> contract.notification.service.PublishResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_notification_service_inbox_service_proto_init() }

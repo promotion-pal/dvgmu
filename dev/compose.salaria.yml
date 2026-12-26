@@ -86,6 +86,7 @@ services:
       NOTIFICATION_DSN: postgres://postgres:local-inbox@notification-db/inbox?sslmode=disable
       INBOX_READER_TOKEN: local-inbox-reader
       INBOX_CERTIFICATES_TOKEN: local-inbox-certificates
+      INBOX_HALLS_TOKEN: local-inbox-halls
       INBOX_TASKS_TOKEN: local-inbox-tasks
       INBOX_SCHEDULA_TOKEN: local-inbox-schedula
       INBOX_SALARIA_TOKEN: local-inbox-salaria
@@ -97,6 +98,7 @@ services:
       INBOX_PILOT_UUIDS: "${INBOX_PILOT_UUIDS:-}"
       INBOX_READER_TOKEN: local-inbox-reader
       INBOX_CERTIFICATES_TOKEN: local-inbox-certificates
+      INBOX_HALLS_TOKEN: local-inbox-halls
       INBOX_SALARIA_TOKEN: local-inbox-salaria
       ENV: local
       GRPC_PORT: "4000"

@@ -28,6 +28,22 @@ enum InboxKind {
     INBOX_KIND_TASK_RESULT = 5;
     INBOX_KIND_SCHEDULE_CHANGE = 6;
     INBOX_KIND_PAYSLIP_CORRECTED = 7;
+    INBOX_KIND_TASK_REGISTERED = 8;
+    INBOX_KIND_TASK_DELEGATED = 9;
+    INBOX_KIND_TASK_ANSWERED = 10;
+    INBOX_KIND_TASK_AUTO_CLOSED = 11;
+    INBOX_KIND_TASK_DISPUTED = 12;
+    INBOX_KIND_TASK_RETURNED = 13;
+    INBOX_KIND_CERTIFICATE_REFUSED = 14;
+    INBOX_KIND_HALL_PENDING = 15;
+    INBOX_KIND_HALL_APPROVED = 16;
+    INBOX_KIND_HALL_REJECTED = 17;
+    INBOX_KIND_HALL_CANCELLED = 18;
+    INBOX_KIND_HALL_WITHDRAWN = 19;
+    INBOX_KIND_HALL_CONFLICT = 20;
+    INBOX_KIND_TASK_REVIEW = 21;
+    INBOX_KIND_TASK_DUE = 22;
+    INBOX_KIND_TASK_OVERDUE = 23;
 }
 
 message InboxItem {
@@ -75,5 +91,7 @@ message PublishRequest {
     string current_slot = 8;
     // Absolute end of relevance, supplied by the source. Never a retention period.
     google.protobuf.Timestamp archive_at = 9;
+    string task_number = 10;
+    google.protobuf.Timestamp review_due = 11;
 }
 message PublishResponse { int64 id = 1; }
