@@ -54,8 +54,12 @@ func matchingResources(db *gorm.DB, groups, instructors, rooms []string) *gorm.D
 		return db.Where("FALSE")
 	}
 	match := db.Session(&gorm.Session{NewDB: true})
-	for _, group := range groups {
-		match = match.Or(audienceContainsGroup, group)
+	if len(groups) == 1 {
+		match = match.Or(audienceContainsGroup, groups[0])
+	} else if len(groups) > 1 {
+		match = match.Or(`events.audiences @> ANY (ARRAY(
+			SELECT jsonb_build_array(jsonb_build_object('Group', g)) FROM unnest(?::text[]) g
+		))`, &groups)
 	}
 	if len(instructors) > 0 {
 		match = match.Or("events.instructor_id IN ?", instructors)
