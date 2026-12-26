@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { RoomOwnership, RoomPurpose, type RoomRecord, type RoomType, type Site } from "@fesmu/contract/facilities/service/room.service_pb";
 import { useCan } from "@/features/access";
@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
 import { Building2Icon, MapIcon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
-import { CommonFilter, CommonFilterMultiSelect, CommonSearchInput } from "@/shared/components/filter";
+import { CommonFilter, CommonFilterMultiSelect, CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -22,6 +22,7 @@ import { RoomInventory } from "./room-inventory.ui";
 import { SitesForm } from "./sites-form.ui";
 import { Field, selectClass } from "./fields.ui";
 
+const roomOrder = new Intl.Collator("ru", { numeric: true });
 const purposeOptions = [
     { value: String(RoomPurpose.TEACHING), label: "Учебные" },
     { value: String(RoomPurpose.NON_TEACHING), label: "Неучебные" },
@@ -78,7 +79,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
             }, signal);
             if (signal.aborted) return;
             setAvailableFloors(result.availableFloors);
-            setRecords(result.rooms.sort((a, b) => (a.room?.name ?? "").localeCompare(b.room?.name ?? "", "ru", { numeric: true })));
+            setRecords(result.rooms.sort((a, b) => roomOrder.compare(a.room?.name ?? "", b.room?.name ?? "")));
         };
         load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage || "Не удалось загрузить помещения."); });
         return () => controller.abort();
@@ -143,6 +144,9 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     const labels = siteLabels(sites);
     const siteById = new Map(sites.map(site => [site.id, site]));
     const rows = records?.filter(record => record.room && matchesSearch(record.room, search));
+    const { pageItems, paginationProps } = usePagination(rows ?? [], {
+        resetKey: JSON.stringify([roomId, search, purposes, ownerships, archived, typeCodes, siteIds, floors]),
+    });
     const teachingRooms = rows?.filter(record => record.room?.purpose === RoomPurpose.TEACHING) ?? [];
     const known = teachingRooms.filter(record => record.room?.capacity !== undefined);
     const siteOptions = [{ value: "", label: "Без корпуса или базы" }, ...sites.map(site => ({ value: site.id, label: labels.get(site.id)! }))];
@@ -168,13 +172,13 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         <CommonFilter
             search={<CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" />}
             collapsedSummary={summary}
-            onReset={filtered ? () => {
+            onReset={filtered ? () => startTransition(() => {
                 reset();
-                setPurposes([]);
-                setOwnerships([]);
-                setSiteIds([]);
+                if (purposes.length) setPurposes([]);
+                if (ownerships.length) setOwnerships([]);
+                if (siteIds.length) setSiteIds([]);
                 setArchived(false);
-            } : undefined}
+            }) : undefined}
             className="[&>div[id]]:w-full"
         >
             <div className="grid w-full grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
@@ -205,7 +209,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         <CommonControlState isLoading={!rows && !error} isError={!!error} isEmpty={rows?.length === 0}
             error={<CommonServiceError hint={error} onRetry={refresh} />} filtered={filtered}
             empty={roomId ? <p>Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив.</p> : undefined}>
-            <div className="grid gap-3">{rows?.map(record => {
+            <div className="grid gap-3">{pageItems.map(record => {
                 const room = record.room!;
                 const titleId = `room-${encodeURIComponent(room.id)}`;
                 const showInventory = (roomId || inventoryRoomId) === room.id;
@@ -222,6 +226,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                     {showInventory && <RoomInventory roomId={room.id} />}
                 </Card>;
             })}</div>
+            <CommonPagination {...paginationProps} />
         </CommonControlState>
         {editing && roomTypes && <RoomForm key={editing === "new" ? "new" : `${editing.room?.id}:${editing.revision}`}
             record={editing === "new" ? undefined : editing} roomTypes={roomTypes} sites={sites} equipmentNames={equipmentNames} equipmentError={equipmentError}
