@@ -45,8 +45,9 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе", "Архив"]],
         [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди", "Архив"]],
         [2, { reviewCount: 2 }, "review", ["На проверке"]],
-        [1, { canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Архив", "Аналитика", "Настройки"]],
+        [1, { canViewRegistry: true, canExportRegistry: true, canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Архив", "Все заявки", "Аналитика", "Настройки"]],
       ]) {
+        assigned = false;
         role = user;
         access = rights;
         await page.goto(origin + "/lk/tasks/work");
@@ -94,6 +95,22 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (role === 1) {
+          await nav.getByText("Все заявки").click();
+          await page.getByText("REQ-2", { exact: true }).waitFor();
+          await page.getByText("Колонки", { exact: true }).click();
+          const priority = page.getByRole("checkbox", { name: "Приоритет", exact: true });
+          if (!(await priority.isChecked())) await priority.check();
+          await page.reload();
+          await page.getByRole("columnheader", { name: "Приоритет" }).waitFor();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          const [excel] = await Promise.all([page.waitForEvent("download"), page.getByText("Скачать Excel").click()]);
+          assert.equal(excel.suggestedFilename(), "Заявки.xlsx");
+          assert.equal(await excel.failure(), null);
+          const XLSX = require("../../apps/fesmu/web/node_modules/xlsx");
+          const workbook = XLSX.readFile(await excel.path());
+          const matrix = XLSX.utils.sheet_to_json(workbook.Sheets["Заявки"], { header: 1 });
+          assert(matrix[0].includes("Приоритет"));
+          assert.equal(matrix[1][0], "REQ-2");
           await nav.getByText("В работе").click();
           await page.waitForURL("**/lk/tasks/assigned");
         }

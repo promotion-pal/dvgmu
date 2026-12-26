@@ -28,7 +28,7 @@ type DateFilterName = typeof dateFilters[number]["name"];
 type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope" | "sort" | typeof departmentFilters[number]["name"];
 type DateRange = Record<DateFilterName, string>;
 
-export function TaskFilters({ queueCode, archive = false, workspace = false, forSlaReport = false }: { archive?: boolean; workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
+export function TaskFilters({ queueCode, registry = false, archive = false, workspace = false, forSlaReport = false }: { registry?: boolean; archive?: boolean; workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
   const [params, setParams] = useSearchParams();
   const errorId = useId();
   const departmentId = useId();
@@ -66,7 +66,7 @@ export function TaskFilters({ queueCode, archive = false, workspace = false, for
 
   function reset() {
     setDateDraft(undefined);
-    apply({ ...((forSlaReport || queueCode) && { directionId: "", assigneeDepartment: "", applicantDepartment: "" }), ...(queueCode && { scope: "", sort: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
+    apply({ ...((registry || workspace || forSlaReport || queueCode) && { directionId: "", assigneeDepartment: "", applicantDepartment: "" }), ...(queueCode && { scope: "", sort: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
   }
 
   return (
@@ -94,7 +94,7 @@ export function TaskFilters({ queueCode, archive = false, workspace = false, for
             </select>
           </label>
         )}
-        {(forSlaReport || queueCode) && departmentFilters.map(({ name, label }) => {
+        {(registry || forSlaReport || queueCode) && departmentFilters.map(({ name, label }) => {
           const department = readDepartment(params, name);
           const id = `${departmentId}-${name}`;
           return (

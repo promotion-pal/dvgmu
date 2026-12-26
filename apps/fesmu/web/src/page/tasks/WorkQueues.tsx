@@ -44,6 +44,7 @@ function WorkQueues() {
   const query = params.toString();
   const queues = state.status === "ready" ? state.queues : [];
   const selectedQueue = queues.find(({ code }) => code === queueCode);
+  const registry = params.get("registry");
   const archive = params.get("archive");
   const origin = params.get("dispatch");
   const activityQuery = active === undefined ? "" : `queueActive=${active}`;
@@ -98,7 +99,7 @@ function WorkQueues() {
       )}
       {uuid && (
         <Button asChild variant="outline">
-          <Link to={archive !== null ? { pathname: ROUTE.TASK_ARCHIVE, search: archive } : origin !== null ? { pathname: ROUTE.TASK_DISPATCH, search: origin } : { pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
+          <Link to={registry !== null ? { pathname: ROUTE.TASK_REGISTRY, search: registry } : archive !== null ? { pathname: ROUTE.TASK_ARCHIVE, search: archive } : origin !== null ? { pathname: ROUTE.TASK_DISPATCH, search: origin } : { pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
             {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
           </Link>
         </Button>

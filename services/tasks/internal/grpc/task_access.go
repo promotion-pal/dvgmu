@@ -44,6 +44,7 @@ func (c *TaskController) taskAccess(ctx context.Context, actor access.Applicant)
 	}
 	// Reports always filter individual rows by queue grants, including for admins.
 	return &api.GetMyTaskAccessResponse{
+		CanViewRegistry: rights.CanViewQueues && rights.CanViewRegistry, CanExportRegistry: rights.CanViewQueues && rights.CanExportRegistry,
 		CanDispatch:      rights.CanViewQueues && rights.CanDispatch,
 		CanExecute:       rights.CanExecute,
 		CanViewQueues:    rights.CanViewQueues,

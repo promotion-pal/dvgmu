@@ -134,7 +134,7 @@ func (c *accessChange) valid(now time.Time) bool {
 	switch c.Role {
 	case "view":
 		return c.Scope != "" && len(c.Scope) <= 64
-	case "assigner", "executor", "registrar", "priority_editor", "deadline_editor":
+	case "assigner", "executor", "registrar", "priority_editor", "deadline_editor", "registry_reader", "registry_export":
 		id, err := strconv.ParseInt(c.Scope, 10, 64)
 		return err == nil && id > 0 && strconv.FormatInt(id, 10) == c.Scope
 	}

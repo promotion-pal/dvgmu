@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTaskAccess } from "@/features/tasks/task-access";
+import { RegistryRows } from "./RegistryRows";
 import { QuickAssignment } from "./QuickAssignment";
 import { TaskWorkspace } from "@fesmu/contract/tasks/service/task_service_pb";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
@@ -33,7 +34,7 @@ function pageNumber(params: URLSearchParams) {
   return Number.isInteger(page) && page > 0 && page < 10000000 ? page : 1;
 }
 
-export function WorkspaceList() {
+export function WorkspaceList({ registry = false }: { registry?: boolean }) {
   const [params, setParams] = useSearchParams();
   const queues = useTaskRequest(loadQueues, "");
   const page = pageNumber(params);
@@ -47,13 +48,23 @@ export function WorkspaceList() {
   }
   return (
     <div className={dictionaryPage + " space-y-4"}>
-      <h1 className="h1">Распределение заявок</h1>
+      <h1 className="h1">{registry ? "Все заявки" : "Распределение заявок"}</h1>
       <form className="flex flex-wrap gap-2" onSubmit={event => {
         event.preventDefault();
-        update("q", String(new FormData(event.currentTarget).get("q") || "").trim());
+        const form = new FormData(event.currentTarget);
+        const next = new URLSearchParams(params);
+        next.delete("page");
+        for (const key of ["q", "assignee"]) {
+          const value = String(form.get(key) ?? "").trim();
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        setParams(next);
       }}>
         <Input type="search" key={params.get("q")} name="q" maxLength={200} defaultValue={params.get("q") ?? ""}
           className="min-w-0 flex-[1_1_18rem]" placeholder="Номер, название или заявитель" aria-label="Поиск заявок" />
+        {registry && <Input type="search" key={"assignee-" + params.get("assignee")} name="assignee" maxLength={200}
+          className="min-w-0 flex-[1_1_12rem]" defaultValue={params.get("assignee") ?? ""} placeholder="ФИО исполнителя" aria-label="Исполнитель" />}
         <Button type="submit">Найти</Button>
         <Button type="button" variant="outline" onClick={() => setParams({})}>Сбросить всё</Button>
       </form>
@@ -73,9 +84,11 @@ export function WorkspaceList() {
       {queues.state.status === "error" && <CommonError title="Не удалось загрузить список очередей" onRetry={queues.retry} />}
       <details>
         <summary className="cursor-pointer py-2 font-medium">Дополнительные фильтры</summary>
-        <TaskFilters workspace />
+        <TaskFilters workspace registry={registry} />
       </details>
-      <WorkspaceRows key={query} query={query} page={page} change={n => update("page", String(n))} />
+      {registry
+        ? <RegistryRows key={query} query={query} page={page} update={update} />
+        : <WorkspaceRows key={query} query={query} page={page} change={n => update("page", String(n))} />}
     </div>
   );
 }

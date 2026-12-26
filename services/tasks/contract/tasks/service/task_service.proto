@@ -755,6 +755,8 @@ message GetMyTaskAccessResponse {
   optional uint32 assigned_count = 7;
   bool can_dispatch = 8;
   optional uint32 dispatch_count = 9;
+  bool can_view_registry = 10;
+  bool can_export_registry = 11;
 }
 
 message PreviewTaskRecipientRequest {
@@ -824,6 +826,7 @@ enum TaskWorkspace {
   TASK_WORKSPACE_UNSPECIFIED = 0;
   TASK_WORKSPACE_DISPATCH = 1;
   TASK_WORKSPACE_ARCHIVE = 2;
+  TASK_WORKSPACE_REGISTRY = 3;
 }
 
 message ListTaskWorkspaceRequest {
@@ -841,6 +844,11 @@ message ListTaskWorkspaceRequest {
   bool overdue_only = 12;
   string search = 13;
   string participation = 14;
+  bool export_rows = 15;
+  optional int32 applicant_department = 16;
+  optional int32 assignee_department = 17;
+  string assignee = 18;
+  string state = 19;
 }
 
 message TaskWorkspaceRow {
@@ -853,6 +861,10 @@ message TaskWorkspaceRow {
   google.protobuf.Timestamp acted_at = 7;
   bool assigned_to_me = 8;
   string result_excerpt = 9;
+  string stage = 10;
+  google.protobuf.Timestamp completed_at = 11;
+  int32 applicant_department = 12;
+  repeated int32 assignee_departments = 13;
 }
 
 message ListTaskWorkspaceResponse {
@@ -860,4 +872,7 @@ message ListTaskWorkspaceResponse {
   uint32 total = 2;
   uint32 overdue = 3;
   uint32 highest_priority = 4;
+  uint32 completed = 5;
+  uint32 unassigned = 6;
+  uint32 in_progress = 7;
 }

@@ -15,9 +15,10 @@ const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
 ))`
 
 type TaskAccess struct {
-	CanDispatch   bool
-	CanExecute    bool
-	CanViewQueues bool
+	CanViewRegistry, CanExportRegistry bool
+	CanDispatch                        bool
+	CanExecute                         bool
+	CanViewQueues                      bool
 }
 
 func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
@@ -25,8 +26,11 @@ func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
 	err := db.Raw(`SELECT
  EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role = ?) AS can_execute,
  EXISTS (SELECT 1 FROM effective_queue_view_access WHERE user_uuid = ?) AS can_view_queues,
- EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role='assigner') AS can_dispatch`,
-		actor, models.DirectionExecutor, actor, actor).Scan(&rights).Error
+ EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role='assigner') AS can_dispatch,
+ EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid=? AND role='registry_reader') AS can_view_registry,
+ EXISTS (SELECT 1 FROM effective_direction_access r JOIN effective_direction_access e USING(user_uuid,direction_id)
+  WHERE r.user_uuid=? AND r.role='registry_reader' AND e.role='registry_export') AS can_export_registry`,
+		actor, models.DirectionExecutor, actor, actor, actor, actor).Scan(&rights).Error
 	return rights, err
 }
 

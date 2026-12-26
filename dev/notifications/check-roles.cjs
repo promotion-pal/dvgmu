@@ -178,6 +178,19 @@ async function main() {
     const { task } = await rpc(author, "CreateTask", request);
     const { uuid, number } = task;
     assert(uuid && number);
+    const registry = { workspace: 3, search: number };
+    if (code === "review") {
+      await rpc(admin, "ListTaskWorkspace", registry, true);
+      sql("INSERT INTO direction_access SELECT id,'registry_reader','" + admin.uuid + "' FROM directions WHERE code='pilot'");
+      await rpc(admin, "ListTaskWorkspace", { ...registry, exportRows: true }, true);
+      sql("INSERT INTO direction_access SELECT id,'registry_export','" + admin.uuid + "' FROM directions WHERE code='pilot'");
+    }
+    await rpc(staff, "ListTaskWorkspace", registry, true);
+    for (const exportRows of [false, true]) {
+      const result = await rpc(admin, "ListTaskWorkspace", { ...registry, exportRows });
+      assert.equal(result.total ?? 0, code === "private" ? 0 : 1);
+      assert.equal(result.unassigned ?? 0, code === "private" ? 0 : 1);
+    }
     const dispatch = (search = number) => rpc(admin, "ListTaskWorkspace", { workspace: 1, search });
     const waiting = await dispatch();
     assert.equal(waiting.total, 1);
@@ -224,6 +237,9 @@ async function main() {
     assert(candidate);
     const previousVersion = version;
     await step(admin, "AssignTask", { assigneeUuid: executor.uuid });
+    const assigned = await rpc(admin, "ListTaskWorkspace", { ...registry, state: "open" });
+    assert.equal(assigned.inProgress, 1);
+    assert.equal(assigned.rows[0].task.assigneeUuid, executor.uuid);
     const updated = await rpc(admin, "ListEligibleAssignees", { uuid });
     assert.equal(updated.assignees.find(x => x.userUuid === executor.uuid).openTasks, (candidate.openTasks || 0) + 1);
     await assert.rejects(() => rpc(admin, "AssignTask", { uuid, assigneeUuid: executor.uuid, expectedVersion: previousVersion }), /aborted/);

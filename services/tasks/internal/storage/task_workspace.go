@@ -10,8 +10,11 @@ import (
 )
 
 type WorkspaceFilter struct {
-	Archive       bool
-	Participation string
+	Registry, Export bool
+	State            string
+	MatchAssignees   func([]string) ([]string, error)
+	Archive          bool
+	Participation    string
 	models.TaskListFilter
 	Queue     string
 	Overdue   bool
@@ -19,6 +22,7 @@ type WorkspaceFilter struct {
 	Offset    int
 }
 type WorkspaceRow struct {
+	Stage, ApplicantDepartment      string
 	MyAction                        string
 	ActedAt                         time.Time
 	AssignedToMe                    bool
@@ -27,8 +31,9 @@ type WorkspaceRow struct {
 	Version                         int64
 }
 type WorkspacePage struct {
-	Rows                            []WorkspaceRow `gorm:"-"`
-	Total, Overdue, HighestPriority uint32
+	Completed, Unassigned, InProgress uint32
+	Rows                              []WorkspaceRow `gorm:"-"`
+	Total, Overdue, HighestPriority   uint32
 }
 
 func visibleQueues(db *gorm.DB, actor string) *gorm.DB {
@@ -51,7 +56,23 @@ func (s *TaskStorage) Workspace(ctx context.Context, actor string, f WorkspaceFi
 		if f.Archive {
 			return archiveRows(tx, actor, f, limit, resolve, &page)
 		}
-		query := filterTaskRows(tasksWithCatalog(dispatchQuery(tx, actor)), f.TaskListFilter)
+		base := dispatchQuery(tx, actor)
+		if f.Registry {
+			base = visibleQueues(tx, actor).Where("NOT tasks.confidential").
+				Where("EXISTS (SELECT 1 FROM effective_direction_access r WHERE r.user_uuid=? AND r.direction_id=tasks.direction_id AND r.role='registry_reader')", actor)
+			if f.Export {
+				base = base.Where("EXISTS (SELECT 1 FROM effective_direction_access e WHERE e.user_uuid=? AND e.direction_id=tasks.direction_id AND e.role='registry_export')", actor)
+			}
+			switch f.State {
+			case "completed":
+				base = base.Where("tasks.completed_at IS NOT NULL")
+			case "open":
+				base = base.Where("tasks.completed_at IS NULL AND tasks.assignee_uuid IS NOT NULL")
+			case "unassigned":
+				base = base.Where("tasks.completed_at IS NULL AND tasks.assignee_uuid IS NULL")
+			}
+		}
+		query := filterTaskRows(tasksWithCatalog(base), f.TaskListFilter)
 		if f.Queue != "" {
 			query = query.Where("tasks.queue_id=?", f.Queue)
 		}
@@ -64,16 +85,38 @@ func (s *TaskStorage) Workspace(ctx context.Context, actor string, f WorkspaceFi
 		if f.DueBefore != nil {
 			query = query.Where("tasks.sla_due_at < ?", *f.DueBefore)
 		}
+		if f.Registry && f.MatchAssignees != nil {
+			var ids []string
+			if err := query.Session(&gorm.Session{}).Where("tasks.assignee_uuid IS NOT NULL").Distinct("tasks.assignee_uuid").Pluck("tasks.assignee_uuid", &ids).Error; err != nil {
+				return err
+			}
+			matches, err := f.MatchAssignees(ids)
+			if err != nil {
+				return err
+			}
+			query = query.Where("tasks.assignee_uuid IN ?", matches)
+		}
 		query, err := searchWorkspace(query, f, resolve)
 		if err != nil {
 			return err
 		}
-		if err := query.Session(&gorm.Session{}).Select("count(*) AS total, count(*) FILTER (WHERE " + workspaceOverdue + ") AS overdue, count(*) FILTER (WHERE " + highestPriority + ") AS highest_priority").Scan(&page).Error; err != nil {
+		if err := query.Session(&gorm.Session{}).Select(`count(*) AS total, count(tasks.completed_at) AS completed,
+ count(*) FILTER (WHERE tasks.completed_at IS NULL AND tasks.assignee_uuid IS NULL) AS unassigned,
+ count(*) FILTER (WHERE tasks.completed_at IS NULL AND tasks.assignee_uuid IS NOT NULL) AS in_progress,
+ count(*) FILTER (WHERE ` + workspaceOverdue + ") AS overdue, count(*) FILTER (WHERE " + highestPriority + ") AS highest_priority").Scan(&page).Error; err != nil {
 			return err
 		}
-		err = query.Select(taskSummaryColumns + `, queues.code AS queue_code, queues.name AS queue_name, tasks.version,
+		extra := ""
+		order := "(" + workspaceOverdue + ") DESC, (" + highestPriority + ") DESC NULLS LAST, CASE WHEN NOT tasks.confidential THEN tasks.sla_due_at END ASC NULLS LAST, tasks.created_at ASC, tasks.uuid ASC"
+		if f.Registry {
+			extra = `,tasks.author_department_id_at_creation AS applicant_department,
+ (SELECT stage->>'name' FROM task_workflows wf CROSS JOIN LATERAL jsonb_array_elements(wf.stages) stage
+ WHERE wf.task_id=tasks.id AND stage->>'code'=wf.stage_code LIMIT 1) AS stage`
+			order = "tasks.created_at DESC,tasks.uuid DESC"
+		}
+		err = query.Select(taskSummaryColumns + extra + `, queues.code AS queue_code, queues.name AS queue_name, tasks.version,
  CASE WHEN NOT tasks.confidential THEN tasks.author_id ELSE '' END AS applicant`).
-			Order("(" + workspaceOverdue + ") DESC, (" + highestPriority + ") DESC NULLS LAST, CASE WHEN NOT tasks.confidential THEN tasks.sla_due_at END ASC NULLS LAST, tasks.created_at ASC, tasks.uuid ASC").
+			Order(order).
 			Limit(limit).Offset(f.Offset).Find(&page.Rows).Error
 		if err != nil {
 			return err

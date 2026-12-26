@@ -220,6 +220,9 @@ function App() {
                 <Route element={<TaskAccessGate requires="canDispatch" />}>
                   <Route path={ROUTE.TASK_DISPATCH} element={<WorkspaceList />} />
                 </Route>
+                <Route element={<TaskAccessGate requires="canViewRegistry" />}>
+                  <Route path={ROUTE.TASK_REGISTRY} element={<WorkspaceList registry />} />
+                </Route>
                 <Route path={ROUTE.TASK_ARCHIVE} element={<TaskArchive />} />
                 <Route path={ROUTE.TASK_WORK} element={null} />
                 <Route element={<TaskAccessGate requires="canExecute" />}>
