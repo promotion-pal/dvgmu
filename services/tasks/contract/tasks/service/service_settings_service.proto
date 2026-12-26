@@ -156,16 +156,25 @@ message GetServiceSlaRequest {
 message GetServiceSlaResponse {
   // Zero means SLA is disabled.
   int32 completion_minutes = 1;
+  // Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+  optional int32 warning_hours = 2;
+  bool notify_overdue = 3;
 }
 
 message UpdateServiceSlaRequest {
   int64 service_id = 1;
   // Calendar minutes from registration. Zero disables SLA for future tasks.
   int32 completion_minutes = 2;
+  // Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+  optional int32 warning_hours = 3;
+  bool notify_overdue = 4;
 }
 
 message UpdateServiceSlaResponse {
   int32 completion_minutes = 1;
+  // Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+  optional int32 warning_hours = 2;
+  bool notify_overdue = 3;
 }
 
 message ResultDisputeSettings {

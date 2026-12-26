@@ -43,7 +43,7 @@ type WorkflowSettings = {
   clarification?: { fromStatusId: bigint; waitingStatusId: bigint };
   review?: { waitingStatusId: bigint; reviewTimeoutMinutes: number; reviewerUuid: string };
   dispute?: { returnStatusId: bigint; disputeTimeoutMinutes: number };
-  sla: { completionMinutes: number };
+  sla: { completionMinutes: number; warningHours?: number; notifyOverdue: boolean };
 };
 
 function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; serviceId: bigint; statuses: Status[] }) {
@@ -52,6 +52,7 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
   const [dispute, setDispute] = useState(data.dispute);
   const [sla, setSla] = useState(data.sla);
   const request = { serviceId };
+  const [inherit,setInherit] = useState((sla.warningHours ?? -1)<0);
 
   return (
     <>
@@ -125,17 +126,25 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
         title="Срок выполнения заявки (SLA)"
         onSave={async (form) => {
           const completionMinutes = readMinutes(form, 0);
-          setSla(await api.updateServiceSla({ ...request, completionMinutes }, taskCallOptions));
+          const warningHours = inherit ? -1 : Number(form.get("hours"));
+          setSla(await api.updateServiceSla({ ...request, completionMinutes,warningHours,notifyOverdue:form.has("overdue") }, taskCallOptions));
         }}
       >
         <DurationFields label="Срок выполнения" minutes={sla.completionMinutes} min={0} />
         <p className="text-sm text-muted-foreground">0 отключает срок для новых заявок.</p>
+        <section id="task-service-alerts" className="grid gap-3 border-t pt-3">
+          <h3 className="font-semibold">Уведомления исполнителю</h3>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={inherit} onChange={e=>setInherit(e.target.checked)} />Использовать общие настройки портала</label>
+          {!inherit && <>
+            <label className={labelClass}>Предупредить за сколько часов до срока (0 — отключить)
+              <Input type="number" min={0} max={8760} required name="hours" defaultValue={Math.max(0,sla.warningHours ?? 0)} />
+            </label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="overdue" defaultChecked={sla.notifyOverdue} />Уведомить о просрочке</label>
+          </>}
+          <p className="text-sm text-muted-foreground">Применяется при новых событиях для назначенных заявок со сроком, кроме конфиденциальных обращений и справок с отдельным порядком выдачи. Обязательные уведомления не меняются.</p>
+        </section>
       </SettingsForm>
       </div>
-      <section id="task-service-alerts" className={dictionaryCard}>
-        <h2 className="text-lg font-semibold">Уведомления</h2>
-        <p className="text-sm text-muted-foreground">Обязательные уведомления отправляются автоматически. Предупреждения о сроке доступны для заявок с назначенным исполнителем и сроком.</p>
-      </section>
     </>
   );
 }
