@@ -1,14 +1,21 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import type { MyTaskListItem } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useState } from "react";
+import { ApplicantAction, type MyTaskListItem } from "@fesmu/contract/tasks/service/task_service_pb";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { generatePath, Link } from "react-router-dom";
+import { useUserProvider } from "@/features/provider/user.provider";
 import { CommonError } from "@/shared/components/state";
 import { StatusBadge } from "./status-badge";
 import { Button } from "@/shared/ui/button";
 import { TaskTime } from "./task-time";
 import { formatResponseTime, slaStateLabel } from "./task-sla";
 
-type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"> & { assignmentOnly?: boolean; assigneeUuid?: string; assigneeFullName?: string };
+type TaskSummary = Pick<MyTaskListItem, "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"> & Partial<Pick<MyTaskListItem, "updatedAt" | "action" | "resultExcerpt">> & { assignmentOnly?: boolean; assigneeUuid?: string; assigneeFullName?: string };
+
+const nextStep: Partial<Record<ApplicantAction, string>> = {
+  [ApplicantAction.REPLY]: "Ответить на уточнение",
+  [ApplicantAction.REVIEW]: "Проверить результат",
+  [ApplicantAction.COLLECT]: "Узнать о выдаче",
+};
 
 type ListState<Cursor> = {
   status: "loading" | "ready" | "error" | "denied";
@@ -16,21 +23,40 @@ type ListState<Cursor> = {
   nextCursor?: Cursor;
 };
 
-export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, onDenied, showAssignee }: {
+// Retain just the last anchor in this tab. Re-read all pages under current permissions.
+let anchor: { key: string; id: string; depth: number } | undefined;
+
+export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, onDenied, showAssignee, groupAttention }: {
   loadTasks: (after: Cursor | undefined, signal: AbortSignal) => Promise<{ tasks: TaskSummary[]; nextCursor?: Cursor }>;
   taskPath: string;
   search: string;
   emptyMessage: string;
   onDenied?: () => void;
+  groupAttention?: boolean;
   showAssignee?: boolean;
 }) {
+  const account = useUserProvider(s => s.user?.uuid);
+  const key = JSON.stringify([account, taskPath, search]);
+  const restore = useRef(anchor?.key === key ? anchor : undefined);
   const [state, setState] = useState<ListState<Cursor>>({ status: "loading", tasks: [] });
   const [page, setPage] = useState<{ after?: Cursor }>({});
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    loadTasks(page.after, signal).then(
+    async function read() {
+      const result = await loadTasks(page.after, signal);
+      const target = restore.current;
+      while (!signal.aborted && target && result.nextCursor && result.tasks.length < target.depth &&
+        !result.tasks.some(t => t.uuid === target.id)) {
+        const more = await loadTasks(result.nextCursor, signal);
+        result.tasks.push(...more.tasks);
+        result.nextCursor = more.nextCursor;
+        if (!more.tasks.length) break;
+      }
+      return result;
+    }
+    void read().then(
       ({ tasks, nextCursor }) => {
         if (!signal.aborted) {
           setState((previous) => ({
@@ -53,6 +79,13 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
 
     return () => controller.abort();
   }, [page, loadTasks, onDenied]);
+
+  useEffect(() => {
+    if (state.status !== "ready" || !restore.current) return;
+    document.getElementById("request-" + restore.current.id)?.scrollIntoView({ block: "center" });
+    if (anchor === restore.current) anchor = undefined;
+    restore.current = undefined;
+  }, [state.status]);
 
   function load(after?: Cursor) {
     setState((previous) => ({ ...previous, status: "loading" }));
@@ -82,17 +115,28 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
   return (
     <div className="space-y-3" aria-busy={state.status === "loading"}>
       <ul className="grid gap-3" aria-label="Список заявок">
-        {state.tasks.map((task) => (
-          <li key={task.uuid} className="portal-action-card grid min-w-0 gap-3 rounded-2xl border bg-card p-4 wrap-anywhere transition-colors @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+        {state.tasks.map((task, index) => (
+          <Fragment key={task.uuid}>
+          {groupAttention && (index === 0 || !!task.action !== !!state.tasks[index - 1].action) && (
+            <li className="pt-2"><h2 className="text-lg font-semibold">{task.action ? "Требуют вашего внимания" : "В обработке"}</h2></li>
+          )}
+          <li onClickCapture={event => {
+            if ((event.target as Element).closest("a")) anchor = { key, id: task.uuid, depth: state.tasks.length };
+          }} id={"request-" + task.uuid} className="portal-action-card grid min-w-0 gap-3 rounded-2xl border bg-card p-4 wrap-anywhere transition-colors @min-[45rem]/page:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
             <div className="min-w-0 space-y-1">
-              <p className="text-sm text-muted-foreground tabular-nums">Заявка № {task.number}</p>
               <Link
                 to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search }}
                 className="inline-flex min-h-11 max-w-full items-center wrap-anywhere text-lg font-semibold text-brand underline-offset-4 hover:underline"
               >
                 {task.title}
               </Link>
-              <p className="wrap-anywhere text-sm text-muted-foreground">Услуга · {task.serviceName}</p>
+              <p className="wrap-anywhere text-sm text-muted-foreground">№ {task.number}{task.serviceName && task.title !== task.serviceName && " · " + task.serviceName}</p>
+              {task.resultExcerpt && <p className="line-clamp-3 text-sm">{task.resultExcerpt}</p>}
+              {task.action ? (
+                <Button asChild className="mt-2 min-h-11">
+                  <Link to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search }}>{nextStep[task.action]}</Link>
+                </Button>
+              ) : null}
             </div>
             <div className="grid min-w-0 content-start gap-1 text-sm tabular-nums">
               {!task.assignmentOnly && (
@@ -102,7 +146,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
                   {showAssignee && <p className="wrap-anywhere text-muted-foreground">Исполнитель · {task.assigneeFullName || (task.assigneeUuid ? "Имя недоступно" : "Не назначен")}</p>}
                 </>
               )}
-              <p className="text-muted-foreground">Подана · <TaskTime value={task.createdAt} /></p>
+              <p className="text-muted-foreground">{task.updatedAt ? "Обновлена" : "Подана"} · <TaskTime value={task.updatedAt ?? task.createdAt} /></p>
               {task.sla && (
                 <>
                   <p className="text-muted-foreground">
@@ -119,6 +163,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
               )}
             </div>
           </li>
+          </Fragment>
         ))}
       </ul>
       {state.status === "error" && (

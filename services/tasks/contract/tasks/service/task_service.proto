@@ -106,9 +106,18 @@ message CreateTaskResponse {
   string status_name = 2;
 }
 
+enum ApplicantAction {
+  APPLICANT_ACTION_UNSPECIFIED = 0;
+  APPLICANT_ACTION_COLLECT = 2;
+  APPLICANT_ACTION_REVIEW = 3;
+  APPLICANT_ACTION_REPLY = 4;
+}
+
 message MyTasksCursor {
   google.protobuf.Timestamp created_at = 1;
   string uuid = 2;
+  google.protobuf.Timestamp updated_at = 3;
+  int32 attention = 4;
 }
 
 message ListMyTasksRequest {
@@ -122,6 +131,10 @@ message ListMyTasksRequest {
   // Inclusive start and exclusive end of the creation period.
   google.protobuf.Timestamp created_from = 6;
   google.protobuf.Timestamp created_before = 7;
+  // Omit to retain the original ungrouped history.
+  optional bool completed = 8;
+  string search = 9;
+  bool latest_first = 10;
 }
 
 message MyTaskListItem {
@@ -137,10 +150,13 @@ message MyTaskListItem {
   string priority_name = 10;
   string status_color = 11;
   tasks.entity.TaskSla sla = 12;
+  google.protobuf.Timestamp updated_at = 13;
+  string result_excerpt = 14;
+  ApplicantAction action = 15;
 }
 
 message ListMyTasksResponse {
-  // Ordered by creation time and UUID, newest first.
+  // Workspace pages use attention, update time and UUID. Legacy pages use creation time.
   repeated MyTaskListItem tasks = 1;
   MyTasksCursor next_cursor = 2;
 }

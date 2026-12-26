@@ -15,7 +15,11 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         const method = route.request().url().split("/").pop();
         const data = {
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
-          GetMyTaskAccess: access,
+          GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
+          ListMyTasks: { tasks: method === "ListMyTasks" && route.request().postDataJSON().completed ? [] : [{
+            uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1",
+            action: "APPLICANT_ACTION_REPLY", statusName: "Нужно уточнение",
+          }] },
         };
         await route.fulfill({ json: data[method] || {} });
       });
@@ -34,6 +38,14 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         else await nav.waitFor();
         assert.deepEqual((await nav.locator("a").allTextContents()).map(s => s.replace(/\d+$/, "").trim()), tabs);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (role === 3) {
+          await page.getByText("Ответить на уточнение").waitFor();
+          await page.getByText("Завершённые", { exact: false }).first().click();
+          await page.getByText("Завершённых заявок пока нет.").waitFor();
+          await page.getByRole("searchbox", { name: "Название или номер заявки" }).fill("REQ");
+          await page.getByRole("button", { name: "Найти", exact: true }).click();
+          await page.waitForURL("**/my?tab=completed&q=REQ");
+        }
         if (role === 1) {
           await nav.getByText("В работе").click();
           await page.waitForURL("**/lk/tasks/assigned");

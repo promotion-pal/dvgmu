@@ -3,6 +3,9 @@ package models
 import "time"
 
 type TaskListItem struct {
+	ListUpdatedAt      time.Time
+	Attention          int32
+	ResultExcerpt      string
 	Confidential       bool
 	PriorityOrder      int64
 	UUID               string
@@ -52,6 +55,8 @@ type TaskDetails struct {
 }
 
 type TaskListCursor struct {
+	ListUpdatedAt time.Time
+	Attention     int32
 	PriorityOrder *int64
 	CreatedAt     time.Time
 	UUID          string
@@ -66,6 +71,9 @@ const (
 )
 
 type TaskListFilter struct {
+	Completed             *bool
+	Search                string
+	LatestFirst           bool
 	ApplicantDepartmentID *string
 	AssigneeIDs           []string // nil leaves assignees unrestricted. An empty slice matches nothing.
 	PriorityFirst         bool

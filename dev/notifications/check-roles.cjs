@@ -217,6 +217,10 @@ async function main() {
     await step(executor, "StartTask");
     await step(executor, "RequestTaskClarification", { question: "Уточните дату" });
     await wait(author, "CLARIFICATION");
+    const mine = (completed, search) => rpc(author, "ListMyTasks", { completed, search });
+    assert.equal((await mine(false, number)).tasks[0].action, "APPLICANT_ACTION_REPLY");
+    assert.equal((await mine(true, number)).tasks?.length ?? 0, 0);
+    assert.equal((await mine(false, "%_")).tasks?.length ?? 0, 0);
     const { clarifications } = await rpc(author, "ListTaskClarifications", { uuid });
     await step(author, "AnswerTaskClarification", {
       clarificationId: clarifications[0].id,
@@ -232,6 +236,7 @@ async function main() {
       await wait(admin, "REVIEW");
       await rpc(author, "DecideTaskResult", { uuid, expectedVersion: version, decision: 1 }, true);
       await step(admin, "DecideTaskResult", { decision: 1 });
+      assert.equal((await mine(true, name)).tasks[0].resultExcerpt, "Подготовлено");
       assert.equal((await items(admin)).length, 1);
       return;
     }

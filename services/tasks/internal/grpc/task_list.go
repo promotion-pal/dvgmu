@@ -31,6 +31,17 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 		}
 	}
 
+	filter.Completed, filter.LatestFirst, filter.Search = req.Msg.Completed, req.Msg.LatestFirst, strings.TrimSpace(req.Msg.Search)
+	if len(filter.Search) > 1024 || strings.ContainsRune(filter.Search, 0) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid search"))
+	}
+	if filter.Completed != nil && after != nil {
+		updated, err := taskListTimestamp(req.Msg.After.UpdatedAt, "after.updated_at")
+		if err != nil || updated == nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("missing or invalid update time"))
+		}
+		after.ListUpdatedAt, after.Attention = *updated, req.Msg.After.Attention
+	}
 	tasks, next, err := c.service.ListMine(ctx, applicant.ID, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing tasks failed")
@@ -39,7 +50,16 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 	now := time.Now()
 
 	for _, item := range tasks {
+		var updated *timestamppb.Timestamp
+		var action api.ApplicantAction
+		if filter.Completed != nil {
+			updated = timestamppb.New(item.ListUpdatedAt)
+			if item.Attention >= 2 {
+				action = api.ApplicantAction(item.Attention)
+			}
+		}
 		response.Tasks = append(response.Tasks, &api.MyTaskListItem{
+			UpdatedAt: updated, Action: action, ResultExcerpt: item.ResultExcerpt,
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
@@ -49,6 +69,10 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 	}
 	if next != nil {
 		response.NextCursor = &api.MyTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID}
+		if filter.Completed != nil {
+			response.NextCursor.UpdatedAt = timestamppb.New(next.ListUpdatedAt)
+			response.NextCursor.Attention = next.Attention
+		}
 	}
 	return connect.NewResponse(response), nil
 }

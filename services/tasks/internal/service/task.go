@@ -188,7 +188,7 @@ func taskListPage(tasks []models.TaskListItem, limit int) ([]models.TaskListItem
 		return tasks, nil
 	}
 	last := tasks[limit-1]
-	return tasks[:limit], &models.TaskListCursor{CreatedAt: last.CreatedAt, UUID: last.UUID}
+	return tasks[:limit], &models.TaskListCursor{CreatedAt: last.CreatedAt, UUID: last.UUID, ListUpdatedAt: last.ListUpdatedAt, Attention: last.Attention}
 }
 
 func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applicantID, departmentID string) (models.Task, error) {

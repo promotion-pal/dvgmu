@@ -246,6 +246,9 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	if filter.CreatedBefore != nil {
 		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
 	}
+	if filter.Completed != nil {
+		return listApplicantWorkspace(query, filter, after, limit)
+	}
 	const priorityOrder = "CASE WHEN tasks.confidential THEN 0 ELSE COALESCE(priorities.sort_order::bigint, -2147483649) END"
 	if filter.PriorityFirst {
 		query = query.Select(taskSummaryColumns + ", " + priorityOrder + " AS priority_order").
@@ -564,4 +567,30 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 		return tx.Where("code=? AND active", *task.QueueID).Take(&queue).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return queue, err
+}
+
+// Applied only to the owner's query, never to the redacted queue projection.
+func listApplicantWorkspace(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
+	const rank = `CASE
+ WHEN tasks.completed_at IS NOT NULL THEN 0
+ WHEN NOT (` + noPendingClarification + `) THEN 4
+ WHEN EXISTS (SELECT 1 FROM task_result_reviews r WHERE r.task_id=tasks.id AND r.waiting_status_id=tasks.status_id AND r.reviewer_uuid::text=tasks.author_id AND r.due_at > statement_timestamp()) THEN 3
+ WHEN tasks.certificate_ready_at IS NOT NULL THEN 2
+ WHEN tasks.assignee_uuid IS NOT NULL THEN 1 ELSE 0 END`
+	query = query.Where("(tasks.completed_at IS NOT NULL) = ?", *filter.Completed)
+	if filter.Search != "" {
+		query = query.Where("(strpos(lower(tasks.number),lower(?)) > 0 OR strpos(lower(tasks.title),lower(?)) > 0)", filter.Search, filter.Search)
+	}
+	query = query.Select(taskSummaryColumns + ", tasks.updated_at AS list_updated_at, left(tasks.result, 200) AS result_excerpt, " + rank + " AS attention")
+	if !filter.LatestFirst && !*filter.Completed {
+		query = query.Order("attention DESC")
+		if after != nil {
+			query = query.Where("("+rank+", tasks.updated_at, tasks.uuid) < (?, ?, CAST(? AS uuid))", after.Attention, after.ListUpdatedAt, after.UUID)
+		}
+	} else if after != nil {
+		query = query.Where("(tasks.updated_at,tasks.uuid) < (?, CAST(? AS uuid))", after.ListUpdatedAt, after.UUID)
+	}
+	var rows []models.TaskListItem
+	err := query.Order("tasks.updated_at DESC, tasks.uuid DESC").Limit(limit).Find(&rows).Error
+	return rows, err
 }
