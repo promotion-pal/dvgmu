@@ -80,6 +80,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           const doc = page.getByRole("dialog");
           await doc.getByText("Кафедра", { exact: true }).waitFor();
           await doc.getByLabel("Регистрационный номер").fill("A-01");
+          await doc.getByText("Сохранить черновик").click();
+          await doc.getByText(/Черновик сохранён/).waitFor();
           assert.equal(await doc.getByRole("textbox").count(), 1);
           assert(await doc.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
           await page.keyboard.press("Escape");

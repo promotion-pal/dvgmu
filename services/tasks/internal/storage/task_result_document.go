@@ -5,6 +5,7 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func (s *TaskStorage) SetResultRenderer(render func(context.Context, *gorm.DB, models.Task) (int64, []byte, error)) {
@@ -106,7 +107,7 @@ func (s *TaskStorage) WithDocumentTask(ctx context.Context, uuid, actor string, 
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var task models.Task
-		if err := tx.Where("uuid=? AND "+assignedExecutor, uuid, actor).Where("completed_at IS NULL AND certificate_ready_at IS NULL").Take(&task).Error; err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("uuid=? AND "+assignedExecutor, uuid, actor).Where("completed_at IS NULL AND certificate_ready_at IS NULL").Take(&task).Error; err != nil {
 			return err
 		}
 		if task.Version != expected {

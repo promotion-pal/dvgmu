@@ -40,6 +40,8 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
   const { state, retry } = useTaskRequest(load, uuid);
   const [edits, setEdits] = useState<JsonObject>({});
   const [error, setError] = useState("");
+  const [revision,setRevision] = useState<bigint>();
+  const [message,setMessage] = useState("");
   const [pdf, setPdf] = useState<Uint8Array>();
   const [pending, setPending] = useState(false);
   if (state.status === "loading") return <p role="status">Подставляем данные…</p>;
@@ -50,12 +52,16 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
     const value = Object.hasOwn(edits, field.name) ? edits[field.name] : document?.resolved?.[field.name];
     if (value !== undefined) manual[field.name] = value;
   }
-  async function preview() {
+  const currentRevision = revision ?? state.data.revision;
+  async function save(preview: boolean) {
+    setMessage("");
     setPending(true);
     setError("");
     try {
-      const data = await taskClient.prepareTaskDocument({ uuid, expectedVersion: version, templateVersion, result, manual, preview: true }, { timeoutMs: 30000 });
-      setPdf(data.document?.content);
+      const data = await taskClient.prepareTaskDocument({ uuid, expectedVersion: version, templateVersion, result, manual, preview, saveDraft: !preview, revision: currentRevision }, { timeoutMs: 30000 });
+      setRevision(data.revision);
+      setPdf(preview ? data.document?.content : undefined);
+      setMessage(preview ? "Проверьте PDF. Чтобы выдать его, завершите заявку в карточке." : "Черновик сохранён. Перед завершением откройте предпросмотр PDF.");
     } catch (cause) {
       setError(ConnectError.from(cause).rawMessage || "Не удалось подготовить документ.");
     } finally { setPending(false); }
@@ -87,6 +93,7 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
                 onChange={value => {
                   setEdits(previous => ({ ...previous, [field.name]: value ?? null }));
                   setPdf(undefined);
+                  setMessage("");
                   setError("");
                 }} />
               {field.hint && <p className="text-sm text-muted-foreground">{field.hint}</p>}
@@ -96,7 +103,9 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
       )}
       {!!document?.missing.some(name => !fields.find(f => f.name === name)?.executorInput) && <p role="alert">Заполните недостающие данные в заявке или тексте результата.</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      <Button disabled={pending} onClick={() => void preview()}>
+      {message && <p role="status">{message}</p>}
+      <Button variant="outline" disabled={pending} onClick={() => void save(false)}>Сохранить черновик</Button>
+      <Button disabled={pending} onClick={() => void save(true)}>
         {pending ? "Формируем…" : "Предпросмотр PDF"}
       </Button>
       {pdf && <PdfPreview content={pdf} title="Предварительный документ" />}

@@ -7479,6 +7479,8 @@ type PrepareTaskDocumentRequest struct {
 	Preview         bool                   `protobuf:"varint,5,opt,name=preview,proto3" json:"preview,omitempty"`
 	MetadataOnly    bool                   `protobuf:"varint,6,opt,name=metadata_only,json=metadataOnly,proto3" json:"metadata_only,omitempty"`
 	Manual          *structpb.Struct       `protobuf:"bytes,7,opt,name=manual,proto3" json:"manual,omitempty"`
+	SaveDraft       bool                   `protobuf:"varint,8,opt,name=save_draft,json=saveDraft,proto3" json:"save_draft,omitempty"`
+	Revision        int64                  `protobuf:"varint,9,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -7562,12 +7564,27 @@ func (x *PrepareTaskDocumentRequest) GetManual() *structpb.Struct {
 	return nil
 }
 
+func (x *PrepareTaskDocumentRequest) GetSaveDraft() bool {
+	if x != nil {
+		return x.SaveDraft
+	}
+	return false
+}
+
+func (x *PrepareTaskDocumentRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type PrepareTaskDocumentResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Title           string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
 	TemplateVersion int64                  `protobuf:"varint,2,opt,name=template_version,json=templateVersion,proto3" json:"template_version,omitempty"`
 	Fields          []*DocumentField       `protobuf:"bytes,3,rep,name=fields,proto3" json:"fields,omitempty"`
 	Document        *DocumentResult        `protobuf:"bytes,4,opt,name=document,proto3" json:"document,omitempty"`
+	Revision        int64                  `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -7628,6 +7645,13 @@ func (x *PrepareTaskDocumentResponse) GetDocument() *DocumentResult {
 		return x.Document
 	}
 	return nil
+}
+
+func (x *PrepareTaskDocumentResponse) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
 }
 
 var File_tasks_service_task_service_proto protoreflect.FileDescriptor
@@ -8346,7 +8370,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"unassigned\x18\x06 \x01(\rR\n" +
 	"unassigned\x12\x1f\n" +
 	"\vin_progress\x18\a \x01(\rR\n" +
-	"inProgress\"\x8e\x02\n" +
+	"inProgress\"\xc9\x02\n" +
 	"\x1aPrepareTaskDocumentRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\x12)\n" +
@@ -8354,12 +8378,16 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x06result\x18\x04 \x01(\tR\x06result\x12\x18\n" +
 	"\apreview\x18\x05 \x01(\bR\apreview\x12#\n" +
 	"\rmetadata_only\x18\x06 \x01(\bR\fmetadataOnly\x12/\n" +
-	"\x06manual\x18\a \x01(\v2\x17.google.protobuf.StructR\x06manual\"\xcf\x01\n" +
+	"\x06manual\x18\a \x01(\v2\x17.google.protobuf.StructR\x06manual\x12\x1d\n" +
+	"\n" +
+	"save_draft\x18\b \x01(\bR\tsaveDraft\x12\x1a\n" +
+	"\brevision\x18\t \x01(\x03R\brevision\"\xeb\x01\n" +
 	"\x1bPrepareTaskDocumentResponse\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12)\n" +
 	"\x10template_version\x18\x02 \x01(\x03R\x0ftemplateVersion\x124\n" +
 	"\x06fields\x18\x03 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\x129\n" +
-	"\bdocument\x18\x04 \x01(\v2\x1d.tasks.service.DocumentResultR\bdocument*\x8a\x01\n" +
+	"\bdocument\x18\x04 \x01(\v2\x1d.tasks.service.DocumentResultR\bdocument\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision*\x8a\x01\n" +
 	"\x0fApplicantAction\x12 \n" +
 	"\x1cAPPLICANT_ACTION_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18APPLICANT_ACTION_COLLECT\x10\x02\x12\x1b\n" +

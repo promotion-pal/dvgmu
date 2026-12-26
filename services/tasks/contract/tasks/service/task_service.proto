@@ -887,6 +887,8 @@ message PrepareTaskDocumentRequest {
   bool preview = 5;
   bool metadata_only = 6;
   google.protobuf.Struct manual = 7;
+  bool save_draft = 8;
+  int64 revision = 9;
 }
 
 message PrepareTaskDocumentResponse {
@@ -894,4 +896,5 @@ message PrepareTaskDocumentResponse {
   int64 template_version = 2;
   repeated DocumentField fields = 3;
   DocumentResult document = 4;
+  int64 revision = 5;
 }

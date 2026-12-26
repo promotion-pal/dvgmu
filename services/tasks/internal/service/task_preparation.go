@@ -39,12 +39,32 @@ func (s *TaskService) PrepareDocument(ctx context.Context, actor string, in *api
 		if !slices.Contains(draft.PreparationServiceIds, *task.ServiceID) || !slices.Contains(draft.AutoPdfServiceIds, *task.ServiceID) {
 			return gorm.ErrRecordNotFound
 		}
-		if (in.Preview || in.TemplateVersion != 0) && version != in.TemplateVersion {
+		if (in.SaveDraft || in.Preview || in.TemplateVersion != 0) && version != in.TemplateVersion {
 			return storage.ErrTaskVersionConflict
 		}
 		out.Title, out.TemplateVersion = draft.Title, version
 		if in.MetadataOnly {
 			return nil
+		}
+		saved, err := loadPreparation(tx, task.ID, actor, version)
+		if err != nil {
+			return err
+		}
+		out.Revision = saved.Revision
+		write := in.Preview || in.SaveDraft
+		manual := in.Manual
+		if write {
+			if saved.Revision != in.Revision {
+				return storage.ErrTaskVersionConflict
+			}
+			if manual == nil {
+				manual = &structpb.Struct{}
+			}
+		} else {
+			manual = &structpb.Struct{}
+			if err := proto.Unmarshal(saved.Manual, manual); err != nil {
+				return err
+			}
 		}
 		if text := strings.TrimSpace(in.Result); text != "" {
 			task.Result = &text
@@ -53,12 +73,32 @@ func (s *TaskService) PrepareDocument(ctx context.Context, actor string, in *api
 		if err != nil {
 			return err
 		}
-		if err := applyExecutorValues(draft.Fields, values, in.Manual); err != nil {
+		if err := applyExecutorValues(draft.Fields, values, manual); err != nil {
 			return err
 		}
 		out.Document, err = fillDocument(ctx, draft, values, !in.Preview)
 		if err != nil {
 			return err
+		}
+		if write {
+			raw, err := proto.Marshal(manual)
+			if err != nil {
+				return err
+			}
+			var resolved []byte
+			if in.Preview {
+				resolved, err = proto.Marshal(out.Document.Resolved)
+				if err != nil {
+					return err
+				}
+			}
+			out.Revision++
+			if err := tx.Exec(`INSERT INTO task_document_drafts(task_id,actor,template_version,task_version,revision,manual,resolved,content)
+ VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(task_id,actor,template_version) DO UPDATE SET
+ task_version=excluded.task_version,revision=excluded.revision,manual=excluded.manual,resolved=excluded.resolved,content=excluded.content`,
+				task.ID, actor, version, task.Version, out.Revision, raw, resolved, out.Document.Content).Error; err != nil {
+				return err
+			}
 		}
 		// Keep template markup, examples and other services' bindings private.
 		for _, field := range draft.Fields {
@@ -90,4 +130,15 @@ func applyExecutorValues(fields []*api.DocumentField, values, manual *structpb.S
 		values.Fields[key] = value
 	}
 	return nil
+}
+
+type preparation struct {
+	Revision, TaskVersion     int64
+	Manual, Resolved, Content []byte
+}
+
+func loadPreparation(tx *gorm.DB, id int64, actor string, version int64) (preparation, error) {
+	var row preparation
+	err := tx.Raw("SELECT revision, task_version, manual, resolved, content FROM task_document_drafts WHERE task_id=? AND actor=? AND template_version=?", id, actor, version).Scan(&row).Error
+	return row, err
 }

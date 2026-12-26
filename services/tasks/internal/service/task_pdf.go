@@ -16,6 +16,7 @@ import (
 	mdm "fesmu/contract/mdm/entity"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 	"gorm.io/gorm"
 )
@@ -136,6 +137,28 @@ func (r TaskPDFRenderer) Render(ctx context.Context, tx *gorm.DB, task models.Ta
 		return 0, nil, nil
 	}
 	values, err := r.values(ctx, s, task, draft.Fields)
+	if err == nil && slices.Contains(draft.PreparationServiceIds, *task.ServiceID) {
+		stale := fmt.Errorf("%w: откройте предпросмотр PDF для текущей версии заявки перед завершением", ErrTaskPDF)
+		if task.AssigneeUUID == nil {
+			return 0, nil, stale
+		}
+		row, e := loadPreparation(tx, task.ID, *task.AssigneeUUID, version)
+		if e != nil {
+			return 0, nil, e
+		}
+		manual, previous := &structpb.Struct{}, &structpb.Struct{}
+		if row.TaskVersion+1 != task.Version || len(row.Content) == 0 || proto.Unmarshal(row.Manual, manual) != nil || proto.Unmarshal(row.Resolved, previous) != nil || applyExecutorValues(draft.Fields, values, manual) != nil {
+			return 0, nil, stale
+		}
+		current, e := fillDocument(ctx, draft, values, true)
+		if e != nil || !proto.Equal(previous, current.Resolved) {
+			return 0, nil, stale
+		}
+		if e := tx.Exec("DELETE FROM task_document_drafts WHERE task_id=?", task.ID).Error; e != nil {
+			return 0, nil, e
+		}
+		return version, row.Content, nil
+	}
 	if err == nil {
 		var result *api.DocumentResult
 		result, err = fillDocument(ctx, draft, values, false)

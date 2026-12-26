@@ -268,7 +268,7 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	must(tx.Create(&task).Error)
 	ids := []int64{svc.ID}
 	templates := DocumentTemplates{storage.DocumentTemplates{DB: tx}}
-	draft := &api.DocumentDraft{Title: "Документ", Html: "{{code}}", Fields: []*api.DocumentField{{Name: "code", Label: "Номер", Type: "text", SourceKey: "order.task_number"}}, AutoPdfServiceIds: ids, PreparationServiceIds: ids}
+	draft := &api.DocumentDraft{Title: "Документ", Html: "{{code}} {{registration}}", Fields: []*api.DocumentField{{Name: "registration", Label: "Регистрация", Type: "text", Required: true, ExecutorInput: true}, {Name: "code", Label: "Номер", Type: "text", SourceKey: "order.task_number"}}, AutoPdfServiceIds: ids, PreparationServiceIds: ids}
 	m, err := templates.Save(ctx, &api.DocumentTemplate{Draft: draft, Services: &api.DocumentTemplateServices{ServiceIds: ids}})
 	must(err)
 	m, err = templates.Publish(ctx, m.Id, m.Revision, "test")
@@ -279,6 +279,22 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	if _, err := service.PrepareDocument(ctx, author, request, TaskPDFRenderer{}); !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("author: %v", err)
 	}
+	request.Preview = false
+	request.SaveDraft = true
+	request.Manual, _ = structpb.NewStruct(map[string]any{"registration": "A-1"})
+	saved, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
+	must(err)
+	if _, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{}); !errors.Is(err, storage.ErrTaskVersionConflict) {
+		t.Fatal("stale draft", err)
+	}
+	reopened, err := service.PrepareDocument(ctx, actor, &api.PrepareTaskDocumentRequest{Uuid: task.UUID, ExpectedVersion: task.Version}, TaskPDFRenderer{})
+	must(err)
+	if reopened.Document.Resolved.Fields["registration"].GetStringValue() != "A-1" {
+		t.Fatal("draft lost")
+	}
+	request.Preview = true
+	request.SaveDraft = false
+	request.Revision = saved.Revision
 	result, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
 	must(err)
 	if string(result.Document.Content) != "%PDF-preview" || result.Document.Resolved.Fields["code"].GetStringValue() != task.Number {
@@ -290,6 +306,14 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	request.TemplateVersion++
 	if _, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{}); !errors.Is(err, storage.ErrTaskVersionConflict) {
 		t.Fatalf("stale template: %v", err)
+	}
+	store.SetResultRenderer(TaskPDFRenderer{}.Render)
+	_, err = store.Complete(ctx, task.UUID, actor, task.Version, "Готово")
+	must(err)
+	ok, err := store.HasResultPDF(ctx, author, task.UUID)
+	must(err)
+	if !ok {
+		t.Fatal("missing result")
 	}
 }
 
