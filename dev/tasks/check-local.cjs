@@ -27,6 +27,23 @@ const users = require("../adfs-mock/users.json");
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         console.log(username, width, new URL(page.url()).pathname);
       }
+      const catalog=page.waitForResponse(r => r.url().endsWith("/ListRequestServices") && r.request().method()==="POST");
+      await page.goto("http://localhost:18300/lk/tasks");
+      assert((await catalog).ok());
+      await page.getByRole("searchbox",{name:/названию и описанию/}).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if(username==="admin"){
+        await page.goto("http://localhost:18300/lk/tasks/admin");
+        await page.getByRole("link",{name:"Изменить услугу"}).first().click();
+        await page.getByRole("navigation",{name:"Шаги настройки услуги"}).waitFor();
+        await page.locator("#task-service-alerts").waitFor();
+        await page.locator("#task-service-check").waitFor();
+        for(const viewport of [1280,360,320]){
+          await page.setViewportSize({width:viewport,height:850});
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),"admin overflow "+viewport);
+        }
+        console.log("admin service, SLA and preview OK");
+      }
       assert.deepEqual(errors, []);
       await context.close();
     }

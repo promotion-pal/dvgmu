@@ -109,6 +109,15 @@ func (s *TaskStorage) GetWorkflowActions(ctx context.Context, uuid, actor string
 			}
 		}
 		actions.Actions = stage.Actions
+		for i, a := range actions.Actions {
+			if a.CloseStatusID > 0 && task.ServiceID != nil && a.IssueResultPDF == nil {
+				issue, err := workflowIssuesPDF(tx, *task.ServiceID, stage.Code, a)
+				if err != nil {
+					return err
+				}
+				actions.Actions[i].IssueResultPDF = &issue
+			}
+		}
 		return nil
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return actions, err

@@ -63,6 +63,8 @@ message TaskWorkflowActionOption {
   string code = 1;
   string name = 2;
   bool requires_comment = 3;
+  bool issue_result_pdf = 4;
+  string default_result = 5;
 }
 
 message GetTaskWorkflowActionsResponse {

@@ -117,7 +117,7 @@ test("task menu and direct links require the same grants", async (t) => {
         assert.equal(urls.includes(ROUTE.TASK_WORK), !!rights && Object.values(rights).some(Boolean));
         const { workSections } = await vite.ssrLoadModule("/src/features/tasks/workspace.ts");
         const tabs = workSections(rights, false).map((link: { to: string }) => link.to);
-        assert.equal(tabs.includes(ROUTE.TASK_REVIEW), !!rights?.reviewCount);
+        assert.equal(tabs.includes(ROUTE.TASK_REVIEW), !!(rights?.reviewCount || rights?.canExecute || rights?.canViewQueues));
         for (const [url, requires] of pages) {
             const allowed = rights?.[requires] ?? false;
             assert.equal(urls.includes(url), false, url);

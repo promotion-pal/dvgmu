@@ -278,6 +278,8 @@ type TaskWorkflowActionOption struct {
 	Code            string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	RequiresComment bool                   `protobuf:"varint,3,opt,name=requires_comment,json=requiresComment,proto3" json:"requires_comment,omitempty"`
+	IssueResultPdf  bool                   `protobuf:"varint,4,opt,name=issue_result_pdf,json=issueResultPdf,proto3" json:"issue_result_pdf,omitempty"`
+	DefaultResult   string                 `protobuf:"bytes,5,opt,name=default_result,json=defaultResult,proto3" json:"default_result,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -331,6 +333,20 @@ func (x *TaskWorkflowActionOption) GetRequiresComment() bool {
 		return x.RequiresComment
 	}
 	return false
+}
+
+func (x *TaskWorkflowActionOption) GetIssueResultPdf() bool {
+	if x != nil {
+		return x.IssueResultPdf
+	}
+	return false
+}
+
+func (x *TaskWorkflowActionOption) GetDefaultResult() string {
+	if x != nil {
+		return x.DefaultResult
+	}
+	return ""
 }
 
 type GetTaskWorkflowActionsResponse struct {
@@ -7660,11 +7676,13 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
 	" tasks/service/task_service.proto\x12\rtasks.service\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ftasks/entity/service_form.proto\x1a\x18tasks/entity/queue.proto\x1a\x17tasks/entity/task.proto\x1a-tasks/service/document_template_service.proto\"3\n" +
 	"\x1dGetTaskWorkflowActionsRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"m\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xbe\x01\n" +
 	"\x18TaskWorkflowActionOption\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12)\n" +
-	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\"\xbb\x01\n" +
+	"\x10requires_comment\x18\x03 \x01(\bR\x0frequiresComment\x12(\n" +
+	"\x10issue_result_pdf\x18\x04 \x01(\bR\x0eissueResultPdf\x12%\n" +
+	"\x0edefault_result\x18\x05 \x01(\tR\rdefaultResult\"\xbb\x01\n" +
 	"\x1eGetTaskWorkflowActionsResponse\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x03R\aversion\x12\x1d\n" +
 	"\n" +

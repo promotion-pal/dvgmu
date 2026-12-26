@@ -31,13 +31,21 @@ func (s *TaskStorage) saveWorkflowResultPDF(ctx context.Context, tx *gorm.DB, ta
 	if s.resultRenderer == nil || task.ServiceID == nil {
 		return nil
 	}
+	issuePDF, err := workflowIssuesPDF(tx, *task.ServiceID, stageCode, action)
+	if err != nil || !issuePDF {
+		return err
+	}
+	return s.saveResultPDF(ctx, tx, task.ID)
+}
+
+func workflowIssuesPDF(tx *gorm.DB, serviceID int64, stageCode string, action models.WorkflowAction) (bool, error) {
 	issuePDF := action.IssueResultPDF
 	if issuePDF == nil {
 		// Older task snapshots have no issuance setting. Apply the current
 		// setting only if the same action still closes into the same status.
-		workflow, err := readServiceWorkflow(tx, *task.ServiceID)
+		workflow, err := readServiceWorkflow(tx, serviceID)
 		if err != nil {
-			return err
+			return false, err
 		}
 		for _, stage := range workflow.Stages {
 			if stage.Code != stageCode {
@@ -52,10 +60,7 @@ func (s *TaskStorage) saveWorkflowResultPDF(ctx context.Context, tx *gorm.DB, ta
 			break
 		}
 	}
-	if issuePDF == nil || !*issuePDF {
-		return nil
-	}
-	return s.saveResultPDF(ctx, tx, task.ID)
+	return issuePDF != nil && *issuePDF, nil
 }
 
 func (s *TaskStorage) resultPDFQuery(ctx context.Context, actor, uuid string) *gorm.DB {
