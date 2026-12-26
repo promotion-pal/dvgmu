@@ -134,6 +134,16 @@ test("switching calendar layouts keeps the selected week and day, including on m
     assert.equal(view.filter.dateFrom, selected.dateFrom);
     assert.equal(view.filter.dateTo, selected.dateTo);
     assert.equal(view.filter.layout, "grid");
+    assert.equal(view.filter.day, selected.day);
+    render();
+    actions["День"]();
+    assert.equal(view.filter.dateFrom, selected.day);
+    assert.equal(view.filter.dateTo, selected.day);
+    render();
+    actions["Неделя"]();
+    assert.equal(view.filter.day, selected.day);
+    assert.equal(view.filter.dateFrom, selected.dateFrom);
+    assert.equal(view.filter.dateTo, selected.dateTo);
 });
 
 test("students and teachers see a cancelled class only in personal transfers at its original time", async () => {

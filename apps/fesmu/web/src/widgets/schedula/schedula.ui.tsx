@@ -195,8 +195,8 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         params.delete("tab");
         navigate({ search: params.toString() }, { replace: true });
     };
-    const selectRange = (dateFrom?: string, dateTo = dateFrom, layout = filter.layout) =>
-        setFilter((f) => ({ ...f, dateFrom, dateTo, day: undefined, week: undefined, layout }));
+    const selectRange = (dateFrom?: string, dateTo = dateFrom) =>
+        setFilter((f) => ({ ...f, dateFrom, dateTo, day: undefined, week: undefined }));
     const selectPage = (week?: string) => {
         if (week) setFilter((f) => ({ ...f, week, day: undefined }));
     };
@@ -209,9 +209,12 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         const last = oneDay ? first : scheduleDate(addDays(to, step));
         if (first && last) selectRange(first, last);
     };
-    const jumpToWeek = (date: string, layout = filter.layout) => {
-        const range = scheduleWeek(date);
-        if (scheduleDate(range.from) && scheduleDate(range.to)) selectRange(range.from, range.to, layout);
+    const jumpToWeek = (layout = filter.layout) => {
+        const day = activeDay || from || calendarDay;
+        const range = scheduleWeek(day);
+        if (scheduleDate(range.from) && scheduleDate(range.to)) {
+            setFilter((f) => ({ ...f, dateFrom: range.from, dateTo: range.to, day: day <= range.to ? day : undefined, week: undefined, layout }));
+        }
     };
 
     const publicLink = (event?: CalendarEvent) => {
@@ -436,13 +439,13 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 <Button variant="ghost" disabled={isSunday(calendarDay)} onClick={() => selectRange(calendarDay)}>Сегодня</Button>
                 <div className="schedule-controls" role="group" aria-label="Масштаб расписания">
                     <SectionButton active={oneDay}
-                        onClick={() => selectRange(skipSunday(from ?? calendarDay))}>День</SectionButton>
+                        onClick={() => selectRange(activeDay || skipSunday(from ?? calendarDay))}>День</SectionButton>
                     <SectionButton active={weekRange}
-                        onClick={() => jumpToWeek(from ?? calendarDay)}>Неделя</SectionButton>
+                        onClick={() => jumpToWeek()}>Неделя</SectionButton>
                 </div>
                 <div className="schedule-controls" role="group" aria-label="Вид расписания">
                     <SectionButton active={showGrid}
-                        onClick={() => weekRange ? changeLayout(false) : jumpToWeek(activeDay || from || calendarDay, "grid")}>Сетка</SectionButton>
+                        onClick={() => weekRange ? changeLayout(false) : jumpToWeek("grid")}>Сетка</SectionButton>
                     <SectionButton active={!showGrid}
                         onClick={() => changeLayout(true)}>Список</SectionButton>
                 </div>
