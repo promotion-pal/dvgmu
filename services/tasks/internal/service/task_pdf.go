@@ -53,6 +53,17 @@ func (s DocumentTemplates) validateTaskPDF(ctx context.Context, draft *api.Docum
 		}
 	}
 	for _, f := range draft.Fields {
+		if f.ExecutorInput {
+			if automatic(f) {
+				return invalidField(f, "у поля исполнителя не может быть автоматического источника")
+			}
+			for id := range enabled {
+				if !slices.Contains(draft.PreparationServiceIds, id) {
+					return invalidField(f, "включите подготовку документа для каждой услуги с выдачей PDF")
+				}
+			}
+			continue
+		}
 		if len(enabled) > 0 && f.Required && !taskSourceAvailable(f) && emptyDocumentValue(f, f.DefaultValue) {
 			return invalidField(f, "для автоматической выдачи PDF выберите доступный источник данных заявки или задайте значение по умолчанию")
 		}

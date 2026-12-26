@@ -35,7 +35,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           GetTaskWorkflowActions: { version: "2" },
           PrepareTaskDocument: {
             title: "Документ", templateVersion: "1",
-            fields: [{ name: "department", type: "text", label: "Подразделение", mdmKey: "department" }],
+            fields: [{ name: "department", type: "text", label: "Подразделение", mdmKey: "department" },
+              {name: "registration", type: "text", label: "Регистрационный номер", executorInput: true, required: true }],
             document: { resolved: { department: "Кафедра" } },
           },
           GetMyTask: {
@@ -78,6 +79,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await page.getByRole("button", { name: "Подготовить документ" }).click();
           const doc = page.getByRole("dialog");
           await doc.getByText("Кафедра", { exact: true }).waitFor();
+          await doc.getByLabel("Регистрационный номер").fill("A-01");
+          assert.equal(await doc.getByRole("textbox").count(), 1);
           assert(await doc.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
           await page.keyboard.press("Escape");
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

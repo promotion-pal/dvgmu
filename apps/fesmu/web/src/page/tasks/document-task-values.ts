@@ -67,7 +67,9 @@ export function pdfWarnings(draft: DocumentDraft, forms: TaskForms, names: Map<s
     const empty = value == null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length);
     if (field.required && empty) {
       const key = field.sourceKey;
-      if (!key && !field.mdmKey) {
+      if (field.executorInput) {
+        if (draft.autoPdfServiceIds.some(id => !draft.preparationServiceIds.includes(id))) warnings.push("«" + label + "» требует подготовки документа исполнителем.");
+      } else if (!key && !field.mdmKey) {
         warnings.push("«" + label + "» заполняется вручную. Задайте значение по умолчанию или выберите источник данных.");
       } else if (key === "employee.department" || key.startsWith("registry.") ||
         (key.startsWith("order.") && key !== "order.task_number" && key !== "order.date")) {

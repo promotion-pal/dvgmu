@@ -34,6 +34,7 @@ message DocumentField {
   map<string, google.protobuf.Value> service_values = 17;
   // Service ID to form field code or a built-in task attribute.
   map<string, string> task_fields = 19;
+  bool executor_input = 20;
 }
 
 message DocumentMdmSource {

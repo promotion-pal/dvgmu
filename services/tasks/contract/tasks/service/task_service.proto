@@ -886,6 +886,7 @@ message PrepareTaskDocumentRequest {
   string result = 4;
   bool preview = 5;
   bool metadata_only = 6;
+  google.protobuf.Struct manual = 7;
 }
 
 message PrepareTaskDocumentResponse {

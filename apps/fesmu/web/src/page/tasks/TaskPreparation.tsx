@@ -1,3 +1,5 @@
+import type { JsonObject } from "@bufbuild/protobuf";
+import { ValueInput } from "@/shared/components/document/value-input";
 import { useCallback, useState } from "react";
 import type { CallOptions } from "@connectrpc/connect";
 import { ConnectError } from "@connectrpc/connect";
@@ -36,17 +38,23 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
     taskClient.prepareTaskDocument({ uuid, expectedVersion: version, templateVersion, result }, options),
   [version, templateVersion, result]);
   const { state, retry } = useTaskRequest(load, uuid);
+  const [edits, setEdits] = useState<JsonObject>({});
   const [error, setError] = useState("");
   const [pdf, setPdf] = useState<Uint8Array>();
   const [pending, setPending] = useState(false);
   if (state.status === "loading") return <p role="status">Подставляем данные…</p>;
   if (state.status !== "ready") return <p role="alert">Данные недоступны. <Button variant="outline" onClick={retry}>Повторить</Button></p>;
   const { fields, document } = state.data;
+  const manual: JsonObject = {};
+  for (const field of fields.filter(f => f.executorInput)) {
+    const value = Object.hasOwn(edits, field.name) ? edits[field.name] : document?.resolved?.[field.name];
+    if (value !== undefined) manual[field.name] = value;
+  }
   async function preview() {
     setPending(true);
     setError("");
     try {
-      const data = await taskClient.prepareTaskDocument({ uuid, expectedVersion: version, templateVersion, result, preview: true }, { timeoutMs: 30000 });
+      const data = await taskClient.prepareTaskDocument({ uuid, expectedVersion: version, templateVersion, result, manual, preview: true }, { timeoutMs: 30000 });
       setPdf(data.document?.content);
     } catch (cause) {
       setError(ConnectError.from(cause).rawMessage || "Не удалось подготовить документ.");
@@ -55,7 +63,7 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
   return (
     <>
       {["Данные из информационной системы", "Данные заявки", "Значения шаблона"].map((title, index) => {
-        const items = fields.filter(f => (f.sourceKey === "task.field" ? 1 : f.mdmKey || f.sourceKey ? 0 : 2) === index);
+        const items = fields.filter(f => !f.executorInput && (f.sourceKey === "task.field" ? 1 : f.mdmKey || f.sourceKey ? 0 : 2) === index);
         if (!items.length) return null;
         return (
           <section key={title} className="space-y-2 rounded-xl bg-muted p-4">
@@ -69,9 +77,26 @@ function PreparationForm({ uuid, version, result, templateVersion }: Props & { t
           </section>
         );
       })}
-      {!!document?.missing.length && <p role="alert">Заполните недостающие данные в заявке или тексте результата.</p>}
+      {fields.some(field => field.executorInput) && (
+        <section className="space-y-3">
+          <h3 className="font-semibold">Заполняет исполнитель</h3>
+          {fields.filter(field => field.executorInput).map(field => (
+            <div key={field.name} className="grid gap-1">
+              <span className="text-sm font-medium">{field.label || field.name}{field.required && " *"}</span>
+              <ValueInput field={field} value={manual[field.name]} disabled={pending} aria-label={field.label || field.name}
+                onChange={value => {
+                  setEdits(previous => ({ ...previous, [field.name]: value ?? null }));
+                  setPdf(undefined);
+                  setError("");
+                }} />
+              {field.hint && <p className="text-sm text-muted-foreground">{field.hint}</p>}
+            </div>
+          ))}
+        </section>
+      )}
+      {!!document?.missing.some(name => !fields.find(f => f.name === name)?.executorInput) && <p role="alert">Заполните недостающие данные в заявке или тексте результата.</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      <Button disabled={pending || !!document?.missing.length} onClick={() => void preview()}>
+      <Button disabled={pending} onClick={() => void preview()}>
         {pending ? "Формируем…" : "Предпросмотр PDF"}
       </Button>
       {pdf && <PdfPreview content={pdf} title="Предварительный документ" />}

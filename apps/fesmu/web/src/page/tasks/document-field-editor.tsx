@@ -77,8 +77,9 @@ export function DocumentFieldEditor({
             </label>
             <Identifier key={name} value={name} used={names} rename={name => change({ name })} />
             <label className={label}>Источник данных
-              <select className={selectClass} value={sourceKey} aria-description={source?.hint}
-                onChange={e => change(sourcePatch(field, catalog.byKey.get(e.target.value)))}>
+              <select className={selectClass} value={field.executorInput ? "executor" : sourceKey} aria-description={source?.hint}
+                onChange={e => change({ ...sourcePatch(field, catalog.byKey.get(e.target.value)), executorInput: e.target.value === "executor" })}>
+                <option value="executor">Заполняет исполнитель</option>
                 <option value="">Ручной ввод при печати</option>
                 {sourceKey && !source && <option disabled value={sourceKey}>Недоступно · {sourceKey}</option>}
                 {catalog.groups.map(([category, items]) => (

@@ -43,6 +43,7 @@ type DocumentField struct {
 	ServiceValues map[string]*structpb.Value `protobuf:"bytes,17,rep,name=service_values,json=serviceValues,proto3" json:"service_values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Service ID to form field code or a built-in task attribute.
 	TaskFields    map[string]string `protobuf:"bytes,19,rep,name=task_fields,json=taskFields,proto3" json:"task_fields,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ExecutorInput bool              `protobuf:"varint,20,opt,name=executor_input,json=executorInput,proto3" json:"executor_input,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -187,6 +188,13 @@ func (x *DocumentField) GetTaskFields() map[string]string {
 		return x.TaskFields
 	}
 	return nil
+}
+
+func (x *DocumentField) GetExecutorInput() bool {
+	if x != nil {
+		return x.ExecutorInput
+	}
+	return false
 }
 
 type DocumentMdmSource struct {
@@ -975,7 +983,7 @@ var File_tasks_service_document_template_service_proto protoreflect.FileDescript
 
 const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\n" +
-	"-tasks/service/document_template_service.proto\x12\rtasks.service\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xc3\x06\n" +
+	"-tasks/service/document_template_service.proto\x12\rtasks.service\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cgoogle/protobuf/struct.proto\"\xea\x06\n" +
 	"\rDocumentField\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
@@ -996,7 +1004,8 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"source_key\x18\x10 \x01(\tR\tsourceKey\x12V\n" +
 	"\x0eservice_values\x18\x11 \x03(\v2/.tasks.service.DocumentField.ServiceValuesEntryR\rserviceValues\x12M\n" +
 	"\vtask_fields\x18\x13 \x03(\v2,.tasks.service.DocumentField.TaskFieldsEntryR\n" +
-	"taskFields\x1aX\n" +
+	"taskFields\x12%\n" +
+	"\x0eexecutor_input\x18\x14 \x01(\bR\rexecutorInput\x1aX\n" +
 	"\x12ServiceValuesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12,\n" +
 	"\x05value\x18\x02 \x01(\v2\x16.google.protobuf.ValueR\x05value:\x028\x01\x1a=\n" +

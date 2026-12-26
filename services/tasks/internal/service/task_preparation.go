@@ -9,6 +9,8 @@ import (
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	api "fesmu/contract/tasks/service"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 	"gorm.io/gorm"
 )
 
@@ -51,6 +53,9 @@ func (s *TaskService) PrepareDocument(ctx context.Context, actor string, in *api
 		if err != nil {
 			return err
 		}
+		if err := applyExecutorValues(draft.Fields, values, in.Manual); err != nil {
+			return err
+		}
 		out.Document, err = fillDocument(ctx, draft, values, !in.Preview)
 		if err != nil {
 			return err
@@ -66,4 +71,23 @@ func (s *TaskService) PrepareDocument(ctx context.Context, actor string, in *api
 		return nil
 	})
 	return out, err
+}
+
+func applyExecutorValues(fields []*api.DocumentField, values, manual *structpb.Struct) error {
+	if proto.Size(manual) > 256*1024 {
+		return invalidDocument("слишком большой объём данных исполнителя")
+	}
+	allowed := make(map[string]bool)
+	for _, f := range fields {
+		if f.ExecutorInput && !automatic(f) {
+			allowed[f.Name] = true
+		}
+	}
+	for key, value := range manual.GetFields() {
+		if !allowed[key] {
+			return invalidDocument("можно изменить только поля исполнителя")
+		}
+		values.Fields[key] = value
+	}
+	return nil
 }

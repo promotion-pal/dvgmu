@@ -292,3 +292,28 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 		t.Fatalf("stale template: %v", err)
 	}
 }
+
+func TestExecutorFieldsCannotOverrideAutomaticValues(t *testing.T) {
+	f := &api.DocumentField{Name: "registration", Type: "text", Required: true, ExecutorInput: true}
+	d := &api.DocumentDraft{Fields: []*api.DocumentField{f}, AutoPdfServiceIds: []int64{5}}
+	s := DocumentTemplates{}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err == nil {
+		t.Fatal("manual field without preparation")
+	}
+	d.PreparationServiceIds = []int64{5}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err != nil {
+		t.Fatal(err)
+	}
+	values := &structpb.Struct{Fields: map[string]*structpb.Value{}}
+	manual, _ := structpb.NewStruct(map[string]any{"registration": "A-1"})
+	if err := applyExecutorValues(d.Fields, values, manual); err != nil {
+		t.Fatal(err)
+	}
+	f.MdmKey = "first_name"
+	if err := applyExecutorValues(d.Fields, values, manual); err == nil {
+		t.Fatal("manual substitution of MDM field")
+	}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err == nil {
+		t.Fatal("mixed sources")
+	}
+}
