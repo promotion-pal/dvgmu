@@ -1,5 +1,6 @@
 packages:
   - "apps/fesmu/web"
+  - "apps/auth/web"
   - "packages/ts"
   - "services/dormitory/site"
   - "services/mentor/site"

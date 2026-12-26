@@ -35,7 +35,7 @@ type GRPCConfig struct {
 	Port    int           `yaml:"port" env:"GRPC_PORT"`
 	Timeout time.Duration `yaml:"timeout" env:"GRPC_TIMEOUT"`
 	// AllowedOrigins — CORS-источники для Connect-RPC/SAML-роутов.
-	AllowedOrigins []string `yaml:"allowed_origins" env:"ALLOWED_ORIGINS" env-separator:"," env-default:"http://localhost:3000,http://localhost:5173,https://auth.dvgmu.promotion-pal.ru"`
+	AllowedOrigins []string `yaml:"allowed_origins" env:"ALLOWED_ORIGINS" env-separator:"," env-default:"http://localhost:3000,http://localhost:5173,https://core.fesmu.ru"`
 }
 
 // DatabaseConfig — Postgres под справочник identities. Пустой DBName →
@@ -58,8 +58,8 @@ type AuthConfig struct {
 	AccessTokenTTL time.Duration `yaml:"access_token_ttl" env:"AUTH_ACCESS_TOKEN_TTL" env-default:"24h"`
 	// InternalToken защищает служебные write-RPC (напр. IdentityService.LinkMDM)
 	// от вызова снаружи — этот же Connect-сервер торчит наружу через Traefik
-	// на auth.dvgmu.promotion-pal.ru, "внутри docker-сети" не защита сама
-	// по себе. Пусто — такие RPC отклоняют любой запрос.
+	// на публичном AUTH_DOMAIN, "внутри docker-сети" не защита сама по
+	// себе. Пусто — такие RPC отклоняют любой запрос.
 	InternalToken string `yaml:"internal_token" env:"AUTH_INTERNAL_TOKEN"`
 }
 
@@ -88,15 +88,15 @@ type LDAPConfig struct {
 type IdPConfig struct {
 	// EntityID — идентификатор ("издатель") этого IdP; ровно это значение
 	// вводится в настройке SSO в Yandex 360 как "Идентификатор поставщика".
-	EntityID string `yaml:"entity_id" env:"AUTH_SAML_IDP_ENTITY_ID" env-default:"https://auth.dvgmu.promotion-pal.ru/saml/idp/metadata"`
+	EntityID string `yaml:"entity_id" env:"AUTH_SAML_IDP_ENTITY_ID" env-default:"https://auth.fesmu.ru/saml/idp/metadata"`
 	// BaseURL — публичный базовый URL сервиса; от него строятся
 	// /saml/idp/metadata и /saml/idp/sso (последний — это "SSO URL" для Yandex).
-	BaseURL string `yaml:"base_url" env:"AUTH_SAML_IDP_BASE_URL" env-default:"https://auth.dvgmu.promotion-pal.ru"`
+	BaseURL string `yaml:"base_url" env:"AUTH_SAML_IDP_BASE_URL" env-default:"https://auth.fesmu.ru"`
 	// CertPEM/KeyPEM — сертификат и ключ подписи SAML-ответов (самоподписанные,
 	// сгенерировать один раз и не менять — иначе Yandex перестанет доверять
 	// подписи). Именно этот сертификат загружается в Yandex 360 как
 	// "Сертификат поставщика".
-	//   openssl req -x509 -newkey rsa:2048 -nodes -keyout idp.key -out idp.crt -days 3650 -subj "/CN=auth.dvgmu.promotion-pal.ru"
+	//   openssl req -x509 -newkey rsa:2048 -nodes -keyout idp.key -out idp.crt -days 3650 -subj "/CN=auth.fesmu.ru"
 	CertPEM string `yaml:"cert_pem" env:"AUTH_SAML_IDP_CERT_PEM"`
 	KeyPEM  string `yaml:"key_pem" env:"AUTH_SAML_IDP_KEY_PEM"`
 	// SPEntityID — Entity ID Yandex 360 как SP (со слэшем на конце).
@@ -119,12 +119,13 @@ type IdPConfig struct {
 	NameIDFormat string `yaml:"name_id_format" env:"AUTH_SAML_IDP_NAME_ID_FORMAT" env-default:"urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"`
 	// CookieDomain/CookieName — cookie с JWT, которую auth ставит после
 	// успешного логина (для внутреннего SSO прочих сервисов на поддоменах).
-	CookieDomain string `yaml:"cookie_domain" env:"AUTH_SAML_IDP_COOKIE_DOMAIN" env-default:".dvgmu.promotion-pal.ru"`
+	CookieDomain string `yaml:"cookie_domain" env:"AUTH_SAML_IDP_COOKIE_DOMAIN" env-default:".fesmu.ru"`
 	CookieName   string `yaml:"cookie_name" env:"AUTH_SAML_IDP_COOKIE_NAME" env-default:"dvgmu_session"`
 	// HelpDeskURL — ссылка на Help Desk, показывается на форме логина при
 	// неудачном входе (у части учёток AD не настроен/кривой email, а простой
 	// повтор пароля это не чинит). Пусто — блок не показывается.
 	HelpDeskURL string `yaml:"help_desk_url" env:"AUTH_SAML_IDP_HELPDESK_URL" env-default:"https://hd.fesmu.ru"`
+	WebDir      string `yaml:"web_dir" env:"AUTH_WEB_DIR" env-default:"/app/auth-web"`
 	// ForceLogin — каждый вход (Yandex 360 и /login) только через ввод логина
 	// и пароля на нашей форме: SSO-сессия IdP не пропускает без пароля. Вход
 	// в Яндекс всё равно сразу выдаёт токены fesmu — в core без второго входа.

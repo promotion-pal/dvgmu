@@ -33,6 +33,26 @@ dev-up:
 	@docker compose -f dev/docker-compose.yml up -d --build
 	@echo "$(GREEN)веб http://localhost:18300 · api :18200 · auth :18201$(NC) — затем make dev-seed"
 
+AUTH_DEV_COMPOSE := docker compose -f dev/docker-compose.yml
+AUTH_LOGIN_URL := http://localhost:18201/login
+
+.PHONY: auth-up auth-open auth-logs auth-down
+
+auth-up:
+	@$(AUTH_DEV_COMPOSE) up -d --build auth
+	@echo "$(GREEN)Auth локально: $(AUTH_LOGIN_URL)$(NC)"
+
+auth-open: auth-up
+	@if command -v open >/dev/null 2>&1; then open "$(AUTH_LOGIN_URL)"; \
+	elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$(AUTH_LOGIN_URL)"; \
+	else echo "Откройте $(AUTH_LOGIN_URL) в браузере"; fi
+
+auth-logs:
+	@$(AUTH_DEV_COMPOSE) logs -f --tail=50 auth
+
+auth-down:
+	@$(AUTH_DEV_COMPOSE) stop auth
+
 dev-seed:
 	@dev/seed.sh
 	@$(MAKE) dev-seed-students

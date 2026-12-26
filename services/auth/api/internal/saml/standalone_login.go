@@ -14,7 +14,7 @@ import (
 // StandaloneLoginHandler — /login и /logout: тот же вход через AD FS
 // (resolveUser, см. session.go), что и SAML-поток для Yandex, но без SAML —
 // просто ставит cookie и редиректит обратно в приложение-потребитель
-// (?return=). Нужен любому обычному сайту/сервису на *.dvgmu.promotion-pal.ru,
+// (?return=). Нужен любому обычному сайту/сервису на *.fesmu.ru,
 // который сам не является SAML SP (SAML — только для Yandex 360).
 type StandaloneLoginHandler struct {
 	deps               SessionDeps
@@ -106,6 +106,22 @@ func (h *StandaloneLoginHandler) renderForm(w http.ResponseWriter, errMsg, retur
 		Error:       errMsg,
 		HelpDeskURL: h.cfg.HelpDeskURL,
 		ReturnURL:   returnURL,
+		WebDir:      h.cfg.WebDir,
+	})
+}
+
+// WebAssetsHandler serves the built React login UI assets under /auth-ui/.
+func (h *StandaloneLoginHandler) WebAssetsHandler() http.Handler {
+	if h.cfg.WebDir == "" {
+		return http.NotFoundHandler()
+	}
+	files := http.StripPrefix("/auth-ui/", http.FileServer(http.Dir(h.cfg.WebDir)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/auth-ui/" || r.URL.Path == "/auth-ui/index.html" {
+			http.NotFound(w, r)
+			return
+		}
+		files.ServeHTTP(w, r)
 	})
 }
 

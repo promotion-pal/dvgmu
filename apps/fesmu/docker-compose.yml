@@ -102,8 +102,10 @@ services:
       dockerfile: "apps/fesmu/web/Dockerfile"
       args:
         VERSION: ${VERSION:-dev}
-        API_URL: ${VITE_API_URL:-https://api.core.fesmu.ru}
-        AUTH_URL: ${VITE_AUTH_URL:-https://auth.fesmu.ru}
+        API_URL: ${VITE_API_URL:-https://${API_DOMAIN:-api.core.fesmu.ru}}
+        AUTH_URL: ${VITE_AUTH_URL:-https://${AUTH_DOMAIN:-auth.fesmu.ru}}
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-core.fesmu.ru}
     restart: unless-stopped
     ports:
       - "3000"
@@ -130,6 +132,8 @@ services:
     env_file:
       - .env
     environment:
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://${APP_DOMAIN:-core.fesmu.ru}}
+      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-https://${AUTH_DOMAIN:-auth.fesmu.ru}}
       EXAM_TEST_POSTGRES_HOST: ${EXAM_TEST_POSTGRES_HOST:-fesmu_core_exam_test_db}
       EXAM_TEST_POSTGRES_PORT: ${EXAM_TEST_POSTGRES_PORT:-5432}
       EXAM_TEST_POSTGRES_USER: ${EXAM_TEST_POSTGRES_USER:-root}

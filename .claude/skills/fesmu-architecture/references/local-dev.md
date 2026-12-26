@@ -1,10 +1,15 @@
 # Локальный портал целиком
 
 ```bash
-make dev-up     # dev/docker-compose.yml: Postgres + сервисы + fesmu api + веб + adfs-mock
+make dev-up     # dev/docker-compose.yml: весь стек, включая auth и adfs-mock
 make dev-seed   # тестовые люди в MDM (после первого запуска)
 make dev-logs
-make dev-down   # остановить (данные Postgres сохраняются в томе)
+make dev-down   # остановить весь стек (данные Postgres сохраняются в томе)
+
+make auth-up    # отдельно собрать и запустить auth и его зависимости
+make auth-open  # запустить auth и открыть страницу входа в браузере
+make auth-logs  # смотреть логи auth
+make auth-down  # остановить auth, не выключая остальной локальный портал
 ```
 
 | Что | Адрес |

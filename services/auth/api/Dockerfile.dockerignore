@@ -1,5 +1,15 @@
 # Сборка идёт из корня монорепо — пускаем в контекст только этот api и packages/go.
 *
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/
+!apps/auth/
+!apps/auth/web/
+!apps/auth/web/**
+apps/auth/web/node_modules
+apps/auth/web/dist
 !packages/
 !packages/go/
 !packages/go/**

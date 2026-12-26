@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { UserPermissionGroup, User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonControlState } from "@/shared/components/state/control-state";
+import { ENV } from "@/shared/config/env";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -342,7 +343,7 @@ const IssuedCodeDialog: FC<IssuedCodeDialogProps> = ({ issued, onClose }) => {
                         <span className="font-mono text-3xl tracking-widest">{issued.code}</span>
                         <p className="text-center text-sm text-muted-foreground">
                             Действует до {issued.expiresAt.toLocaleDateString("ru-RU")}. Показывается один раз — прежний код
-                            больше не работает. Вход: auth.fesmu.ru → «Первый вход по коду активации».
+                            больше не работает. Вход: {ENV.AUTH.replace(/^https?:\/\//, "")} → «Первый вход по коду активации».
                         </p>
                     </div>
                 )}

@@ -1,3 +1,13 @@
+FROM node:22-alpine AS web-build
+
+WORKDIR /src
+RUN corepack enable && corepack prepare pnpm@11.10.0 --activate
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/auth/web/package.json apps/auth/web/package.json
+RUN pnpm install --filter @fesmu/auth-web --frozen-lockfile
+COPY apps/auth/web apps/auth/web
+RUN pnpm --filter @fesmu/auth-web build
+
 FROM golang:1.26-alpine AS build
 
 # Контекст сборки — корень монорепо (см. services/auth/api/Dockerfile.dockerignore):
@@ -24,6 +34,7 @@ WORKDIR /app
 
 COPY --from=build /out/auth ./auth
 COPY services/auth/api/config ./config
+COPY --from=web-build /src/apps/auth/web/dist ./auth-web
 
 EXPOSE 4000
 

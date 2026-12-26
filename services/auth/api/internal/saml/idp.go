@@ -26,7 +26,7 @@ const (
 	MetadataPath = "/saml/idp/metadata"
 	SSOPath      = "/saml/idp/sso"
 	// LoginPath/LogoutPath — обычный (не-SAML) вход для прочих приложений
-	// на *.dvgmu.promotion-pal.ru (см. standalone_login.go).
+	// на *.fesmu.ru (см. standalone_login.go).
 	LoginPath  = "/login"
 	LogoutPath = "/logout"
 )

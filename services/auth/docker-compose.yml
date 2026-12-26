@@ -17,7 +17,7 @@ services:
     restart: unless-stopped
     environment:
       GRPC_PORT: "4000"
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,https://auth.dvgmu.promotion-pal.ru}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,https://${APP_DOMAIN:-core.fesmu.ru}}
       AUTH_INTERNAL_TOKEN: ${AUTH_INTERNAL_TOKEN}
       # SSO-сессия IdP (вход через AD, без привязки к MDM)
       AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
@@ -30,9 +30,11 @@ services:
       AUTH_LDAP_BIND_PASSWORD: ${AUTH_LDAP_BIND_PASSWORD}
       AUTH_LDAP_BASE_DN: ${AUTH_LDAP_BASE_DN}
       AUTH_LDAP_USER_FILTER: ${AUTH_LDAP_USER_FILTER:-(sAMAccountName=%s)}
+      # React UI для /login и SAML-формы. Статика собирается в auth image.
+      AUTH_WEB_DIR: /app/auth-web
       # SAML IdP для Yandex 360 и форма /login
-      AUTH_SAML_IDP_ENTITY_ID: ${AUTH_SAML_IDP_ENTITY_ID:-https://auth.dvgmu.promotion-pal.ru/saml/idp/metadata}
-      AUTH_SAML_IDP_BASE_URL: ${AUTH_SAML_IDP_BASE_URL:-https://auth.dvgmu.promotion-pal.ru}
+      AUTH_SAML_IDP_ENTITY_ID: ${AUTH_SAML_IDP_ENTITY_ID:-https://${AUTH_DOMAIN:-auth.fesmu.ru}/saml/idp/metadata}
+      AUTH_SAML_IDP_BASE_URL: ${AUTH_SAML_IDP_BASE_URL:-https://${AUTH_DOMAIN:-auth.fesmu.ru}}
       AUTH_SAML_IDP_CERT_PEM: ${AUTH_SAML_IDP_CERT_PEM}
       AUTH_SAML_IDP_KEY_PEM: ${AUTH_SAML_IDP_KEY_PEM}
       AUTH_SAML_IDP_SP_ENTITY_ID: ${AUTH_SAML_IDP_SP_ENTITY_ID:-https://yandex.ru/}
@@ -40,16 +42,16 @@ services:
       AUTH_SAML_IDP_EMAIL_DOMAIN: ${AUTH_SAML_IDP_EMAIL_DOMAIN}
       AUTH_SAML_IDP_NAMEID: ${AUTH_SAML_IDP_NAMEID:-email}
       AUTH_SAML_IDP_NAME_ID_FORMAT: ${AUTH_SAML_IDP_NAME_ID_FORMAT:-urn:oasis:names:tc:SAML:2.0:nameid-format:persistent}
-      AUTH_SAML_IDP_COOKIE_DOMAIN: ${AUTH_SAML_IDP_COOKIE_DOMAIN:-.dvgmu.promotion-pal.ru}
+      AUTH_SAML_IDP_COOKIE_DOMAIN: ${AUTH_SAML_IDP_COOKIE_DOMAIN:-.fesmu.ru}
       AUTH_SAML_IDP_COOKIE_NAME: ${AUTH_SAML_IDP_COOKIE_NAME:-dvgmu_session}
       AUTH_SAML_IDP_HELPDESK_URL: ${AUTH_SAML_IDP_HELPDESK_URL:-https://hd.fesmu.ru}
       AUTH_SAML_IDP_FORCE_LOGIN: ${AUTH_SAML_IDP_FORCE_LOGIN:-true}
-      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: ${AUTH_LOGIN_ALLOWED_RETURN_HOSTS}
-      AUTH_LOGIN_DEFAULT_RETURN_URL: ${AUTH_LOGIN_DEFAULT_RETURN_URL}
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: ${AUTH_LOGIN_ALLOWED_RETURN_HOSTS:-${APP_DOMAIN:-core.fesmu.ru}}
+      AUTH_LOGIN_DEFAULT_RETURN_URL: ${AUTH_LOGIN_DEFAULT_RETURN_URL:-https://${APP_DOMAIN:-core.fesmu.ru}/}
       # AD FS (WS-Trust): проверка пароля. RELYING_PARTY_ID — тот, что заведён
       # в AD FS; стенд может использовать идентификатор прода.
       AUTH_ADFS_WSTRUST_URL: ${AUTH_ADFS_WSTRUST_URL}
-      AUTH_ADFS_RELYING_PARTY_ID: ${AUTH_ADFS_RELYING_PARTY_ID}
+      AUTH_ADFS_RELYING_PARTY_ID: ${AUTH_ADFS_RELYING_PARTY_ID:-https://${AUTH_DOMAIN:-auth.fesmu.ru}/saml/idp/metadata}
       AUTH_ADFS_SIGNING_CERT_PEM: ${AUTH_ADFS_SIGNING_CERT_PEM}
       AUTH_ADFS_OBJECT_GUID_CLAIM: ${AUTH_ADFS_OBJECT_GUID_CLAIM}
       AUTH_ADFS_UPN_SUFFIX: ${AUTH_ADFS_UPN_SUFFIX}
@@ -92,7 +94,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=traefik-network"
-      - "traefik.http.routers.auth${STAND:+-${STAND}}-secure.rule=Host(`${AUTH_DOMAIN:-auth.dvgmu.promotion-pal.ru}`)"
+      - "traefik.http.routers.auth${STAND:+-${STAND}}-secure.rule=Host(`${AUTH_DOMAIN:-auth.fesmu.ru}`)"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-secure.entrypoints=websecure"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-secure.tls.certresolver=letsencrypt"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-secure.service=auth${STAND:+-${STAND}}-web"
@@ -100,7 +102,7 @@ services:
       # пока сетевой фильтр не пропускает AUTH_DOMAIN, вход живёт на уже
       # открытом домене. Правило длиннее, чем Host(...) у приложения, поэтому
       # Traefik отдаёт эти пути auth. Без AUTH_PATH_HOST — дубль своего домена.
-      - "traefik.http.routers.auth${STAND:+-${STAND}}-paths.rule=Host(`${AUTH_PATH_HOST:-${AUTH_DOMAIN:-auth.dvgmu.promotion-pal.ru}}`) && (PathPrefix(`/login`) || PathPrefix(`/logout`) || PathPrefix(`/activate`) || PathPrefix(`/password`) || PathPrefix(`/saml/`) || PathPrefix(`/api/v1/auth/`) || Path(`/.well-known/jwks.json`))"
+      - "traefik.http.routers.auth${STAND:+-${STAND}}-paths.rule=Host(`${AUTH_PATH_HOST:-${AUTH_DOMAIN:-auth.fesmu.ru}}`) && (PathPrefix(`/login`) || PathPrefix(`/logout`) || PathPrefix(`/auth-ui/`) || PathPrefix(`/activate`) || PathPrefix(`/password`) || PathPrefix(`/saml/`) || PathPrefix(`/api/v1/auth/`) || Path(`/.well-known/jwks.json`))"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-paths.entrypoints=websecure"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-paths.tls.certresolver=letsencrypt"
       - "traefik.http.routers.auth${STAND:+-${STAND}}-paths.service=auth${STAND:+-${STAND}}-web"

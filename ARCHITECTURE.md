@@ -29,7 +29,7 @@
 |---|---|---|---|---|
 | **fesmu web** | `apps/fesmu/web` | Интерфейс портала | — | браузер |
 | **fesmu api** | `apps/fesmu/api` | Логика портала: расписание, закупки, тесты, экзаменационное тестирование, справки, опросы, права. Шлюз к сервисам. | 5 баз: purchase, infrastructure, tests, exam tests, library | fesmu web |
-| **auth** | `services/auth` | Вход через AD (AD FS), токены fesmu, SAML IdP для Yandex 360, активация и смена пароля в AD | identities, refresh_tokens | браузер, fesmu api, Yandex 360 |
+| **auth** | `services/auth` + `apps/auth/web` | Вход через AD (AD FS), React-страница `/login` и формы SAML для Yandex 360, токены fesmu, активация и смена пароля в AD (Go) | identities, refresh_tokens | браузер, fesmu api, Yandex 360 |
 | **mdm** | `services/mdm` | Главный справочник людей: пользователи, студенты, сотрудники, роли, доступы, подразделения, связка с AD (`ad_object_id`) | да | auth, fesmu api, schedula, sync |
 | **analytics** | `services/analytics` | Опросы по QR и их ответы | да | fesmu api |
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
@@ -82,7 +82,8 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 | Откуда | Куда | Как | Зачем |
 |---|---|---|---|
 | fesmu web | fesmu api | Connect RPC, cookie `fesmu_at` | все данные портала |
-| fesmu web | auth | `/login`, `/api/v1/auth/me`, `/refresh` | вход и сессия |
+| браузер | auth | React UI на `/login` и `/saml/idp/sso`; JS/CSS на `/auth-ui/*` | вход через AD FS или SAML для Yandex 360 |
+| fesmu web | auth | `/api/v1/auth/me`, `/refresh` | сессия |
 | fesmu api | auth | `/.well-known/jwks.json` | проверка подписи `fesmu_at` |
 | fesmu api | auth | прокси `contract.auth.v2.IdentityService` (служебный токен) | страница «Авторизация» в админке |
 | fesmu api | mdm | прокси `contract.service.UserService` | люди, роли, доступы (только ADMIN) |
@@ -114,7 +115,7 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 ## 4. Вход пользователя
 
 1. Портал проверяет сессию: `GET auth/api/v1/auth/me`. Сессии нет → экран «Войти».
-2. «Войти» → `auth/login?return=<портал>`.
+2. «Войти» → `auth/login?return=<портал>`; React UI отдается Go auth, его статика — `/auth-ui/*`.
 3. auth отправляет логин и пароль в **AD FS** (WS-Trust). AD FS отвечает утверждением с objectGUID учётки.
 4. auth ищет человека в **MDM** по objectGUID (`users.ad_object_id`).
    - Нашёл и активен → auth ставит cookie `fesmu_at` (JWT, 15 мин) и `fesmu_rt` (refresh, 30 дней) и возвращает пользователя в портал.

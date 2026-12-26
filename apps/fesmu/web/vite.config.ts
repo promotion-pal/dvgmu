@@ -67,7 +67,7 @@ export default defineConfig(({ mode }) => ({
   },
   preview: {
     host: true,
-    allowedHosts: ['core.fesmu.ru', 'localhost'],
+    allowedHosts: [process.env.APP_DOMAIN || 'core.fesmu.ru', 'localhost'],
     proxy: tasksProxyTarget ? tasksProxy(tasksProxyTarget) : {},
   },
 }))

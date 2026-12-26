@@ -3,9 +3,12 @@ package saml
 import (
 	"context"
 	"errors"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +42,43 @@ func TestStandaloneLogin_GETShowsForm(t *testing.T) {
 	}
 	if !strings.Contains(body, `name="return" value="https://app.dvgmu.test/dashboard"`) {
 		t.Fatalf("return not preserved as hidden field: %s", body)
+	}
+}
+
+func TestStandaloneLogin_GETRendersReactBootstrap(t *testing.T) {
+	h := testLoginHandler(t, fakeADFS{}, []string{"app.dvgmu.test"}, "")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(`<div id="root" data-auth-bootstrap="{{.Bootstrap}}"></div>`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.cfg.WebDir = dir
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "http://auth.dvgmu.test/login?return="+url.QueryEscape("https://app.dvgmu.test/dashboard"), nil)
+	h.ServeLogin(rec, req)
+
+	body := html.UnescapeString(rec.Body.String())
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"formUrl":"https://auth.dvgmu.test/login"`) ||
+		!strings.Contains(body, `"returnUrl":"https://app.dvgmu.test/dashboard"`) {
+		t.Fatalf("React bootstrap missing values: status=%d body=%s", rec.Code, body)
+	}
+}
+
+func TestStandaloneLogin_WebAssetsHandlerServesStaticAssets(t *testing.T) {
+	h := testLoginHandler(t, fakeADFS{}, []string{"app.dvgmu.test"}, "")
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "assets"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "assets", "app.js"), []byte("built asset"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.cfg.WebDir = dir
+
+	rec := httptest.NewRecorder()
+	h.WebAssetsHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://auth.dvgmu.test/auth-ui/assets/app.js", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "built asset" {
+		t.Fatalf("status=%d body=%q", rec.Code, rec.Body.String())
 	}
 }
 

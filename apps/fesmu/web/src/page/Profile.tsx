@@ -2,6 +2,7 @@ import type { FC, ReactNode } from "react";
 import { KeyRoundIcon, LogOutIcon } from "lucide-react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { CommonWrapper } from "@/shared/components/wrapper";
+import { ENV } from "@/shared/config/env";
 import { summarizePermissions } from "@/shared/config/permissions";
 import { changePassword, signOut } from "@/shared/config/session";
 import { Badge } from "@/shared/ui/badge";
@@ -86,7 +87,7 @@ export default function ProfilePage() {
                             <>
                                 <Row label="UUID (MDM)"><span className="font-mono text-xs">{user?.uuid || "—"}</span></Row>
                                 <Row label="ID в MDM"><span className="font-mono text-xs">{user?.mdmId ? user.mdmId.toString() : "—"}</span></Row>
-                                <Row label="Вход">Доменная учётная запись (AD) через auth.fesmu.ru</Row>
+                                <Row label="Вход">Доменная учётная запись (AD) через {ENV.AUTH.replace(/^https?:\/\//, "")}</Row>
                             </>
                         )}
                     </dl>

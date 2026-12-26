@@ -13,11 +13,11 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
 
-	authv1connect "fesmu/contract/auth/v1/v1connect"
-	"fesmu/contract/auth/v2/authv2connect"
 	"dvgmu/auth/internal/grpc"
 	authsaml "dvgmu/auth/internal/saml"
 	"dvgmu/auth/internal/session"
+	authv1connect "fesmu/contract/auth/v1/v1connect"
+	"fesmu/contract/auth/v2/authv2connect"
 )
 
 type App struct {
@@ -87,6 +87,7 @@ func New(
 	if loginHandler != nil {
 		mux.HandleFunc(authsaml.LoginPath, loginHandler.ServeLogin)
 		mux.HandleFunc(authsaml.LogoutPath, loginHandler.ServeLogout)
+		mux.Handle("/auth-ui/", loginHandler.WebAssetsHandler())
 	}
 	if accountHandler != nil {
 		mux.HandleFunc(authsaml.ActivatePath, accountHandler.ServeActivate)

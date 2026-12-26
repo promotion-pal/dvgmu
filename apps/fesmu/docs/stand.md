@@ -26,13 +26,30 @@
 STAND=3_0
 APP_DOMAIN=core3.fesmu.ru
 API_DOMAIN=api.core3.fesmu.ru
+AUTH_DOMAIN=auth3.fesmu.ru
 VITE_API_URL=https://api.core3.fesmu.ru
+VITE_AUTH_URL=https://auth3.fesmu.ru
 PACKAGE_MDM=http://dvgmu_apps_3_0_mdm_api:4000
 ALLOWED_ORIGINS=https://core3.fesmu.ru
 ```
 
 (`PACKAGE_MDM`/`ALLOWED_ORIGINS` уже есть в `.env` — последнее значение в
 файле перекрывает прежнее.)
+
+Домены задаются в обоих Compose-каталогах: в `apps/fesmu/.env` —
+`APP_DOMAIN`, `API_DOMAIN`, `AUTH_DOMAIN`; в `services/auth/.env` — те же
+`APP_DOMAIN` и `AUTH_DOMAIN`. Для прода оставьте `core.fesmu.ru`,
+`api.core.fesmu.ru`, `auth.fesmu.ru`; для стенда используйте адреса выше.
+`VITE_API_URL` и `VITE_AUTH_URL` — необязательные полные URL-переопределения
+(обычно должны соответствовать `API_DOMAIN` и `AUTH_DOMAIN`). Переменные
+`AUTH_SAML_IDP_BASE_URL`, `AUTH_SAML_IDP_ENTITY_ID`, `AUTH_LOGIN_ALLOWED_RETURN_HOSTS`
+и `AUTH_LOGIN_DEFAULT_RETURN_URL` можно оставить пустыми: Compose сформирует их
+из доменов. `AUTH_ADFS_RELYING_PARTY_ID` по умолчанию строится из `AUTH_DOMAIN`, но должен
+совпадать с Relying Party ID, зарегистрированным в AD FS. При смене AUTH-домена
+проверьте также регистрацию SAML Entity ID/SSO URL в Yandex 360. Для стенда ограничьте cookie auth его доменом, например
+`AUTH_COOKIE_DOMAIN=.core3.fesmu.ru` и
+`AUTH_SAML_IDP_COOKIE_DOMAIN=.core3.fesmu.ru`, чтобы тестовая сессия не
+пересекалась с production.
 
 ## Вход (3.0)
 
