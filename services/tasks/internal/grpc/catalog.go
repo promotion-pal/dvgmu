@@ -64,6 +64,8 @@ func (c *CatalogController) ListRequestServices(ctx context.Context, req *connec
 	actor := access.CurrentApplicant(ctx)
 	for _, entry := range entries {
 		msg := entryMessage(entry)
+		msg.CompletionMinutes = entry.SLACompletionMinutes
+		msg.PdfAvailable = entry.PDFAvailable
 		msg.RegistrationOnly = !actor.CanApply(entry.ApplicantRole)
 		response.Services = append(response.Services, msg)
 	}

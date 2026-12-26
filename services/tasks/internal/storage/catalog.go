@@ -76,7 +76,11 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 			SELECT 1 FROM service_rooms WHERE service_id = services.id AND room_id = ?
 		))`, models.ServiceRoomAny, models.ServiceRoomSelected, roomID)
 	}
-	err := query.Select("services.*").Order("services.id ASC").Limit(limit).Find(&entries).Error
+	err := query.Select(`services.*, COALESCE((
+ SELECT (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(services.id::text)
+ FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
+ WHERE b.service_id=services.id AND b.published ORDER BY v.version DESC LIMIT 1
+ ),false) AS pdf_available`).Order("services.id ASC").Limit(limit).Find(&entries).Error
 	return entries, err
 }
 

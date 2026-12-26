@@ -47,8 +47,9 @@ async function loadCatalog(signal: AbortSignal, roomId: string) {
 
 export default function TasksPage() {
   const [params] = useSearchParams();
+  const user = useUserProvider(state => state.user?.uuid);
   const roomId = params.get("roomId") ?? "";
-  return <TasksCatalog key={roomId} roomId={roomId} quick={params.has(quickTaskParam)} />;
+  return <TasksCatalog key={JSON.stringify([user,roomId])} roomId={roomId} quick={params.has(quickTaskParam)} />;
 }
 
 function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
@@ -58,6 +59,18 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   const [directionId, setDirectionId] = useState("");
   const [pendingRequests, setPendingRequests] = useState(() => new Map<string, TaskSubmission>());
   const applicantId = useUserProvider((state) => state.user?.uuid);
+  const key = "task-favorites:" + applicantId;
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const ids: unknown = applicantId && JSON.parse(localStorage.getItem(key) ?? "[]");
+      return Array.isArray(ids) ? ids.filter(id => typeof id === "string") : [];
+    } catch { return []; }
+  });
+  function toggle(id: string) {
+    const next = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
+    setFavorites(next);
+    try { if (applicantId) localStorage.setItem(key,JSON.stringify(next)); } catch { /* Session only */ }
+  }
   const draft = useContext(QuickTaskDraftContext);
 
   useEffect(() => {
@@ -87,12 +100,16 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
     .filter(({ direction }) => !directionId || String(direction.id) === directionId)
     .map(({ direction, services }) => ({
       direction,
-      services: services.filter(({ name, registrationOnly }) =>
-        (!quick || !registrationOnly) && name.toLocaleLowerCase("ru").includes(query),
+      services: services.filter(({ name, description, registrationOnly }) =>
+        (!quick || !registrationOnly) && [name, description].join(" ").toLocaleLowerCase("ru").includes(query),
       ),
     }))
     .filter(({ services }) => services.length > 0);
   const count = results.reduce((total, { services }) => total + services.length, 0);
+
+  const pinned = results.flatMap(group => group.services).filter(s => favorites.includes(String(s.id)));
+  const sections = pinned.length ? [{direction:{id:"favorites",name:"Избранное"},services:pinned},
+    ...results.map(group=>({...group,services:group.services.filter(s=>!pinned.includes(s))})).filter(group=>group.services.length)] : results;
 
   function retry() {
     setState({ status: "loading" });
@@ -166,7 +183,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
             <div className="grid gap-4">
               <div className="portal-pair items-end rounded-2xl bg-muted p-4">
                 <label className="grid min-w-0 gap-1 text-sm font-medium text-muted-foreground">
-                  Поиск по названию услуги
+                  Поиск по названию и описанию услуги
                   <Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
                 </label>
                 <CommonFilterSelect
@@ -186,7 +203,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   <Button variant="ghost" onClick={() => { setSearch(""); setDirectionId(""); }}>Сбросить</Button>
                 )}
               </div>
-              {results.map(({ direction, services }) => (
+              {sections.map(({ direction, services }) => (
                 <div key={String(direction.id)}>
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
                   <ul className="portal-pair mt-3">
@@ -195,7 +212,14 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                         key={String(service.id)}
                         className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
                       >
-                        <span className="min-w-0 flex-[1_1_12rem] wrap-anywhere font-medium">{service.name}</span>
+                        <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
+                          <h4 className="font-semibold">{service.name}</h4>
+                          {service.description && <p className="text-sm text-muted-foreground">{service.description}</p>}
+                          {service.completionMinutes > 0 && <p className="text-sm">Срок исполнения · {service.completionMinutes % 60 ? service.completionMinutes + " мин" : service.completionMinutes / 60 + " ч"}</p>}
+                          {service.pdfAvailable && <p className="text-sm">Доступна выдача PDF в личном кабинете</p>}
+                          <Button variant="ghost" className="min-h-11 px-1" aria-pressed={pinned.includes(service)}
+                            onClick={() => toggle(String(service.id))}>{pinned.includes(service) ? "★ Убрать из избранного" : "☆ В избранное"}</Button>
+                        </div>
                         <TaskRequestDialog
                           key={applicantId}
                           service={service}

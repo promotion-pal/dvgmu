@@ -20,6 +20,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assigned = true;
         }
         const data = {
+          ListDirections: { directions:[{id:"1",name:"Учёба",active:true}] },
+          ListRequestServices: {services:[{id:"1",directionId:"1",name:"Выписка",description:"Итоги сессии",completionMinutes:120,pdfAvailable:true,active:true}]},
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
           ListAssignedTasks: { groupCounts: { open: 3, working: 2, returned: 1 } },
@@ -116,6 +118,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
           assert.equal(file.suggestedFilename(), "Результат заявки № REQ-1.pdf");
           assert.equal(await file.failure(), null);
+          await page.goto(origin + "/lk/tasks");
+          await page.getByRole("searchbox", {name:/названию и описанию/}).fill("сессии");
+          await page.getByText(/Срок исполнения · 2 ч/).waitFor();
+          await page.getByText("☆ В избранное").click();
+          await page.reload();
+          await page.getByRole("heading",{name:"Избранное"}).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (role === 1) {

@@ -17,4 +17,6 @@ message Service {
   optional bool confidential = 10;
   optional bool required_route = 11;
   optional bool description_required = 12;
+  int32 completion_minutes = 13;
+  bool pdf_available = 14;
 }
