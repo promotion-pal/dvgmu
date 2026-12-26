@@ -823,6 +823,7 @@ message DownloadTaskReportFileResponse {
 enum TaskWorkspace {
   TASK_WORKSPACE_UNSPECIFIED = 0;
   TASK_WORKSPACE_DISPATCH = 1;
+  TASK_WORKSPACE_ARCHIVE = 2;
 }
 
 message ListTaskWorkspaceRequest {
@@ -839,6 +840,7 @@ message ListTaskWorkspaceRequest {
   google.protobuf.Timestamp due_before = 11;
   bool overdue_only = 12;
   string search = 13;
+  string participation = 14;
 }
 
 message TaskWorkspaceRow {
@@ -847,6 +849,10 @@ message TaskWorkspaceRow {
   string queue_name = 3;
   string applicant = 4;
   int64 version = 5;
+  string my_action = 6;
+  google.protobuf.Timestamp acted_at = 7;
+  bool assigned_to_me = 8;
+  string result_excerpt = 9;
 }
 
 message ListTaskWorkspaceResponse {

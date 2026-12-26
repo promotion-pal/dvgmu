@@ -26,7 +26,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           ListEligibleAssignees: { assignees: [{ userUuid: "11111111-1111-4111-8111-111111111113", fullName: "Иван Тестов", openTasks: 4 }] },
           ListTaskWorkspace: assigned ? {} : { total: 1, rows: [{
             task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение" },
-            queueCode: "pilot", queueName: "Канцелярия", version: "1",
+            assignedToMe: true, myAction: "completed", queueCode: "pilot", queueName: "Канцелярия", version: "1",
           }] },
           GetMyTask: {
             task: { uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1", result: "Готово" },
@@ -42,10 +42,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       });
       for (const [user, rights, target, tabs] of [
         [3, {}, "my", []],
-        [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе"]],
-        [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди"]],
+        [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе", "Архив"]],
+        [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди", "Архив"]],
         [2, { reviewCount: 2 }, "review", ["На проверке"]],
-        [1, { canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Аналитика", "Настройки"]],
+        [1, { canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Архив", "Аналитика", "Настройки"]],
       ]) {
         role = user;
         access = rights;
@@ -61,6 +61,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await groups.getByText("Возвращены").click();
           await page.waitForURL("**/assigned?group=returned");
           await groups.getByText("Ожидают проверки").waitFor();
+          await nav.getByText("Архив").click();
+          await page.getByText("Выполненные", { exact: true }).click();
+          await page.getByText("Заявка на распределение", { exact: true }).waitFor();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (target === "dispatch") {
           await page.getByText("Заявка на распределение", { exact: true }).waitFor();

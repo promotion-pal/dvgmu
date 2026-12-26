@@ -10,6 +10,8 @@ import (
 )
 
 type WorkspaceFilter struct {
+	Archive       bool
+	Participation string
 	models.TaskListFilter
 	Queue     string
 	Overdue   bool
@@ -17,6 +19,9 @@ type WorkspaceFilter struct {
 	Offset    int
 }
 type WorkspaceRow struct {
+	MyAction                        string
+	ActedAt                         time.Time
+	AssignedToMe                    bool
 	models.TaskListItem             `gorm:"embedded"`
 	QueueCode, QueueName, Applicant string
 	Version                         int64
@@ -43,6 +48,9 @@ const highestPriority = `NOT tasks.confidential AND priorities.active AND priori
 func (s *TaskStorage) Workspace(ctx context.Context, actor string, f WorkspaceFilter, limit int, resolve func([]string) []string) (WorkspacePage, error) {
 	var page WorkspacePage
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if f.Archive {
+			return archiveRows(tx, actor, f, limit, resolve, &page)
+		}
 		query := filterTaskRows(tasksWithCatalog(dispatchQuery(tx, actor)), f.TaskListFilter)
 		if f.Queue != "" {
 			query = query.Where("tasks.queue_id=?", f.Queue)
@@ -56,18 +64,14 @@ func (s *TaskStorage) Workspace(ctx context.Context, actor string, f WorkspaceFi
 		if f.DueBefore != nil {
 			query = query.Where("tasks.sla_due_at < ?", *f.DueBefore)
 		}
-		if f.Search != "" {
-			var authors []string
-			if err := query.Session(&gorm.Session{}).Where("NOT tasks.confidential").Distinct("tasks.author_id").Pluck("tasks.author_id", &authors).Error; err != nil {
-				return err
-			}
-			matches := resolve(authors)
-			query = query.Where("(strpos(lower(tasks.number),lower(?))>0 OR (NOT tasks.confidential AND (strpos(lower(tasks.title),lower(?))>0 OR tasks.author_id IN ?)))", f.Search, f.Search, matches)
+		query, err := searchWorkspace(query, f, resolve)
+		if err != nil {
+			return err
 		}
 		if err := query.Session(&gorm.Session{}).Select("count(*) AS total, count(*) FILTER (WHERE " + workspaceOverdue + ") AS overdue, count(*) FILTER (WHERE " + highestPriority + ") AS highest_priority").Scan(&page).Error; err != nil {
 			return err
 		}
-		err := query.Select(taskSummaryColumns + `, queues.code AS queue_code, queues.name AS queue_name, tasks.version,
+		err = query.Select(taskSummaryColumns + `, queues.code AS queue_code, queues.name AS queue_name, tasks.version,
  CASE WHEN NOT tasks.confidential THEN tasks.author_id ELSE '' END AS applicant`).
 			Order("(" + workspaceOverdue + ") DESC, (" + highestPriority + ") DESC NULLS LAST, CASE WHEN NOT tasks.confidential THEN tasks.sla_due_at END ASC NULLS LAST, tasks.created_at ASC, tasks.uuid ASC").
 			Limit(limit).Offset(f.Offset).Find(&page.Rows).Error
@@ -118,4 +122,59 @@ func (s *TaskStorage) WorkGroups(ctx context.Context, actor string, f models.Tas
 		counts["open"] += r.Total
 	}
 	return counts, err
+}
+
+func searchWorkspace(query *gorm.DB, f WorkspaceFilter, resolve func([]string) []string) (*gorm.DB, error) {
+	if f.Search != "" {
+		var authors []string
+		if err := query.Session(&gorm.Session{}).Where("NOT tasks.confidential").Distinct("tasks.author_id").Pluck("tasks.author_id", &authors).Error; err != nil {
+			return nil, err
+		}
+		matches := resolve(authors)
+		query = query.Where("(strpos(lower(tasks.number),lower(?))>0 OR (NOT tasks.confidential AND (strpos(lower(tasks.title),lower(?))>0 OR tasks.author_id IN ?)))", f.Search, f.Search, matches)
+	}
+
+	return query, nil
+}
+
+// Participation never grants read access. Only the current executor or a
+// viewer of the current non-confidential queue can follow the link.
+func archiveRows(tx *gorm.DB, actor string, f WorkspaceFilter, limit int, resolve func([]string) []string, page *WorkspacePage) error {
+	actions := tx.Table("task_events e").Where("e.actor_id=? AND NOT e.internal", actor)
+	kinds := []string{"completed", "result_submitted", "transferred", "reassigned", "stage_advanced", "result_accepted", "result_returned"}
+	switch f.Participation {
+	case "done":
+		kinds = kinds[:2]
+	case "sent":
+		kinds = kinds[2:5]
+	case "review":
+		kinds = kinds[5:]
+	}
+	actions = actions.Where("e.kind IN ?", kinds)
+	if f.CreatedFrom != nil {
+		actions = actions.Where("e.created_at>=?", *f.CreatedFrom)
+	}
+	if f.CreatedBefore != nil {
+		actions = actions.Where("e.created_at<?", *f.CreatedBefore)
+	}
+	actions = actions.Select("DISTINCT ON (e.task_id) e.task_id,e.kind,e.created_at").Order("e.task_id,e.created_at DESC,e.id DESC")
+	query := tx.Table("tasks").Joins("JOIN (?) activity ON activity.task_id=tasks.id", actions).
+		Joins("LEFT JOIN queues ON queues.code=tasks.queue_id").
+		Where("("+assignedExecutor+` OR (NOT tasks.confidential AND EXISTS (SELECT 1 FROM effective_queue_view_access q WHERE q.queue_code=tasks.queue_id AND q.user_uuid=?)))`, actor, actor).
+		Where("(activity.kind NOT IN ('result_returned','result_accepted') OR tasks.author_id<>?)", actor)
+	f.CreatedFrom, f.CreatedBefore = nil, nil
+	query = filterTaskRows(tasksWithCatalog(query), f.TaskListFilter)
+	query, err := searchWorkspace(query, f, resolve)
+	if err != nil {
+		return err
+	}
+	var total int64
+	if err := query.Session(&gorm.Session{}).Count(&total).Error; err != nil {
+		return err
+	}
+	page.Total = uint32(total)
+	return query.Select(taskSummaryColumns+`, activity.kind AS my_action, activity.created_at AS acted_at, `+assignedExecutor+` AS assigned_to_me,
+ CASE WHEN NOT tasks.confidential THEN tasks.author_id ELSE '' END AS applicant,
+ tasks.queue_id AS queue_code, queues.name AS queue_name, left(tasks.result,200) AS result_excerpt`, actor).
+		Order("activity.created_at DESC,tasks.uuid DESC").Offset(f.Offset).Limit(limit).Find(&page.Rows).Error
 }

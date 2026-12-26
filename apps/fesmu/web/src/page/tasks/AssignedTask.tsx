@@ -30,12 +30,15 @@ const completionOptions = { timeoutMs: 30000 };
 export default function AssignedTaskPage() {
   const { uuid = "" } = useParams<"uuid">();
   const { search } = useLocation();
+  const archive = new URLSearchParams(search).get("archive");
   const userUuid = useUserProvider((state) => state.user?.uuid);
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
       <Button asChild variant="outline">
-        <Link to={{ pathname: ROUTE.ASSIGNED_TASKS, search }}>К списку «В работе»</Link>
+        <Link to={archive !== null ? { pathname: ROUTE.TASK_ARCHIVE, search: archive } : { pathname: ROUTE.ASSIGNED_TASKS, search }}>
+          {archive !== null ? "К архиву" : "К списку «В работе»"}
+        </Link>
       </Button>
       <AssignedTaskContent key={JSON.stringify([userUuid, uuid])} uuid={uuid} />
     </div>

@@ -67,6 +67,7 @@ const ROUTE = {
   FACILITIES_MAP: `${LK}/infrastructure/map`,
   FACILITIES: `${LK}/infrastructure/rooms`,
   TASKS: `${LK}/tasks`,
+  TASK_ARCHIVE: `${LK}/tasks/archive`,
   TASK_DISPATCH: `${LK}/tasks/dispatch`,
   TASK_WORK: `${LK}/tasks/work`,
   MY_TASKS: `${LK}/tasks/my`,

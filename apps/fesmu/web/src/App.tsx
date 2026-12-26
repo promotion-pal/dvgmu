@@ -1,4 +1,5 @@
 import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
+import { TaskArchive } from "@/page/tasks/TaskArchive";
 import { WorkspaceList } from "@/page/tasks/WorkspaceList";
 import { TaskWorkspace } from "@/page/tasks/TaskWorkspace";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
@@ -219,6 +220,7 @@ function App() {
                 <Route element={<TaskAccessGate requires="canDispatch" />}>
                   <Route path={ROUTE.TASK_DISPATCH} element={<WorkspaceList />} />
                 </Route>
+                <Route path={ROUTE.TASK_ARCHIVE} element={<TaskArchive />} />
                 <Route path={ROUTE.TASK_WORK} element={null} />
                 <Route element={<TaskAccessGate requires="canExecute" />}>
                   <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />

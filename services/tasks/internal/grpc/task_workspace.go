@@ -18,14 +18,15 @@ func (c *TaskController) ListTaskWorkspace(ctx context.Context, req *connect.Req
 		return nil, err
 	}
 	in := req.Msg
-	if in.Workspace != api.TaskWorkspace_TASK_WORKSPACE_DISPATCH {
+	archive := in.Workspace == api.TaskWorkspace_TASK_WORKSPACE_ARCHIVE
+	if !archive && in.Workspace != api.TaskWorkspace_TASK_WORKSPACE_DISPATCH {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid workspace"))
 	}
 	rights, err := c.taskAccess(ctx, actor)
 	if err != nil {
 		return nil, err
 	}
-	if !rights.CanDispatch {
+	if (archive && !rights.CanExecute && !rights.CanViewQueues) || (!archive && !rights.CanDispatch) {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("assignment access required"))
 	}
 	base, err := readTaskListFilter(in.ServiceId, in.StatusId, in.PriorityId, in.CreatedFrom, in.CreatedBefore)
@@ -38,7 +39,7 @@ func (c *TaskController) ListTaskWorkspace(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, err
 	}
-	filter := storage.WorkspaceFilter{TaskListFilter: base, Queue: in.QueueCode, DueBefore: due, Overdue: in.OverdueOnly, Offset: int(in.Offset)}
+	filter := storage.WorkspaceFilter{Archive: archive, Participation: in.Participation, TaskListFilter: base, Queue: in.QueueCode, DueBefore: due, Overdue: in.OverdueOnly, Offset: int(in.Offset)}
 	match := func(ids []string) []string {
 		var found []string
 		for id, name := range c.applicant.LookupUserNames(ctx, ids) {
@@ -62,11 +63,15 @@ func (c *TaskController) ListTaskWorkspace(ctx context.Context, req *connect.Req
 	names := c.applicant.LookupUserNames(ctx, ids)
 	now := time.Now()
 	for _, item := range page.Rows {
-		msg := &api.QueueTaskListItem{Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt), AssignmentOnly: item.Confidential, ServiceName: item.ServiceName, PriorityName: item.PriorityName, StatusName: item.StatusName, StatusColor: item.StatusColor}
-		if !item.Confidential {
+		msg := &api.QueueTaskListItem{Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt), AssignmentOnly: !archive && item.Confidential, ServiceName: item.ServiceName, PriorityName: item.PriorityName, StatusName: item.StatusName, StatusColor: item.StatusColor}
+		if !msg.AssignmentOnly {
 			msg.Sla = taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now)
 		}
-		out.Rows = append(out.Rows, &api.TaskWorkspaceRow{Task: msg, QueueCode: item.QueueCode, QueueName: item.QueueName, Applicant: names[item.Applicant], Version: item.Version})
+		var acted *timestamppb.Timestamp
+		if archive {
+			acted = timestamppb.New(item.ActedAt)
+		}
+		out.Rows = append(out.Rows, &api.TaskWorkspaceRow{MyAction: item.MyAction, ActedAt: acted, AssignedToMe: item.AssignedToMe, ResultExcerpt: item.ResultExcerpt, Task: msg, QueueCode: item.QueueCode, QueueName: item.QueueName, Applicant: names[item.Applicant], Version: item.Version})
 	}
 	return connect.NewResponse(out), nil
 }

@@ -253,6 +253,11 @@ async function main() {
     });
     await wait(executor, "ANSWERED");
     const first = await step(executor, "CompleteTask", { result: "Подготовлено" });
+    const archive = (user, participation) => rpc(user, "ListTaskWorkspace", { workspace: 2, search: number, participation });
+    const done = await archive(executor, "done");
+    assert.equal(done.rows[0].task.uuid, uuid);
+    assert(done.rows[0].assignedToMe);
+    assert.equal((await archive(admin, "review")).total ?? 0, 0);
     const m = await wait(author, "RESULT");
     assert(m.text.includes("Владивосток"));
     if (code === "review") {
@@ -262,6 +267,7 @@ async function main() {
       await wait(admin, "REVIEW");
       await rpc(author, "DecideTaskResult", { uuid, expectedVersion: version, decision: 1 }, true);
       await step(admin, "DecideTaskResult", { decision: 1 });
+      assert.equal((await archive(admin, "review")).rows[0].myAction, "result_accepted");
       assert.equal((await mine(true, name)).tasks[0].resultExcerpt, "Подготовлено");
       assert.equal((await items(admin)).length, 1);
       return;

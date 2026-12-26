@@ -28,7 +28,7 @@ type DateFilterName = typeof dateFilters[number]["name"];
 type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope" | "sort" | typeof departmentFilters[number]["name"];
 type DateRange = Record<DateFilterName, string>;
 
-export function TaskFilters({ queueCode, workspace = false, forSlaReport = false }: { workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
+export function TaskFilters({ queueCode, archive = false, workspace = false, forSlaReport = false }: { archive?: boolean; workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
   const [params, setParams] = useSearchParams();
   const errorId = useId();
   const departmentId = useId();
@@ -111,7 +111,7 @@ export function TaskFilters({ queueCode, workspace = false, forSlaReport = false
         })}
         {dateFilters.map(({ name, label }) => (
           <label key={name} className="grid min-w-0 content-start gap-1 text-sm font-medium text-muted-foreground">
-            {forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
+            {archive ? (name === "createdFrom" ? "Действие с" : "Действие по") : forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
             <Input
               type="date"
               className="bg-background font-normal text-foreground"
