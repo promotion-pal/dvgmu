@@ -80,7 +80,7 @@ function ApplicantResultActions({ data, pending, run }: {
   const canDispute = useTaskDeadline(task?.disputeDueAt);
   const [disputing, setDisputing] = useState(false);
   const [rating, setRating] = useState("");
-  if (!task || (!canDispute && !canRateResult && resultRating === undefined)) return null;
+  if (!task || (!task.disputeDueAt && !canRateResult && resultRating === undefined)) return null;
   const version = { uuid: task.uuid, expectedVersion: task.version };
 
   return (
@@ -105,6 +105,7 @@ function ApplicantResultActions({ data, pending, run }: {
           <Button type="submit" disabled={pending || !rating}>Сохранить оценку</Button>
         </form>
       )}
+      {task.disputeDueAt && !canDispute && <p className="text-sm text-muted-foreground">Срок оспаривания истёк.</p>}
       {canDispute && (
         <>
           <p className="text-sm text-muted-foreground">Срок оспаривания · <TaskTime value={task.disputeDueAt} /></p>
@@ -122,7 +123,7 @@ function ApplicantResultActions({ data, pending, run }: {
                 );
               }}
             />
-          ) : <Button variant="outline" disabled={pending} onClick={() => setDisputing(true)}>Оспорить результат</Button>}
+          ) : <Button variant="outline" disabled={pending} onClick={() => setDisputing(true)}>Проблема не решена</Button>}
         </>
       )}
     </section>

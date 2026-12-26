@@ -51,7 +51,7 @@ func New(
 			panic("inbox database unavailable")
 		}
 		feed = &inbox.Server{DB: db, Reader: cfg.Reader, Publishers: map[string]string{
-			"certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
+			"halls": cfg.Halls, "certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
 		}}
 	}
 	grpcApp := grpcapp.New(

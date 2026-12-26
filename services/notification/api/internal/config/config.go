@@ -11,6 +11,7 @@ import (
 type Config struct {
 	DSN          string     `env:"NOTIFICATION_DSN"`
 	Reader       string     `env:"INBOX_READER_TOKEN"`
+	Halls        string     `env:"INBOX_HALLS_TOKEN"`
 	Certificates string     `env:"INBOX_CERTIFICATES_TOKEN"`
 	Tasks        string     `env:"INBOX_TASKS_TOKEN"`
 	Schedula     string     `env:"INBOX_SCHEDULA_TOKEN"`

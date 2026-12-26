@@ -93,6 +93,11 @@ export default function ScheduleHallPage() {
     };
 
     const hallLabel = (id: string) => scheduleHall.hallOptions.find(option => option.value === id)?.label ?? "Зал";
+    const bookingId = params.get("booking");
+    const selected = isReviewer && bookingId ? scheduleHall.events.find(event => event.id === bookingId) : undefined;
+    useEffect(() => {
+        if (selected) document.getElementById("booking-" + selected.id)?.scrollIntoView({ block: "center" });
+    }, [selected]);
     const pending = scheduleHall.events.filter((event) => event.status === "pending");
 
     return (
@@ -113,11 +118,19 @@ export default function ScheduleHallPage() {
                 <CommonControlState isLoading={scheduleHall.loading} isError={scheduleHall.error} isEmpty={scheduleHall.empty}>
                     <div className="flex flex-col gap-6">
                         <section className="flex flex-col gap-4">
+                            {bookingId && !selected && <p>Заявка недоступна.</p>}
+                            {selected && selected.status !== "pending" && !selected.conflicts?.length && (
+                                <Card id={"booking-" + selected.id}><CardContent className="space-y-1 pt-4">
+                                    <h2 className="font-semibold">{hallLabel(selected.hallId)} · {selected.date} · {selected.timeStart}–{selected.timeEnd}</h2>
+                                    <p>{selected.title} · {statusLabel(selected.status)}</p>
+                                    {selected.cancellationReason && <p>{selected.cancellationReason}</p>}
+                                </CardContent></Card>
+                            )}
                             {conflicts.length > 0 && <>
                                 <h2 className="text-lg font-semibold">Конфликты с расписанием ({conflicts.length})</h2>
                                 <p className="text-sm text-muted-foreground">Занятие не опубликовано. Если отмените бронь, составителю расписания нужно будет повторить публикацию.</p>
                                 {conflicts.map(({ booking, conflict }) => (
-                                    <Card key={conflict.id} className="border-divider p-1 wrap-anywhere">
+                                    <Card id={booking.conflicts?.[0]?.id === conflict.id ? "booking-" + booking.id : undefined} key={conflict.id} className="border-divider p-1 wrap-anywhere">
                                         <CardContent className="space-y-3 py-3">
                                             <h3 className="text-base font-semibold">{hallLabel(booking.hallId)} · <time className="tabular-nums">{booking.date}</time></h3>
                                             <dl className="grid gap-2 rounded-xl bg-muted p-3">
@@ -169,28 +182,7 @@ export default function ScheduleHallPage() {
                                     <Button type="submit" className="w-fit" disabled={conflict || scheduleHall.bookingForm.form.formState.isSubmitting}>Отправить на проверку</Button>
                                 </form>
                             </FormProvider>
-                            <section className="space-y-3">
-                                <h2 className="text-lg font-semibold">Мои заявки</h2>
-                                {myRequests.length === 0 ? <p className="text-sm text-muted-foreground">Отправленных заявок пока нет.</p> : myRequests.map((request) => (
-                                    <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
-                                        <p className="font-medium">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span> · {hallLabel(request.hallId)}</p>
-                                        <p>{request.title}</p>
-                                        {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
-                                        <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
-                                        {request.canCancel && <Button variant="outline" type="button" onClick={async () => {
-                                            const reason = window.prompt("Отменить заявку? Причина " + (request.reasonRequired ? "(обязательно)" : "(необязательно)"), "");
-                                            if (reason === null) return;
-                                            try {
-                                                await hallApi.cancelMine(request.id, reason.trim());
-                                                await Promise.all([fetchMine(), scheduleHall.fetch()]);
-                                            } catch (error) { window.alert(ConnectError.from(error).rawMessage); }
-                                        }}>Отменить</Button>}
-                                        {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
-                                        {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
-                                        {request.reviewComment && <p className="text-muted-foreground">Комментарий: {request.reviewComment}</p>}
-                                    </CardContent></Card>
-                                ))}
-                            </section>
+                            <MyRequests myRequests={myRequests} hallLabel={hallLabel} reload={() => Promise.all([fetchMine(), scheduleHall.fetch()])} />
                         </CardContent>
                     </Card>
                 </CommonControlState>
@@ -203,7 +195,7 @@ export default function ScheduleHallPage() {
 const statusLabel = (status: HallEvent["status"]) => ({ pending: "На проверке", approved: "Одобрена", rejected: "Отклонена", cancelled: "Отменена" })[status];
 
 function RequestCard({ request, hallName, onDecision, canReview }: { request: HallEvent; hallName: string; onDecision: (request: HallEvent, status: "approved" | "rejected") => void; canReview: boolean }) {
-    return <Card className="border-divider"><CardContent className="flex flex-col gap-3 wrap-anywhere @min-[45rem]/page:flex-row @min-[45rem]/page:items-center @min-[45rem]/page:justify-between">
+    return <Card id={"booking-" + request.id} className="border-divider"><CardContent className="flex flex-col gap-3 wrap-anywhere @min-[45rem]/page:flex-row @min-[45rem]/page:items-center @min-[45rem]/page:justify-between">
         <div className="min-w-0 space-y-1 text-sm">
             <h3 className="text-base font-semibold">{request.title}</h3>
             <p className="font-medium tabular-nums">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span></p>
@@ -218,4 +210,59 @@ function RequestCard({ request, hallName, onDecision, canReview }: { request: Ha
             <Button variant="destructive" onClick={() => onDecision(request, "rejected")}><XIcon className="size-4" />Отклонить</Button>
         </div>}
     </CardContent></Card>;
+}
+
+// Fetch only the authenticated applicant's records, even if they also moderate other rooms.
+export function MyHallBookingsPage() {
+    const [params] = useSearchParams();
+    const [requests, setRequests] = useState<HallEvent[]>([]);
+    const [halls, setHalls] = useState(new Map<string, string>());
+    const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+    const [revision, refresh] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+        Promise.all([hallApi.fetchMine(signal), hallApi.fetchHalls(signal)]).then(([mine, rooms]) => {
+            if (signal.aborted) return;
+            setRequests(mine);
+            setHalls(new Map(rooms.map(room => [room.id, room.name])));
+            setState("ready");
+        }).catch(() => {
+            if (!signal.aborted) setState("error");
+        });
+        return () => controller.abort();
+    }, [revision]);
+    const selected = requests.filter(request => request.id === params.get("booking"));
+    return <CommonWrapper title="Бронирование помещения">
+        <CommonControlState isLoading={state === "loading"} isError={state === "error"} isEmpty={false}>
+            {selected.length ? <MyRequests myRequests={selected} hallLabel={id => halls.get(id) ?? "Зал"} reload={() => refresh(value => value + 1)} /> : <p>Заявка недоступна.</p>}
+        </CommonControlState>
+    </CommonWrapper>;
+}
+
+function MyRequests({ myRequests, hallLabel, reload }: { myRequests: HallEvent[]; hallLabel: (id: string) => string; reload: () => void | Promise<unknown> }) {
+    return (
+    <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Мои заявки</h2>
+        {myRequests.length === 0 ? <p className="text-sm text-muted-foreground">Отправленных заявок пока нет.</p> : myRequests.map((request) => (
+            <Card key={request.id}><CardContent className="space-y-1 pt-4 text-sm">
+                <p className="font-medium">{request.date} · <span className="font-mono">{request.timeStart}–{request.timeEnd}</span> · {hallLabel(request.hallId)}</p>
+                <p>{request.title}</p>
+                {!!request.equipment?.length && <p>Оснащение · {request.equipment.join(", ")}</p>}
+                <Badge variant={request.status === "approved" ? "default" : request.status === "rejected" ? "destructive" : "secondary"}>{statusLabel(request.status)}</Badge>
+                {request.canCancel && <Button variant="outline" type="button" onClick={async () => {
+                    const reason = window.prompt("Отменить заявку? Причина " + (request.reasonRequired ? "(обязательно)" : "(необязательно)"), "");
+                    if (reason === null) return;
+                    try {
+                        await hallApi.cancelMine(request.id, reason.trim());
+                        await reload();
+                    } catch (error) { window.alert(ConnectError.from(error).rawMessage); }
+                }}>Отменить</Button>}
+                {request.cancelledAt && <p>Дата отмены · {request.cancelledAt}</p>}
+                {request.cancellationReason && <p>Причина отмены · {request.cancellationReason}</p>}
+                {request.reviewComment && <p className="text-muted-foreground">Комментарий: {request.reviewComment}</p>}
+            </CardContent></Card>
+        ))}
+    </section>
+    );
 }

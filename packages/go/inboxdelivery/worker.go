@@ -26,11 +26,20 @@ type Event struct {
 }
 type Resolve func(context.Context, Event) ([]*pb.PublishRequest, error)
 type Worker struct {
+	Source  string
 	DB      *sql.DB
 	Client  rpc.InboxPublisherServiceClient
 	Token   string
 	Resolve Resolve
 	Pilot   map[string]bool
+}
+
+// Halls and certificates share the portal database. Keep their claims independent.
+func (w *Worker) query(q string) string {
+	if w.Source == "halls" {
+		return strings.ReplaceAll(q, "inbox_outbox", "hall_inbox_outbox")
+	}
+	return q
 }
 
 func Enabled(source string) bool {
@@ -48,7 +57,7 @@ func Run(ctx context.Context, db *sql.DB, source string, resolve Resolve) {
 			pilot[strings.ToLower(id)] = true
 		}
 	}
-	w := Worker{DB: db, Client: rpc.NewInboxPublisherServiceClient(&http.Client{Timeout: 5 * time.Second}, url), Token: token, Resolve: resolve, Pilot: pilot}
+	w := Worker{Source: source, DB: db, Client: rpc.NewInboxPublisherServiceClient(&http.Client{Timeout: 5 * time.Second}, url), Token: token, Resolve: resolve, Pilot: pilot}
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
 	stats := time.NewTicker(time.Minute)
@@ -70,8 +79,8 @@ func Run(ctx context.Context, db *sql.DB, source string, resolve Resolve) {
 		case <-stats.C:
 			var count, retries int64
 			var age float64
-			if err := db.QueryRowContext(ctx, `SELECT count(*),coalesce(sum(attempts),0),coalesce(extract(epoch from now()-min(occurred_at)),0)
-   FROM inbox_outbox WHERE occurred_at<=now()`).Scan(&count, &retries, &age); err == nil && count > 0 {
+			if err := db.QueryRowContext(ctx, w.query(`SELECT count(*),coalesce(sum(attempts),0),coalesce(extract(epoch from now()-min(occurred_at)),0)
+   FROM inbox_outbox WHERE occurred_at<=now()`)).Scan(&count, &retries, &age); err == nil && count > 0 {
 				log.Info("inbox backlog", "pending", count, "attempts", retries, "oldest_seconds", age)
 			}
 		case <-tick.C:
@@ -84,12 +93,12 @@ func Run(ctx context.Context, db *sql.DB, source string, resolve Resolve) {
 func (w *Worker) Next(ctx context.Context) (bool, error) {
 	var event Event
 	var attempt int
-	err := w.DB.QueryRowContext(ctx, `WITH pending AS (
+	err := w.DB.QueryRowContext(ctx, w.query(`WITH pending AS (
  SELECT event_key FROM inbox_outbox WHERE retry_at<=now()
  ORDER BY retry_at,event_key LIMIT 1 FOR UPDATE SKIP LOCKED)
  UPDATE inbox_outbox o SET attempts=attempts+1,retry_at=now()+interval '2 minutes'
  FROM pending p WHERE o.event_key=p.event_key
- RETURNING o.event_key,o.target,o.occurred_at,o.attempts`).Scan(&event.Key, &event.Target, &event.At, &attempt)
+ RETURNING o.event_key,o.target,o.occurred_at,o.attempts`)).Scan(&event.Key, &event.Target, &event.At, &attempt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -118,11 +127,11 @@ func (w *Worker) Next(ctx context.Context) (bool, error) {
 		}
 	}
 	if err != nil {
-		_, retryErr := w.DB.ExecContext(ctx, `UPDATE inbox_outbox SET retry_at=now()+make_interval(secs=>$3)
-  WHERE event_key=$1 AND attempts=$2`, event.Key, attempt, 1<<min(attempt, 9))
+		_, retryErr := w.DB.ExecContext(ctx, w.query(`UPDATE inbox_outbox SET retry_at=now()+make_interval(secs=>$3)
+  WHERE event_key=$1 AND attempts=$2`), event.Key, attempt, 1<<min(attempt, 9))
 		return true, errors.Join(err, retryErr)
 	}
-	_, err = w.DB.ExecContext(ctx, "DELETE FROM inbox_outbox WHERE event_key=$1 AND attempts=$2", event.Key, attempt)
+	_, err = w.DB.ExecContext(ctx, w.query("DELETE FROM inbox_outbox WHERE event_key=$1 AND attempts=$2"), event.Key, attempt)
 	if err == nil && len(messages) > 0 {
 		slog.Debug("inbox event processed", "kind", messages[0].Kind.String(), "attempt", attempt, "delay_seconds", time.Since(event.At).Seconds())
 	}

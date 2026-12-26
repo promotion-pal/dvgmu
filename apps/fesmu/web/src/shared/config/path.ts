@@ -48,6 +48,7 @@ export const payrollServer =
     : null;
 
 const ROUTE = {
+  MY_HALL_BOOKINGS: `${LK}/my/hall-bookings`,
   NOTIFICATIONS: `${LK}/notifications`,
   HOME: LK,
   SURVEY_DASHBOARD: `${LK}/survey-dashboard`,

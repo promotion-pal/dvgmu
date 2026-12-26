@@ -22,13 +22,32 @@ const time = new Intl.DateTimeFormat("ru", {
 
 function destination(item: InboxItem) {
   switch (item.kind) {
+    case Kind.CERTIFICATE_REFUSED:
     case Kind.CERTIFICATE_READY:
     case Kind.CERTIFICATE_REMINDER:
       return { title: "Справки", icon: FileText, path: ROUTE.MY.CERTIFICATE };
+    case Kind.HALL_APPROVED:
+    case Kind.HALL_REJECTED:
+    case Kind.HALL_CANCELLED:
+      return { title: "Бронирование", icon: CalendarDays, path: ROUTE.MY_HALL_BOOKINGS + "?booking=" + encodeURIComponent(item.targetId) };
+    case Kind.HALL_PENDING:
+    case Kind.HALL_CONFLICT:
+    case Kind.HALL_WITHDRAWN:
+      return { title: "Бронирование", icon: CalendarDays, path: ROUTE.STUDY.SCHEDULE_HALL + "?booking=" + encodeURIComponent(item.targetId) };
+    case Kind.TASK_REVIEW:
+      return { title: "Заявки", icon: ClipboardList, path: ENV.LOCAL_TASKS && ROUTE.TASK_REVIEW + "?uuid=" + encodeURIComponent(item.targetId) };
+    case Kind.TASK_DUE:
+    case Kind.TASK_OVERDUE:
+    case Kind.TASK_REGISTERED:
+    case Kind.TASK_DELEGATED:
+    case Kind.TASK_AUTO_CLOSED:
+    case Kind.TASK_ANSWERED:
+    case Kind.TASK_DISPUTED:
+    case Kind.TASK_RETURNED:
     case Kind.TASK_ASSIGNED:
     case Kind.TASK_RESULT:
     case Kind.TASK_CLARIFICATION: {
-      const route = item.kind === Kind.TASK_ASSIGNED ? ROUTE.ASSIGNED_TASK : ROUTE.MY_TASK;
+      const route = [Kind.TASK_ASSIGNED, Kind.TASK_DUE, Kind.TASK_OVERDUE, Kind.TASK_ANSWERED, Kind.TASK_DISPUTED, Kind.TASK_RETURNED].includes(item.kind) ? ROUTE.ASSIGNED_TASK : ROUTE.MY_TASK;
       return { title: "Заявки", icon: ClipboardList, path: ENV.LOCAL_TASKS && route.replace(":uuid", encodeURIComponent(item.targetId)) };
     }
     case Kind.SCHEDULE_CHANGE: {

@@ -179,9 +179,13 @@ func (s *CertificateStorage) CertificateOrderMarkIssued(ctx context.Context, id 
 func (s *CertificateStorage) CertificateOrderCancel(ctx context.Context, id int64, reason, by string) error {
 	return s.db.WithContext(ctx).Exec(`WITH refused AS (
  UPDATE certificate_orders SET status=?,cancel_reason=?,prepared_by=?
- WHERE id=? AND status IN (?,?) RETURNING id)
+ WHERE id=? AND status IN (?,?) RETURNING id),
+ alerts AS (
+ INSERT INTO inbox_outbox(event_key,target,occurred_at,retry_at)
+ SELECT 'refused:'||r.id,r.id::text,now(),now() FROM refused r
+ JOIN certificate_tasks t ON t.order_id=r.id WHERE ?)
  UPDATE certificate_tasks SET refusal_pending_at=now(),ready_pending=false,retry_at=now()
- FROM refused WHERE order_id=refused.id`, statusCancelled, reason, by, id, statusOrdered, statusReady).Error
+ FROM refused WHERE order_id=refused.id`, statusCancelled, reason, by, id, statusOrdered, statusReady, s.inboxEnabled).Error
 }
 
 func (s *CertificateStorage) Kinds(ctx context.Context) ([]models.CertificateKind, error) {

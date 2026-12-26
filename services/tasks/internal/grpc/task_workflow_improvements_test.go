@@ -198,6 +198,7 @@ func TestVisitorWorkflow(t *testing.T) {
 		if mine.Result == nil || mine.CompletedAt == nil || mine.Number != x.Number {
 			t.Fatal("result")
 		}
+		checkWorkflowAlerts(t, db, u)
 		want := rejected
 		if scenario == "approve" {
 			want = approved
