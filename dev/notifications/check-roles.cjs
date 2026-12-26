@@ -219,7 +219,14 @@ async function main() {
       version = x.version;
       return x;
     }
+    const roster = await rpc(admin, "ListEligibleAssignees", { uuid });
+    const candidate = roster.assignees.find(x => x.userUuid === executor.uuid);
+    assert(candidate);
+    const previousVersion = version;
     await step(admin, "AssignTask", { assigneeUuid: executor.uuid });
+    const updated = await rpc(admin, "ListEligibleAssignees", { uuid });
+    assert.equal(updated.assignees.find(x => x.userUuid === executor.uuid).openTasks, (candidate.openTasks || 0) + 1);
+    await assert.rejects(() => rpc(admin, "AssignTask", { uuid, assigneeUuid: executor.uuid, expectedVersion: previousVersion }), /aborted/);
     assert.equal((await dispatch()).total ?? 0, 0);
     assert((await counts(executor)).assignedCount > 0);
     await wait(executor, "ASSIGNED");

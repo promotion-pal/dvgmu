@@ -300,6 +300,7 @@ message ListEligibleAssigneesResponse {
 message EligibleAssignee {
   string user_uuid = 1;
   string full_name = 2;
+  uint32 open_tasks = 3;
 }
 
 message AssignTaskRequest {

@@ -141,3 +141,22 @@ func directionGrant(tx *gorm.DB, directionID int64, role models.DirectionAccessR
 	}
 	return err
 }
+
+// Never include confidential tasks, even in aggregate workload.
+func (s *TaskStorage) VisibleWorkload(ctx context.Context, actor string, users []string) (map[string]uint32, error) {
+	counts := make(map[string]uint32)
+	if len(users) == 0 {
+		return counts, nil
+	}
+	var rows []struct {
+		AssigneeUUID string
+		Total        uint32
+	}
+	err := visibleQueues(s.db.WithContext(ctx), actor).
+		Where("tasks.completed_at IS NULL AND NOT tasks.confidential AND tasks.assignee_uuid IN ?", users).
+		Select("tasks.assignee_uuid, count(*) AS total").Group("tasks.assignee_uuid").Scan(&rows).Error
+	for _, row := range rows {
+		counts[row.AssigneeUUID] = row.Total
+	}
+	return counts, err
+}

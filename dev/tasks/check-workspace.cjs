@@ -10,13 +10,20 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       page.setDefaultTimeout(5000);
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      let role, access;
+      let role, access, assigned = false;
       await page.route(/\/(contract\.|tasks\.service\.)/, async route => {
         const method = route.request().url().split("/").pop();
+        if (method === "AssignTask") {
+          const body = route.request().postDataJSON();
+          assert.equal(body.expectedVersion, "1");
+          assert(!body.replaceExisting);
+          assigned = true;
+        }
         const data = {
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
-          ListTaskWorkspace: { total: 1, rows: [{
+          ListEligibleAssignees: { assignees: [{ userUuid: "11111111-1111-4111-8111-111111111113", fullName: "Иван Тестов", openTasks: 4 }] },
+          ListTaskWorkspace: assigned ? {} : { total: 1, rows: [{
             task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение" },
             queueCode: "pilot", queueName: "Канцелярия", version: "1",
           }] },
@@ -51,6 +58,13 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         if (target === "dispatch") {
           await page.getByText("Заявка на распределение", { exact: true }).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await page.getByRole("button", { name: "Назначить", exact: true }).click();
+          const panel = page.getByRole("dialog");
+          await panel.getByRole("searchbox").fill("Тестов");
+          await panel.getByText("Иван Тестов").click();
+          await panel.getByText("В работе · 4").waitFor();
+          await panel.getByText("Назначить и перейти к следующей").click();
+          await page.getByText("Все доступные заявки распределены.").waitFor();
         }
         if (role === 3) {
           await page.getByText("Ответить на уточнение").waitFor();

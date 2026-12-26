@@ -2218,6 +2218,7 @@ type EligibleAssignee struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserUuid      string                 `protobuf:"bytes,1,opt,name=user_uuid,json=userUuid,proto3" json:"user_uuid,omitempty"`
 	FullName      string                 `protobuf:"bytes,2,opt,name=full_name,json=fullName,proto3" json:"full_name,omitempty"`
+	OpenTasks     uint32                 `protobuf:"varint,3,opt,name=open_tasks,json=openTasks,proto3" json:"open_tasks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2264,6 +2265,13 @@ func (x *EligibleAssignee) GetFullName() string {
 		return x.FullName
 	}
 	return ""
+}
+
+func (x *EligibleAssignee) GetOpenTasks() uint32 {
+	if x != nil {
+		return x.OpenTasks
+	}
+	return 0
 }
 
 type AssignTaskRequest struct {
@@ -7481,10 +7489,12 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\n" +
 	"user_uuids\x18\x01 \x03(\tR\tuserUuids\x12/\n" +
 	"\x14next_after_user_uuid\x18\x02 \x01(\tR\x11nextAfterUserUuid\x12=\n" +
-	"\tassignees\x18\x03 \x03(\v2\x1f.tasks.service.EligibleAssigneeR\tassignees\"L\n" +
+	"\tassignees\x18\x03 \x03(\v2\x1f.tasks.service.EligibleAssigneeR\tassignees\"k\n" +
 	"\x10EligibleAssignee\x12\x1b\n" +
 	"\tuser_uuid\x18\x01 \x01(\tR\buserUuid\x12\x1b\n" +
-	"\tfull_name\x18\x02 \x01(\tR\bfullName\"\xba\x01\n" +
+	"\tfull_name\x18\x02 \x01(\tR\bfullName\x12\x1d\n" +
+	"\n" +
+	"open_tasks\x18\x03 \x01(\rR\topenTasks\"\xba\x01\n" +
 	"\x11AssignTaskRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12#\n" +
 	"\rassignee_uuid\x18\x02 \x01(\tR\fassigneeUuid\x12)\n" +

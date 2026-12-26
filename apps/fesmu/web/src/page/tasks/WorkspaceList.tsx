@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { useTaskAccess } from "@/features/tasks/task-access";
+import { QuickAssignment } from "./QuickAssignment";
 import { TaskWorkspace } from "@fesmu/contract/tasks/service/task_service_pb";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
 import { generatePath, Link, useSearchParams } from "react-router-dom";
@@ -78,7 +81,15 @@ export function WorkspaceList() {
 }
 
 function WorkspaceRows({ query, page, change }: { query: string; page: number; change: (n: number) => void }) {
+  const access = useTaskAccess();
+  const [selected, setSelected] = useState<number>();
   const { state, retry } = useTaskRequest(loadPage, query);
+  const scroll = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (state.status !== "ready" || scroll.current === null) return;
+    window.scrollTo(0, scroll.current);
+    scroll.current = null;
+  }, [state]);
   if (state.status === "loading") return <p role="status">Загружаем заявки…</p>;
   if (state.status !== "ready") return <CommonError title="Не удалось загрузить заявки" onRetry={retry} />;
   const { rows, total, highestPriority, overdue } = state.data;
@@ -94,7 +105,7 @@ function WorkspaceRows({ query, page, change }: { query: string; page: number; c
       </dl>
       {!rows.length && <p role="status">{query ? "Заявок не найдено. Попробуйте сбросить фильтры." : "Все доступные заявки распределены."}</p>}
       <ul className="grid gap-3">
-        {rows.map(({ task, queueCode, queueName, applicant }) => task && (
+        {rows.map(({ task, queueCode, queueName, applicant }, index) => task && (
           <li key={task.uuid} className={dictionaryCard + " grid items-center gap-3 wrap-anywhere @min-[48rem]/page:grid-cols-[2fr_1fr_1fr_auto]"}>
             <div>
               <p className="font-semibold">{task.title}</p>
@@ -105,11 +116,24 @@ function WorkspaceRows({ query, page, change }: { query: string; page: number; c
               {task.sla?.state === TaskSlaState.OVERDUE && <p className="font-semibold text-destructive">Просрочена</p>}
               {task.sla?.dueAt ? "До " : "Подана "}<TaskTime value={task.sla?.dueAt ?? task.createdAt} />
             </div>
-            <Button asChild><Link to={{ pathname: generatePath(ROUTE.QUEUE_TASK, { uuid: task.uuid }),
-              search: new URLSearchParams({ queue: queueCode, dispatch: query }).toString() }}>Открыть</Link></Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" asChild><Link to={{ pathname: generatePath(ROUTE.QUEUE_TASK, { uuid: task.uuid }),
+                search: new URLSearchParams({ queue: queueCode, dispatch: query }).toString() }}>Открыть</Link></Button>
+              <Button onClick={() => setSelected(index)}>Назначить</Button>
+            </div>
           </li>
         ))}
       </ul>
+      {selected !== undefined && rows[selected] && (
+        <QuickAssignment key={rows[selected].task?.uuid} row={rows[selected]} close={() => setSelected(undefined)}
+          refresh={next => {
+            scroll.current = window.scrollY;
+            setSelected(next && total > 1 ? Math.min(selected, total - 2) : undefined);
+            access?.retry();
+            if (page > 1 && rows.length === 1) change(page - 1);
+            else retry();
+          }} />
+      )}
       {(total > pageSize || page > 1) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="outline" disabled={page === 1} onClick={() => change(page - 1)}>Назад</Button>
