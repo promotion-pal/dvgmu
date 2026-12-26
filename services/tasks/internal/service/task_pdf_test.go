@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -252,7 +253,11 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-preview")}), nil
 	}))
 	defer server.Close()
-	t.Setenv("PACKAGE_FILES", server.URL)
+	if endpoint := os.Getenv("TASKS_TEST_RENDER_URL"); endpoint != "" {
+		t.Setenv("PACKAGE_FILES", endpoint)
+	} else {
+		t.Setenv("PACKAGE_FILES", server.URL)
+	}
 	t.Setenv("DOCUMENT_RENDER_TOKEN", "test")
 	actor, author := uuid.NewString(), uuid.NewString()
 	dir := models.Direction{Code: "prepare", Name: "Подготовка"}
@@ -302,7 +307,7 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	request.Revision = saved.Revision
 	result, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
 	must(err)
-	if string(result.Document.Content) != "%PDF-preview" || result.Document.Resolved.Fields["code"].GetStringValue() != task.Number {
+	if !bytes.HasPrefix(result.Document.Content, []byte("%PDF-")) || result.Document.Resolved.Fields["code"].GetStringValue() != task.Number {
 		t.Fatal("incorrect preview")
 	}
 	if ok, err := store.HasResultPDF(ctx, author, task.UUID); ok || err != nil {
@@ -320,6 +325,12 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	if !ok {
 		t.Fatal("missing result")
 	}
+	delivered, err := store.MyResultPDF(ctx, author, task.UUID)
+	must(err)
+	if !bytes.Equal(delivered, result.Document.Content) {
+		t.Fatal("issued PDF differs from preview")
+	}
+	t.Logf("verified preview and delivery: %d bytes", len(delivered))
 }
 
 func TestExecutorFieldsCannotOverrideAutomaticValues(t *testing.T) {
