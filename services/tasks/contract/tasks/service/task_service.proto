@@ -9,6 +9,7 @@ import "tasks/entity/queue.proto";
 import "tasks/entity/task.proto";
 
 service TaskService {
+  rpc ListTaskWorkspace(ListTaskWorkspaceRequest) returns (ListTaskWorkspaceResponse);
   rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
   rpc PreviewTaskRecipient(PreviewTaskRecipientRequest) returns (PreviewTaskRecipientResponse);
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
@@ -745,6 +746,8 @@ message GetMyTaskAccessResponse {
   optional uint32 active_count = 5;
   optional uint32 completed_count = 6;
   optional uint32 assigned_count = 7;
+  bool can_dispatch = 8;
+  optional uint32 dispatch_count = 9;
 }
 
 message PreviewTaskRecipientRequest {
@@ -808,4 +811,40 @@ message DownloadTaskReportFileRequest {
 message DownloadTaskReportFileResponse {
   string name = 1;
   bytes content = 2;
+}
+
+enum TaskWorkspace {
+  TASK_WORKSPACE_UNSPECIFIED = 0;
+  TASK_WORKSPACE_DISPATCH = 1;
+}
+
+message ListTaskWorkspaceRequest {
+  TaskWorkspace workspace = 1;
+  uint32 offset = 2;
+  int32 page_size = 3;
+  string queue_code = 4;
+  optional int64 direction_id = 5;
+  optional int64 service_id = 6;
+  optional int64 priority_id = 7;
+  optional int64 status_id = 8;
+  google.protobuf.Timestamp created_from = 9;
+  google.protobuf.Timestamp created_before = 10;
+  google.protobuf.Timestamp due_before = 11;
+  bool overdue_only = 12;
+  string search = 13;
+}
+
+message TaskWorkspaceRow {
+  QueueTaskListItem task = 1;
+  string queue_code = 2;
+  string queue_name = 3;
+  string applicant = 4;
+  int64 version = 5;
+}
+
+message ListTaskWorkspaceResponse {
+  repeated TaskWorkspaceRow rows = 1;
+  uint32 total = 2;
+  uint32 overdue = 3;
+  uint32 highest_priority = 4;
 }

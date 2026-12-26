@@ -28,7 +28,7 @@ type DateFilterName = typeof dateFilters[number]["name"];
 type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope" | "sort" | typeof departmentFilters[number]["name"];
 type DateRange = Record<DateFilterName, string>;
 
-export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: string; forSlaReport?: boolean }) {
+export function TaskFilters({ queueCode, workspace = false, forSlaReport = false }: { workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
   const [params, setParams] = useSearchParams();
   const errorId = useId();
   const departmentId = useId();
@@ -43,6 +43,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
 
   function apply(values: Partial<Record<FilterName, string>>) {
     const next = new URLSearchParams(params);
+    if (workspace) next.delete("page");
     for (const [name, value] of Object.entries(values)) {
       if (value) next.set(name, value);
       else next.delete(name);
@@ -76,7 +77,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
       <div className={`grid gap-3 @min-[30rem]/page:grid-cols-2 ${forSlaReport || queueCode
         ? "@min-[45rem]/page:grid-cols-3 @min-[56rem]/page:grid-cols-4"
         : "@min-[45rem]/page:grid-cols-3"}`}>
-        {dictionaryFilters.filter(({ name }) => name !== "directionId" || forSlaReport || !!queueCode).map(({ name, ...filter }) => (
+        {dictionaryFilters.filter(({ name }) => name !== "directionId" || workspace || forSlaReport || !!queueCode).map(({ name, ...filter }) => (
           <DictionaryFilter
             key={name}
             value={params.get(name) ?? ""}

@@ -16,6 +16,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         const data = {
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
+          ListTaskWorkspace: { total: 1, rows: [{
+            task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение" },
+            queueCode: "pilot", queueName: "Канцелярия", version: "1",
+          }] },
           GetMyTask: {
             task: { uuid: "11111111-1111-4111-8111-111111111112", title: "Тестовая заявка", number: "REQ-1", result: "Готово" },
             hasResultPdf: true, resultPdfBytes: 1200, statusName: "Завершена",
@@ -31,6 +35,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       for (const [user, rights, target, tabs] of [
         [3, {}, "my", []],
         [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе"]],
+        [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди"]],
         [2, { reviewCount: 2 }, "review", ["На проверке"]],
         [1, { canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Аналитика", "Настройки"]],
       ]) {
@@ -43,6 +48,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         else await nav.waitFor();
         assert.deepEqual((await nav.locator("a").allTextContents()).map(s => s.replace(/\d+$/, "").trim()), tabs);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (target === "dispatch") {
+          await page.getByText("Заявка на распределение", { exact: true }).waitFor();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        }
         if (role === 3) {
           await page.getByText("Ответить на уточнение").waitFor();
           await page.getByText("Завершённые", { exact: false }).first().click();

@@ -227,25 +227,7 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	query = filterTaskDepartments(tasksWithCatalog(query).Select(taskSummaryColumns), filter.AssigneeIDs, filter.ApplicantDepartmentID)
-	if filter.DirectionID != nil {
-		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
-	}
-	if filter.ServiceID != nil {
-		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
-	}
-	if filter.StatusID != nil {
-		query = query.Where("tasks.status_id = ?", *filter.StatusID)
-	}
-	if filter.PriorityID != nil {
-		query = query.Where("tasks.priority_id = ?", *filter.PriorityID)
-	}
-	if filter.CreatedFrom != nil {
-		query = query.Where("tasks.created_at >= ?", *filter.CreatedFrom)
-	}
-	if filter.CreatedBefore != nil {
-		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
-	}
+	query = filterTaskRows(tasksWithCatalog(query).Select(taskSummaryColumns), filter)
 	if filter.Completed != nil {
 		return listApplicantWorkspace(query, filter, after, limit)
 	}
@@ -593,4 +575,27 @@ func listApplicantWorkspace(query *gorm.DB, filter models.TaskListFilter, after 
 	var rows []models.TaskListItem
 	err := query.Order("tasks.updated_at DESC, tasks.uuid DESC").Limit(limit).Find(&rows).Error
 	return rows, err
+}
+
+func filterTaskRows(query *gorm.DB, filter models.TaskListFilter) *gorm.DB {
+	query = filterTaskDepartments(query, filter.AssigneeIDs, filter.ApplicantDepartmentID)
+	if filter.DirectionID != nil {
+		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
+	}
+	if filter.ServiceID != nil {
+		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
+	}
+	if filter.StatusID != nil {
+		query = query.Where("tasks.status_id = ?", *filter.StatusID)
+	}
+	if filter.PriorityID != nil {
+		query = query.Where("tasks.priority_id = ?", *filter.PriorityID)
+	}
+	if filter.CreatedFrom != nil {
+		query = query.Where("tasks.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedBefore != nil {
+		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
+	}
+	return query
 }

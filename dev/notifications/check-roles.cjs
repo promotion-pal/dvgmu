@@ -178,6 +178,15 @@ async function main() {
     const { task } = await rpc(author, "CreateTask", request);
     const { uuid, number } = task;
     assert(uuid && number);
+    const dispatch = (search = number) => rpc(admin, "ListTaskWorkspace", { workspace: 1, search });
+    const waiting = await dispatch();
+    assert.equal(waiting.total, 1);
+    assert.equal(waiting.rows[0].task.uuid, uuid);
+    await rpc(staff, "ListTaskWorkspace", { workspace: 1 }, true);
+    if (code === "private") {
+      assert(waiting.rows[0].task.assignmentOnly);
+      assert(!waiting.rows[0].applicant && !waiting.rows[0].task.sla && !waiting.rows[0].task.serviceName);
+    }
     const counts = user => rpc(user, "GetMyTaskAccess", { includeCounts: true });
     assert((await counts(author)).activeCount > 0);
     assert.equal((await counts(admin)).activeCount, 0);
@@ -211,6 +220,7 @@ async function main() {
       return x;
     }
     await step(admin, "AssignTask", { assigneeUuid: executor.uuid });
+    assert.equal((await dispatch()).total ?? 0, 0);
     assert((await counts(executor)).assignedCount > 0);
     await wait(executor, "ASSIGNED");
     await wait(author, "DELEGATED");

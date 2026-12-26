@@ -314,6 +314,17 @@ func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department
 	return s.storage.PreviewRecipient(ctx, id, department, choices)
 }
 
-func (s *TaskService) WorkspaceCounts(ctx context.Context, actor string, include, executor bool) (storage.WorkspaceCounts, error) {
-	return s.storage.WorkspaceCounts(ctx, actor, include, executor)
+func (s *TaskService) WorkspaceCounts(ctx context.Context, actor string, include, executor, dispatch bool) (storage.WorkspaceCounts, error) {
+	return s.storage.WorkspaceCounts(ctx, actor, include, executor, dispatch)
+}
+
+func (s *TaskService) Workspace(ctx context.Context, actor string, f storage.WorkspaceFilter, size int32, resolve func([]string) []string) (storage.WorkspacePage, error) {
+	limit, err := taskListPageSize(f.TaskListFilter, size)
+	if err != nil {
+		return storage.WorkspacePage{}, err
+	}
+	if len(f.Search) > 1024 || strings.ContainsRune(f.Search, 0) || (f.Queue != "" && !validQueueLookupCode(f.Queue)) {
+		return storage.WorkspacePage{}, ErrInvalidTask
+	}
+	return s.storage.Workspace(ctx, actor, f, limit, resolve)
 }

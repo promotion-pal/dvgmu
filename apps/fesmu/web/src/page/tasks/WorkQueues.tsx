@@ -44,6 +44,7 @@ function WorkQueues() {
   const query = params.toString();
   const queues = state.status === "ready" ? state.queues : [];
   const selectedQueue = queues.find(({ code }) => code === queueCode);
+  const origin = params.get("dispatch");
   const activityQuery = active === undefined ? "" : `queueActive=${active}`;
 
   const refreshQueues = useCallback(() => {
@@ -96,7 +97,7 @@ function WorkQueues() {
       )}
       {uuid && (
         <Button asChild variant="outline">
-          <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
+          <Link to={origin !== null ? { pathname: ROUTE.TASK_DISPATCH, search: origin } : { pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
             {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
           </Link>
         </Button>

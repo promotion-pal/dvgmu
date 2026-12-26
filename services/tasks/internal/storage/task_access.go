@@ -15,6 +15,7 @@ const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
 ))`
 
 type TaskAccess struct {
+	CanDispatch   bool
 	CanExecute    bool
 	CanViewQueues bool
 }
@@ -23,8 +24,9 @@ func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
 	var rights TaskAccess
 	err := db.Raw(`SELECT
  EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role = ?) AS can_execute,
- EXISTS (SELECT 1 FROM effective_queue_view_access WHERE user_uuid = ?) AS can_view_queues`,
-		actor, models.DirectionExecutor, actor).Scan(&rights).Error
+ EXISTS (SELECT 1 FROM effective_queue_view_access WHERE user_uuid = ?) AS can_view_queues,
+ EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role='assigner') AS can_dispatch`,
+		actor, models.DirectionExecutor, actor, actor).Scan(&rights).Error
 	return rights, err
 }
 
@@ -53,10 +55,10 @@ func stageAllows(tx *gorm.DB, taskID int64, user string) (bool, error) {
 }
 
 type WorkspaceCounts struct {
-	Active, Completed, Assigned, Reviews int64
+	Active, Completed, Assigned, Reviews, Dispatch int64
 }
 
-func (s *TaskStorage) WorkspaceCounts(ctx context.Context, actor string, include, executor bool) (WorkspaceCounts, error) {
+func (s *TaskStorage) WorkspaceCounts(ctx context.Context, actor string, include, executor, dispatch bool) (WorkspaceCounts, error) {
 	var counts WorkspaceCounts
 	if !include {
 		err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error
@@ -67,6 +69,11 @@ func (s *TaskStorage) WorkspaceCounts(ctx context.Context, actor string, include
 	}
 	if err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error; err != nil {
 		return counts, err
+	}
+	if dispatch {
+		if err := dispatchQuery(s.db.WithContext(ctx), actor).Count(&counts.Dispatch).Error; err != nil {
+			return counts, err
+		}
 	}
 	if executor {
 		err := s.assignedTasksQuery(ctx, actor).Where("tasks.completed_at IS NULL").Count(&counts.Assigned).Error

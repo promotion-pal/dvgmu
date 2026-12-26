@@ -3,6 +3,7 @@ import type { TaskAccess } from "./task-access";
 
 export function workSections(rights: TaskAccess | undefined, admin: boolean) {
   const links: { to: string; label: string; count?: number }[] = [];
+  if (rights?.canDispatch) links.push({ to: ROUTE.TASK_DISPATCH, label: "Распределение", count: rights.dispatchCount });
   if (rights?.canViewQueues) links.push({ to: ROUTE.WORK_QUEUES, label: "Очереди" });
   if (rights?.canExecute) links.push({ to: ROUTE.ASSIGNED_TASKS, label: "В работе", count: rights.assignedCount });
   if (rights?.reviewCount) links.push({ to: ROUTE.TASK_REVIEW, label: "На проверке", count: rights.reviewCount });
