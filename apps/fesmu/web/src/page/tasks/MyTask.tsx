@@ -1,5 +1,6 @@
 import type { CallOptions } from "@connectrpc/connect";
 import type { GetMyTaskResponse, MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
+import { ArrowLeftIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -27,8 +28,10 @@ export default function MyTaskPage() {
 
   return (
     <div className={`${dictionaryPage} space-y-5`}>
-      <Button asChild variant="outline">
-        <Link to={{ pathname: ROUTE.MY_TASKS, search }}>К списку заявок</Link>
+      <Button asChild variant="ghost" size="icon" aria-label="К списку заявок">
+        <Link to={{ pathname: ROUTE.MY_TASKS, search }} title="К списку заявок">
+          <ArrowLeftIcon aria-hidden="true" />
+        </Link>
       </Button>
       <MyTaskContent key={JSON.stringify([applicantId, uuid])} uuid={uuid} />
     </div>
