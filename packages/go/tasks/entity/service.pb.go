@@ -37,6 +37,8 @@ type Service struct {
 	Confidential        *bool `protobuf:"varint,10,opt,name=confidential,proto3,oneof" json:"confidential,omitempty"`
 	RequiredRoute       *bool `protobuf:"varint,11,opt,name=required_route,json=requiredRoute,proto3,oneof" json:"required_route,omitempty"`
 	DescriptionRequired *bool `protobuf:"varint,12,opt,name=description_required,json=descriptionRequired,proto3,oneof" json:"description_required,omitempty"`
+	CompletionMinutes   int32 `protobuf:"varint,13,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
+	PdfAvailable        bool  `protobuf:"varint,14,opt,name=pdf_available,json=pdfAvailable,proto3" json:"pdf_available,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -155,11 +157,25 @@ func (x *Service) GetDescriptionRequired() bool {
 	return false
 }
 
+func (x *Service) GetCompletionMinutes() int32 {
+	if x != nil {
+		return x.CompletionMinutes
+	}
+	return 0
+}
+
+func (x *Service) GetPdfAvailable() bool {
+	if x != nil {
+		return x.PdfAvailable
+	}
+	return false
+}
+
 var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\x83\x04\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xd7\x04\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -174,7 +190,9 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"\fconfidential\x18\n" +
 	" \x01(\bH\x02R\fconfidential\x88\x01\x01\x12*\n" +
 	"\x0erequired_route\x18\v \x01(\bH\x03R\rrequiredRoute\x88\x01\x01\x126\n" +
-	"\x14description_required\x18\f \x01(\bH\x04R\x13descriptionRequired\x88\x01\x01B\t\n" +
+	"\x14description_required\x18\f \x01(\bH\x04R\x13descriptionRequired\x88\x01\x01\x12-\n" +
+	"\x12completion_minutes\x18\r \x01(\x05R\x11completionMinutes\x12#\n" +
+	"\rpdf_available\x18\x0e \x01(\bR\fpdfAvailableB\t\n" +
 	"\a_activeB\x11\n" +
 	"\x0f_applicant_roleB\x0f\n" +
 	"\r_confidentialB\x11\n" +
