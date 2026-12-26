@@ -228,6 +228,12 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
 	query = filterTaskRows(tasksWithCatalog(query).Select(taskSummaryColumns), filter)
+	if filter.WorkGroup != "" {
+		query = activeAssigned(query, filter).Select(taskSummaryColumns + ", " + workGroup + " AS work_group")
+		if filter.WorkGroup != "open" {
+			query = query.Where("("+workGroup+") = ?", filter.WorkGroup)
+		}
+	}
 	if filter.Completed != nil {
 		return listApplicantWorkspace(query, filter, after, limit)
 	}

@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ApplicantAction, type MyTaskListItem } from "@fesmu/contract/tasks/service/task_service_pb";
+import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { generatePath, Link } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
@@ -149,7 +150,7 @@ export function TaskList<Cursor>({ loadTasks, taskPath, search, emptyMessage, on
               <p className="text-muted-foreground">{task.updatedAt ? "Обновлена" : "Подана"} · <TaskTime value={task.updatedAt ?? task.createdAt} /></p>
               {task.sla && (
                 <>
-                  <p className="text-muted-foreground">
+                  <p className={task.sla.state === TaskSlaState.OVERDUE ? "font-semibold text-destructive" : "text-muted-foreground"}>
                     {slaStateLabel(task.sla.state)}
                     {task.sla.dueAt && <> · <TaskTime value={task.sla.dueAt} /></>}
                   </p>

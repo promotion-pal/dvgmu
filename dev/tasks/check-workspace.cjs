@@ -22,6 +22,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         const data = {
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
+          ListAssignedTasks: { groupCounts: { open: 3, working: 2, returned: 1 } },
           ListEligibleAssignees: { assignees: [{ userUuid: "11111111-1111-4111-8111-111111111113", fullName: "Иван Тестов", openTasks: 4 }] },
           ListTaskWorkspace: assigned ? {} : { total: 1, rows: [{
             task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение" },
@@ -55,6 +56,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         else await nav.waitFor();
         assert.deepEqual((await nav.locator("a").allTextContents()).map(s => s.replace(/\d+$/, "").trim()), tabs);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (target === "assigned") {
+          const groups = page.getByRole("navigation", { name: "Назначенные заявки" });
+          await groups.getByText("Возвращены").click();
+          await page.waitForURL("**/assigned?group=returned");
+          await groups.getByText("Ожидают проверки").waitFor();
+        }
         if (target === "dispatch") {
           await page.getByText("Заявка на распределение", { exact: true }).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -123,6 +123,10 @@ func (s *TaskService) GetAssigned(ctx context.Context, assigneeID, taskUUID stri
 	return s.storage.GetAssigned(ctx, assigneeID, id)
 }
 
+func (s *TaskService) WorkGroups(ctx context.Context, actor string, f models.TaskListFilter) (map[string]uint32, error) {
+	return s.storage.WorkGroups(ctx, actor, f)
+}
+
 func (s *TaskService) ListAssigned(ctx context.Context, assigneeID string, filter models.TaskListFilter, after *models.TaskListCursor, pageSize int32) ([]models.TaskListItem, *models.TaskListCursor, error) {
 	if strings.TrimSpace(assigneeID) == "" {
 		return nil, nil, ErrTaskApplicantRequired

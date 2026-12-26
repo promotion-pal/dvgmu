@@ -3,6 +3,7 @@ package models
 import "time"
 
 type TaskListItem struct {
+	WorkGroup          string
 	ListUpdatedAt      time.Time
 	Attention          int32
 	ResultExcerpt      string
@@ -72,6 +73,9 @@ const (
 )
 
 type TaskListFilter struct {
+	WorkGroup             string
+	DueBefore             *time.Time
+	OverdueOnly           bool
 	Completed             *bool
 	Search                string
 	LatestFirst           bool

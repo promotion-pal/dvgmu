@@ -231,8 +231,16 @@ async function main() {
     assert((await counts(executor)).assignedCount > 0);
     await wait(executor, "ASSIGNED");
     await wait(author, "DELEGATED");
+    async function checkGroup(workGroup) {
+      const result = await rpc(executor, "ListAssignedTasks", { workGroup });
+      assert(result.groupCounts[workGroup] > 0);
+      assert(result.tasks.some(t => t.uuid === uuid && t.workGroup === workGroup));
+    }
+    await checkGroup("new");
     await step(executor, "StartTask");
+    await checkGroup("working");
     await step(executor, "RequestTaskClarification", { question: "Уточните дату" });
+    await checkGroup("waiting");
     await wait(author, "CLARIFICATION");
     const mine = (completed, search) => rpc(author, "ListMyTasks", { completed, search });
     assert.equal((await mine(false, number)).tasks[0].action, "APPLICANT_ACTION_REPLY");
@@ -248,6 +256,7 @@ async function main() {
     const m = await wait(author, "RESULT");
     assert(m.text.includes("Владивосток"));
     if (code === "review") {
+      await checkGroup("review");
       assert.equal((await counts(admin)).reviewCount, 1);
       assert.equal((await counts(author)).reviewCount ?? 0, 0);
       await wait(admin, "REVIEW");
@@ -265,6 +274,7 @@ async function main() {
       await step(author, "DecideTaskResult", { decision: 2, reason: "Исправьте" });
       await wait(executor, "RETURNED");
     }
+    await checkGroup("returned");
     const next = await step(executor, "CompleteTask", { result: "Исправлено" });
     assert(
       Date.parse(next.reviewDueAt || next.disputeDueAt) >

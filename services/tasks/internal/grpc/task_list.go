@@ -101,15 +101,32 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 	if !rights.CanExecute {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("executor access required"))
 	}
+	switch req.Msg.WorkGroup {
+	case "", "open", "new", "working", "waiting", "returned", "review":
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid work group"))
+	}
+	filter.WorkGroup = req.Msg.WorkGroup
+	filter.OverdueOnly = req.Msg.OverdueOnly
+	filter.DueBefore, err = taskListTimestamp(req.Msg.DueBefore, "due_before")
+	if err != nil {
+		return nil, err
+	}
 	tasks, next, err := c.service.ListAssigned(ctx, assignee.ID, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing assigned tasks failed")
 	}
 	response := &api.ListAssignedTasksResponse{Tasks: make([]*api.AssignedTaskListItem, 0, len(tasks))}
+	if filter.WorkGroup != "" && after == nil {
+		response.GroupCounts, err = c.service.WorkGroups(ctx, assignee.ID, filter)
+		if err != nil {
+			return nil, c.rpcError(err, "loading work groups failed")
+		}
+	}
 	now := time.Now()
 
 	for _, item := range tasks {
-		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{
+		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{WorkGroup: item.WorkGroup,
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,

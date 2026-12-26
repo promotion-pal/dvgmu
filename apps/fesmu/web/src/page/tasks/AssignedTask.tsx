@@ -13,6 +13,9 @@ import { taskCompletion } from "./task-completion";
 import { TaskWorkNotes } from "./task-work-notes";
 import { TaskClarifications } from "./task-clarifications";
 import { StatusBadge } from "./status-badge";
+import { TaskTime } from "./task-time";
+import { slaStateLabel } from "./task-sla";
+import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
 import { TaskDetails } from "./task-details";
 import { TaskReports } from "./task-reports";
 import { TaskResultReview } from "./task-result-review";
@@ -32,7 +35,7 @@ export default function AssignedTaskPage() {
   return (
     <div className={`${dictionaryPage} space-y-5`}>
       <Button asChild variant="outline">
-        <Link to={{ pathname: ROUTE.ASSIGNED_TASKS, search }}>К списку «Назначено мне»</Link>
+        <Link to={{ pathname: ROUTE.ASSIGNED_TASKS, search }}>К списку «В работе»</Link>
       </Button>
       <AssignedTaskContent key={JSON.stringify([userUuid, uuid])} uuid={uuid} />
     </div>
@@ -95,7 +98,8 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
   }
 
   return (
-    <>
+    <div className="grid min-w-0 items-start gap-5 @min-[58rem]/page:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
+      <div className="min-w-0 space-y-4">
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем заявку…</p>}
       {state.status === "missing" && <p role="alert" className="text-sm">Назначенная заявка не найдена.</p>}
       {(state.status === "error" || (state.status === "ready" && !task)) && (
@@ -124,6 +128,14 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
           )} />
         </>
       )}
+      </div>
+      <aside aria-label="Работа с заявкой" className="sticky bottom-2 z-10 max-h-[60dvh] min-w-0 space-y-3 overflow-y-auto rounded-2xl bg-background @min-[58rem]/page:top-4 @min-[58rem]/page:bottom-auto @min-[58rem]/page:max-h-[85dvh]">
+        {task?.sla?.dueAt && (
+          <div className={dictionaryCard}>
+            <p className={task.sla.state === TaskSlaState.OVERDUE ? "font-semibold text-destructive" : "font-medium"}>{slaStateLabel(task.sla.state)}</p>
+            <p className="text-sm">Срок · <TaskTime value={task.sla.dueAt} /></p>
+          </div>
+        )}
       {task && !task.completedAt && !current && (workflow.state.status === "loading"
         ? <p role="status">Загружаем действия…</p>
         : <CommonError title={actions ? "Версия заявки изменилась" : "Не удалось получить действия"} onRetry={retry} />)}
@@ -207,6 +219,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
           )}
         </section>
       )}
-    </>
+      </aside>
+    </div>
   );
 }
