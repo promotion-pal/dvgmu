@@ -152,6 +152,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await page.getByText("Исполнители и права направления").waitFor();
           await steps.getByText("8. Уведомления").click();
           await page.locator("#task-service-alerts").waitFor();
+          await steps.getByText("9. Проверка и сохранение").click();
+          await page.getByText("Задайте начальный статус и приоритет",{exact:true}).waitFor();
+          await page.getByText("Форма заявителя",{exact:true}).click();
+          await page.locator("#task-service-check details h3").first().waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
       }

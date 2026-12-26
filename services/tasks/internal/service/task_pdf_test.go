@@ -264,6 +264,11 @@ func TestAssignedDocumentPreparation(t *testing.T) {
 	must(tx.Create(&done).Error)
 	must(tx.Exec("INSERT INTO service_complete_transitions VALUES(?,?,?)", svc.ID, working.ID, done.ID).Error)
 	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: actor}).Error)
+	config, err := storage.NewServiceStorage(tx).GetConfiguration(ctx, svc.ID)
+	must(err)
+	if len(config.Warnings) > 0 {
+		t.Fatal(config.Warnings)
+	}
 	task := models.Task{Title: "Заявка", Number: "REQ-1", AuthorID: author, AssigneeUUID: &actor, DirectionID: &dir.ID, ServiceID: &svc.ID, StatusID: &working.ID, ExtraFields: "{}"}
 	must(tx.Create(&task).Error)
 	ids := []int64{svc.ID}

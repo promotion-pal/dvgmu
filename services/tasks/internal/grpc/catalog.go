@@ -96,7 +96,7 @@ func (c *CatalogController) GetServiceConfiguration(ctx context.Context, req *co
 		return nil, c.rpcError(err)
 	}
 	response := &api.GetServiceConfigurationResponse{
-		Service: entryMessage(config.Entry),
+		ReadinessWarnings: config.Warnings, StageNames: config.StageNames, Service: entryMessage(config.Entry),
 		Form:    form,
 		Routes:  routeMessages(config.Routes.Rules),
 		Version: config.Version(),

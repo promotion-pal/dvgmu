@@ -81,6 +81,8 @@ message GetServiceConfigurationResponse {
   ServiceSettings settings = 3;
   repeated ServiceRouteRule routes = 4;
   string version = 5;
+  repeated string readiness_warnings = 6;
+  repeated string stage_names = 7;
 }
 
 message SaveServiceConfigurationRequest {

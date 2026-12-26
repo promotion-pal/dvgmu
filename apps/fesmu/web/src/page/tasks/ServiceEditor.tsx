@@ -1,3 +1,4 @@
+import { TaskRequestField } from "@/features/tasks/task-request-fields";
 import { DirectionAccess } from "./direction-access";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
@@ -154,6 +155,16 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>({});
   const [createdServiceId, setCreatedServiceId] = useState<bigint>();
   const [savedTransitions, setSavedTransitions] = useState<TransitionKind[]>([]);
+  const [preview,setPreview] = useState({title:service?.name ?? "",description:service?.description ?? "",direction:String(service?.directionId ?? ""),priority:String(defaults?.defaultPriorityId ?? "")});
+  const activeQueues = routes.filter(r=>r.active).map(r=>queues.find(q=>q.code===r.queueId && q.active));
+  const warnings = [
+    !preview.title.trim() && "Укажите название",
+    !directions.some(d=>d.active && String(d.id)===preview.direction) && "Выберите активное направление",
+    (!selectedInitialStatusId || !BigInt(preview.priority)) && "Задайте начальный статус и приоритет",
+    (confidential || requiredRoute) && !activeQueues.some(Boolean) && "Добавьте маршрут в активную очередь",
+    activeQueues.some(q=>!q) && "Проверьте отключённые очереди",
+    fields.some(field=>!field.name.trim()) && "Заполните названия полей",
+  ].filter(Boolean);
   const transitionValues = resolveNewTransitions(transitionDrafts, selectedInitialStatusId);
 
   async function finishCreation(serviceId: bigint, updates: NewTransitionUpdate[]) {
@@ -330,7 +341,10 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         </ol>
         <p className="mt-2 text-sm text-muted-foreground">{service ? "Права, переходы, сроки и дополнительные настройки сохраняются в своих разделах." : "Дополнительные настройки откроются после создания услуги."}</p>
       </nav>
-      <form id={formId} onSubmit={submit}>
+      <form id={formId} onSubmit={submit} onChange={event=>{
+        const values=new FormData(event.currentTarget);
+        setPreview({title:String(values.get("name")??""),description:String(values.get("description")??""),direction:String(values.get("directionId")??""),priority:String(values.get("defaultPriorityId")??"")});
+      }}>
         <fieldset className="grid min-w-0 gap-3" disabled={pending !== null}>
           <fieldset className="grid min-w-0 gap-3" disabled={createdServiceId !== undefined}>
             <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-main">
@@ -477,7 +491,28 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
           <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
         </>
       )}
-      <div id="task-service-check" className="flex flex-wrap justify-between gap-2">
+      <section id="task-service-check" className={dictionaryCard+" space-y-3"}>
+        <h2 className="text-lg font-semibold">Проверка перед сохранением</h2>
+        {warnings.length ? <ul className="list-disc pl-5">{warnings.map(w=><li key={String(w)}>{w}</li>)}</ul> : <p>Основные параметры заполнены.</p>}
+        {configuration && <div>
+          <h3 className="font-medium">Сохранённая конфигурация на момент открытия</h3>
+          {configuration.readinessWarnings.map((w,i)=><p key={i} className="text-destructive">{w}</p>)}
+          {!!configuration.stageNames.length && <p className="wrap-anywhere">{configuration.stageNames.join(" → ")}</p>}
+        </div>}
+        <details><summary className="cursor-pointer py-2 font-medium">Форма заявителя</summary>
+          <div className="grid gap-3 wrap-anywhere"><h3>{preview.title}</h3><p>{preview.description}</p>
+            {fields.map(field=><TaskRequestField key={field.code} field={field} name={"preview-"+field.code} />)}
+          </div>
+        </details>
+        <details><summary className="cursor-pointer py-2 font-medium">Карточка исполнителя и маршрут</summary>
+          <div className="space-y-2 wrap-anywhere"><h3>{preview.title}</h3>
+            <p>{statuses.find(s=>s.id===selectedInitialStatusId)?.name ?? "Без статуса"} · {priorities.find(p=>String(p.id)===preview.priority)?.name ?? "Без приоритета"}</p>
+            <p>Очереди · {activeQueues.map(q=>q?.name ?? "Недоступна").join(", ") || "Не указаны"}</p>
+            {fields.map(f=><p key={f.code}>{f.name} — ответ заявителя</p>)}
+          </div>
+        </details>
+      </section>
+      <div className="flex flex-wrap justify-between gap-2">
         <Button asChild variant="ghost">
           <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
         </Button>

@@ -611,14 +611,16 @@ func (x *GetServiceConfigurationRequest) GetServiceId() int64 {
 }
 
 type GetServiceConfigurationResponse struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Service       *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
-	Form          *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
-	Settings      *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
-	Routes        []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
-	Version       string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState    `protogen:"open.v1"`
+	Service           *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	Form              *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
+	Settings          *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
+	Routes            []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
+	Version           string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
+	ReadinessWarnings []string                  `protobuf:"bytes,6,rep,name=readiness_warnings,json=readinessWarnings,proto3" json:"readiness_warnings,omitempty"`
+	StageNames        []string                  `protobuf:"bytes,7,rep,name=stage_names,json=stageNames,proto3" json:"stage_names,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetServiceConfigurationResponse) Reset() {
@@ -684,6 +686,20 @@ func (x *GetServiceConfigurationResponse) GetVersion() string {
 		return x.Version
 	}
 	return ""
+}
+
+func (x *GetServiceConfigurationResponse) GetReadinessWarnings() []string {
+	if x != nil {
+		return x.ReadinessWarnings
+	}
+	return nil
+}
+
+func (x *GetServiceConfigurationResponse) GetStageNames() []string {
+	if x != nil {
+		return x.StageNames
+	}
+	return nil
 }
 
 type SaveServiceConfigurationRequest struct {
@@ -978,13 +994,16 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\"?\n" +
 	"\x1eGetServiceConfigurationRequest\x12\x1d\n" +
 	"\n" +
-	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x96\x02\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\xe6\x02\n" +
 	"\x1fGetServiceConfigurationResponse\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
 	"\bsettings\x18\x03 \x01(\v2\x1e.tasks.service.ServiceSettingsR\bsettings\x127\n" +
 	"\x06routes\x18\x04 \x03(\v2\x1f.tasks.service.ServiceRouteRuleR\x06routes\x12\x18\n" +
-	"\aversion\x18\x05 \x01(\tR\aversion\"\xa7\x02\n" +
+	"\aversion\x18\x05 \x01(\tR\aversion\x12-\n" +
+	"\x12readiness_warnings\x18\x06 \x03(\tR\x11readinessWarnings\x12\x1f\n" +
+	"\vstage_names\x18\a \x03(\tR\n" +
+	"stageNames\"\xa7\x02\n" +
 	"\x1fSaveServiceConfigurationRequest\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
