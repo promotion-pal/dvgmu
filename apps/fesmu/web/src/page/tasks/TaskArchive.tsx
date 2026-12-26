@@ -75,7 +75,7 @@ export function TaskArchive() {
   );
 }
 
-function ArchiveRows({ query, page, change }: { query: string; page: number; change: (page: number) => void }) {
+export function ArchiveRows({ query, page, change }: { query: string; page: number; change: (page: number) => void }) {
   const { state, retry } = useTaskRequest(loadArchive, query);
   if (state.status === "loading") return <p role="status">Загружаем архив…</p>;
   if (state.status !== "ready") return <CommonError title="Не удалось загрузить архив" onRetry={retry} />;

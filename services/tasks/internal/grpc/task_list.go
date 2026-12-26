@@ -102,7 +102,7 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("executor access required"))
 	}
 	switch req.Msg.WorkGroup {
-	case "", "open", "new", "working", "waiting", "returned", "review":
+	case "", "open", "new", "working", "waiting", "returned", "review", "workflow":
 	default:
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid work group"))
 	}

@@ -53,8 +53,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       });
       for (const [user, rights, target, tabs] of [
         [3, {}, "my", []],
-        [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе", "Архив"]],
-        [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди", "Архив"]],
+        [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе", "На проверке", "Архив"]],
+        [2, { canDispatch: true, canViewQueues: true }, "dispatch", ["Распределение", "Очереди", "На проверке", "Архив"]],
         [2, { reviewCount: 2 }, "review", ["На проверке"]],
         [1, { canViewRegistry: true, canExportRegistry: true, canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Архив", "Все заявки", "Аналитика", "Настройки"]],
       ]) {
@@ -73,6 +73,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await groups.getByText("Возвращены").click();
           await page.waitForURL("**/assigned?group=returned");
           await groups.getByText("Ожидают проверки").waitFor();
+          await nav.getByText("На проверке").click();
+          await page.getByText("Этапы маршрута", {exact:true}).waitFor();
+          await page.getByText("Рассмотренные").click();
+          await page.getByText(/Ваши последние решения/).waitFor();
           await nav.getByText("Архив").click();
           await page.getByText("Выполненные", { exact: true }).click();
           await page.getByText("Заявка на распределение", { exact: true }).click();

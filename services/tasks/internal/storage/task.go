@@ -230,7 +230,9 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	query = filterTaskRows(tasksWithCatalog(query).Select(taskSummaryColumns), filter)
 	if filter.WorkGroup != "" {
 		query = activeAssigned(query, filter).Select(taskSummaryColumns + ", " + workGroup + " AS work_group")
-		if filter.WorkGroup != "open" {
+		if filter.WorkGroup == "workflow" {
+			query = query.Where("EXISTS (SELECT 1 FROM task_workflows wf WHERE wf.task_id=tasks.id) AND " + noPendingClarification + " AND " + noPendingResultReview)
+		} else if filter.WorkGroup != "open" {
 			query = query.Where("("+workGroup+") = ?", filter.WorkGroup)
 		}
 	}
