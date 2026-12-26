@@ -31,16 +31,26 @@ type UnassignedLesson struct {
 	Visible       bool
 }
 
-func (s *Storage) unassignedInSemester(ctx context.Context, term string, semester int32) *gorm.DB {
-	return s.db.WithContext(ctx).Model(&models.Event{}).
+func (s *Storage) unassignedInSemester(ctx context.Context, term string, semester int32, ids []string) *gorm.DB {
+	query := s.db.WithContext(ctx).Model(&models.Event{}).
 		Joins("JOIN terms t ON t.id = events.term_id").
 		Where("events.term_id = ? AND events.status = ?", term, scheduleenum.EventStatus_EVENT_STATUS_DRAFT).
-		Where(unassignedEventSQL).Where(eventSemester+" = ?", semester)
+		Where(unassignedEventSQL)
+	if len(ids) > 0 {
+		return query.Where("events.id IN ?", ids).Where(eventSemester+" = ?", semester)
+	}
+	return query.Joins(`LEFT JOIN (
+		SELECT ch.event_id, max(cp.semester) AS semester
+		FROM course_plans cp JOIN workload_items w ON w.course_plan_id = cp.id
+		JOIN workload_charges ch ON ch.workload_id = w.id
+		WHERE w.term_id = ? AND w.course_plan_id IS NOT NULL GROUP BY ch.event_id
+	) plan_semester ON plan_semester.event_id = events.id`, term).
+		Where("COALESCE(plan_semester.semester, "+calendarSemester+") = ?", semester)
 }
 
 func (s *Storage) UnassignedInSemester(ctx context.Context, term string, semester int32) ([]UnassignedLesson, error) {
 	var rows []UnassignedLesson
-	err := s.unassignedInSemester(ctx, term, semester).
+	err := s.unassignedInSemester(ctx, term, semester, nil).
 		Joins("JOIN subjects ON subjects.id = events.subject_id").
 		Joins(`CROSS JOIN LATERAL (SELECT a->>'Group' AS group_name, max((a->>'Course')::integer) AS course,
 			string_agg(DISTINCT NULLIF(a->>'Subgroup',''), ', ' ORDER BY NULLIF(a->>'Subgroup','')) AS subgroup_label
@@ -63,16 +73,16 @@ type VisibilityChange struct {
 }
 
 func (s *Storage) SetUnassignedVisibility(ctx context.Context, term string, semester int32, changes []VisibilityChange) (bool, error) {
-	query := s.unassignedInSemester(ctx, term, semester)
+	var ids []string
 	if len(changes) < 1000 {
-		ids := make([]string, len(changes))
+		ids = make([]string, len(changes))
 		for i, change := range changes {
 			ids[i] = change.EventID
 		}
-		query = query.Where("events.id IN ?", ids)
 	}
 	var events []models.Event
-	if err := query.Select("events.id", "events.revision", "events.audiences").Find(&events).Error; err != nil {
+	if err := s.unassignedInSemester(ctx, term, semester, ids).
+		Select("events.id", "events.revision", "events.audiences").Find(&events).Error; err != nil {
 		return false, err
 	}
 	revisions := make(map[[2]string]int32, len(events))
