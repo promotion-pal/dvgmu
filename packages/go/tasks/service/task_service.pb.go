@@ -6022,6 +6022,7 @@ func (x *ListTaskWorkNotesResponse) GetNextBeforeId() int64 {
 
 type GetMyTaskAccessRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	IncludeCounts bool                   `protobuf:"varint,1,opt,name=include_counts,json=includeCounts,proto3" json:"include_counts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6056,11 +6057,22 @@ func (*GetMyTaskAccessRequest) Descriptor() ([]byte, []int) {
 	return file_tasks_service_task_service_proto_rawDescGZIP(), []int{85}
 }
 
+func (x *GetMyTaskAccessRequest) GetIncludeCounts() bool {
+	if x != nil {
+		return x.IncludeCounts
+	}
+	return false
+}
+
 type GetMyTaskAccessResponse struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	CanExecute       bool                   `protobuf:"varint,1,opt,name=can_execute,json=canExecute,proto3" json:"can_execute,omitempty"`
 	CanViewQueues    bool                   `protobuf:"varint,2,opt,name=can_view_queues,json=canViewQueues,proto3" json:"can_view_queues,omitempty"`
 	CanViewAnalytics bool                   `protobuf:"varint,3,opt,name=can_view_analytics,json=canViewAnalytics,proto3" json:"can_view_analytics,omitempty"`
+	ReviewCount      uint32                 `protobuf:"varint,4,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	ActiveCount      *uint32                `protobuf:"varint,5,opt,name=active_count,json=activeCount,proto3,oneof" json:"active_count,omitempty"`
+	CompletedCount   *uint32                `protobuf:"varint,6,opt,name=completed_count,json=completedCount,proto3,oneof" json:"completed_count,omitempty"`
+	AssignedCount    *uint32                `protobuf:"varint,7,opt,name=assigned_count,json=assignedCount,proto3,oneof" json:"assigned_count,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -6114,6 +6126,34 @@ func (x *GetMyTaskAccessResponse) GetCanViewAnalytics() bool {
 		return x.CanViewAnalytics
 	}
 	return false
+}
+
+func (x *GetMyTaskAccessResponse) GetReviewCount() uint32 {
+	if x != nil {
+		return x.ReviewCount
+	}
+	return 0
+}
+
+func (x *GetMyTaskAccessResponse) GetActiveCount() uint32 {
+	if x != nil && x.ActiveCount != nil {
+		return *x.ActiveCount
+	}
+	return 0
+}
+
+func (x *GetMyTaskAccessResponse) GetCompletedCount() uint32 {
+	if x != nil && x.CompletedCount != nil {
+		return *x.CompletedCount
+	}
+	return 0
+}
+
+func (x *GetMyTaskAccessResponse) GetAssignedCount() uint32 {
+	if x != nil && x.AssignedCount != nil {
+		return *x.AssignedCount
+	}
+	return 0
 }
 
 type PreviewTaskRecipientRequest struct {
@@ -7306,13 +7346,21 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"t\n" +
 	"\x19ListTaskWorkNotesResponse\x121\n" +
 	"\x05notes\x18\x01 \x03(\v2\x1b.tasks.service.TaskWorkNoteR\x05notes\x12$\n" +
-	"\x0enext_before_id\x18\x02 \x01(\x03R\fnextBeforeId\"\x18\n" +
-	"\x16GetMyTaskAccessRequest\"\x90\x01\n" +
+	"\x0enext_before_id\x18\x02 \x01(\x03R\fnextBeforeId\"?\n" +
+	"\x16GetMyTaskAccessRequest\x12%\n" +
+	"\x0einclude_counts\x18\x01 \x01(\bR\rincludeCounts\"\xed\x02\n" +
 	"\x17GetMyTaskAccessResponse\x12\x1f\n" +
 	"\vcan_execute\x18\x01 \x01(\bR\n" +
 	"canExecute\x12&\n" +
 	"\x0fcan_view_queues\x18\x02 \x01(\bR\rcanViewQueues\x12,\n" +
-	"\x12can_view_analytics\x18\x03 \x01(\bR\x10canViewAnalytics\"\xf2\x01\n" +
+	"\x12can_view_analytics\x18\x03 \x01(\bR\x10canViewAnalytics\x12!\n" +
+	"\freview_count\x18\x04 \x01(\rR\vreviewCount\x12&\n" +
+	"\factive_count\x18\x05 \x01(\rH\x00R\vactiveCount\x88\x01\x01\x12,\n" +
+	"\x0fcompleted_count\x18\x06 \x01(\rH\x01R\x0ecompletedCount\x88\x01\x01\x12*\n" +
+	"\x0eassigned_count\x18\a \x01(\rH\x02R\rassignedCount\x88\x01\x01B\x0f\n" +
+	"\r_active_countB\x12\n" +
+	"\x10_completed_countB\x11\n" +
+	"\x0f_assigned_count\"\xf2\x01\n" +
 	"\x1bPreviewTaskRecipientRequest\x12Q\n" +
 	"\achoices\x18\x03 \x03(\v27.tasks.service.PreviewTaskRecipientRequest.ChoicesEntryR\achoices\x12\x1d\n" +
 	"\n" +
@@ -7725,6 +7773,7 @@ func file_tasks_service_task_service_proto_init() {
 		(*UpdateTaskDeadlineRequest_DueAt)(nil),
 		(*UpdateTaskDeadlineRequest_Clear)(nil),
 	}
+	file_tasks_service_task_service_proto_msgTypes[86].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

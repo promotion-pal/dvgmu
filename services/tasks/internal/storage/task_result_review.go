@@ -190,13 +190,16 @@ func (s *ServiceSettingsStorage) UpdateResultReviewSettings(ctx context.Context,
 
 func (s *TaskStorage) ListResultReviews(ctx context.Context, reviewer string, after *models.TaskResultReviewCursor, limit int) ([]models.TaskResultReviewListItem, error) {
 	var reviews []models.TaskResultReviewListItem
-	query := s.db.WithContext(ctx).Table("task_result_reviews review").
-		Select("review.task_id, review.due_at, tasks.uuid, tasks.number, tasks.title").
-		Joins("JOIN tasks ON tasks.id = review.task_id AND tasks.status_id = review.waiting_status_id").
-		Where("(NOT tasks.confidential OR tasks.author_id = review.reviewer_uuid::text) AND review.reviewer_uuid = ? AND review.due_at > statement_timestamp() AND tasks.completed_at IS NULL", reviewer)
+	query := s.pendingReviews(ctx, reviewer).Select("review.task_id, review.due_at, tasks.uuid, tasks.number, tasks.title")
 	if after != nil {
 		query = query.Where("(review.due_at, review.task_id) > (?, ?)", after.DueAt, after.TaskID)
 	}
 	err := query.Order("review.due_at ASC, review.task_id ASC").Limit(limit).Find(&reviews).Error
 	return reviews, err
+}
+
+func (s *TaskStorage) pendingReviews(ctx context.Context, reviewer string) *gorm.DB {
+	return s.db.WithContext(ctx).Table("task_result_reviews review").
+		Joins("JOIN tasks ON tasks.id = review.task_id AND tasks.status_id = review.waiting_status_id").
+		Where("(NOT tasks.confidential OR tasks.author_id = review.reviewer_uuid::text) AND review.reviewer_uuid = ? AND review.due_at > statement_timestamp() AND tasks.completed_at IS NULL", reviewer)
 }

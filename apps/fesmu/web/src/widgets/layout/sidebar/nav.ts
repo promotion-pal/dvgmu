@@ -1,5 +1,6 @@
 import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
-import type { TaskAccess, TaskCapability } from "@/features/tasks/task-access";
+import { workSections } from "@/features/tasks/workspace";
+import type { TaskAccess } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, MapIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
@@ -18,7 +19,6 @@ interface NavItem {
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
     orRoles?: UserRole[];
-    taskCapability?: TaskCapability;
     end?: boolean;
 }
 
@@ -130,13 +130,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         ? [{
             label: "Сервис заявок",
             items: [
-                { title: "Заявки", url: ROUTE.TASKS, icon: ListChecksIcon, end: true },
                 { title: "Мои заявки", url: ROUTE.MY_TASKS, icon: ClipboardListIcon },
-                { title: "Назначено мне", url: ROUTE.ASSIGNED_TASKS, taskCapability: "canExecute", icon: ListTodoIcon },
-                { title: "На проверке", url: ROUTE.TASK_REVIEW, icon: ClipboardListIcon },
-                { title: "Рабочие очереди", url: ROUTE.WORK_QUEUES, taskCapability: "canViewQueues", icon: ListChecksIcon },
-                { title: "Аналитика заявок", url: ROUTE.TASK_SLA_REPORT, taskCapability: "canViewAnalytics", icon: ChartColumnIcon },
-                { title: "Справочники", url: ROUTE.TASK_DICTIONARIES, icon: ClipboardListIcon, roles: [...ACCESS.ADMIN] },
+                { title: "Работа с заявками", url: ROUTE.TASK_WORK, icon: ListChecksIcon },
             ] satisfies NavItem[],
         }]
         : []),
@@ -160,7 +155,7 @@ export const visibleGroups = (
             items: group.items.filter(
                 (item) =>
                     (item.url !== ROUTE.EXAM_TEST || !roles || roles.includes(UserRole.STUDENT)) &&
-                    (!item.taskCapability || tasks?.[item.taskCapability]) &&
+                    (item.url !== ROUTE.TASK_WORK || workSections(tasks, hasRole(...ACCESS.ADMIN)).length > 0) &&
                     (!item.roles || hasRole(...item.roles)) &&
                     (!item.permissions || hasPermission(...item.permissions) || (item.orRoles && hasRole(...item.orRoles))),
             ).map((item) => item.url === ROUTE.USER.INFRASTRUCTURE && !canOpenInfrastructure

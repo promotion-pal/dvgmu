@@ -178,6 +178,9 @@ async function main() {
     const { task } = await rpc(author, "CreateTask", request);
     const { uuid, number } = task;
     assert(uuid && number);
+    const counts = user => rpc(user, "GetMyTaskAccess", { includeCounts: true });
+    assert((await counts(author)).activeCount > 0);
+    assert.equal((await counts(admin)).activeCount, 0);
     assert.equal((await rpc(author, "CreateTask", request)).task.uuid, uuid);
     let version = task.version || "1";
     const items = async (u) => (await feed(u)).filter((x) => x.targetId === uuid);
@@ -208,6 +211,7 @@ async function main() {
       return x;
     }
     await step(admin, "AssignTask", { assigneeUuid: executor.uuid });
+    assert((await counts(executor)).assignedCount > 0);
     await wait(executor, "ASSIGNED");
     await wait(author, "DELEGATED");
     await step(executor, "StartTask");
@@ -223,6 +227,8 @@ async function main() {
     const m = await wait(author, "RESULT");
     assert(m.text.includes("Владивосток"));
     if (code === "review") {
+      assert.equal((await counts(admin)).reviewCount, 1);
+      assert.equal((await counts(author)).reviewCount ?? 0, 0);
       await wait(admin, "REVIEW");
       await rpc(author, "DecideTaskResult", { uuid, expectedVersion: version, decision: 1 }, true);
       await step(admin, "DecideTaskResult", { decision: 1 });

@@ -17,6 +17,19 @@ func (c *TaskController) GetMyTaskAccess(ctx context.Context, req *connect.Reque
 	if err != nil {
 		return nil, err
 	}
+	counts, err := c.service.WorkspaceCounts(ctx, actor.ID, req.Msg.IncludeCounts, rights.CanExecute)
+	if err != nil {
+		return nil, c.rpcError(err, "loading workspace counts failed")
+	}
+	rights.ReviewCount = uint32(counts.Reviews)
+	if req.Msg.IncludeCounts {
+		active, completed, assigned := uint32(counts.Active), uint32(counts.Completed), uint32(counts.Assigned)
+		rights.ActiveCount = &active
+		rights.CompletedCount = &completed
+		if rights.CanExecute {
+			rights.AssignedCount = &assigned
+		}
+	}
 	return connect.NewResponse(rights), nil
 }
 

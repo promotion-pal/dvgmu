@@ -1,10 +1,9 @@
 import type { AssignedTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
 import { useCallback } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { taskCallOptions, taskClient } from "@/features/tasks/api";
 import { ROUTE } from "@/shared/config/path";
-import { Button } from "@/shared/ui/button";
 import { dictionaryPage } from "./dictionary-shared";
 import { readTaskFilters } from "./read-task-filters";
 import { TaskFilters } from "./task-filters";
@@ -24,9 +23,8 @@ export default function AssignedTasksPage() {
     <div className={`${dictionaryPage} space-y-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="h1">
-          Назначено мне
+          В работе
         </h1>
-        <Button asChild variant="outline"><Link to={ROUTE.TASK_REVIEW}>На проверке</Link></Button>
       </div>
       <TaskFilters />
       <TaskList

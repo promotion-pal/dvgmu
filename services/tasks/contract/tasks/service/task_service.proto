@@ -718,12 +718,16 @@ message ListTaskWorkNotesResponse {
   int64 next_before_id = 2;
 }
 
-message GetMyTaskAccessRequest {}
+message GetMyTaskAccessRequest { bool include_counts = 1; }
 
 message GetMyTaskAccessResponse {
   bool can_execute = 1;
   bool can_view_queues = 2;
   bool can_view_analytics = 3;
+  uint32 review_count = 4;
+  optional uint32 active_count = 5;
+  optional uint32 completed_count = 6;
+  optional uint32 assigned_count = 7;
 }
 
 message PreviewTaskRecipientRequest {

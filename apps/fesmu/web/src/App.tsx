@@ -1,4 +1,5 @@
 import { DORMITORY_PERMISSIONS, TESTING_PERMISSIONS } from "@/shared/config/permissions";
+import { TaskWorkspace } from "@/page/tasks/TaskWorkspace";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import { QuickTaskDraftProvider } from "@/features/tasks/quick-task-request";
 import { lazy, Suspense } from "react";
@@ -213,26 +214,27 @@ function App() {
               <Route path={ROUTE.TASKS} element={<TasksPage />} />
               <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
               <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
-              <Route element={<TaskAccessGate requires="canExecute" />}>
-                <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
-                <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
-              </Route>
-              <Route path={ROUTE.TASK_REVIEW} element={<TaskReviewPage />} />
-              <Route element={<TaskAccessGate requires="canViewAnalytics" />}>
-                <Route path={ROUTE.TASK_SLA_REPORT} element={<TaskSlaReportPage />} />
-              </Route>
-              <Route element={<TaskAccessGate requires="canViewQueues" />}>
-                <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
-                <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
+              <Route element={<TaskWorkspace />}>
+                <Route path={ROUTE.TASK_WORK} element={null} />
+                <Route element={<TaskAccessGate requires="canExecute" />}>
+                  <Route path={ROUTE.ASSIGNED_TASKS} element={<AssignedTasksPage />} />
+                  <Route path={ROUTE.ASSIGNED_TASK} element={<AssignedTaskPage />} />
+                </Route>
+                <Route path={ROUTE.TASK_REVIEW} element={<TaskReviewPage />} />
+                <Route element={<TaskAccessGate requires="canViewAnalytics" />}>
+                  <Route path={ROUTE.TASK_SLA_REPORT} element={<TaskSlaReportPage />} />
+                </Route>
+                <Route element={<TaskAccessGate requires="canViewQueues" />}>
+                  <Route path={ROUTE.WORK_QUEUES} element={<WorkQueuesPage />} />
+                  <Route path={ROUTE.QUEUE_TASK} element={<WorkQueuesPage />} />
+                </Route>
+                <Route element={<Allow roles={ACCESS.ADMIN} />}>
+                  <Route path={ROUTE.TASK_DICTIONARIES} element={<TaskDictionaries />} />
+                  <Route path={ROUTE.TASK_SERVICE_NEW} element={<TaskServiceEditor />} />
+                  <Route path={ROUTE.TASK_SERVICE_EDIT} element={<TaskServiceEditor />} />
+                </Route>
               </Route>
             </>
-          )}
-          {ENV.LOCAL_TASKS && (
-            <Route element={<Allow roles={ACCESS.ADMIN} />}>
-              <Route path={ROUTE.TASK_DICTIONARIES} element={<TaskDictionaries />} />
-              <Route path={ROUTE.TASK_SERVICE_NEW} element={<TaskServiceEditor />} />
-              <Route path={ROUTE.TASK_SERVICE_EDIT} element={<TaskServiceEditor />} />
-            </Route>
           )}
 
           {/* Библиотека и методички в кабинете — всем, кто вошёл (опубликованные открыты и на /manuals). */}

@@ -312,3 +312,7 @@ func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department
 	}
 	return s.storage.PreviewRecipient(ctx, id, department, choices)
 }
+
+func (s *TaskService) WorkspaceCounts(ctx context.Context, actor string, include, executor bool) (storage.WorkspaceCounts, error) {
+	return s.storage.WorkspaceCounts(ctx, actor, include, executor)
+}

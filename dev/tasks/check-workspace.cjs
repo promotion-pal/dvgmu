@@ -1,0 +1,47 @@
+// Run against a local Vite preview with VITE_ENABLE_LOCAL_TASKS=true.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  try {
+    for (const width of [1280, 360, 320]) {
+      const page = await browser.newPage({ viewport: { width, height: 840 }, colorScheme: width === 360 ? "dark" : "light" });
+      page.setDefaultTimeout(5000);
+      const errors = [];
+      page.on("pageerror", e => errors.push(e.message));
+      let role, access;
+      await page.route(/\/(contract\.|tasks\.service\.)/, async route => {
+        const method = route.request().url().split("/").pop();
+        const data = {
+          UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
+          GetMyTaskAccess: access,
+        };
+        await route.fulfill({ json: data[method] || {} });
+      });
+      for (const [user, rights, target, tabs] of [
+        [3, {}, "my", []],
+        [2, { canExecute: true, assignedCount: 3 }, "assigned", ["В работе"]],
+        [2, { reviewCount: 2 }, "review", ["На проверке"]],
+        [1, { canViewQueues: true, canViewAnalytics: true, canExecute: true, reviewCount: 1 }, "queues", ["Очереди", "В работе", "На проверке", "Аналитика", "Настройки"]],
+      ]) {
+        role = user;
+        access = rights;
+        await page.goto(origin + "/lk/tasks/work");
+        await page.waitForURL("**/lk/tasks/" + target);
+        const nav = page.getByRole("navigation", { name: "Работа с заявками" });
+        if (!tabs.length) await page.getByRole("heading", { name: "Мои заявки" }).first().waitFor();
+        else await nav.waitFor();
+        assert.deepEqual((await nav.locator("a").allTextContents()).map(s => s.replace(/\d+$/, "").trim()), tabs);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        if (role === 1) {
+          await nav.getByText("В работе").click();
+          await page.waitForURL("**/lk/tasks/assigned");
+        }
+      }
+      assert.deepEqual(errors, []);
+      console.log(width, "OK");
+      await page.close();
+    }
+  } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode = 1; });

@@ -1,0 +1,12 @@
+import { ROUTE } from "@/shared/config/path";
+import type { TaskAccess } from "./task-access";
+
+export function workSections(rights: TaskAccess | undefined, admin: boolean) {
+  const links: { to: string; label: string; count?: number }[] = [];
+  if (rights?.canViewQueues) links.push({ to: ROUTE.WORK_QUEUES, label: "Очереди" });
+  if (rights?.canExecute) links.push({ to: ROUTE.ASSIGNED_TASKS, label: "В работе", count: rights.assignedCount });
+  if (rights?.reviewCount) links.push({ to: ROUTE.TASK_REVIEW, label: "На проверке", count: rights.reviewCount });
+  if (rights?.canViewAnalytics) links.push({ to: ROUTE.TASK_SLA_REPORT, label: "Аналитика" });
+  if (admin) links.push({ to: ROUTE.TASK_DICTIONARIES, label: "Настройки" });
+  return links;
+}

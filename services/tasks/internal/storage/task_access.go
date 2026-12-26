@@ -51,3 +51,26 @@ func stageAllows(tx *gorm.DB, taskID int64, user string) (bool, error) {
 	err := tx.Raw("SELECT task_stage_allows(?,?::uuid)", taskID, user).Scan(&allowed).Error
 	return allowed, err
 }
+
+type WorkspaceCounts struct {
+	Active, Completed, Assigned, Reviews int64
+}
+
+func (s *TaskStorage) WorkspaceCounts(ctx context.Context, actor string, include, executor bool) (WorkspaceCounts, error) {
+	var counts WorkspaceCounts
+	if !include {
+		err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error
+		return counts, err
+	}
+	if err := s.myTasksQuery(ctx, actor).Select("count(*) FILTER (WHERE completed_at IS NULL) AS active, count(completed_at) AS completed").Scan(&counts).Error; err != nil {
+		return counts, err
+	}
+	if err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error; err != nil {
+		return counts, err
+	}
+	if executor {
+		err := s.assignedTasksQuery(ctx, actor).Where("tasks.completed_at IS NULL").Count(&counts.Assigned).Error
+		return counts, err
+	}
+	return counts, nil
+}

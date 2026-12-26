@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { taskCallOptions, taskClient } from "./api";
 import { TaskAccessContext, useTaskAccess, type TaskAccess, type TaskCapability } from "./task-access";
 
 export function TaskAccessProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const taskPage = pathname.startsWith(ROUTE.TASKS) ? pathname : "";
   const [rights, setRights] = useState<TaskAccess>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -16,7 +18,7 @@ export function TaskAccessProvider({ children }: { children: ReactNode }) {
       current?.abort();
       current = new AbortController();
       const { signal } = current;
-      taskClient.getMyTaskAccess({}, { ...taskCallOptions, signal }).then(
+      taskClient.getMyTaskAccess({ includeCounts: !!taskPage }, { ...taskCallOptions, signal }).then(
         (data) => {
           if (signal.aborted) return;
           setRights(data);
@@ -35,7 +37,7 @@ export function TaskAccessProvider({ children }: { children: ReactNode }) {
       current?.abort();
       window.removeEventListener("focus", refresh);
     };
-  }, [attempt]);
+  }, [attempt, taskPage]);
 
   function retry() {
     setFailed(false);

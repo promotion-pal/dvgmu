@@ -28,7 +28,7 @@ export default function MyTasksPage() {
           Мои заявки
         </h1>
         <Button asChild>
-          <Link to={ROUTE.TASKS}>Каталог услуг</Link>
+          <Link to={ROUTE.TASKS}>Подать заявку</Link>
         </Button>
       </div>
       <TaskFilters />

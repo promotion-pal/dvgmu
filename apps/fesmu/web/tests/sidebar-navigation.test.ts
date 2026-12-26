@@ -105,6 +105,7 @@ test("task menu and direct links require the same grants", async (t) => {
     ] as const;
     for (const rights of [
         undefined,
+        { canExecute: false, canViewQueues: false, canViewAnalytics: false, reviewCount: 1 },
         { canExecute: false, canViewQueues: false, canViewAnalytics: false },
         { canExecute: true, canViewQueues: false, canViewAnalytics: false },
         { canExecute: false, canViewQueues: true, canViewAnalytics: true },
@@ -112,10 +113,15 @@ test("task menu and direct links require the same grants", async (t) => {
     ]) {
         const urls = visibleGroups(() => false, () => false, [], null, rights)
             .flatMap(group => group.items.map(item => item.url));
-        for (const url of [ROUTE.TASKS, ROUTE.MY_TASKS, ROUTE.TASK_REVIEW]) assert.ok(urls.includes(url));
+        assert.ok(urls.includes(ROUTE.MY_TASKS));
+        assert.equal(urls.includes(ROUTE.TASK_WORK), !!rights && Object.values(rights).some(Boolean));
+        const { workSections } = await vite.ssrLoadModule("/src/features/tasks/workspace.ts");
+        const tabs = workSections(rights, false).map((link: { to: string }) => link.to);
+        assert.equal(tabs.includes(ROUTE.TASK_REVIEW), !!rights?.reviewCount);
         for (const [url, requires] of pages) {
             const allowed = rights?.[requires] ?? false;
-            assert.equal(urls.includes(url), allowed, url);
+            assert.equal(urls.includes(url), false, url);
+            assert.equal(tabs.includes(url), allowed, url);
             const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] },
                 createElement(TaskAccessContext.Provider, { value: { rights, failed: false } },
                     createElement(Routes, null,
@@ -181,10 +187,10 @@ test("portal sections preserve every authorized destination across permission se
             assert.equal(searchSections(sections, "Пользователи")[0].items[0].url, ROUTE.USER.USERS);
             assert.equal(searchSections(sections, "сотрудники")[0].items[0].url, ROUTE.USER.EMPLOYEES);
             assert.equal(urls.includes(ROUTE.EXAM_TEST), allowed === combined);
-            assert.equal(urls.includes(ROUTE.WORK_QUEUES), allowed === combined);
+            assert.equal(urls.includes(ROUTE.TASK_WORK), true);
         } else if (role === STAFF) {
             assert.equal(sections[0].label, allowed === combined ? "Заявки и опросы" : "Сервис заявок");
-            assert.equal(actions[0] === ROUTE.ASSIGNED_TASKS, urls.includes(ROUTE.ASSIGNED_TASKS));
+            assert.equal(actions[0] === ROUTE.TASK_WORK, urls.includes(ROUTE.TASK_WORK));
         } else if (role === TEACHER) {
             assert.equal(sections[0].label, "Расписание");
             assert.equal(actions[0], ROUTE.SCHEDULA);
@@ -202,7 +208,7 @@ test("student shortcuts keep extra grants searchable alongside personal services
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;
     const { sectionGroups, quickActions, searchSections } = await vite.ssrLoadModule("/src/widgets/layout/navigation.ts") as typeof Navigation;
     const role = UserRole.STUDENT;
-    const direct = [ROUTE.SCHEDULA, ROUTE.EXAM_TEST, ROUTE.MY.CERTIFICATE, ROUTE.EXAM_TESTS.MY_RESULTS, ROUTE.LIBRARY.CATALOG, ROUTE.TASKS];
+    const direct = [ROUTE.SCHEDULA, ROUTE.EXAM_TEST, ROUTE.MY.CERTIFICATE, ROUTE.EXAM_TESTS.MY_RESULTS, ROUTE.LIBRARY.CATALOG, ROUTE.MY_TASKS];
     for (const manage of [false, true]) {
         const allowed = visibleGroups((...roles) => roles.includes(role),
             (...codes) => manage && codes.includes("test.manage"), [role]);
@@ -361,7 +367,7 @@ test("home picks three role actions after checking permissions, available servic
             assert.ok(urls.every(url => items.some(item => item.url === url)));
             if (!showCalendar) assert.ok(!urls.includes(ROUTE.SCHEDULA));
         }
-        const offline = items.filter(item => item.url !== ROUTE.TASKS);
+        const offline = items.filter(item => item.url !== ROUTE.MY_TASKS && item.url !== ROUTE.TASK_WORK);
         const urls = quickActions(role, offline, false).map(item => item.url);
         if (role === STAFF) assert.deepEqual(urls, [hall, ROUTE.PURCHASE.V3, MANUALS]);
         if (role === TEACHER) assert.deepEqual(urls, [MANUALS, hall, CATALOG]);
@@ -369,7 +375,7 @@ test("home picks three role actions after checking permissions, available servic
         if (role === ADMIN) assert.deepEqual(urls, ["/lk/users?tab=permissions", ROUTE.USER.STUDENTS, ROUTE.USER.EMPLOYEES]);
     }
     const staff = sectionGroups(visibleGroups(() => true, () => true, [STAFF]), STAFF)
-        .flatMap(group => group.items).filter(item => item.url !== ROUTE.TASKS);
+        .flatMap(group => group.items).filter(item => item.url !== ROUTE.MY_TASKS && item.url !== ROUTE.TASK_WORK);
     assert.deepEqual(quickActions(STAFF, staff, false).map(item => item.url), [hall, ROUTE.SCHEDULA_PLANNER, ROUTE.PURCHASE.V3]);
 });
 
@@ -385,7 +391,7 @@ test("custom shortcuts keep their order and use role defaults for inaccessible o
     const hall = ROUTE.STUDY.SCHEDULE_HALL;
     const urls = (preferred: string[], lessons = false) => quickActions(role, items, lessons, preferred).map(item => item.url);
     assert.deepEqual(urls([CATALOG, MANUALS, hall]), [CATALOG, MANUALS, hall]);
-    assert.deepEqual(urls([CATALOG, ROUTE.SCHEDULA_PLANNER, CATALOG]), [CATALOG, hall, ROUTE.TASKS]);
+    assert.deepEqual(urls([CATALOG, ROUTE.SCHEDULA_PLANNER, CATALOG]), [CATALOG, hall, ROUTE.MY_TASKS]);
     assert.deepEqual(urls([ROUTE.SCHEDULA, MANUALS, CATALOG]), [MANUALS, CATALOG, hall]);
     assert.deepEqual(urls([ROUTE.SCHEDULA, MANUALS, CATALOG], true), [ROUTE.SCHEDULA, MANUALS, CATALOG]);
     assert.deepEqual(urls([]), quickActions(role, items, false).map(item => item.url));

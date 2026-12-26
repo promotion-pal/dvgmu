@@ -32,6 +32,8 @@ export type Section = ReturnType<typeof visibleGroups>[number]["items"][number] 
 export type Panel = "search" | "directory" | "favorites" | "account";
 
 function sectionUrl(url: string, items: { url: string }[]) {
+  if (url === ROUTE.TASKS) return ROUTE.MY_TASKS;
+  if (url.startsWith(ROUTE.TASKS + "/") && !url.startsWith(ROUTE.MY_TASKS)) return ROUTE.TASK_WORK;
   if (url !== ROUTE.FACILITIES && url !== ROUTE.USER.INFRASTRUCTURE) return url;
   return items.find(item => item.url === ROUTE.USER.INFRASTRUCTURE || item.url === ROUTE.FACILITIES)?.url ?? url;
 }
@@ -76,7 +78,7 @@ const studentLinks: string[] = [
   ROUTE.MY.CERTIFICATE,
   ROUTE.EXAM_TESTS.MY_RESULTS,
   ROUTE.LIBRARY.CATALOG,
-  ROUTE.TASKS,
+  ROUTE.MY_TASKS,
 ];
 
 function orderedCategories(role: UserRole) {
@@ -107,7 +109,7 @@ export function sectionGroups(allowed: ReturnType<typeof visibleGroups>, role: U
   const labels = new Map(actions[role]);
   // Two independent services share the title «Заявки» in the original menu.
   const urls = new Set(allowed.flatMap((group) => group.items.map((item) => item.url)));
-  const bothServices = urls.has(ROUTE.USER.TICKETS) && urls.has(ROUTE.TASKS);
+  const bothServices = urls.has(ROUTE.USER.TICKETS) && urls.has(ROUTE.MY_TASKS);
   for (const { label, items } of allowed) {
     for (const item of items) {
       const byUrl = order.findIndex(
@@ -118,8 +120,6 @@ export function sectionGroups(allowed: ReturnType<typeof visibleGroups>, role: U
       const section = { ...item, source: label, action: labels.get(item.url === ROUTE.USER.INFRASTRUCTURE ? ROUTE.FACILITIES : item.url) };
       if (bothServices && item.url === ROUTE.USER.TICKETS) {
         section.title += " по общежитиям и учебным корпусам";
-      } else if (bothServices && item.url === ROUTE.TASKS) {
-        section.title += " · Каталог услуг";
       }
       if (role === UserRole.STUDENT && studentLinks.includes(item.url)) {
         primary.items.push(section);
@@ -166,7 +166,7 @@ export function searchSections(groups: ReturnType<typeof sectionGroups>, query: 
 
 const calendar = [ROUTE.SCHEDULA, "Открыть расписание"] as const;
 const hall = [ROUTE.STUDY.SCHEDULE_HALL, "Заказать зал"] as const;
-const request = [ROUTE.TASKS, "Подать заявку"] as const;
+const request = [ROUTE.MY_TASKS, "Мои заявки"] as const;
 const planner = [ROUTE.SCHEDULA_PLANNER, "Открыть шахматку"] as const;
 const manuals = [ROUTE.LIBRARY.MANUALS, "Открыть методички"] as const;
 const catalog = [ROUTE.LIBRARY.CATALOG, "Открыть каталог"] as const;
@@ -188,7 +188,7 @@ const actions: Record<UserRole, Action[]> = {
     catalog,
   ],
   [UserRole.STAFF]: [
-    [ROUTE.ASSIGNED_TASKS, "Назначено мне"],
+    [ROUTE.TASK_WORK, "Работа с заявками"],
     hall,
     planner,
     request,
