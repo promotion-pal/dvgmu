@@ -17,7 +17,24 @@ func NewDirectionStorage(db *gorm.DB) *DirectionStorage {
 }
 
 func (s *DirectionStorage) Create(ctx context.Context, direction *models.Direction) error {
-	return s.db.WithContext(ctx).Create(direction).Error
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if direction.ReviewQueueCode != nil {
+			if err := checkReserve(tx, *direction.ReviewQueueCode); err != nil {
+				return err
+			}
+		}
+		return tx.Create(direction).Error
+	})
+}
+func checkReserve(tx *gorm.DB, code string) error {
+	active, err := lockRouteQueues(tx, []string{code})
+	if err != nil {
+		return err
+	}
+	if !active[code] {
+		return ErrReviewQueueInactive
+	}
+	return nil
 }
 
 func (s *DirectionStorage) Get(ctx context.Context, id int64) (models.Direction, error) {
@@ -35,15 +52,22 @@ func (s *DirectionStorage) List(ctx context.Context, afterID int64, limit int) (
 
 func (s *DirectionStorage) Update(ctx context.Context, id int64, changes map[string]any) (models.Direction, error) {
 	var direction models.Direction
-	result := s.db.WithContext(ctx).Model(&direction).Clauses(clause.Returning{}).
-		Where("id = ?", id).Updates(changes)
-	if result.Error != nil {
-		return direction, result.Error
-	}
-	if result.RowsAffected == 0 {
-		return direction, gorm.ErrRecordNotFound
-	}
-	return direction, nil
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if code, ok := changes["review_queue_code"].(string); ok {
+			if err := checkReserve(tx, code); err != nil {
+				return err
+			}
+		}
+		result := tx.Model(&direction).Clauses(clause.Returning{}).Where("id = ?", id).Updates(changes)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
+	return direction, err
 }
 
 func (s *DirectionStorage) Delete(ctx context.Context, id int64) (models.Direction, error) {

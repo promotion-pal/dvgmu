@@ -369,7 +369,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
 		} else {
-			routeVersion, err = routeNewTask(tx, &task, serviceID, service.RequiredRoute || task.Confidential)
+			routeVersion, err = routeNewTask(tx, &task, serviceID, service.DirectionID, service.RequiredRoute || task.Confidential)
 			if err != nil {
 				return err
 			}
@@ -418,7 +418,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 	return task, err
 }
 
-func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool) (int64, error) {
+func routeNewTask(tx *gorm.DB, task *models.Task, serviceID, directionID int64, required bool) (int64, error) {
 	routes, err := readServiceRoutes(tx, serviceID)
 	if err != nil {
 		return 0, err
@@ -446,7 +446,7 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool
 	} else if required {
 		return 0, ErrRequiredRouteUnavailable
 	} else {
-		task.QueueID, err = activeReviewQueue(tx)
+		task.QueueID, err = activeReviewQueue(tx, directionID)
 		if err == nil && task.QueueID == nil {
 			return 0, ErrRequiredRouteUnavailable
 		}
@@ -567,7 +567,7 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 				return err
 			}
 			task.QueueID = &stage.QueueCode
-		} else if _, err := routeNewTask(tx, &task, id, entry.RequiredRoute || entry.Confidential); err != nil {
+		} else if _, err := routeNewTask(tx, &task, id, entry.DirectionID, entry.RequiredRoute || entry.Confidential); err != nil {
 			return err
 		}
 		if task.QueueID == nil {

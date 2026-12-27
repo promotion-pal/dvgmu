@@ -1,9 +1,17 @@
+import { newCode } from "./service-code";
 import { Trash2Icon } from "lucide-react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { CommonControlState, CommonError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 
 export const dictionaryPage = "portal-page w-full min-w-0 px-(--gutter) pt-4 pb-8";
@@ -23,9 +31,7 @@ export function DictionaryHeading({
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="h1">
-          {title}
-        </h1>
+        <h1 className="h1">{title}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
       </div>
       {action}
@@ -92,51 +98,83 @@ export function DictionaryData<T>({
 
 export type DictionaryValues = { name: string; code: string; sortOrder: number };
 
+export const dictionaryDialog =
+  "max-sm:h-dvh max-sm:[max-block-size:100dvh]! max-sm:w-screen max-sm:max-w-none max-sm:rounded-none max-sm:content-start sm:max-h-[90dvh]";
+export type Creation = { creating: boolean; closeCreate: () => void };
+
+export function DictionarySearch({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  return (
+    <label className="grid min-w-0 flex-1 basis-52 gap-1 text-sm font-medium text-muted-foreground">
+      Поиск
+      <Input
+        type="search"
+        className="text-foreground"
+        placeholder="По названию"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  );
+}
+
 export function DictionaryFields({
   entry,
   label,
   children,
+  prefix,
 }: {
-  entry?: DictionaryValues;
+  prefix: string;
+  entry?: Pick<DictionaryValues, "name" | "code"> & { sortOrder?: number };
   label: string;
   children?: ReactNode;
 }) {
+  const [code] = useState(() => entry?.code ?? newCode(prefix));
   return (
-    <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
+    <div className="grid min-w-0 gap-3">
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         {label}
         <Input name="name" defaultValue={entry?.name} maxLength={150} required />
       </label>
       {children}
-      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-        Код
-        <Input
-          name="code"
-          defaultValue={entry?.code}
-          maxLength={64}
-          pattern="[a-z0-9][a-z0-9_\-]{0,63}"
-          title="Строчные латинские буквы, цифры, дефис или подчёркивание"
-          required
-        />
-      </label>
-      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-        Порядок сортировки
-        <Input
-          name="sortOrder"
-          type="number"
-          min={-2147483648}
-          max={2147483647}
-          step={1}
-          defaultValue={entry?.sortOrder ?? 0}
-          required
-        />
-      </label>
+      <details className="min-w-0 border-t pt-2">
+        <summary className="cursor-pointer py-2 font-medium">Дополнительные настройки</summary>
+        <div className="grid min-w-0 gap-3">
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+            Код
+            <Input
+              name="code"
+              defaultValue={code}
+              readOnly={prefix === "queue-" && !!entry}
+              maxLength={64}
+              pattern="[a-z0-9][a-z0-9_\-]{0,63}"
+              title="Строчные латинские буквы, цифры, дефис или подчёркивание"
+              required
+            />
+          </label>
+          {prefix !== "queue-" && (
+            <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+              Порядок сортировки
+              <Input
+                name="sortOrder"
+                type="number"
+                min={-2147483648}
+                max={2147483647}
+                step={1}
+                defaultValue={entry?.sortOrder ?? 0}
+                required
+              />
+            </label>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
 
 function saveError(error: unknown) {
   switch (ConnectError.from(error).code) {
+    case Code.FailedPrecondition:
+      return "Проверьте, что выбранная очередь активна.";
     case Code.AlreadyExists:
       return "Запись с таким кодом уже существует.";
     case Code.InvalidArgument:
@@ -226,6 +264,9 @@ export function SaveButton({
   );
 }
 
+export const dictionaryFilterClass =
+  "portal-filters grid w-full max-w-xs gap-1 text-sm font-medium text-muted-foreground";
+
 export function ActivityFilter({
   value,
   onChange,
@@ -236,7 +277,7 @@ export function ActivityFilter({
   allLabel?: string;
 }) {
   return (
-    <label className="portal-filters grid w-full max-w-xs gap-1 text-sm font-medium text-muted-foreground">
+    <label className={dictionaryFilterClass}>
       Состояние
       <select
         className={selectClass}
@@ -275,9 +316,11 @@ export function DeleteDictionaryEntry({
     } catch (cause) {
       const code = ConnectError.from(cause).code;
       if (code !== Code.NotFound) {
-        setError(code === Code.FailedPrecondition
-          ? "Запись используется и не может быть удалена."
-          : "Не удалось удалить запись. Попробуйте ещё раз.");
+        setError(
+          code === Code.FailedPrecondition
+            ? "Запись используется и не может быть удалена."
+            : "Не удалось удалить запись. Попробуйте ещё раз.",
+        );
         setPending(false);
         return;
       }
@@ -289,20 +332,36 @@ export function DeleteDictionaryEntry({
 
   return (
     <>
-      <Button type="button" variant="outline" size="icon-sm" className="text-destructive hover:text-destructive"
-        aria-label={`Удалить «${name}»`} title="Удалить" onClick={() => {
-        setError("");
-        setOpen(true);
-      }}>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon-sm"
+        className="text-destructive hover:text-destructive"
+        aria-label={`Удалить «${name}»`}
+        title="Удалить"
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
+      >
         <Trash2Icon />
       </Button>
-      <Dialog open={open} onOpenChange={(next) => { if (!pending) setOpen(next); }}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!pending) setOpen(next);
+        }}
+      >
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>Удалить «{name}»?</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
               Отмена

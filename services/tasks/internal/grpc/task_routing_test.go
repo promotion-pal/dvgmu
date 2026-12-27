@@ -38,7 +38,7 @@ func TestTaskDepartmentRouting(t *testing.T) {
  WHERE s.code='certificate-new' AND p.code='certificate-standard'`, entry.ID).Error)
 	must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionRegistrar, UserUUID: first}).Error)
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('one','One'),('two','Two'),('general','General'),('triage','Triage')").Error)
-	must(db.Exec("INSERT INTO review_queue_settings VALUES (1,'triage')").Error)
+	must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
 	rules := []models.ServiceRouteRule{
 		{ApplicantDepartmentID: it.String(), QueueID: "one", Active: true},
 		{ApplicantDepartmentID: hr.String(), QueueID: "two", Active: true},
@@ -171,9 +171,25 @@ func TestRequiredRoute(t *testing.T) {
 	if initial.Service.GetRequiredRoute() {
 		t.Fatal("unexpected default")
 	}
+	directions := service.NewDirectionService(storage.NewDirectionStorage(db))
+	otherCode := "triage"
+	other, err := directions.CreateWithReviewQueue(ctx, "other", "Other", 0, &otherCode)
+	must(err)
+	blocked() // A legacy global setting cannot receive this direction’s requests.
+	must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
 	must(db.Exec("UPDATE queues SET active=false WHERE code='triage'").Error)
 	blocked()
+	if _, err := directions.Update(ctx, dir.ID, service.DirectionUpdate{ReviewQueueCode: &otherCode}); err == nil {
+		t.Fatal("disabled reserve accepted")
+	}
 	must(db.Exec("UPDATE queues SET active=true WHERE code='triage'").Error)
+	secondReserve := "one"
+	other, err = directions.Update(ctx, other.ID, service.DirectionUpdate{ReviewQueueCode: &secondReserve})
+	must(err)
+	if directionMessage(other, false).ReviewQueueCode != nil || directionMessage(other, true).GetReviewQueueCode() != secondReserve {
+		t.Fatal("reserve visibility")
+	}
+
 	save(&on)
 	if initial.Version == config().Version {
 		t.Fatal("version unchanged")
@@ -204,7 +220,7 @@ func TestRequiredRoute(t *testing.T) {
 	}
 	c := config()
 	c.Service.DescriptionRequired = &on
-	_, err := catalog.SaveServiceConfiguration(ctx, connect.NewRequest(&api.SaveServiceConfigurationRequest{Service: c.Service, Form: c.Form, Routes: c.Routes, ExpectedVersion: c.Version}))
+	_, err = catalog.SaveServiceConfiguration(ctx, connect.NewRequest(&api.SaveServiceConfigurationRequest{Service: c.Service, Form: c.Form, Routes: c.Routes, ExpectedVersion: c.Version}))
 	must(err)
 	if !config().Service.GetDescriptionRequired() {
 		t.Fatal("description setting missing")
@@ -230,7 +246,7 @@ func TestRequiredRoute(t *testing.T) {
 	must(db.Model(&old).Update("queue_id", nil).Error)
 	store := storage.NewQueueStorage(db)
 	actor := uuid.NewString()
-	recoverOne := func() error { return store.RecoverReviewTask(ctx, actor, old.Number, "triage") }
+	recoverOne := func() error { return store.RecoverReviewTask(ctx, actor, old.Number, "triage", dir.ID) }
 	if recoverOne() == nil {
 		t.Fatal("recovered without permissions")
 	}
@@ -241,7 +257,19 @@ func TestRequiredRoute(t *testing.T) {
 		t.Fatal("confidential task recovered into shared queue")
 	}
 	must(db.Model(&old).Update("confidential", false).Error)
-	if store.RecoverReviewTask(ctx, actor, old.Number, "one") == nil {
+	must(db.Create(&models.DirectionAccess{DirectionID: other.ID, Role: models.DirectionAssigner, UserUUID: actor}).Error)
+	_, err = directions.Update(ctx, other.ID, service.DirectionUpdate{ReviewQueueCode: &otherCode})
+	must(err)
+	if store.RecoverReviewTask(ctx, actor, old.Number, "triage", other.ID) == nil {
+		t.Fatal("recovered through a different direction sharing this queue")
+	}
+	clear := ""
+	cleared, err := directions.Update(ctx, other.ID, service.DirectionUpdate{ReviewQueueCode: &clear})
+	must(err)
+	if cleared.ReviewQueueCode != nil {
+		t.Fatal("reserve not cleared")
+	}
+	if store.RecoverReviewTask(ctx, actor, old.Number, "one", dir.ID) == nil {
 		t.Fatal("unexpected destination")
 	}
 	must(recoverOne())

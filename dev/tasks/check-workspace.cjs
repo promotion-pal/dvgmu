@@ -10,7 +10,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       page.setDefaultTimeout(5000);
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      let role, access, assigned = false, reviewWrites = 0;
+      let role, access, assigned = false, reviewWrites = 0, reviewQueueCode;
       await page.route(/\/(contract\.|tasks\.service\.)/, async route => {
         const method = route.request().url().split("/").pop();
         if (method === "AssignTask") {
@@ -19,7 +19,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert(!body.replaceExisting);
           assigned = true;
         }
-        if (method === "UpdateReviewQueue") {
+        if (method === "UpdateDirection") {
+          reviewQueueCode = route.request().postDataJSON().reviewQueueCode;
           reviewWrites++;
           return route.fulfill({ json: route.request().postDataJSON() });
         }
@@ -39,7 +40,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             { id: "a2", name: "Аудитория 101", location: "Второй корпус · этаж 1" },
           ] },
           SaveServiceConfiguration: {serviceId: "2"},
-          ListDirections: { directions:[{id:"1",name:"Учёба",active:true}] },
+          ListDirections: { directions:[{id:"1",code:"study",name:"Учёба",active:true,reviewQueueCode}] },
           ListRequestServices: {services:[{id:"1",directionId:"1",name:"Выписка",description:"Итоги сессии",completionMinutes:120,pdfAvailable:true,active:true}]},
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
@@ -165,31 +166,26 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await nav.getByText("В работе").click();
           await page.waitForURL("**/lk/tasks/assigned");
           await page.goto(origin+"/lk/tasks/admin?tab=queues");
-          const reserve = page.locator("section[aria-labelledby=review-queue-heading]");
-          const choose = reserve.getByRole("button", {name:"Выбрать резервную очередь"});
-          const editReserve = reserve.getByRole("button", {name:"Изменить резервную очередь"});
           const modal = page.getByRole("dialog");
-          const selectReserve = modal.getByRole("combobox");
-          const setReserve = modal.getByRole("button", {name:"Назначить резервной"});
-          await choose.click();
-          assert(await setReserve.isDisabled());
-          await selectReserve.selectOption("common");
-          await modal.getByText(/новые заявки поступят в «Общая»/).waitFor();
-          assert(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-          await modal.getByText("Отмена").click();
-          assert.equal(reviewWrites,0);
-          await choose.click();
-          await selectReserve.selectOption("special");
-          await setReserve.click();
-          await reserve.getByText("Отдельная",{exact:true}).waitFor();
-          await editReserve.click();
-          await selectReserve.selectOption("common");
-          await setReserve.click();
-          await reserve.getByText("Общая",{exact:true}).waitFor();
-          await editReserve.click();
-          await selectReserve.selectOption("");
-          await modal.getByRole("button", {name:"Отключить резервную очередь"}).click();
-          await choose.waitFor();
+          for (const [tab, title] of [["Очереди","Создать очередь"],["Статусы","Создать статус"],["Приоритеты","Создать приоритет"],["Направления","Создать направление"]]) {
+            await page.getByRole("tab",{name:tab,exact:true}).click();
+            await page.getByRole("button",{name:title,exact:true}).click();
+            await modal.getByRole("heading",{name:title}).waitFor();
+            assert(await modal.locator("input[name=code]").inputValue());
+            assert(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth));
+            await page.keyboard.press("Escape");
+            await modal.waitFor({state:"hidden"});
+          }
+          const dictionarySearch = page.getByPlaceholder("По названию",{exact:true});
+          await dictionarySearch.fill("несуществующее");
+          await page.getByText("Ничего не найдено.",{exact:true}).waitFor();
+          await dictionarySearch.fill("учё");
+          for(const [code,label] of [["special","Отдельная"],["common","Общая"],["","Не назначена"]]){
+            await page.getByRole("button",{name:"Изменить направление"}).click();
+            await modal.getByRole("combobox").selectOption(code);
+            await modal.getByRole("button",{name:"Сохранить",exact:true}).click();
+            await page.getByRole("row").filter({hasText:label}).waitFor();
+          }
           assert.equal(reviewWrites,3);
           await page.goto(origin+"/lk/tasks/admin/services/1");
           const settings = page.getByRole("navigation", {name: "Настройки услуги"});

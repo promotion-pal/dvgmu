@@ -3,7 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { Input } from "@/shared/ui/input";
 import { toast } from "sonner";
 import { ServiceOverview, BackLink, Preview, PreviewDialog } from "./service-overview";
-import { duration, fieldsList, audiences, sections, type Section } from "./service-summary";
+import { duration, formSummary, audiences, sections, type Section } from "./service-summary";
 import { ServiceBasicFields } from "./service-basic-fields";
 import { previewTitle, titleProblem } from "./service-title";
 
@@ -61,7 +61,7 @@ async function loadConfiguration(id: bigint | undefined, signal: AbortSignal) {
 export type EditorData = Awaited<ReturnType<typeof loadConfiguration>>;
 
 const steps = [
-  ["info", "Какую услугу смогут заказать?"],
+  ["info", "Название услуги и доступ"],
   ["form", "Что нужно заполнить заявителю?"],
   ["process", "Как обрабатывать заявки?"],
   ["routes", "Куда направлять заявки?"],
@@ -151,7 +151,7 @@ export default function TaskServiceEditor() {
                           ? "Выдача справки через журнал"
                           : c?.pdfTemplate
                             ? "PDF · " + c.pdfTemplate
-                            : "Результат в карточке заявки"}
+                            : "Ответ в карточке заявки"}
                       </h2>
                       {c?.certificateJournal ? (
                         <p>
@@ -508,7 +508,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
     ]
       .filter(Boolean)
       .join(" · "),
-    fieldsList(basic, confidential, fields),
+    formSummary(basic, confidential, fields, descriptionRequired),
     stages
       ? "Несколько этапов"
       : [
@@ -527,7 +527,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
           )
           .join(" / ")
       : activeQueues.map((q) => q?.name).join(", ") || "Очередь не выбрана",
-    [duration(completionMinutes), afterCreation ? "Подключить PDF после создания" : "Результат в карточке"]
+    [duration(completionMinutes), afterCreation ? "Подключить PDF после создания" : "Ответ в карточке заявки"]
       .filter(Boolean)
       .join(" · "),
   ];
@@ -600,7 +600,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                       onChange={(e) => patch({ name: e.target.value })}
                       required
                       maxLength={150}
-                      placeholder="Как в каталоге заявителя"
+                      placeholder="Например, ремонт компьютера"
                     />
                   </label>
                   <label className={fieldLabel}>
@@ -608,7 +608,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                     <Textarea
                       value={description}
                       onChange={(e) => patch({ description: e.target.value })}
-                      placeholder="В каких случаях обращаться и что подготовить"
+                      placeholder="Расскажите, в каких случаях подавать заявку и что указать в ней."
                     />
                   </label>
                   <div className="grid gap-4 @min-[40rem]/page:grid-cols-2">
@@ -641,9 +641,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                     </TaskToggleRow>
                     {confidential && (
                       <p className="mt-2 text-sm text-muted-foreground">
-                        Содержание доступно автору и назначенному специалисту. Диспетчер назначает исполнителя без
-                        просмотра обращения. Подача за другого человека отключена. Нужна активная очередь.
-                        Действует только для новых заявок.
+                        Текст обращения видят только заявитель и назначенный специалист. Диспетчер выбирает специалиста, не видя текста. Подать заявку можно только за себя. Для приёма заявок нужна активная очередь. Эти условия действуют только для новых заявок.
                       </p>
                     )}
                   </div>
@@ -736,7 +734,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                   <div className={dictionaryCard + " grid gap-2"}>
                     <h2 className="font-semibold">Исполнителей в направлении — {configuration?.executorCount}</h2>
                     <p className="text-sm text-muted-foreground">
-                      Права действуют для всего направления. Сохраните изменения очередей перед переходом.
+                      Если вы изменили очередь, сначала сохраните её. Права сотрудников распространяются на все услуги направления.
                     </p>
                     <Link className="w-fit text-primary underline" to="?edit=access">
                       Настроить исполнителей и права
@@ -744,7 +742,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    Исполнители определяются правами направления. Проверить состав можно после создания услуги.
+                    После создания услуги вы сможете проверить, кто из сотрудников направления может брать заявки в работу.
                   </p>
                 )}
               </>
@@ -784,8 +782,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                   <div className="rounded-xl bg-muted p-4 text-sm">
                     {configuration?.stageNames.length ? (
                       <p className="mb-2 wrap-anywhere">
-                        Действуют этапы обработки · {configuration.stageNames.join(", ")}. Их действия
-                        настраиваются отдельно.
+                        Чтобы изменить порядок работы или выбрать исполнителей, откройте настройки этапов.
                       </p>
                     ) : null}
                     <Link className="font-medium text-primary underline" to="?edit=stages">
@@ -851,7 +848,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                     />
                     <span>
                       <span className="block font-medium">
-                        {key === "card" ? "Результат в карточке" : "Документ PDF"}
+                        {key === "card" ? "Ответ в карточке заявки" : "Документ PDF"}
                       </span>
                       <span className="text-sm text-muted-foreground">
                         {key === "card"

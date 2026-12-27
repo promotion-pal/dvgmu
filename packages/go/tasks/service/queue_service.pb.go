@@ -545,6 +545,7 @@ type RecoverReviewTaskRequest struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Number            string                 `protobuf:"bytes,1,opt,name=number,proto3" json:"number,omitempty"`
 	ExpectedQueueCode string                 `protobuf:"bytes,2,opt,name=expected_queue_code,json=expectedQueueCode,proto3" json:"expected_queue_code,omitempty"`
+	DirectionId       int64                  `protobuf:"varint,3,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -591,6 +592,13 @@ func (x *RecoverReviewTaskRequest) GetExpectedQueueCode() string {
 		return x.ExpectedQueueCode
 	}
 	return ""
+}
+
+func (x *RecoverReviewTaskRequest) GetDirectionId() int64 {
+	if x != nil {
+		return x.DirectionId
+	}
+	return 0
 }
 
 type RecoverReviewTaskResponse struct {
@@ -837,10 +845,11 @@ const file_tasks_service_queue_service_proto_rawDesc = "" +
 	"\a_active\"k\n" +
 	"\x14ListMyQueuesResponse\x12+\n" +
 	"\x06queues\x18\x01 \x03(\v2\x13.tasks.entity.QueueR\x06queues\x12&\n" +
-	"\x0fnext_after_code\x18\x02 \x01(\tR\rnextAfterCode\"b\n" +
+	"\x0fnext_after_code\x18\x02 \x01(\tR\rnextAfterCode\"\x85\x01\n" +
 	"\x18RecoverReviewTaskRequest\x12\x16\n" +
 	"\x06number\x18\x01 \x01(\tR\x06number\x12.\n" +
-	"\x13expected_queue_code\x18\x02 \x01(\tR\x11expectedQueueCode\"\x1b\n" +
+	"\x13expected_queue_code\x18\x02 \x01(\tR\x11expectedQueueCode\x12!\n" +
+	"\fdirection_id\x18\x03 \x01(\x03R\vdirectionId\"\x1b\n" +
 	"\x19RecoverReviewTaskResponse\"\x17\n" +
 	"\x15GetReviewQueueRequest\"K\n" +
 	"\x16GetReviewQueueResponse\x12\"\n" +
@@ -854,7 +863,7 @@ const file_tasks_service_queue_service_proto_rawDesc = "" +
 	"\x19UpdateReviewQueueResponse\x12\"\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tH\x00R\tqueueCode\x88\x01\x01B\r\n" +
-	"\v_queue_code2\xe2\x05\n" +
+	"\v_queue_code2\xec\x05\n" +
 	"\fQueueService\x12T\n" +
 	"\vCreateQueue\x12!.tasks.service.CreateQueueRequest\x1a\".tasks.service.CreateQueueResponse\x12K\n" +
 	"\bGetQueue\x12\x1e.tasks.service.GetQueueRequest\x1a\x1f.tasks.service.GetQueueResponse\x12Q\n" +
@@ -862,9 +871,9 @@ const file_tasks_service_queue_service_proto_rawDesc = "" +
 	"ListQueues\x12 .tasks.service.ListQueuesRequest\x1a!.tasks.service.ListQueuesResponse\x12T\n" +
 	"\vUpdateQueue\x12!.tasks.service.UpdateQueueRequest\x1a\".tasks.service.UpdateQueueResponse\x12W\n" +
 	"\fListMyQueues\x12\".tasks.service.ListMyQueuesRequest\x1a#.tasks.service.ListMyQueuesResponse\x12f\n" +
-	"\x11RecoverReviewTask\x12'.tasks.service.RecoverReviewTaskRequest\x1a(.tasks.service.RecoverReviewTaskResponse\x12]\n" +
-	"\x0eGetReviewQueue\x12$.tasks.service.GetReviewQueueRequest\x1a%.tasks.service.GetReviewQueueResponse\x12f\n" +
-	"\x11UpdateReviewQueue\x12'.tasks.service.UpdateReviewQueueRequest\x1a(.tasks.service.UpdateReviewQueueResponseB\x99\x01\n" +
+	"\x11RecoverReviewTask\x12'.tasks.service.RecoverReviewTaskRequest\x1a(.tasks.service.RecoverReviewTaskResponse\x12b\n" +
+	"\x0eGetReviewQueue\x12$.tasks.service.GetReviewQueueRequest\x1a%.tasks.service.GetReviewQueueResponse\"\x03\x88\x02\x01\x12k\n" +
+	"\x11UpdateReviewQueue\x12'.tasks.service.UpdateReviewQueueRequest\x1a(.tasks.service.UpdateReviewQueueResponse\"\x03\x88\x02\x01B\x99\x01\n" +
 	"\x11com.tasks.serviceB\x11QueueServiceProtoP\x01Z\x1cfesmu/contract/tasks/service\xa2\x02\x03TSX\xaa\x02\rTasks.Service\xca\x02\rTasks\\Service\xe2\x02\x19Tasks\\Service\\GPBMetadata\xea\x02\x0eTasks::Serviceb\x06proto3"
 
 var (

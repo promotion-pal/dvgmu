@@ -67,7 +67,9 @@ type QueueServiceClient interface {
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
 	// Explicit recovery for an open, unassigned request registered without a queue.
 	RecoverReviewTask(context.Context, *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error)
+	// Deprecated: do not use.
 	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
+	// Deprecated: do not use.
 	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
 
@@ -176,11 +178,15 @@ func (c *queueServiceClient) RecoverReviewTask(ctx context.Context, req *connect
 }
 
 // GetReviewQueue calls tasks.service.QueueService.GetReviewQueue.
+//
+// Deprecated: do not use.
 func (c *queueServiceClient) GetReviewQueue(ctx context.Context, req *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error) {
 	return c.getReviewQueue.CallUnary(ctx, req)
 }
 
 // UpdateReviewQueue calls tasks.service.QueueService.UpdateReviewQueue.
+//
+// Deprecated: do not use.
 func (c *queueServiceClient) UpdateReviewQueue(ctx context.Context, req *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error) {
 	return c.updateReviewQueue.CallUnary(ctx, req)
 }
@@ -195,7 +201,9 @@ type QueueServiceHandler interface {
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
 	// Explicit recovery for an open, unassigned request registered without a queue.
 	RecoverReviewTask(context.Context, *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error)
+	// Deprecated: do not use.
 	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
+	// Deprecated: do not use.
 	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
 

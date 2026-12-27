@@ -5,6 +5,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   listTaskDirections,
+  listTaskQueues,
   listTaskPriorities,
   listTaskServices,
   listTaskStatuses,
@@ -25,11 +26,15 @@ import {
   ActivityFilter,
   DeleteDictionaryEntry,
   DictionaryData,
+  DictionarySearch,
+  dictionaryDialog,
+  type Creation,
   DictionaryFields,
   DictionaryForm,
   DictionaryHeading,
   SaveButton,
   dictionaryCard,
+  dictionaryFilterClass,
   dictionaryPage,
   selectClass,
   type DictionaryValues,
@@ -38,41 +43,58 @@ import { StatusBadge } from "./status-badge";
 import { DirectionAccess } from "./direction-access";
 import "./dictionaries.css";
 import { DocumentTemplates } from "./document-templates";
-import { QueueDictionary } from "./queue-dictionary";
+import { QueueDictionary, RecoverReviewTask } from "./queue-dictionary";
 
 const tabs = [
-  { value: "services", label: "Услуги" },
-  { value: "templates", label: "Шаблоны документов" },
-  { value: "directions", label: "Направления" },
-  { value: "statuses", label: "Статусы" },
-  { value: "priorities", label: "Приоритеты" },
-  { value: "queues", label: "Очереди" },
+  { value: "services", action: "Создать услугу", label: "Услуги" },
+  { value: "templates", action: "Создать шаблон", label: "Шаблоны документов" },
+  { value: "directions", action: "Создать направление", label: "Направления" },
+  { value: "statuses", action: "Создать статус", label: "Статусы" },
+  { value: "priorities", action: "Создать приоритет", label: "Приоритеты" },
+  { value: "queues", action: "Создать очередь", label: "Очереди" },
 ];
 
 export default function TaskDictionaries() {
   const [params, setParams] = useSearchParams();
   const selected = params.get("tab");
-  const tab = tabs.find(({ value }) => value === selected)?.value ?? "services";
+  const current = tabs.find(({ value }) => value === selected) ?? tabs[0];
+  const tab = current.value;
+  const [creating, setCreating] = useState(false);
+  const creation = { creating, closeCreate: () => setCreating(false) };
+  const template = params.get("template");
+  if (tab === "templates" && template && /^(new|[1-9][0-9]*)$/.test(template))
+    return (
+      <div className={dictionaryPage}>
+        <DocumentTemplates templateId={template === "new" ? 0n : BigInt(template)} />
+      </div>
+    );
 
   return (
     <div className={dictionaryPage}>
       <DictionaryHeading
         title="Справочники"
         description={tab === "templates" ? "Создание и проверка шаблонов документов" : "Настройки сервиса заявок"}
-        action={tab === "services" && (
-          <Button asChild>
-            <Link to={ROUTE.TASK_SERVICE_NEW}>
+        action={
+          tab === "services" ? (
+            <Button asChild>
+              <Link to={ROUTE.TASK_SERVICE_NEW}>
+                <PlusIcon />
+                Создать услугу
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              onClick={() => (tab === "templates" ? setParams({ tab, template: "new" }) : setCreating(true))}
+            >
               <PlusIcon />
-              Создать услугу
-            </Link>
-          </Button>
-        )}
+              {current.action}
+            </Button>
+          )
+        }
       />
       <Tabs.Root
         value={tab}
-        onValueChange={(value) =>
-          setParams(value === "services" ? {} : { tab: value }, { replace: true })
-        }
+        onValueChange={(value) => setParams(value === "services" ? {} : { tab: value }, { replace: true })}
       >
         <Tabs.List aria-label="Справочники" className="mb-4 flex flex-wrap gap-2 border-b pb-2">
           {tabs.map(({ value, label }) => (
@@ -88,19 +110,27 @@ export default function TaskDictionaries() {
           <DocumentTemplates />
         </Tabs.Content>
         <Tabs.Content value="directions" className="outline-none">
-          <Directions />
+          <Directions {...creation} />
         </Tabs.Content>
         <Tabs.Content value="statuses" className="outline-none">
           <NamedDictionary
             label="Статус"
-            addLabel="Добавить статус"
+            {...creation}
+            addLabel="Создать статус"
             showTerminal
             load={listTaskStatuses}
             remove={(id) => taskStatuses.deleteStatus({ id }, taskCallOptions)}
             save={(entry, values, fields) => {
-              const input = { ...values, terminal: fields.has("terminal"), color: String(fields.get("color") ?? "") };
+              const input = {
+                ...values,
+                terminal: fields.has("terminal"),
+                color: String(fields.get("color") ?? ""),
+              };
               return entry
-                ? taskStatuses.updateStatus({ ...input, id: entry.id, active: fields.has("active") }, taskCallOptions)
+                ? taskStatuses.updateStatus(
+                    { ...input, id: entry.id, active: fields.has("active") },
+                    taskCallOptions,
+                  )
                 : taskStatuses.createStatus(input, taskCallOptions);
             }}
           />
@@ -108,18 +138,22 @@ export default function TaskDictionaries() {
         <Tabs.Content value="priorities" className="outline-none">
           <NamedDictionary
             label="Приоритет"
-            addLabel="Добавить приоритет"
+            {...creation}
+            addLabel="Создать приоритет"
             load={listTaskPriorities}
             remove={(id) => taskPriorities.deletePriority({ id }, taskCallOptions)}
             save={(entry, values, fields) =>
               entry
-                ? taskPriorities.updatePriority({ ...values, id: entry.id, active: fields.has("active") }, taskCallOptions)
+                ? taskPriorities.updatePriority(
+                    { ...values, id: entry.id, active: fields.has("active") },
+                    taskCallOptions,
+                  )
                 : taskPriorities.createPriority(values, taskCallOptions)
             }
           />
         </Tabs.Content>
         <Tabs.Content value="queues" className="outline-none">
-          <QueueDictionary />
+          <QueueDictionary {...creation} />
         </Tabs.Content>
       </Tabs.Root>
     </div>
@@ -128,15 +162,7 @@ export default function TaskDictionaries() {
 
 type Row = { id: bigint; cells: ReactNode[] };
 
-function DictionaryTable({
-  headings,
-  rows,
-  empty,
-}: {
-  headings: string[];
-  rows: Row[];
-  empty: string;
-}) {
+function DictionaryTable({ headings, rows, empty }: { headings: string[]; rows: Row[]; empty: string }) {
   if (rows.length === 0) {
     return <p className={`${dictionaryCard} text-sm text-muted-foreground`}>{empty}</p>;
   }
@@ -181,9 +207,10 @@ async function readServices(signal: AbortSignal, directionId?: bigint) {
         const codes = rules.filter((rule) => rule.active !== false).map((rule) => rule.queueId);
         if (!codes.length) {
           const { stages } = await taskServiceRoutes.getServiceWorkflow(
-            { serviceId: id }, { ...taskCallOptions, signal },
+            { serviceId: id },
+            { ...taskCallOptions, signal },
           );
-          codes.push(...stages.map(stage => stage.queueCode));
+          codes.push(...stages.map((stage) => stage.queueCode));
         }
         queues.set(id, [...new Set(codes)]);
       }),
@@ -205,6 +232,8 @@ function Services() {
 }
 
 function ServiceList({ directions }: { directions: { id: bigint; name: string }[] }) {
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState<boolean>();
   const [directionId, setDirectionId] = useState("");
   const [version, setVersion] = useState(0);
   const load = useCallback(
@@ -215,50 +244,70 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
 
   return (
     <div className="grid gap-3">
-      <label className="portal-filters grid w-full max-w-xs gap-1 text-sm font-medium text-muted-foreground">
-        Направление
-        <select className={selectClass} value={directionId} onChange={({ target }) => setDirectionId(target.value)}>
-          <option value="">Все направления</option>
-          {directions.map(({ id, name }) => <option key={String(id)} value={String(id)}>{name}</option>)}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <DictionarySearch value={search} onChange={setSearch} />
+        <label className={dictionaryFilterClass}>
+          Направление
+          <select
+            className={selectClass}
+            value={directionId}
+            onChange={({ target }) => setDirectionId(target.value)}
+          >
+            <option value="">Все направления</option>
+            {directions.map(({ id, name }) => (
+              <option key={String(id)} value={String(id)}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <ActivityFilter value={active} onChange={setActive} />
+      </div>
       <DictionaryData key={`${directionId}:${version}`} load={load}>
         {(services) => (
           <DictionaryTable
             headings={["Услуга", "Направление", "Очереди", "Состояние", "Действия"]}
-            empty={directionId ? "В этом направлении пока нет услуг." : "Услуг пока нет."}
-            rows={services.map((service) => ({
-              id: service.id,
-              cells: [
-                <span className="font-semibold">{service.name}</span>,
-                names.get(service.directionId) ?? "—",
-                service.queues,
-                <Badge
-                  variant="secondary"
-                  className={
-                    service.active
-                      ? "bg-muted text-success"
-                      : undefined
-                  }
-                >
-                  {service.active ? "Активна" : "Отключена"}
-                </Badge>,
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button asChild variant="outline" size="icon-sm">
-                    <Link aria-label="Изменить услугу" title="Изменить"
-                      to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}>
-                      <PencilIcon />
-                    </Link>
-                  </Button>
-                  <DeleteDictionaryEntry
-                    name={service.name}
-                    description="Вместе с услугой будут удалены её форма, настройки и маршруты."
-                    remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
-                    onDeleted={() => setVersion((previous) => previous + 1)}
-                  />
-                </div>,
-              ],
-            }))}
+            empty={
+              search || active !== undefined
+                ? "Ничего не найдено."
+                : directionId
+                  ? "В этом направлении пока нет услуг."
+                  : "Услуг пока нет."
+            }
+            rows={services
+              .filter(
+                (v) =>
+                  (active === undefined || v.active === active) &&
+                  v.name.toLowerCase().includes(search.trim().toLowerCase()),
+              )
+              .map((service) => ({
+                id: service.id,
+                cells: [
+                  <span className="font-semibold">{service.name}</span>,
+                  names.get(service.directionId) ?? "—",
+                  service.queues,
+                  <Badge variant="secondary" className={service.active ? "bg-muted text-success" : undefined}>
+                    {service.active ? "Активна" : "Отключена"}
+                  </Badge>,
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button asChild variant="outline" size="icon-sm">
+                      <Link
+                        aria-label="Изменить услугу"
+                        title="Изменить"
+                        to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service.id))}
+                      >
+                        <PencilIcon />
+                      </Link>
+                    </Button>
+                    <DeleteDictionaryEntry
+                      name={service.name}
+                      description="Вместе с услугой будут удалены её форма, настройки и маршруты."
+                      remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
+                      onDeleted={() => setVersion((previous) => previous + 1)}
+                    />
+                  </div>,
+                ],
+              }))}
           />
         )}
       </DictionaryData>
@@ -266,19 +315,21 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
   );
 }
 
-type NamedEntry = DictionaryValues & { id: bigint; terminal?: boolean; color?: string; active?: boolean };
-type NamedEditor = (
-  entry: NamedEntry | undefined,
-  values: DictionaryValues,
-  data: FormData,
-) => Promise<unknown>;
+type NamedEntry = DictionaryValues & {
+  id: bigint;
+  reviewQueueCode?: string;
+  terminal?: boolean;
+  color?: string;
+  active?: boolean;
+};
+type NamedEditor = (entry: NamedEntry | undefined, values: DictionaryValues, data: FormData) => Promise<unknown>;
 
 function EditDialog({
   entry,
   label,
   title,
   showTerminal,
-  showDirectionHint,
+  queues,
   save,
   onClose,
   onSaved,
@@ -287,7 +338,7 @@ function EditDialog({
   label: string;
   title: string;
   showTerminal?: boolean;
-  showDirectionHint?: boolean;
+  queues?: Awaited<ReturnType<typeof listTaskQueues>>;
   save: NamedEditor;
   onClose: () => void;
   onSaved: () => void;
@@ -299,14 +350,50 @@ function EditDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent className={dictionaryDialog} aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <DictionaryForm onSave={(values, data) => save(entry, values, data)} onSaved={onSaved}>
           {(saving) => (
             <>
-              <DictionaryFields entry={entry} label={label} />
+              <DictionaryFields
+                entry={entry}
+                label={label}
+                prefix={queues ? "dir-" : showTerminal ? "status-" : "priority-"}
+              >
+                {queues && (
+                  <div className="grid min-w-0 gap-1.5">
+                    <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                      Резервная очередь
+                      <select name="reserve" className={selectClass} defaultValue={entry?.reviewQueueCode ?? ""}>
+                        <option value="">Не назначена</option>
+                        {entry?.reviewQueueCode &&
+                          !queues.some((q) => q.code === entry.reviewQueueCode && q.active) && (
+                            <option value={entry.reviewQueueCode} disabled>
+                              {queues.find((q) => q.code === entry.reviewQueueCode)?.name ?? entry.reviewQueueCode}{" "}
+                              · недоступна
+                            </option>
+                          )}
+                        {queues
+                          .filter((q) => q.active)
+                          .map((q) => (
+                            <option key={q.code} value={q.code}>
+                              {q.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <p className="text-sm text-muted-foreground">
+                      Если основная очередь недоступна, сюда поступят заявки этого направления. Без резерва их
+                      нельзя будет отправить.
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Для конфиденциальных заявок и услуг с обязательным маршрутом резерв не используется.
+                    </p>
+                  </div>
+                )}
+              </DictionaryFields>
               {showTerminal && (
                 <TaskToggleRow>
                   <input type="checkbox" name="terminal" defaultChecked={entry?.terminal} />
@@ -320,7 +407,7 @@ function EditDialog({
                     <Switch name="active" defaultChecked={entry?.active} />
                     Активно
                   </TaskToggleRow>
-                  {showDirectionHint && (
+                  {queues && (
                     <p className="text-sm text-muted-foreground">
                       Услуги отключённого направления скрыты из каталога.
                     </p>
@@ -328,7 +415,7 @@ function EditDialog({
                 </div>
               )}
               <DialogFooter>
-                <SaveButton saving={saving} />
+                <SaveButton saving={saving} label={entry ? "Сохранить" : title} />
               </DialogFooter>
             </>
           )}
@@ -339,18 +426,28 @@ function EditDialog({
 }
 
 async function readDirections(signal: AbortSignal) {
-  const [directions, services] = await Promise.all([
+  const [directions, services, queues] = await Promise.all([
     listTaskDirections(signal),
     listTaskServices(signal),
+    listTaskQueues(signal),
   ]);
   const counts = new Map<bigint, number>();
   for (const service of services) {
     counts.set(service.directionId, (counts.get(service.directionId) ?? 0) + 1);
   }
-  return directions.map((direction) => ({ ...direction, count: counts.get(direction.id) ?? 0 }));
+  return {
+    queues,
+    directions: directions.map((direction) => ({
+      ...direction,
+      reserve: queues.find((q) => q.code === direction.reviewQueueCode),
+      count: counts.get(direction.id) ?? 0,
+    })),
+  };
 }
 
-function Directions() {
+function Directions({ creating, closeCreate }: Creation) {
+  const [search, setSearch] = useState("");
+  const [active, setActive] = useState<boolean>();
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<NamedEntry>();
   const [access, setAccess] = useState<NamedEntry>();
@@ -358,53 +455,113 @@ function Directions() {
 
   return (
     <div className="grid gap-4">
-      <DictionaryForm
-        className={dictionaryCard}
-        onSave={(values) => taskDirections.createDirection(values, taskCallOptions)}
-        onSaved={refresh}
-      >
-        {(saving) => (
+      <div className="flex flex-wrap items-end gap-3">
+        <DictionarySearch value={search} onChange={setSearch} />
+        <ActivityFilter value={active} onChange={setActive} />
+      </div>
+      <DictionaryData key={version} load={readDirections}>
+        {({ directions, queues }) => (
           <>
-            <DictionaryFields label="Название нового направления" />
-            <div>
-              <SaveButton saving={saving} label="Добавить направление" />
-            </div>
+            {(editing || creating) && (
+              <EditDialog
+                entry={editing}
+                label="Название направления"
+                title={editing ? "Изменить направление" : "Создать направление"}
+                queues={queues}
+                save={(_, values, data) => {
+                  const code = data.get("reserve")?.toString();
+                  return editing
+                    ? taskDirections.updateDirection(
+                        {
+                          ...values,
+                          id: editing.id,
+                          active: data.has("active"),
+                          reviewQueueCode: code === (editing.reviewQueueCode ?? "") ? undefined : code,
+                        },
+                        taskCallOptions,
+                      )
+                    : taskDirections.createDirection(
+                        { ...values, reviewQueueCode: code || undefined },
+                        taskCallOptions,
+                      );
+                }}
+                onClose={() => {
+                  setEditing(undefined);
+                  closeCreate();
+                }}
+                onSaved={() => {
+                  setEditing(undefined);
+                  closeCreate();
+                  refresh();
+                }}
+              />
+            )}
+            <DictionaryTable
+              headings={["Направление", "Услуг", "Резервная очередь", "Состояние", "Действия"]}
+              empty={search || active !== undefined ? "Ничего не найдено." : "Направлений пока нет."}
+              rows={directions
+                .filter(
+                  (v) =>
+                    (active === undefined || v.active === active) &&
+                    v.name.toLowerCase().includes(search.trim().toLowerCase()),
+                )
+                .map((direction) => ({
+                  id: direction.id,
+                  cells: [
+                    <span className="font-semibold">{direction.name}</span>,
+                    direction.count,
+                    <div className="grid justify-items-start gap-1">
+                      {direction.reviewQueueCode ? (
+                        <>
+                          {direction.reserve?.name ?? direction.reviewQueueCode}
+                          {!direction.reserve?.active ? (
+                            <Badge variant="outline">Недоступна</Badge>
+                          ) : (
+                            direction.active && (
+                              <RecoverReviewTask
+                                directionId={direction.id}
+                                code={direction.reviewQueueCode}
+                                name={direction.reserve.name}
+                              />
+                            )
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">Не назначена</span>
+                      )}
+                    </div>,
+                    <Badge variant="secondary">{direction.active ? "Активно" : "Отключено"}</Badge>,
+                    <div className="flex flex-wrap justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
+                        Доступы направления
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        aria-label="Изменить направление"
+                        title="Изменить"
+                        onClick={() => setEditing(direction)}
+                      >
+                        <PencilIcon />
+                      </Button>
+                      <DeleteDictionaryEntry
+                        name={direction.name}
+                        remove={() => taskDirections.deleteDirection({ id: direction.id }, taskCallOptions)}
+                        onDeleted={refresh}
+                      />
+                    </div>,
+                  ],
+                }))}
+            />
           </>
         )}
-      </DictionaryForm>
-      <DictionaryData key={version} load={readDirections}>
-        {(directions) => (
-          <DictionaryTable
-            headings={["Направление", "Услуг", "Состояние", "Действия"]}
-            empty="Направлений пока нет."
-            rows={directions.map((direction) => ({
-              id: direction.id,
-              cells: [
-                <span className="font-semibold">{direction.name}</span>,
-                direction.count,
-                <Badge variant="secondary">
-                  {direction.active ? "Активно" : "Отключено"}
-                </Badge>,
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
-                    Доступы направления
-                  </Button>
-                  <Button variant="outline" size="icon-sm" aria-label="Изменить направление"
-                    title="Изменить" onClick={() => setEditing(direction)}>
-                    <PencilIcon />
-                  </Button>
-                  <DeleteDictionaryEntry
-                    name={direction.name}
-                    remove={() => taskDirections.deleteDirection({ id: direction.id }, taskCallOptions)}
-                    onDeleted={refresh}
-                  />
-                </div>,
-              ],
-            }))}
-          />
-        )}
       </DictionaryData>
-      <Dialog open={access !== undefined} onOpenChange={(open) => { if (!open) setAccess(undefined); }}>
+      <Dialog
+        open={access !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setAccess(undefined);
+        }}
+      >
         {access && (
           <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
             <DialogHeader className="pr-9">
@@ -416,26 +573,6 @@ function Directions() {
           </DialogContent>
         )}
       </Dialog>
-      {editing && (
-        <EditDialog
-          key={String(editing.id)}
-          entry={editing}
-          label="Название направления"
-          title="Редактировать направление"
-          showDirectionHint
-          save={(_, values, data) =>
-            taskDirections.updateDirection(
-              { ...values, id: editing.id, active: data.has("active") },
-              taskCallOptions,
-            )
-          }
-          onClose={() => setEditing(undefined)}
-          onSaved={() => {
-            setEditing((current) => (current === editing ? undefined : current));
-            refresh();
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -473,13 +610,15 @@ function StatusColorField({ initialColor, disabled }: { initialColor: string; di
 }
 
 function NamedDictionary({
+  creating,
+  closeCreate,
   label,
   addLabel,
   showTerminal,
   load,
   save,
   remove,
-}: {
+}: Creation & {
   label: string;
   addLabel: string;
   showTerminal?: boolean;
@@ -488,57 +627,76 @@ function NamedDictionary({
   remove: (id: bigint) => Promise<unknown>;
 }) {
   const [version, setVersion] = useState(0);
+  const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<{ entry?: NamedEntry }>();
   const [active, setActive] = useState<boolean>();
   const loadEntries = useCallback((signal: AbortSignal) => load(signal, active), [load, active]);
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <DictionarySearch value={search} onChange={setSearch} />
         <ActivityFilter value={active} onChange={setActive} />
-        <Button onClick={() => setEditor({})}>
-          <PlusIcon />
-          {addLabel}
-        </Button>
       </div>
       <DictionaryData key={`${version}:${active}`} load={loadEntries}>
         {(entries) => (
           <DictionaryTable
             headings={[label, "Состояние", "Действия"]}
-            empty={active === undefined
-              ? (showTerminal ? "Статусов пока нет." : "Приоритетов пока нет.")
-              : "Нет записей с выбранным состоянием."}
-            rows={entries.map((entry) => ({
-              id: entry.id,
-              cells: [
-                showTerminal ? <StatusBadge name={entry.name} color={entry.color} /> : <span className="font-semibold">{entry.name}</span>,
-                <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" size="icon-sm" aria-label={`Изменить «${entry.name}»`}
-                    title="Изменить" onClick={() => setEditor({ entry })}>
-                    <PencilIcon />
-                  </Button>
-                  <DeleteDictionaryEntry
-                    name={entry.name}
-                    remove={() => remove(entry.id)}
-                    onDeleted={() => setVersion((previous) => previous + 1)}
-                  />
-                </div>,
-              ],
-            }))}
+            empty={
+              search
+                ? "Ничего не найдено."
+                : active === undefined
+                  ? showTerminal
+                    ? "Статусов пока нет."
+                    : "Приоритетов пока нет."
+                  : "Нет записей с выбранным состоянием."
+            }
+            rows={entries
+              .filter((v) => v.name.toLowerCase().includes(search.trim().toLowerCase()))
+              .map((entry) => ({
+                id: entry.id,
+                cells: [
+                  showTerminal ? (
+                    <StatusBadge name={entry.name} color={entry.color} />
+                  ) : (
+                    <span className="font-semibold">{entry.name}</span>
+                  ),
+                  <Badge variant="secondary">{entry.active ? "Активно" : "Отключено"}</Badge>,
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={`Изменить «${entry.name}»`}
+                      title="Изменить"
+                      onClick={() => setEditor({ entry })}
+                    >
+                      <PencilIcon />
+                    </Button>
+                    <DeleteDictionaryEntry
+                      name={entry.name}
+                      remove={() => remove(entry.id)}
+                      onDeleted={() => setVersion((previous) => previous + 1)}
+                    />
+                  </div>,
+                ],
+              }))}
           />
         )}
       </DictionaryData>
-      {editor && (
+      {(creating || editor) && (
         <EditDialog
-          key={editor.entry?.id.toString() ?? "new"}
-          entry={editor.entry}
+          key={editor?.entry?.id.toString() ?? "new"}
+          entry={editor?.entry}
           label="Название"
-          title={editor.entry ? `Редактировать: ${editor.entry.name}` : addLabel}
+          title={editor?.entry ? `Редактировать: ${editor?.entry.name}` : addLabel}
           showTerminal={showTerminal}
           save={save}
-          onClose={() => setEditor(undefined)}
+          onClose={() => {
+            closeCreate();
+            setEditor(undefined);
+          }}
           onSaved={() => {
+            closeCreate();
             setEditor((current) => (current === editor ? undefined : current));
             setVersion((previous) => previous + 1);
           }}

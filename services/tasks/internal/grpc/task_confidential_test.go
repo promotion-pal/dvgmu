@@ -35,7 +35,7 @@ func TestConfidentialDispatch(t *testing.T) {
 	controller := NewTaskController(tasks, resolver, slog.Default())
 	author, dispatcher, first, next, other := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('triage','Triage')").Error)
-	must(db.Exec("INSERT INTO review_queue_settings VALUES (1,'triage')").Error)
+
 	var settings models.ServiceSettings
 	must(db.Raw("SELECT s.id AS initial_status_id,p.id AS default_priority_id FROM statuses s CROSS JOIN priorities p WHERE s.code='certificate-new' AND p.code='certificate-standard'").Scan(&settings).Error)
 	form := &entity.ServiceFormSchema{Fields: []*entity.FormField{{
@@ -47,6 +47,7 @@ func TestConfidentialDispatch(t *testing.T) {
 	for _, code := range []string{"psychology", "security"} {
 		dir := models.Direction{Code: code, Name: code}
 		must(db.Create(&dir).Error)
+		must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
 		must(db.Create(&models.Queue{Code: code, Name: code, Active: true}).Error)
 		grant := func(user string, role models.DirectionAccessRole) {
 			must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: role, UserUUID: user}).Error)

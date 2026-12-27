@@ -108,28 +108,10 @@ func validQueueLookupCode(code string) bool {
 	return code != "" && !strings.ContainsRune(code, 0) && utf8.RuneCountInString(code) <= 64
 }
 
-func (s *QueueService) GetReviewQueue(ctx context.Context) (*string, error) {
-	return s.storage.GetReviewQueue(ctx)
-}
-
-func (s *QueueService) UpdateReviewQueue(ctx context.Context, queueCode *string) (*string, error) {
-	if queueCode != nil {
-		code := strings.TrimSpace(*queueCode)
-		if !validQueueLookupCode(code) {
-			return nil, fmt.Errorf("%w: provide a valid queue_code", ErrInvalidQueue)
-		}
-		queueCode = &code
-	}
-	if err := s.storage.UpdateReviewQueue(ctx, queueCode); err != nil {
-		return nil, err
-	}
-	return queueCode, nil
-}
-
-func (s *QueueService) RecoverReviewTask(ctx context.Context, actor, number, expected string) error {
+func (s *QueueService) RecoverReviewTask(ctx context.Context, actor, number, expected string, directionID int64) error {
 	number = strings.TrimSpace(number)
-	if number == "" || !validQueueLookupCode(expected) {
+	if directionID <= 0 || number == "" || !validQueueLookupCode(expected) {
 		return ErrInvalidQueue
 	}
-	return s.storage.RecoverReviewTask(ctx, actor, number, expected)
+	return s.storage.RecoverReviewTask(ctx, actor, number, expected, directionID)
 }

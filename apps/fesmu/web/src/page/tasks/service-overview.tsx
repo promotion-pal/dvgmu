@@ -25,7 +25,7 @@ import {
 import { ROUTE } from "@/shared/config/path";
 import { TaskBasicInputs } from "@/features/tasks/task-basic-fields";
 import { TaskRequestField } from "@/features/tasks/task-request-fields";
-import { audiences, sections, fieldsList, duration } from "./service-summary";
+import { audiences, sections, formSummary, duration } from "./service-summary";
 import type { FormField, TaskBasicFields } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { dictionaryCard } from "./dictionary-shared";
 
@@ -105,64 +105,76 @@ export function ServiceOverview({ data }: { data: EditorData }) {
   if (!c || !service) return null;
   const direction = directions.find((d) => d.id === service.directionId);
   const p = c.processing;
-  const status = (id?: bigint) => statuses.find((s) => s.id === id)?.name ?? "Статус не выбран";
   const initial = c.settings?.initialStatusId;
-  const chain = [status(initial)];
-  let last = initial;
-  for (const transition of [p?.start, p?.complete]) {
-    if (!transition) continue;
-    if (transition.fromStatusId !== last) chain.push(" · ", status(transition.fromStatusId));
-    chain.push(" → ", status(transition.toStatusId));
-    last = transition.toStatusId;
-  }
-  const assigned = c.routes
-    .filter((r) => r.active !== false)
-    .map((r) => queues.find((q) => q.code === r.queueId && q.active)?.name || "Очередь недоступна");
+  const initialName = statuses.find((s) => s.id === initial)?.name;
+  const primary = c.routes.filter((r) => r.active !== false && !r.applicantDepartmentId);
+  const queue = primary.length === 1 && queues.find((q) => q.active && q.code === primary[0].queueId);
+  const exceptions = c.routes.some((r) => r.active !== false && r.applicantDepartmentId);
   const warnings = [...c.readinessWarnings];
   if (!direction?.active) warnings.push("Выберите активное направление");
   if (!initial || !c.settings?.defaultPriorityId) warnings.push("Задайте начальный статус и приоритет");
-  if (
-    !c.stageNames.length &&
-    !c.routes.some(
-      (r) =>
-        r.active !== false && !r.applicantDepartmentId && queues.some((q) => q.active && q.code === r.queueId),
-    )
-  )
-    warnings.push("Выберите очередь для заявок");
-  const alerts =
-    !p || p.warningHours < 0
-      ? "Напоминания по правилам портала"
-      : [p.warningHours && "За " + p.warningHours + " ч до срока", p.notifyOverdue && "При просрочке"]
-          .filter(Boolean)
-          .join(" и ")
-          .toLowerCase() || "Напоминания выключены";
+  if (!c.stageNames.length && !queue) warnings.push("Выберите очередь для заявок");
+  const audience = audiences[service.applicantRole as keyof typeof audiences];
+  const routing = c.stageNames.length
+    ? "На каждом этапе можно выбрать свою очередь и исполнителей."
+    : queue
+      ? `Основная очередь — «${queue.name}».` +
+        (exceptions ? " Для отдельных подразделений действуют свои правила." : "")
+      : "Выберите основную очередь для новых заявок.";
+  const process = c.stageNames.length
+    ? "Настройте приоритет новых заявок и действия на каждом этапе."
+    : initialName
+      ? `Начальный статус — «${initialName}». Выберите статусы для начала и завершения работы.`
+      : "Выберите начальный статус, приоритет и статусы для начала и завершения работы.";
+  const reminders =
+    service.confidential || c.certificateJournal
+      ? ""
+      : !p || p.warningHours < 0
+        ? " Для напоминаний действуют общие настройки портала."
+        : p.warningHours > 0
+          ? ` Исполнитель получит напоминание за ${p.warningHours} ч до срока${p.notifyOverdue ? " и при просрочке" : ""}.`
+          : p.notifyOverdue
+            ? " Исполнитель получит уведомление о просрочке."
+            : " Напоминания отключены.";
   const rows = [
     [
       "info",
       FileTextIcon,
-      (audiences[service.applicantRole as keyof typeof audiences] ?? audiences.all) +
-        (service.confidential ? " · Конфиденциально" : ""),
+      (audience ? `Подать заявку могут ${audience.toLowerCase()}.` : "Выберите, кто может подать заявку.") +
+        (service.confidential ? " Содержание видят только заявитель и назначенный специалист." : ""),
     ],
-    ["form", ListChecksIcon, fieldsList(c.form?.basic, !!service.confidential, c.form?.fields ?? [])],
     [
-      "routes",
-      UsersIcon,
-      (c.stageNames.length
-        ? "Очереди заданы в этапах"
-        : [...new Set(assigned)].join(", ") || "Очередь не выбрана") +
-        " · Исполнителей в направлении — " +
-        c.executorCount,
+      "form",
+      ListChecksIcon,
+      formSummary(
+        c.form?.basic,
+        !!service.confidential,
+        c.form?.fields ?? [],
+        !!service.descriptionRequired,
+        c.roomPolicy?.mode,
+      ),
     ],
-    ["process", RouteIcon, c.stageNames.length ? "Этапы обработки · " + c.stageNames.join(", ") : chain.join("")],
-    ["deadline", Clock3Icon, duration(p?.completionMinutes) + " · " + alerts],
+    ["routes", UsersIcon, routing],
+    ["process", RouteIcon, process],
+    [
+      "deadline",
+      Clock3Icon,
+      p?.completionMinutes
+        ? `Срок выполнения — ${duration(p.completionMinutes)}.` + reminders
+        : "Срок выполнения не задан." +
+          (service.confidential || c.certificateJournal
+            ? ""
+            : " Здесь можно настроить напоминания исполнителю."),
+    ],
     [
       "result",
       FileCheck2Icon,
       (c.certificateJournal
-        ? "Выдача справки через журнал"
+        ? "Сотрудник оформляет справку в журнале."
         : c.pdfTemplate
-          ? "PDF · " + c.pdfTemplate
-          : "Результат в карточке") + (c.reviewEnabled ? " · С проверкой" : ""),
+          ? `Заявитель получит PDF по шаблону «${c.pdfTemplate}».`
+          : "Заявитель увидит ответ в своей заявке. Если нужен PDF, выберите шаблон документа.") +
+        (c.reviewEnabled ? " Перед выдачей результат проверяют." : ""),
     ],
   ] as const;
   return (
@@ -177,7 +189,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
                 {service.active ? "Активна" : "Отключена"}
               </span>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{direction?.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{direction && `Направление «${direction.name}»`}</p>
           </div>
         </div>
         <PreviewDialog

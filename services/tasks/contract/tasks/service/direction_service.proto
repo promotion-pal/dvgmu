@@ -17,6 +17,7 @@ message CreateDirectionRequest {
   string code = 1;
   string name = 2;
   int32 sort_order = 3;
+  optional string review_queue_code = 4;
 }
 
 message CreateDirectionResponse {
@@ -47,6 +48,7 @@ message UpdateDirectionRequest {
   optional string name = 3;
   optional int32 sort_order = 4;
   optional bool active = 5;
+  optional string review_queue_code = 6;
 }
 
 message UpdateDirectionResponse {

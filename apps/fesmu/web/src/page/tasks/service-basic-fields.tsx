@@ -41,7 +41,7 @@ export function ServiceBasicFields({ action, value, onChange, fields, confidenti
             onChange={e => update({ [label]: e.target.value })} />
         </label>
         <label className={labelClass}>{title ? "Подсказка для темы" : "Подсказка для описания"}
-          <Input maxLength={150} value={value[hint]} placeholder="Стандартная подсказка"
+          <Input maxLength={150} value={value[hint]} placeholder={title ? "Например, компьютер не включается" : "Например, укажите, когда возникла проблема"}
             onChange={e => update({ [hint]: e.target.value })} />
         </label>
       </div>
@@ -62,7 +62,7 @@ export function ServiceBasicFields({ action, value, onChange, fields, confidenti
           </select>
         </label>
         {value.titleMode === TaskTitleMode.MANUAL && captions(true)}
-        {value.titleMode === TaskTitleMode.SERVICE && <p className={hintClass}>Заявителю не нужно вводить тему.</p>}
+        {value.titleMode === TaskTitleMode.SERVICE && <p className={hintClass}>Тема совпадёт с названием услуги. Заявителю не придётся её вводить.</p>}
         {value.titleMode === TaskTitleMode.TEMPLATE && <>
           <p className={hintClass}>Добавьте текст и поля в нужном порядке. Между частями появятся пробелы. Тема видна в списках и уведомлениях, поэтому не включайте личные данные.</p>
           {parts.map((part, i) => (
@@ -74,7 +74,7 @@ export function ServiceBasicFields({ action, value, onChange, fields, confidenti
                   {available.map((f, index) => <option key={f.code} value={f.code}>{f.name || "Поле " + (index + 1)}</option>)}
                 </select>
               ) : (
-                <Input className="min-w-0 flex-1" aria-label={`Текст темы ${i+1}`} placeholder="Текст" maxLength={150}
+                <Input className="min-w-0 flex-1" aria-label={`Текст темы ${i+1}`} placeholder="Например, аудитория" maxLength={150}
                   value={part.text} onChange={e => replace(i, { text: e.target.value })} />
               )}
               <Button type="button" size="icon" variant="ghost" aria-label={`Удалить часть темы ${i+1}`}

@@ -1,5 +1,10 @@
-import { defaultTitleLabel, defaultDescriptionLabel } from "@/features/tasks/task-basic-fields";
-import { TaskTitleMode, type FormField, type TaskBasicFields } from "@fesmu/contract/tasks/entity/service_form_pb";
+import { ServiceRoomMode } from "@fesmu/contract/tasks/service/service_settings_service_pb";
+import {
+  FormFieldType,
+  TaskTitleMode,
+  type FormField,
+  type TaskBasicFields,
+} from "@fesmu/contract/tasks/entity/service_form_pb";
 
 export const audiences = {
   all: "Все пользователи портала",
@@ -30,15 +35,26 @@ export function duration(minutes = 0) {
   return minutes + " мин";
 }
 
-export function fieldsList(basic: TaskBasicFields | undefined, confidential: boolean, fields: FormField[]) {
-  const names = [
-    !confidential &&
-      (!basic || basic.titleMode === TaskTitleMode.MANUAL) &&
-      (basic?.titleLabel.trim() || defaultTitleLabel),
-    !basic?.descriptionHidden && (basic?.descriptionLabel.trim() || defaultDescriptionLabel),
-    ...fields.map((f) => f.name),
-  ].filter(Boolean);
-  return names.length
-    ? names.slice(0, 4).join(", ") + (names.length > 4 ? " и ещё " + (names.length - 4) : "")
-    : "Не нужно заполнять поля";
+export function formSummary(
+  basic: TaskBasicFields | undefined,
+  confidential: boolean,
+  fields: FormField[],
+  descriptionRequired: boolean,
+  roomMode?: ServiceRoomMode,
+) {
+  const title = !confidential && (!basic || basic.titleMode === TaskTitleMode.MANUAL);
+  const description = !basic?.descriptionHidden;
+  const total = fields.length + Number(title) + Number(description);
+  if (!total) return "Заявку можно отправить без заполнения полей.";
+  const roomRequired = roomMode === ServiceRoomMode.ANY || roomMode === ServiceRoomMode.SELECTED;
+  const required =
+    fields.filter((field) => field.required || (roomRequired && field.type === FormFieldType.ROOM)).length +
+    Number(title) +
+    Number(description && descriptionRequired);
+  const noun = new Intl.PluralRules("ru").select(total);
+  const count = `${total} ${noun === "one" ? "поле" : noun === "few" ? "поля" : "полей"}`;
+  if (total === 1) return required ? "Заявителю нужно заполнить одно поле." : "В форме одно необязательное поле.";
+  if (!required) return `В форме ${count}. Все поля можно пропустить.`;
+  if (required === total) return `Заявителю нужно заполнить все ${count}.`;
+  return `Заявителю нужно заполнить ${required} из ${total} полей.`;
 }

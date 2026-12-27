@@ -22,14 +22,15 @@ const (
 )
 
 type Direction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Active        *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code            string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name            string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	SortOrder       int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	Active          *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	ReviewQueueCode *string                `protobuf:"bytes,6,opt,name=review_queue_code,json=reviewQueueCode,proto3,oneof" json:"review_queue_code,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Direction) Reset() {
@@ -97,19 +98,28 @@ func (x *Direction) GetActive() bool {
 	return false
 }
 
+func (x *Direction) GetReviewQueueCode() string {
+	if x != nil && x.ReviewQueueCode != nil {
+		return *x.ReviewQueueCode
+	}
+	return ""
+}
+
 var File_tasks_entity_direction_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_direction_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctasks/entity/direction.proto\x12\ftasks.entity\"\x8a\x01\n" +
+	"\x1ctasks/entity/direction.proto\x12\ftasks.entity\"\xd1\x01\n" +
 	"\tDirection\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\x05R\tsortOrder\x12\x1b\n" +
-	"\x06active\x18\x05 \x01(\bH\x00R\x06active\x88\x01\x01B\t\n" +
-	"\a_activeB\x90\x01\n" +
+	"\x06active\x18\x05 \x01(\bH\x00R\x06active\x88\x01\x01\x12/\n" +
+	"\x11review_queue_code\x18\x06 \x01(\tH\x01R\x0freviewQueueCode\x88\x01\x01B\t\n" +
+	"\a_activeB\x14\n" +
+	"\x12_review_queue_codeB\x90\x01\n" +
 	"\x10com.tasks.entityB\x0eDirectionProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (

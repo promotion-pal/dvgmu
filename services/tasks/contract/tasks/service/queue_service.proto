@@ -13,8 +13,8 @@ service QueueService {
   rpc ListMyQueues(ListMyQueuesRequest) returns (ListMyQueuesResponse);
   // Explicit recovery for an open, unassigned request registered without a queue.
   rpc RecoverReviewTask(RecoverReviewTaskRequest) returns (RecoverReviewTaskResponse);
-  rpc GetReviewQueue(GetReviewQueueRequest) returns (GetReviewQueueResponse);
-  rpc UpdateReviewQueue(UpdateReviewQueueRequest) returns (UpdateReviewQueueResponse);
+  rpc GetReviewQueue(GetReviewQueueRequest) returns (GetReviewQueueResponse) { option deprecated = true; }
+  rpc UpdateReviewQueue(UpdateReviewQueueRequest) returns (UpdateReviewQueueResponse) { option deprecated = true; }
 }
 
 message CreateQueueRequest {
@@ -76,6 +76,7 @@ message ListMyQueuesResponse {
 message RecoverReviewTaskRequest {
   string number = 1;
   string expected_queue_code = 2;
+  int64 direction_id = 3;
 }
 
 message RecoverReviewTaskResponse {}

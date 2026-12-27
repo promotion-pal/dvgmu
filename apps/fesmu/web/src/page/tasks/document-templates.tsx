@@ -1,11 +1,16 @@
+import { useSearchParams } from "react-router-dom";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create, equals } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import {
-  DocumentDraftSchema, DocumentTemplateSchema, type DocumentDraft, type DocumentTemplate, type DocumentMdmSource,
+  DocumentDraftSchema,
+  DocumentTemplateSchema,
+  type DocumentDraft,
+  type DocumentTemplate,
+  type DocumentMdmSource,
 } from "@fesmu/contract/tasks/service/document_template_service_pb";
-import { ArrowLeftIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react";
+import { ArrowLeftIcon, PencilIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { documentTemplates as api, listTaskServices, taskCallOptions } from "@/features/tasks/api";
@@ -13,7 +18,14 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
-import { DictionaryData, SaveButton, dictionaryCard, selectClass } from "./dictionary-shared";
+import {
+  DictionarySearch,
+  DictionaryData,
+  SaveButton,
+  dictionaryCard,
+  dictionaryFilterClass,
+  selectClass,
+} from "./dictionary-shared";
 import { DocumentFields } from "./document-fields";
 import { DocumentTaskBindings, ServicePDF } from "./document-task-fields";
 import { detachDocumentService, documentServiceName } from "./document-task-values";
@@ -26,55 +38,142 @@ const label = "grid min-w-0 gap-1.5 text-sm font-medium";
 const card = dictionaryCard + " grid gap-3";
 const list = (signal: AbortSignal) => api.listDocumentTemplates({}, { ...taskCallOptions, signal });
 
-export function DocumentTemplates({ serviceId }: { serviceId?: bigint }) {
-  const [selection, open] = useState<{ id: bigint; sources: DocumentMdmSource[]; certificateServiceIds: bigint[] }>();
-  const id = selection?.id;
-  const load = useCallback(async (signal: AbortSignal) => {
-    const [template, services] = await Promise.all([
-      id ? api.getDocumentTemplate({ id }, { ...taskCallOptions, signal }) : create(DocumentTemplateSchema, { draft: {}, services: serviceId ? { serviceIds: [serviceId] } : undefined }),
-      listTaskServices(signal),
-    ]);
-    const ordered = serviceId ? [...services.filter(s => s.id === serviceId), ...services.filter(s => s.id !== serviceId)] : services;
-    return { template, services: ordered };
-  }, [id, serviceId]);
-
-  if (selection) return (
-    <div className="grid min-w-0 gap-3">
-      <Button variant="ghost" className="w-fit" onClick={() => open(undefined)}><ArrowLeftIcon />К шаблонам</Button>
-      <DictionaryData key={String(id)} load={load}>
-        {({ template, services }) => <Editor initial={template} services={services} sources={selection.sources} certificateServiceIds={selection.certificateServiceIds} />}
-      </DictionaryData>
-    </div>
+export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigint; templateId?: bigint }) {
+  const [, navigate] = useSearchParams();
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("");
+  const [selection, open] = useState<{
+    id: bigint;
+    sources: DocumentMdmSource[];
+    certificateServiceIds: bigint[];
+  }>();
+  const id = templateId ?? selection?.id;
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const [template, services, metadata] = await Promise.all([
+        id
+          ? api.getDocumentTemplate({ id }, { ...taskCallOptions, signal })
+          : create(DocumentTemplateSchema, {
+              draft: {},
+              services: serviceId ? { serviceIds: [serviceId] } : undefined,
+            }),
+        listTaskServices(signal),
+        selection ?? list(signal),
+      ]);
+      const ordered = serviceId
+        ? [...services.filter((s) => s.id === serviceId), ...services.filter((s) => s.id !== serviceId)]
+        : services;
+      return { template, services: ordered, metadata };
+    },
+    [id, serviceId, selection],
   );
 
-  return <DictionaryData load={list}>
-    {({ templates, sources, certificateServiceIds }) => {
-      const row = ({ id, draft, versions: [latest] }: DocumentTemplate) => (
-        <button key={String(id)} type="button" className={dictionaryCard + " portal-action-card flex flex-wrap items-center justify-between gap-2 text-left transition-colors"}
-          onClick={() => open({ id, sources, certificateServiceIds })}>
-          <span className="wrap-anywhere font-semibold">{draft?.title}</span>
-          <Badge variant="secondary">{latest ? "Опубликована версия " + latest.version : "Черновик"}</Badge>
-        </button>
-      );
-      const linked = (t: DocumentTemplate) => !serviceId || t.services?.serviceIds.includes(serviceId);
-      const current = templates.filter(linked);
-      const others = templates.filter(t => !linked(t));
-      return (
-        <div className="grid gap-3">
-          <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}><PlusIcon />Создать шаблон</Button>
-          {!current.length && <p className={dictionaryCard}>{serviceId ? "В настройках шаблонов эта услуга пока не выбрана." : "Шаблонов пока нет."}</p>}
-          {current.map(row)}
-          {!!others.length && <details>
-            <summary className="cursor-pointer py-3 font-medium">Выбрать другой шаблон</summary>
-            <div className="grid gap-3">{others.map(row)}</div>
-          </details>}
-        </div>
-      );
-    }}
-  </DictionaryData>;
+  if (id !== undefined)
+    return (
+      <div className="grid min-w-0 gap-3">
+        <Button
+          variant="ghost"
+          className="w-fit"
+          onClick={() => (serviceId ? open(undefined) : navigate({ tab: "templates" }))}
+        >
+          <ArrowLeftIcon />К шаблонам
+        </Button>
+        <DictionaryData key={String(id)} load={load}>
+          {({ template, services, metadata }) => (
+            <Editor
+              onCreated={
+                serviceId
+                  ? undefined
+                  : (id) => navigate({ tab: "templates", template: String(id) }, { replace: true })
+              }
+              initial={template}
+              services={services}
+              sources={metadata.sources}
+              certificateServiceIds={metadata.certificateServiceIds}
+            />
+          )}
+        </DictionaryData>
+      </div>
+    );
+
+  return (
+    <DictionaryData load={list}>
+      {({ templates, sources, certificateServiceIds }) => {
+        const row = ({ id, draft, versions: [latest] }: DocumentTemplate) => (
+          <button
+            key={String(id)}
+            type="button"
+            className={
+              dictionaryCard +
+              " portal-action-card flex flex-wrap items-center justify-between gap-2 text-left transition-colors"
+            }
+            onClick={() =>
+              serviceId
+                ? open({ id, sources, certificateServiceIds })
+                : navigate({ tab: "templates", template: String(id) })
+            }
+          >
+            <span className="wrap-anywhere font-semibold">{draft?.title}</span>
+            <span className="flex items-center gap-3">
+              <Badge variant="secondary">{latest ? "Опубликована версия " + latest.version : "Черновик"}</Badge>
+              {!serviceId && <PencilIcon aria-hidden className="size-4" />}
+            </span>
+          </button>
+        );
+        const linked = (t: DocumentTemplate) => !serviceId || t.services?.serviceIds.includes(serviceId);
+        const current = templates
+          .filter(linked)
+          .filter(
+            (t) =>
+              (t.draft?.title ?? "").toLowerCase().includes(search.trim().toLowerCase()) &&
+              (!state || Boolean(t.versions.length) === (state === "published")),
+          );
+        const others = templates.filter((t) => !linked(t));
+        return (
+          <div className="grid gap-3">
+            {serviceId ? (
+              <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}>
+                <PlusIcon />
+                Создать шаблон
+              </Button>
+            ) : (
+              <div className="flex flex-wrap items-end gap-3">
+                <DictionarySearch value={search} onChange={setSearch} />
+                <label className={dictionaryFilterClass}>
+                  Состояние
+                  <select className={selectClass} value={state} onChange={(e) => setState(e.target.value)}>
+                    <option value="">Все записи</option>
+                    <option value="draft">Черновики</option>
+                    <option value="published">Опубликованные</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            {!current.length && (
+              <p className={dictionaryCard}>
+                {serviceId
+                  ? "В настройках шаблонов эта услуга пока не выбрана."
+                  : search || state
+                    ? "Ничего не найдено."
+                    : "Шаблонов пока нет."}
+              </p>
+            )}
+            {current.map(row)}
+            {!!others.length && (
+              <details>
+                <summary className="cursor-pointer py-3 font-medium">Выбрать другой шаблон</summary>
+                <div className="grid gap-3">{others.map(row)}</div>
+              </details>
+            )}
+          </div>
+        );
+      }}
+    </DictionaryData>
+  );
 }
 
-function Editor({ initial, services, sources, certificateServiceIds }: {
+function Editor({ initial, services, sources, certificateServiceIds, onCreated }: {
+  onCreated?: (id: bigint) => void;
   initial: DocumentTemplate;
   services: Service[];
   sources: DocumentMdmSource[];
@@ -143,6 +242,7 @@ function Editor({ initial, services, sources, certificateServiceIds }: {
       const updated = publish
         ? await api.publishDocumentTemplate({ id, revision }, { timeoutMs: 30000 })
         : await api.saveDocumentTemplate({ id, revision, draft, services: { serviceIds } }, taskCallOptions);
+      if (!id) onCreated?.(updated.id);
       setSaved(updated);
       setHistory(templateHistory(updated));
       toast.success(publish ? "Версия опубликована" : "Шаблон сохранён");

@@ -6,8 +6,10 @@ import (
 	"log/slog"
 
 	"connectrpc.com/connect"
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/service"
+	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
 	"gorm.io/gorm"
@@ -23,11 +25,11 @@ func NewDirectionController(service *service.DirectionService, log *slog.Logger)
 }
 
 func (c *DirectionController) CreateDirection(ctx context.Context, req *connect.Request[api.CreateDirectionRequest]) (*connect.Response[api.CreateDirectionResponse], error) {
-	direction, err := c.service.Create(ctx, req.Msg.Code, req.Msg.Name, req.Msg.SortOrder)
+	direction, err := c.service.CreateWithReviewQueue(ctx, req.Msg.Code, req.Msg.Name, req.Msg.SortOrder, req.Msg.ReviewQueueCode)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.CreateDirectionResponse{Direction: directionMessage(direction)}), nil
+	return connect.NewResponse(&api.CreateDirectionResponse{Direction: directionMessage(direction, true)}), nil
 }
 
 func (c *DirectionController) GetDirection(ctx context.Context, req *connect.Request[api.GetDirectionRequest]) (*connect.Response[api.GetDirectionResponse], error) {
@@ -35,7 +37,7 @@ func (c *DirectionController) GetDirection(ctx context.Context, req *connect.Req
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.GetDirectionResponse{Direction: directionMessage(direction)}), nil
+	return connect.NewResponse(&api.GetDirectionResponse{Direction: directionMessage(direction, access.CurrentApplicant(ctx).IsAdmin)}), nil
 }
 
 func (c *DirectionController) ListDirections(ctx context.Context, req *connect.Request[api.ListDirectionsRequest]) (*connect.Response[api.ListDirectionsResponse], error) {
@@ -45,19 +47,19 @@ func (c *DirectionController) ListDirections(ctx context.Context, req *connect.R
 	}
 	response := &api.ListDirectionsResponse{NextAfterId: next}
 	for _, direction := range directions {
-		response.Directions = append(response.Directions, directionMessage(direction))
+		response.Directions = append(response.Directions, directionMessage(direction, access.CurrentApplicant(ctx).IsAdmin))
 	}
 	return connect.NewResponse(response), nil
 }
 
 func (c *DirectionController) UpdateDirection(ctx context.Context, req *connect.Request[api.UpdateDirectionRequest]) (*connect.Response[api.UpdateDirectionResponse], error) {
 	direction, err := c.service.Update(ctx, req.Msg.Id, service.DirectionUpdate{
-		Code: req.Msg.Code, Name: req.Msg.Name, SortOrder: req.Msg.SortOrder, Active: req.Msg.Active,
+		Code: req.Msg.Code, Name: req.Msg.Name, SortOrder: req.Msg.SortOrder, Active: req.Msg.Active, ReviewQueueCode: req.Msg.ReviewQueueCode,
 	})
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.UpdateDirectionResponse{Direction: directionMessage(direction)}), nil
+	return connect.NewResponse(&api.UpdateDirectionResponse{Direction: directionMessage(direction, true)}), nil
 }
 
 func (c *DirectionController) DeleteDirection(ctx context.Context, req *connect.Request[api.DeleteDirectionRequest]) (*connect.Response[api.DeleteDirectionResponse], error) {
@@ -65,18 +67,23 @@ func (c *DirectionController) DeleteDirection(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.DeleteDirectionResponse{Direction: directionMessage(direction)}), nil
+	return connect.NewResponse(&api.DeleteDirectionResponse{Direction: directionMessage(direction, true)}), nil
 }
 
-func directionMessage(direction models.Direction) *entity.Direction {
+func directionMessage(direction models.Direction, admin bool) *entity.Direction {
+	if !admin {
+		direction.ReviewQueueCode = nil
+	}
 	return &entity.Direction{
-		Id: direction.ID, Code: direction.Code, Name: direction.Name,
+		ReviewQueueCode: direction.ReviewQueueCode, Id: direction.ID, Code: direction.Code, Name: direction.Name,
 		SortOrder: direction.SortOrder, Active: &direction.Active,
 	}
 }
 
 func (c *DirectionController) rpcError(err error) error {
 	switch {
+	case errors.Is(err, storage.ErrReviewQueueInactive):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrInvalidDirection):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):

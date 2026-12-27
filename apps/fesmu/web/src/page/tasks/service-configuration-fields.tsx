@@ -134,6 +134,7 @@ function FieldEditor({
           Название поля
           <Input
             value={field.name}
+            placeholder="Например, номер аудитории"
             onChange={(event) => onChange({ ...field, name: event.target.value })}
             maxLength={150}
             required
