@@ -39,10 +39,14 @@ func (r studyRenderer) GetStudyCertificateValues(_ context.Context, req *connect
 
 func (r studyRenderer) RenderDocument(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
 	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{payout}}") {
-		if len(req.Msg.Fields) != 3 || req.Msg.Fields[0].Value != "Иванов Пётр" || req.Msg.Fields[1].Value != "Р-18" || req.Msg.Fields[2].Value != "2450" {
+		number := "Р-18"
+		if strings.Contains(req.Msg.Html, "ЧЕРНОВИК") {
+			number = "—"
+		}
+		if len(req.Msg.Fields) != 3 || req.Msg.Fields[0].Value != "Иванов Пётр" || req.Msg.Fields[1].Value != number || req.Msg.Fields[2].Value != "2450" {
 			r.t.Errorf("incorrect scholarship fields %v", req.Msg.Fields)
 		}
-		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-scholarship")}), nil
+		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-scholarship " + number)}), nil
 	}
 	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{order_number}}") {
 		values := make(map[string]string)
@@ -289,7 +293,7 @@ func TestCertificatePrintSources(t *testing.T) {
 		Services: &api.DocumentTemplateServices{ServiceIds: []int64{102}},
 		Draft: &api.DocumentDraft{Title: "О стипендии", Html: "{{student}} {{number}} {{payout}}", Fields: []*api.DocumentField{
 			{Name: "student", Label: "Студент", Type: "text", Required: true, SourceKey: "computed.full_name"},
-			{Name: "number", Label: "Номер", Type: "text", Required: true, SourceKey: "registry.number"},
+			{Name: "number", Label: "Номер", Type: "text", Required: true, SourceKey: "registry.number", MaxLength: 6},
 			{Name: "payout", Label: "Выплата", Type: "number", Required: true},
 		}},
 	})
@@ -298,11 +302,17 @@ func TestCertificatePrintSources(t *testing.T) {
 	scholarship, err = templates.Publish(ctx, scholarship.Id, scholarship.Revision, "admin")
 	must(err)
 	must(proto.Unmarshal(request("GET", "", 200), latest))
-	if latest.VersionId != scholarship.Versions[0].Id || latest.Paper || !latest.Electronic || len(latest.Fields) != 1 || latest.Fields[0].Name != "payout" {
+	if latest.VersionId != scholarship.Versions[0].Id || latest.Paper || !latest.Electronic || len(latest.Fields) != 1 || latest.Fields[0].Name != "payout" || latest.RegistryNumberMaxLength != 6 {
 		t.Fatalf("unexpected scholarship form: %v", latest)
 	}
 	post(latest.VersionId, "{}", 400)
-	if got := string(post(latest.VersionId, `{"payout":2450}`, 200)); got != "%PDF-scholarship" {
+	scholarshipRequest := fmt.Sprintf(`{"profile":{"user":{"last_name":"Иванов","first_name":"Пётр"},"student":{"group":"A-1"}},
+		"serviceId":102,"versionId":%d,"manual":{"payout":2450}`, latest.VersionId)
+	if got := string(request("POST", scholarshipRequest+`,"preview":true}`, 200)); got != "%PDF-scholarship —" {
+		t.Fatalf("unexpected preview: %q", got)
+	}
+	request("POST", scholarshipRequest+`,"context":{"registry.number":"1234567"}}`, 400)
+	if got := string(post(latest.VersionId, `{"payout":2450}`, 200)); got != "%PDF-scholarship Р-18" {
 		t.Fatalf("unexpected scholarship document: %q", got)
 	}
 	path = "/internal/certificate-orders/catalog"

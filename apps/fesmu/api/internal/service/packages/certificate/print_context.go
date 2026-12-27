@@ -78,6 +78,7 @@ func (s *Service) render(ctx context.Context, profile *entity.UserFull, order *m
 	}
 	addOrderValues(attributes, order)
 	pdf, err := s.documents.render(ctx, profile, printValues{
+		Preview:   order.RegistryNumber == "",
 		ServiceID: order.ServiceID, VersionID: order.VersionID, Context: attributes, Manual: manual,
 	})
 	if err != nil && connect.CodeOf(err) == connect.CodeUnknown {

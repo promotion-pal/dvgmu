@@ -274,14 +274,15 @@ func (x *DocumentMdmSource) GetHint() string {
 }
 
 type DocumentPrintFields struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	VersionId     int64                  `protobuf:"varint,1,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
-	Fields        []*DocumentField       `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty"`
-	ServiceName   string                 `protobuf:"bytes,3,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
-	Paper         bool                   `protobuf:"varint,4,opt,name=paper,proto3" json:"paper,omitempty"`
-	Electronic    bool                   `protobuf:"varint,5,opt,name=electronic,proto3" json:"electronic,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	VersionId               int64                  `protobuf:"varint,1,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
+	Fields                  []*DocumentField       `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty"`
+	ServiceName             string                 `protobuf:"bytes,3,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
+	Paper                   bool                   `protobuf:"varint,4,opt,name=paper,proto3" json:"paper,omitempty"`
+	Electronic              bool                   `protobuf:"varint,5,opt,name=electronic,proto3" json:"electronic,omitempty"`
+	RegistryNumberMaxLength int32                  `protobuf:"varint,6,opt,name=registry_number_max_length,json=registryNumberMaxLength,proto3" json:"registry_number_max_length,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *DocumentPrintFields) Reset() {
@@ -347,6 +348,13 @@ func (x *DocumentPrintFields) GetElectronic() bool {
 		return x.Electronic
 	}
 	return false
+}
+
+func (x *DocumentPrintFields) GetRegistryNumberMaxLength() int32 {
+	if x != nil {
+		return x.RegistryNumberMaxLength
+	}
+	return 0
 }
 
 type DocumentDraft struct {
@@ -1061,7 +1069,7 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
 	"\bcategory\x18\x04 \x01(\tR\bcategory\x12\x12\n" +
-	"\x04hint\x18\x05 \x01(\tR\x04hintJ\x04\b\x06\x10\aR\x12supports_name_case\"\xc3\x01\n" +
+	"\x04hint\x18\x05 \x01(\tR\x04hintJ\x04\b\x06\x10\aR\x12supports_name_case\"\x80\x02\n" +
 	"\x13DocumentPrintFields\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x01 \x01(\x03R\tversionId\x124\n" +
@@ -1070,7 +1078,8 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\x05paper\x18\x04 \x01(\bR\x05paper\x12\x1e\n" +
 	"\n" +
 	"electronic\x18\x05 \x01(\bR\n" +
-	"electronic\"\xcf\x02\n" +
+	"electronic\x12;\n" +
+	"\x1aregistry_number_max_length\x18\x06 \x01(\x05R\x17registryNumberMaxLength\"\xcf\x02\n" +
 	"\rDocumentDraft\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04html\x18\x02 \x01(\tR\x04html\x12\x10\n" +

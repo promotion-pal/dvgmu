@@ -7,6 +7,20 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
+func TestCertificateRegistryFields(t *testing.T) {
+	fields := []*api.DocumentField{
+		{Name: "reg", Label: "Номер", SourceKey: "registry.number", Type: "text", Required: true, MaxLength: 1},
+		{Name: "registered", Label: "Дата", SourceKey: "registry.date", Type: "text", Required: true, MaxLength: 9},
+	}
+	if err := validateCertificateFields(fields); err == nil {
+		t.Fatal("accepted a field too short for the registration date")
+	}
+	fields[1].MaxLength = 10
+	if err := validateCertificateFields(fields); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestCertificateTaskNumber(t *testing.T) {
 	field := &api.DocumentField{Name: "number", Label: "Номер заявки", SourceKey: "order.task_number", Type: "text", Required: true}
 	fields := []*api.DocumentField{field}

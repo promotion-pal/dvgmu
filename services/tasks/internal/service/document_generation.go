@@ -46,7 +46,7 @@ func (s DocumentTemplates) GeneratePublished(ctx context.Context, versionID int6
 	return fillDocument(ctx, snapshot, values, prepareOnly)
 }
 
-func (s DocumentTemplates) GenerateCertificate(ctx context.Context, serviceID, versionID int64, profile *mdm.UserFull, manual *structpb.Struct, attributes map[string]string) ([]byte, error) {
+func (s DocumentTemplates) GenerateCertificate(ctx context.Context, serviceID, versionID int64, profile *mdm.UserFull, manual *structpb.Struct, attributes map[string]string, preview bool) ([]byte, error) {
 	if versionID <= 0 {
 		return nil, invalidDocument("укажите версию шаблона")
 	}
@@ -58,6 +58,13 @@ func (s DocumentTemplates) GenerateCertificate(ctx context.Context, serviceID, v
 	snapshot, err := s.PublishedSnapshot(ctx, versionID)
 	if err != nil {
 		return nil, err
+	}
+	if preview {
+		if attributes == nil {
+			attributes = make(map[string]string)
+		}
+		attributes["registry.number"] = "—"
+		snapshot.Html = "<div><strong>ЧЕРНОВИК</strong></div>" + snapshot.Html
 	}
 	values, err := s.studyValues(ctx, serviceID, snapshot.Fields, profile, manual, attributes)
 	if err != nil {

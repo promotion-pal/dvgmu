@@ -102,6 +102,7 @@ func (s *Documents) fields(ctx context.Context, serviceID, versionID int64, dest
 }
 
 type printValues struct {
+	Preview   bool              `json:"preview,omitempty"`
 	Context   map[string]string `json:"context"`
 	Manual    *structpb.Struct  `json:"manual,omitempty"`
 	ServiceID int64             `json:"serviceId"`

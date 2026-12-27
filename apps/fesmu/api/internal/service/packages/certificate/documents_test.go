@@ -172,7 +172,7 @@ func TestCertificatePrintFields(t *testing.T) {
 
 func TestCertificateOrderChecksActivePublicationAndDelivery(t *testing.T) {
 	s, store := newService(t)
-	fields, err := proto.Marshal(&tasks.DocumentPrintFields{VersionId: versionID, ServiceName: "Справка о стипендии", Electronic: true})
+	fields, err := proto.Marshal(&tasks.DocumentPrintFields{VersionId: versionID, ServiceName: "Справка о стипендии", Electronic: true, RegistryNumberMaxLength: 6})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,6 +210,23 @@ func TestCertificateOrderChecksActivePublicationAndDelivery(t *testing.T) {
 	resp, err := s.CertificateOrder(ctx, req)
 	if err != nil || !resp.Success || resp.Order.VersionId != versionID || resp.Order.ServiceId != serviceID || resp.Order.ServiceName != "Справка о стипендии" {
 		t.Fatal("valid order", resp, err)
+	}
+}
+
+func TestCertificateOrderRejectsShortRegistryNumber(t *testing.T) {
+	s, store := newService(t)
+	fields, err := proto.Marshal(&tasks.DocumentPrintFields{VersionId: versionID, ServiceName: "Справка", Paper: true, RegistryNumberMaxLength: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(fields)
+	}))
+	defer srv.Close()
+	s.documents = NewDocuments(srv.URL, "test")
+	req := &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: 1, VersionId: versionID}
+	if _, err := s.CertificateOrder(as("u-student"), req); code(err) != connect.CodeFailedPrecondition || len(store.rows) != 0 {
+		t.Fatal("accepted order with insufficient registry number length", err)
 	}
 }
 
@@ -307,7 +324,7 @@ func TestCertificateWithoutTemplateClient(t *testing.T) {
 func TestCertificatePreviewDoesNotRegister(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload printValues
-		if json.NewDecoder(r.Body).Decode(&payload) != nil || payload.Context["registry.number"] != "ЧЕРНОВИК" || payload.VersionID != versionID || payload.ServiceID != serviceID {
+		if json.NewDecoder(r.Body).Decode(&payload) != nil || !payload.Preview || payload.Context["registry.number"] != "" || payload.VersionID != versionID || payload.ServiceID != serviceID {
 			t.Error("wrong preview context")
 		}
 		io.WriteString(w, "%PDF-1.7\n")

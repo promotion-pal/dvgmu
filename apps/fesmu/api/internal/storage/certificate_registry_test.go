@@ -15,6 +15,25 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestCertificateRegistryNumberLength(t *testing.T) {
+	db, _ := certificateTestDB(t)
+	store := CertificateStorageNew(db)
+	for _, tc := range []struct {
+		called bool
+		length int32
+	}{{false, 6}, {true, 7}} {
+		if err := db.Exec("SELECT setval('certificate_registry_number_seq', 999999, ?)", tc.called).Error; err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			got, err := store.CertificateRegistryNumberLength(t.Context())
+			if err != nil || got != tc.length {
+				t.Fatalf("next number length: got %d, want %d, err=%v", got, tc.length, err)
+			}
+		}
+	}
+}
+
 func TestCertificateRegistry(t *testing.T) {
 	db, schema := certificateTestDB(t)
 	must := func(err error) {

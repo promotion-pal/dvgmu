@@ -90,13 +90,14 @@ func certificateDocument(templates service.DocumentTemplates, token string, log 
 			Profile   *mdm.UserFull
 			Manual    *structpb.Struct
 			Context   map[string]string
+			Preview   bool
 		}
 		if err != nil || json.Unmarshal(data, &input) != nil || input.ServiceID <= 0 || input.VersionID <= 0 ||
 			input.Profile.GetUser() == nil || input.Profile.GetStudent() == nil {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		pdf, err := templates.GenerateCertificate(ctx, input.ServiceID, input.VersionID, input.Profile, input.Manual, input.Context)
+		pdf, err := templates.GenerateCertificate(ctx, input.ServiceID, input.VersionID, input.Profile, input.Manual, input.Context, input.Preview)
 		if connect.CodeOf(err) == connect.CodeInvalidArgument {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
