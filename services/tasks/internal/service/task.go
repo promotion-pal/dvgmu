@@ -149,8 +149,8 @@ func (s *TaskService) ListQueue(ctx context.Context, viewerID, queueCode string,
 		return nil, nil, ErrTaskApplicantRequired
 	}
 	queueCode = strings.TrimSpace(queueCode)
-	if !validQueueLookupCode(queueCode) {
-		return nil, nil, fmt.Errorf("%w: provide a valid queue_code", ErrInvalidTask)
+	if (filter.AllQueues && queueCode != "") || (!filter.AllQueues && (!validQueueLookupCode(queueCode) || filter.QueueActive != nil)) {
+		return nil, nil, fmt.Errorf("%w: specify either queue_code or all_queues; queue_active requires all_queues", ErrInvalidTask)
 	}
 	if after != nil && (after.PriorityOrder != nil) != filter.PriorityFirst {
 		return nil, nil, fmt.Errorf("%w: cursor does not match the queue ordering", ErrInvalidTask)

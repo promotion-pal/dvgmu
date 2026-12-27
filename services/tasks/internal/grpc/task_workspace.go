@@ -97,6 +97,10 @@ func (c *TaskController) ListTaskWorkspace(ctx context.Context, req *connect.Req
 	profiles, _ := c.applicant.LookupDirectoryEntries(ctx, ids)
 	now := time.Now()
 	for _, item := range page.Rows {
+		if archive && item.UUID == "" {
+			out.Rows = append(out.Rows, &api.TaskWorkspaceRow{MyAction: item.MyAction, ActedAt: timestamppb.New(item.ActedAt)})
+			continue
+		}
 		msg := &api.QueueTaskListItem{Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt), AssignmentOnly: !archive && item.Confidential, ServiceName: item.ServiceName, PriorityName: item.PriorityName, StatusName: item.StatusName, StatusColor: item.StatusColor}
 		if !msg.AssignmentOnly {
 			msg.Sla = taskSLA(item.CertificateReadyAt, item.SLADueAt, item.ResultSubmittedAt, item.CompletedAt, item.FirstResponseAt, item.CreatedAt, now)

@@ -107,6 +107,9 @@ func validateFormFields(fields []*entity.FormField) error {
 		if field == nil {
 			return fmt.Errorf("field %d is required", i+1)
 		}
+		if _, ok := entity.FormFieldWidth_name[int32(field.Width)]; !ok {
+			return fmt.Errorf("field %d has an invalid width", i+1)
+		}
 		field.Code = strings.TrimSpace(field.Code)
 		field.Name = strings.TrimSpace(field.Name)
 		if !catalogCodePattern.MatchString(field.Code) || !validCatalogName(field.Name) {
@@ -203,10 +206,12 @@ func validateChoiceSettings(choice *entity.FormChoiceSettings) error {
 }
 
 func validateAttachmentSettings(attachment *entity.FormAttachmentSettings) error {
-	if attachment == nil || attachment.MaxFiles <= 0 || attachment.MaxFileSizeBytes <= 0 ||
+	if attachment == nil || attachment.MaxFiles <= 0 ||
 		len(attachment.AllowedMimeTypes) == 0 {
-		return errors.New("allowed MIME types, max_files and max_file_size_bytes are required")
+		return errors.New("allowed MIME types and max_files are required")
 	}
+	// Keep the legacy field consistent for older clients. The limit applies to the whole request.
+	attachment.MaxFileSizeBytes = maxTaskAttachmentBytes
 	types := make(map[string]struct{}, len(attachment.AllowedMimeTypes))
 	for i, value := range attachment.AllowedMimeTypes {
 		value = strings.ToLower(strings.TrimSpace(value))

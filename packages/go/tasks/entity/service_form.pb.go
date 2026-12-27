@@ -95,6 +95,55 @@ func (FormFieldType) EnumDescriptor() ([]byte, []int) {
 	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{0}
 }
 
+type FormFieldWidth int32
+
+const (
+	FormFieldWidth_FORM_FIELD_WIDTH_AUTO FormFieldWidth = 0
+	FormFieldWidth_FORM_FIELD_WIDTH_FULL FormFieldWidth = 1
+	FormFieldWidth_FORM_FIELD_WIDTH_HALF FormFieldWidth = 2
+)
+
+// Enum value maps for FormFieldWidth.
+var (
+	FormFieldWidth_name = map[int32]string{
+		0: "FORM_FIELD_WIDTH_AUTO",
+		1: "FORM_FIELD_WIDTH_FULL",
+		2: "FORM_FIELD_WIDTH_HALF",
+	}
+	FormFieldWidth_value = map[string]int32{
+		"FORM_FIELD_WIDTH_AUTO": 0,
+		"FORM_FIELD_WIDTH_FULL": 1,
+		"FORM_FIELD_WIDTH_HALF": 2,
+	}
+)
+
+func (x FormFieldWidth) Enum() *FormFieldWidth {
+	p := new(FormFieldWidth)
+	*p = x
+	return p
+}
+
+func (x FormFieldWidth) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FormFieldWidth) Descriptor() protoreflect.EnumDescriptor {
+	return file_tasks_entity_service_form_proto_enumTypes[1].Descriptor()
+}
+
+func (FormFieldWidth) Type() protoreflect.EnumType {
+	return &file_tasks_entity_service_form_proto_enumTypes[1]
+}
+
+func (x FormFieldWidth) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FormFieldWidth.Descriptor instead.
+func (FormFieldWidth) EnumDescriptor() ([]byte, []int) {
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{1}
+}
+
 type TaskTitleMode int32
 
 const (
@@ -128,11 +177,11 @@ func (x TaskTitleMode) String() string {
 }
 
 func (TaskTitleMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_tasks_entity_service_form_proto_enumTypes[1].Descriptor()
+	return file_tasks_entity_service_form_proto_enumTypes[2].Descriptor()
 }
 
 func (TaskTitleMode) Type() protoreflect.EnumType {
-	return &file_tasks_entity_service_form_proto_enumTypes[1]
+	return &file_tasks_entity_service_form_proto_enumTypes[2]
 }
 
 func (x TaskTitleMode) Number() protoreflect.EnumNumber {
@@ -141,11 +190,12 @@ func (x TaskTitleMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TaskTitleMode.Descriptor instead.
 func (TaskTitleMode) EnumDescriptor() ([]byte, []int) {
-	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{1}
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{2}
 }
 
 type FormField struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
+	Width FormFieldWidth         `protobuf:"varint,11,opt,name=width,proto3,enum=tasks.entity.FormFieldWidth" json:"width,omitempty"`
 	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	// For a same-day end time, require a strictly earlier start time.
 	AfterTimeField string        `protobuf:"bytes,10,opt,name=after_time_field,json=afterTimeField,proto3" json:"after_time_field,omitempty"`
@@ -192,6 +242,13 @@ func (x *FormField) ProtoReflect() protoreflect.Message {
 // Deprecated: Use FormField.ProtoReflect.Descriptor instead.
 func (*FormField) Descriptor() ([]byte, []int) {
 	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *FormField) GetWidth() FormFieldWidth {
+	if x != nil {
+		return x.Width
+	}
+	return FormFieldWidth_FORM_FIELD_WIDTH_AUTO
 }
 
 func (x *FormField) GetCode() string {
@@ -760,8 +817,9 @@ var File_tasks_entity_service_form_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\n" +
-	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\xdd\x03\n" +
-	"\tFormField\x12\x12\n" +
+	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\x91\x04\n" +
+	"\tFormField\x122\n" +
+	"\x05width\x18\v \x01(\x0e2\x1c.tasks.entity.FormFieldWidthR\x05width\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12(\n" +
 	"\x10after_time_field\x18\n" +
 	" \x01(\tR\x0eafterTimeField\x12\x12\n" +
@@ -827,7 +885,11 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x1aFORM_FIELD_TYPE_ATTACHMENT\x10\b\x12\x18\n" +
 	"\x14FORM_FIELD_TYPE_TIME\x10\t\x12\x18\n" +
 	"\x14FORM_FIELD_TYPE_ROOM\x10\n" +
-	"*f\n" +
+	"*a\n" +
+	"\x0eFormFieldWidth\x12\x19\n" +
+	"\x15FORM_FIELD_WIDTH_AUTO\x10\x00\x12\x19\n" +
+	"\x15FORM_FIELD_WIDTH_FULL\x10\x01\x12\x19\n" +
+	"\x15FORM_FIELD_WIDTH_HALF\x10\x02*f\n" +
 	"\rTaskTitleMode\x12\x1a\n" +
 	"\x16TASK_TITLE_MODE_MANUAL\x10\x00\x12\x1b\n" +
 	"\x17TASK_TITLE_MODE_SERVICE\x10\x01\x12\x1c\n" +
@@ -846,37 +908,39 @@ func file_tasks_entity_service_form_proto_rawDescGZIP() []byte {
 	return file_tasks_entity_service_form_proto_rawDescData
 }
 
-var file_tasks_entity_service_form_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_tasks_entity_service_form_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_tasks_entity_service_form_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_tasks_entity_service_form_proto_goTypes = []any{
 	(FormFieldType)(0),             // 0: tasks.entity.FormFieldType
-	(TaskTitleMode)(0),             // 1: tasks.entity.TaskTitleMode
-	(*FormField)(nil),              // 2: tasks.entity.FormField
-	(*FormTextSettings)(nil),       // 3: tasks.entity.FormTextSettings
-	(*FormNumberSettings)(nil),     // 4: tasks.entity.FormNumberSettings
-	(*FormChoiceSettings)(nil),     // 5: tasks.entity.FormChoiceSettings
-	(*FormChoiceOption)(nil),       // 6: tasks.entity.FormChoiceOption
-	(*FormAttachmentSettings)(nil), // 7: tasks.entity.FormAttachmentSettings
-	(*ServiceFormSchema)(nil),      // 8: tasks.entity.ServiceFormSchema
-	(*TaskTitlePart)(nil),          // 9: tasks.entity.TaskTitlePart
-	(*TaskBasicFields)(nil),        // 10: tasks.entity.TaskBasicFields
+	(FormFieldWidth)(0),            // 1: tasks.entity.FormFieldWidth
+	(TaskTitleMode)(0),             // 2: tasks.entity.TaskTitleMode
+	(*FormField)(nil),              // 3: tasks.entity.FormField
+	(*FormTextSettings)(nil),       // 4: tasks.entity.FormTextSettings
+	(*FormNumberSettings)(nil),     // 5: tasks.entity.FormNumberSettings
+	(*FormChoiceSettings)(nil),     // 6: tasks.entity.FormChoiceSettings
+	(*FormChoiceOption)(nil),       // 7: tasks.entity.FormChoiceOption
+	(*FormAttachmentSettings)(nil), // 8: tasks.entity.FormAttachmentSettings
+	(*ServiceFormSchema)(nil),      // 9: tasks.entity.ServiceFormSchema
+	(*TaskTitlePart)(nil),          // 10: tasks.entity.TaskTitlePart
+	(*TaskBasicFields)(nil),        // 11: tasks.entity.TaskBasicFields
 }
 var file_tasks_entity_service_form_proto_depIdxs = []int32{
-	0,  // 0: tasks.entity.FormField.type:type_name -> tasks.entity.FormFieldType
-	3,  // 1: tasks.entity.FormField.text:type_name -> tasks.entity.FormTextSettings
-	4,  // 2: tasks.entity.FormField.number:type_name -> tasks.entity.FormNumberSettings
-	5,  // 3: tasks.entity.FormField.choice:type_name -> tasks.entity.FormChoiceSettings
-	7,  // 4: tasks.entity.FormField.attachment:type_name -> tasks.entity.FormAttachmentSettings
-	6,  // 5: tasks.entity.FormChoiceSettings.options:type_name -> tasks.entity.FormChoiceOption
-	2,  // 6: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
-	10, // 7: tasks.entity.ServiceFormSchema.basic:type_name -> tasks.entity.TaskBasicFields
-	1,  // 8: tasks.entity.TaskBasicFields.title_mode:type_name -> tasks.entity.TaskTitleMode
-	9,  // 9: tasks.entity.TaskBasicFields.title_parts:type_name -> tasks.entity.TaskTitlePart
-	10, // [10:10] is the sub-list for method output_type
-	10, // [10:10] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 0: tasks.entity.FormField.width:type_name -> tasks.entity.FormFieldWidth
+	0,  // 1: tasks.entity.FormField.type:type_name -> tasks.entity.FormFieldType
+	4,  // 2: tasks.entity.FormField.text:type_name -> tasks.entity.FormTextSettings
+	5,  // 3: tasks.entity.FormField.number:type_name -> tasks.entity.FormNumberSettings
+	6,  // 4: tasks.entity.FormField.choice:type_name -> tasks.entity.FormChoiceSettings
+	8,  // 5: tasks.entity.FormField.attachment:type_name -> tasks.entity.FormAttachmentSettings
+	7,  // 6: tasks.entity.FormChoiceSettings.options:type_name -> tasks.entity.FormChoiceOption
+	3,  // 7: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
+	11, // 8: tasks.entity.ServiceFormSchema.basic:type_name -> tasks.entity.TaskBasicFields
+	2,  // 9: tasks.entity.TaskBasicFields.title_mode:type_name -> tasks.entity.TaskTitleMode
+	10, // 10: tasks.entity.TaskBasicFields.title_parts:type_name -> tasks.entity.TaskTitlePart
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_service_form_proto_init() }
@@ -896,7 +960,7 @@ func file_tasks_entity_service_form_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_entity_service_form_proto_rawDesc), len(file_tasks_entity_service_form_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,

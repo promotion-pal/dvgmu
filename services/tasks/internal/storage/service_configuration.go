@@ -21,6 +21,7 @@ type Processing struct {
 }
 
 type ServiceConfiguration struct {
+	PublishedCertificate              *InitialPDFTemplate
 	Rooms                             []models.ServiceRoom
 	Processing                        Processing
 	ExecutorCount                     int32
@@ -81,7 +82,7 @@ func readServiceConfiguration(tx *gorm.DB, id int64, lock string) (ServiceConfig
 }
 
 func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion, schema string,
-	settings models.ServiceSettings, rules []models.ServiceRouteRule, checkPDF FormPDFCheck, processing *Processing, stages []models.WorkflowStage,
+	settings models.ServiceSettings, rules []models.ServiceRouteRule, checkPDF FormPDFCheck, processing *Processing, stages []models.WorkflowStage, template *InitialPDFTemplate,
 ) (int64, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		current := ServiceConfiguration{Processing: Processing{WarningHours: -1}, Form: models.ServiceFormVersion{Schema: "{}"}}
@@ -146,6 +147,15 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 		if !slices.Equal(current.Routes.Rules, rules) || (entry.DirectionID != current.Entry.DirectionID && len(rules) > 0) {
 			routes := models.ServiceRoutes{ServiceID: entry.ID, Version: current.Routes.Version + 1, Rules: rules}
 			if err := writeServiceRoutes(tx, routes); err != nil {
+				return err
+			}
+		}
+		if template != nil && template.CertificateType != 0 {
+			if err := template.linkPublishedCertificate(tx, entry.ID, creating); err != nil {
+				return err
+			}
+		} else if template != nil {
+			if err := template.linkDraft(tx, entry.ID); err != nil {
 				return err
 			}
 		}
@@ -245,6 +255,18 @@ func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
 		return err
 	}
 	c.CertificateJournal = state.CertificateJournal
+	if c.CertificateJournal {
+		var binding InitialPDFTemplate
+		if err := tx.Raw(`SELECT t.id,t.revision,v.id AS published_version_id,j.type_id AS certificate_type
+ FROM certificate_services j JOIN service_document_templates b ON b.service_id=j.service_id AND b.published
+ JOIN document_templates t ON t.id=b.template_id JOIN document_versions v ON v.template_id=t.id
+ WHERE j.service_id=? ORDER BY v.version DESC LIMIT 1`, c.Entry.ID).Scan(&binding).Error; err != nil {
+			return err
+		}
+		if binding.ID != 0 {
+			c.PublishedCertificate = &binding
+		}
+	}
 	c.ExecutorCount, c.PDFTemplate, c.ReviewEnabled = state.ExecutorCount, state.PDFTemplate, state.ReviewEnabled
 	if len(rows) == 0 {
 		if c.ExecutorCount == 0 {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"dvgmu/tasks/internal/domain/models"
@@ -110,12 +111,14 @@ func (s DocumentTemplates) List(ctx context.Context) ([]*api.DocumentTemplate, e
 	var rows []struct {
 		CreatedAt                        time.Time
 		ID, Revision, VersionID, Version int64
-		Title, ServiceIDs                string
+		Title, ServiceIDs, Policy        string
 		HasUnpublishedServiceChanges     bool
 	}
-	err := s.DB.WithContext(ctx).Raw(`SELECT t.id,t.revision,t.draft->>'title' AS title,v.id AS version_id,v.version,v.created_at,` +
+	err := s.DB.WithContext(ctx).Raw(`SELECT t.id,t.revision,t.draft->>'title' AS title,v.id AS version_id,v.version,v.created_at,
+ jsonb_build_object('title',v.snapshot->'title','journalType',v.snapshot->'journalType',
+ 'certificateTypes',v.snapshot->'certificateTypes','fields',v.snapshot->'fields') AS policy,` +
 		templateServiceIDs + "," + templateServiceChanges + `
-        FROM document_templates t LEFT JOIN LATERAL (SELECT id,version,created_at FROM document_versions
+        FROM document_templates t LEFT JOIN LATERAL (SELECT id,version,created_at,snapshot FROM document_versions
         WHERE template_id=t.id ORDER BY version DESC LIMIT 1) v ON true ORDER BY title,t.id`).Scan(&rows).Error
 	if err != nil {
 		return nil, err
@@ -131,6 +134,11 @@ func (s DocumentTemplates) List(ctx context.Context) ([]*api.DocumentTemplate, e
 			return nil, err
 		}
 		if r.VersionID != 0 {
+			policy := &api.DocumentDraft{}
+			if err := readDocumentDraft(r.Policy, policy); err != nil {
+				return nil, err
+			}
+			summarizePublication(item, policy)
 			item.Versions = []*api.DocumentVersion{{Id: r.VersionID, Version: r.Version, CreatedAt: timestamppb.New(r.CreatedAt)}}
 		}
 		out = append(out, item)
@@ -175,7 +183,25 @@ func (s DocumentTemplates) Get(ctx context.Context, id int64) (*api.DocumentTemp
 		}
 		item.Versions = append(item.Versions, v)
 	}
+	if len(item.Versions) > 0 {
+		summarizePublication(item, item.Versions[0].Snapshot)
+	}
 	return item, nil
+}
+
+// Older publications stored the kind per service. Never guess from a title.
+func summarizePublication(item *api.DocumentTemplate, d *api.DocumentDraft) {
+	item.PublishedTitle = d.Title
+	kind := d.JournalType
+	for _, v := range d.CertificateTypes {
+		if kind != 0 && kind != v {
+			item.NeedsRegistrationSetup = true
+			return
+		}
+		kind = v
+	}
+	item.PublishedJournalType = kind
+	item.NeedsRegistrationSetup = kind == 0 && slices.ContainsFunc(d.Fields, func(f *api.DocumentField) bool { return strings.HasPrefix(f.SourceKey, "registry.") })
 }
 
 func (s DocumentTemplates) PublishedSnapshot(ctx context.Context, versionID int64) (*api.DocumentDraft, error) {
@@ -307,4 +333,81 @@ func (s DocumentTemplates) PublishChecked(ctx context.Context, m *api.DocumentTe
 		return tx.Model(&serviceDocumentTemplate{}).Where("template_id = ? AND NOT published", m.Id).
 			Update("published", true).Error
 	})
+}
+
+// InitialPDFTemplate is the draft revision selected in the service wizard.
+type InitialPDFTemplate struct {
+	ID, Revision       int64
+	CertificateType    int32
+	PublishedVersionID int64
+	CheckCertificate   func(*api.DocumentDraft) error
+}
+
+func (t InitialPDFTemplate) linkDraft(tx *gorm.DB, serviceID int64) error {
+	// Protobuf JSON encodes int64 IDs as strings. Leave other bindings and
+	// published snapshots untouched, including any pending removals.
+	result := tx.Exec(`UPDATE document_templates SET revision=revision+1,
+		draft=jsonb_set(draft,'{autoPdfServiceIds}',
+			COALESCE(draft->'autoPdfServiceIds','[]'::jsonb) || jsonb_build_array(?::bigint::text))
+		WHERE id=? AND revision=?`, serviceID, t.ID, t.Revision)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return ErrTemplateConflict
+	}
+	return tx.Create(&serviceDocumentTemplate{ServiceID: serviceID, TemplateID: t.ID, Draft: true}).Error
+}
+
+var ErrJournalUnavailable = errors.New("Этот вид справки уже подключён или у услуги есть заявки либо этапы обработки.")
+
+// Attach only the reviewed publication. Keep the draft and other services' bindings private.
+func (t InitialPDFTemplate) linkPublishedCertificate(tx *gorm.DB, id int64, creating bool) error {
+	if t.CheckCertificate == nil {
+		return ErrJournalUnavailable
+	}
+	res := tx.Exec(`UPDATE document_templates SET revision=revision+1,
+ draft=draft || jsonb_build_object(
+ 'autoPdfServiceIds',COALESCE(draft->'autoPdfServiceIds','[]'::jsonb) - ?::bigint::text,
+ 'preparationServiceIds',COALESCE(draft->'preparationServiceIds','[]'::jsonb) - ?::bigint::text,
+ 'certificateTypes',COALESCE(draft->'certificateTypes','{}'::jsonb) || jsonb_build_object(?::bigint::text,?::int))
+ WHERE id=? AND revision=?`, id, id, id, t.CertificateType, t.ID, t.Revision)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return ErrTemplateConflict
+	}
+	store := DocumentTemplates{DB: tx}
+	ctx := tx.Statement.Context
+	doc, err := store.Get(ctx, t.ID)
+	if err != nil {
+		return err
+	}
+	if len(doc.Versions) == 0 || doc.Versions[0].Id != t.PublishedVersionID {
+		return ErrTemplateConflict
+	}
+	snapshot := doc.Versions[0].Snapshot
+	if doc.PublishedJournalType != t.CertificateType || slices.Contains(snapshot.AutoPdfServiceIds, id) {
+		return ErrJournalUnavailable
+	}
+	if err = t.CheckCertificate(snapshot); err != nil {
+		return err
+	}
+	res = tx.Exec(`INSERT INTO service_document_templates(service_id,template_id,draft,published) VALUES(?,?,true,true)
+ ON CONFLICT(service_id) DO UPDATE SET published=true WHERE service_document_templates.template_id=excluded.template_id AND service_document_templates.draft AND NOT service_document_templates.published`, id, t.ID)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected != 1 {
+		return ErrTemplateServiceTaken
+	}
+	ok, err := store.BindCertificate(ctx, id, t.CertificateType, creating)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrJournalUnavailable
+	}
+	return nil
 }

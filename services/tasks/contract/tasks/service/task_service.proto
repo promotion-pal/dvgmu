@@ -234,6 +234,9 @@ message ListQueueTasksRequest {
   optional int32 assignee_department = 12;
   // MDM department of the applicant at registration. Zero selects missing departments.
   optional int32 applicant_department = 13;
+  // Mutually exclusive with queue_code. Only queues visible to the caller.
+  bool all_queues = 14;
+  optional bool queue_active = 15;
 }
 
 enum QueueTaskScope {
@@ -259,6 +262,7 @@ message QueueTaskListItem {
   optional string assignee_uuid = 13;
   string assignee_full_name = 14;
   bool assignment_only = 15;
+  string queue_code = 16;
 }
 
 message ListQueueTasksResponse {
@@ -384,6 +388,7 @@ message GetAssignedTaskResponse {
   bool can_request_clarification = 9;
   string status_color = 8;
   string result_return_reason = 10;
+  bool certificate_order = 11;
 }
 
 message StartTaskRequest {

@@ -1610,8 +1610,11 @@ type ListQueueTasksRequest struct {
 	AssigneeDepartment *int32 `protobuf:"varint,12,opt,name=assignee_department,json=assigneeDepartment,proto3,oneof" json:"assignee_department,omitempty"`
 	// MDM department of the applicant at registration. Zero selects missing departments.
 	ApplicantDepartment *int32 `protobuf:"varint,13,opt,name=applicant_department,json=applicantDepartment,proto3,oneof" json:"applicant_department,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Mutually exclusive with queue_code. Only queues visible to the caller.
+	AllQueues     bool  `protobuf:"varint,14,opt,name=all_queues,json=allQueues,proto3" json:"all_queues,omitempty"`
+	QueueActive   *bool `protobuf:"varint,15,opt,name=queue_active,json=queueActive,proto3,oneof" json:"queue_active,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListQueueTasksRequest) Reset() {
@@ -1735,6 +1738,20 @@ func (x *ListQueueTasksRequest) GetApplicantDepartment() int32 {
 	return 0
 }
 
+func (x *ListQueueTasksRequest) GetAllQueues() bool {
+	if x != nil {
+		return x.AllQueues
+	}
+	return false
+}
+
+func (x *ListQueueTasksRequest) GetQueueActive() bool {
+	if x != nil && x.QueueActive != nil {
+		return *x.QueueActive
+	}
+	return false
+}
+
 type QueueTaskListItem struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Uuid             string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
@@ -1752,6 +1769,7 @@ type QueueTaskListItem struct {
 	AssigneeUuid     *string                `protobuf:"bytes,13,opt,name=assignee_uuid,json=assigneeUuid,proto3,oneof" json:"assignee_uuid,omitempty"`
 	AssigneeFullName string                 `protobuf:"bytes,14,opt,name=assignee_full_name,json=assigneeFullName,proto3" json:"assignee_full_name,omitempty"`
 	AssignmentOnly   bool                   `protobuf:"varint,15,opt,name=assignment_only,json=assignmentOnly,proto3" json:"assignment_only,omitempty"`
+	QueueCode        string                 `protobuf:"bytes,16,opt,name=queue_code,json=queueCode,proto3" json:"queue_code,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1889,6 +1907,13 @@ func (x *QueueTaskListItem) GetAssignmentOnly() bool {
 		return x.AssignmentOnly
 	}
 	return false
+}
+
+func (x *QueueTaskListItem) GetQueueCode() string {
+	if x != nil {
+		return x.QueueCode
+	}
+	return ""
 }
 
 type ListQueueTasksResponse struct {
@@ -2857,6 +2882,7 @@ type GetAssignedTaskResponse struct {
 	CanRequestClarification bool                      `protobuf:"varint,9,opt,name=can_request_clarification,json=canRequestClarification,proto3" json:"can_request_clarification,omitempty"`
 	StatusColor             string                    `protobuf:"bytes,8,opt,name=status_color,json=statusColor,proto3" json:"status_color,omitempty"`
 	ResultReturnReason      string                    `protobuf:"bytes,10,opt,name=result_return_reason,json=resultReturnReason,proto3" json:"result_return_reason,omitempty"`
+	CertificateOrder        bool                      `protobuf:"varint,11,opt,name=certificate_order,json=certificateOrder,proto3" json:"certificate_order,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -2959,6 +2985,13 @@ func (x *GetAssignedTaskResponse) GetResultReturnReason() string {
 		return x.ResultReturnReason
 	}
 	return ""
+}
+
+func (x *GetAssignedTaskResponse) GetCertificateOrder() bool {
+	if x != nil {
+		return x.CertificateOrder
+	}
+	return false
 }
 
 type StartTaskRequest struct {
@@ -7811,7 +7844,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"created_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
 	"\x04uuid\x18\x02 \x01(\tR\x04uuid\x12*\n" +
 	"\x0epriority_order\x18\x03 \x01(\x03H\x00R\rpriorityOrder\x88\x01\x01B\x11\n" +
-	"\x0f_priority_order\"\xd9\x05\n" +
+	"\x0f_priority_order\"\xb1\x06\n" +
 	"\x15ListQueueTasksRequest\x12\x1d\n" +
 	"\n" +
 	"queue_code\x18\x01 \x01(\tR\tqueueCode\x12\x1b\n" +
@@ -7829,14 +7862,18 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	" \x01(\x0e2\x1d.tasks.service.QueueTaskScopeR\x05scope\x12%\n" +
 	"\x0epriority_first\x18\v \x01(\bR\rpriorityFirst\x124\n" +
 	"\x13assignee_department\x18\f \x01(\x05H\x04R\x12assigneeDepartment\x88\x01\x01\x126\n" +
-	"\x14applicant_department\x18\r \x01(\x05H\x05R\x13applicantDepartment\x88\x01\x01B\r\n" +
+	"\x14applicant_department\x18\r \x01(\x05H\x05R\x13applicantDepartment\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"all_queues\x18\x0e \x01(\bR\tallQueues\x12&\n" +
+	"\fqueue_active\x18\x0f \x01(\bH\x06R\vqueueActive\x88\x01\x01B\r\n" +
 	"\v_service_idB\f\n" +
 	"\n" +
 	"_status_idB\x0e\n" +
 	"\f_priority_idB\x0f\n" +
 	"\r_direction_idB\x16\n" +
 	"\x14_assignee_departmentB\x17\n" +
-	"\x15_applicant_department\"\xb5\x04\n" +
+	"\x15_applicant_departmentB\x0f\n" +
+	"\r_queue_active\"\xd4\x04\n" +
 	"\x11QueueTaskListItem\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
@@ -7857,7 +7894,9 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x03sla\x18\f \x01(\v2\x15.tasks.entity.TaskSlaR\x03sla\x12(\n" +
 	"\rassignee_uuid\x18\r \x01(\tH\x00R\fassigneeUuid\x88\x01\x01\x12,\n" +
 	"\x12assignee_full_name\x18\x0e \x01(\tR\x10assigneeFullName\x12'\n" +
-	"\x0fassignment_only\x18\x0f \x01(\bR\x0eassignmentOnlyB\x10\n" +
+	"\x0fassignment_only\x18\x0f \x01(\bR\x0eassignmentOnly\x12\x1d\n" +
+	"\n" +
+	"queue_code\x18\x10 \x01(\tR\tqueueCodeB\x10\n" +
 	"\x0e_assignee_uuid\"\x92\x01\n" +
 	"\x16ListQueueTasksResponse\x126\n" +
 	"\x05tasks\x18\x01 \x03(\v2 .tasks.service.QueueTaskListItemR\x05tasks\x12@\n" +
@@ -7958,7 +7997,7 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\rR\x05value:\x028\x01\",\n" +
 	"\x16GetAssignedTaskRequest\x12\x12\n" +
-	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xbd\x03\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\"\xea\x03\n" +
 	"\x17GetAssignedTaskResponse\x12&\n" +
 	"\x04task\x18\x01 \x01(\v2\x12.tasks.entity.TaskR\x04task\x12!\n" +
 	"\fservice_name\x18\x02 \x01(\tR\vserviceName\x12\x1f\n" +
@@ -7972,7 +8011,8 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x19can_request_clarification\x18\t \x01(\bR\x17canRequestClarification\x12!\n" +
 	"\fstatus_color\x18\b \x01(\tR\vstatusColor\x120\n" +
 	"\x14result_return_reason\x18\n" +
-	" \x01(\tR\x12resultReturnReason\"Q\n" +
+	" \x01(\tR\x12resultReturnReason\x12+\n" +
+	"\x11certificate_order\x18\v \x01(\bR\x10certificateOrder\"Q\n" +
 	"\x10StartTaskRequest\x12\x12\n" +
 	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"\x85\x01\n" +

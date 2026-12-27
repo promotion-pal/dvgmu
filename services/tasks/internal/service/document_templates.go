@@ -57,33 +57,6 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 	if err := s.validateSources(ctx, m.Draft.Fields, serviceIDs); err != nil {
 		return nil, err
 	}
-	if len(serviceIDs) > 0 {
-		kinds, err := s.CertificateTypes(ctx, serviceIDs)
-		if err != nil {
-			return nil, err
-		}
-		if len(kinds) > 0 {
-			if err := validateStudyCertificateFields(m.Draft.Fields); err != nil {
-				return nil, err
-			}
-		}
-		if slices.Contains(kinds, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT) {
-			if err := validateEnrollmentFields(m.Draft.Fields); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if len(m.Draft.AutoPdfServiceIds) > 0 {
-		ids, err := s.CertificateServiceIDs(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range m.Draft.AutoPdfServiceIds {
-			if slices.Contains(ids, id) {
-				return nil, invalidDocument("автоматическая выдача PDF при завершении заявки недоступна для услуг выдачи справок")
-			}
-		}
-	}
 	check := &files.RenderDocumentRequest{Html: m.Draft.Html, Css: m.Draft.Css, ValidateOnly: true}
 	for _, f := range m.Draft.Fields {
 		item, err := formatDocumentValue(f, nil)
@@ -96,7 +69,7 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 		return nil, err
 	}
 	checkPDF := func(store storage.DocumentTemplates) error {
-		return DocumentTemplates{store}.validateTaskPDF(ctx, m.Draft, serviceIDs)
+		return DocumentTemplates{store}.checkDelivery(ctx, m, serviceIDs)
 	}
 	if err := s.DocumentTemplates.PublishChecked(ctx, m, actor, checkPDF); err != nil {
 		return nil, err
@@ -127,4 +100,72 @@ func validateEnrollmentFields(fields []*api.DocumentField) error {
 		}
 	}
 	return nil
+}
+
+func (s DocumentTemplates) checkDelivery(ctx context.Context, m *api.DocumentTemplate, serviceIDs []int64) error {
+	if kind := m.Draft.JournalType; kind != 0 {
+		if err := validateJournalFields(kind, m.Draft); err != nil {
+			return err
+		}
+		if len(m.Draft.AutoPdfServiceIds) > 0 {
+			return invalidDocument("Зарегистрированную справку выдаёт сотрудник. Отключите автоматическую выдачу PDF.")
+		}
+		linked, err := s.CertificateTypes(ctx, serviceIDs)
+		if err != nil {
+			return err
+		}
+		for _, existing := range linked {
+			if int32(existing) != kind {
+				return invalidDocument("Вид справки уже закреплён за услугой.")
+			}
+		}
+	}
+	for id, kind := range m.Draft.CertificateTypes {
+		if m.Draft.JournalType != 0 && m.Draft.JournalType != kind {
+			return invalidDocument("Вид справки не совпадает с настройками услуги.")
+		}
+		if !slices.Contains(serviceIDs, id) || slices.Contains(m.Draft.AutoPdfServiceIds, id) || slices.Contains(m.Draft.PreparationServiceIds, id) {
+			return invalidDocument("выберите для услуги один способ выдачи документа")
+		}
+		switch fileenum.FileGenerateType(kind) {
+		case fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT:
+		default:
+			return invalidDocument("этот вид справки недоступен для заказа")
+		}
+		ok, err := s.BindCertificate(ctx, id, kind, false)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return invalidDocument("Проверьте, что вид справки свободен, а услуга отключена, доступна только студентам и не содержит заявок или этапов обработки.")
+		}
+	}
+	if len(serviceIDs) > 0 {
+		kinds, err := s.CertificateTypes(ctx, serviceIDs)
+		if err != nil {
+			return err
+		}
+		if len(kinds) > 0 {
+			if err := validateStudyCertificateFields(m.Draft.Fields); err != nil {
+				return err
+			}
+		}
+		if slices.Contains(kinds, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT) {
+			if err := validateEnrollmentFields(m.Draft.Fields); err != nil {
+				return err
+			}
+		}
+	}
+	if len(m.Draft.AutoPdfServiceIds) > 0 {
+		ids, err := s.CertificateServiceIDs(ctx)
+		if err != nil {
+			return err
+		}
+		for _, id := range m.Draft.AutoPdfServiceIds {
+			if slices.Contains(ids, id) {
+				return invalidDocument("автоматическая выдача PDF при завершении заявки недоступна для услуг выдачи справок")
+			}
+		}
+	}
+	return s.validateTaskPDF(ctx, m.Draft, serviceIDs)
 }

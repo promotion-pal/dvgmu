@@ -154,9 +154,6 @@ func validateTaskAttachments(field *entity.FormField, value *structpb.Value, rem
 		if total > remaining {
 			return 0, errors.New("attachments exceed the 5 MiB request limit")
 		}
-		if int64(len(data)) > settings.GetMaxFileSizeBytes() {
-			return 0, errors.New("file exceeds the configured size limit")
-		}
 		if !matchesAttachmentType(name, data, settings.GetAllowedMimeTypes()) {
 			return 0, errors.New("file type is not allowed")
 		}

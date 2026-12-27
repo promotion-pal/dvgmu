@@ -611,22 +611,23 @@ func (x *GetServiceConfigurationRequest) GetServiceId() int64 {
 }
 
 type GetServiceConfigurationResponse struct {
-	state              protoimpl.MessageState    `protogen:"open.v1"`
-	Service            *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
-	Form               *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
-	Settings           *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
-	Routes             []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
-	Version            string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
-	ReadinessWarnings  []string                  `protobuf:"bytes,6,rep,name=readiness_warnings,json=readinessWarnings,proto3" json:"readiness_warnings,omitempty"`
-	StageNames         []string                  `protobuf:"bytes,7,rep,name=stage_names,json=stageNames,proto3" json:"stage_names,omitempty"`
-	Processing         *ServiceProcessing        `protobuf:"bytes,8,opt,name=processing,proto3" json:"processing,omitempty"`
-	ExecutorCount      int32                     `protobuf:"varint,9,opt,name=executor_count,json=executorCount,proto3" json:"executor_count,omitempty"`
-	PdfTemplate        string                    `protobuf:"bytes,10,opt,name=pdf_template,json=pdfTemplate,proto3" json:"pdf_template,omitempty"`
-	ReviewEnabled      bool                      `protobuf:"varint,11,opt,name=review_enabled,json=reviewEnabled,proto3" json:"review_enabled,omitempty"`
-	CertificateJournal bool                      `protobuf:"varint,12,opt,name=certificate_journal,json=certificateJournal,proto3" json:"certificate_journal,omitempty"`
-	RoomPolicy         *GetServiceRoomsResponse  `protobuf:"bytes,13,opt,name=room_policy,json=roomPolicy,proto3" json:"room_policy,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                protoimpl.MessageState    `protogen:"open.v1"`
+	Service              *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	Form                 *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
+	Settings             *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
+	Routes               []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
+	Version              string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
+	ReadinessWarnings    []string                  `protobuf:"bytes,6,rep,name=readiness_warnings,json=readinessWarnings,proto3" json:"readiness_warnings,omitempty"`
+	StageNames           []string                  `protobuf:"bytes,7,rep,name=stage_names,json=stageNames,proto3" json:"stage_names,omitempty"`
+	Processing           *ServiceProcessing        `protobuf:"bytes,8,opt,name=processing,proto3" json:"processing,omitempty"`
+	ExecutorCount        int32                     `protobuf:"varint,9,opt,name=executor_count,json=executorCount,proto3" json:"executor_count,omitempty"`
+	PdfTemplate          string                    `protobuf:"bytes,10,opt,name=pdf_template,json=pdfTemplate,proto3" json:"pdf_template,omitempty"`
+	ReviewEnabled        bool                      `protobuf:"varint,11,opt,name=review_enabled,json=reviewEnabled,proto3" json:"review_enabled,omitempty"`
+	CertificateJournal   bool                      `protobuf:"varint,12,opt,name=certificate_journal,json=certificateJournal,proto3" json:"certificate_journal,omitempty"`
+	RoomPolicy           *GetServiceRoomsResponse  `protobuf:"bytes,13,opt,name=room_policy,json=roomPolicy,proto3" json:"room_policy,omitempty"`
+	PublishedCertificate *InitialPdfTemplate       `protobuf:"bytes,14,opt,name=published_certificate,json=publishedCertificate,proto3" json:"published_certificate,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetServiceConfigurationResponse) Reset() {
@@ -750,6 +751,13 @@ func (x *GetServiceConfigurationResponse) GetRoomPolicy() *GetServiceRoomsRespon
 	return nil
 }
 
+func (x *GetServiceConfigurationResponse) GetPublishedCertificate() *InitialPdfTemplate {
+	if x != nil {
+		return x.PublishedCertificate
+	}
+	return nil
+}
+
 type ServiceProcessing struct {
 	state             protoimpl.MessageState  `protogen:"open.v1"`
 	Start             *StartTaskTransition    `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
@@ -840,8 +848,10 @@ type SaveServiceConfigurationRequest struct {
 	Processing *ServiceProcessing `protobuf:"bytes,6,opt,name=processing,proto3" json:"processing,omitempty"`
 	// Only for creation. Existing workflows have their own optimistic version.
 	InitialStages []*WorkflowStage `protobuf:"bytes,7,rep,name=initial_stages,json=initialStages,proto3" json:"initial_stages,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Link a draft or connect a published certificate without publishing draft edits.
+	InitialPdfTemplate *InitialPdfTemplate `protobuf:"bytes,8,opt,name=initial_pdf_template,json=initialPdfTemplate,proto3" json:"initial_pdf_template,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SaveServiceConfigurationRequest) Reset() {
@@ -923,6 +933,81 @@ func (x *SaveServiceConfigurationRequest) GetInitialStages() []*WorkflowStage {
 	return nil
 }
 
+func (x *SaveServiceConfigurationRequest) GetInitialPdfTemplate() *InitialPdfTemplate {
+	if x != nil {
+		return x.InitialPdfTemplate
+	}
+	return nil
+}
+
+type InitialPdfTemplate struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	CertificateType    int32                  `protobuf:"varint,3,opt,name=certificate_type,json=certificateType,proto3" json:"certificate_type,omitempty"`
+	PublishedVersionId int64                  `protobuf:"varint,4,opt,name=published_version_id,json=publishedVersionId,proto3" json:"published_version_id,omitempty"`
+	Id                 int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Revision           int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *InitialPdfTemplate) Reset() {
+	*x = InitialPdfTemplate{}
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InitialPdfTemplate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InitialPdfTemplate) ProtoMessage() {}
+
+func (x *InitialPdfTemplate) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InitialPdfTemplate.ProtoReflect.Descriptor instead.
+func (*InitialPdfTemplate) Descriptor() ([]byte, []int) {
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *InitialPdfTemplate) GetCertificateType() int32 {
+	if x != nil {
+		return x.CertificateType
+	}
+	return 0
+}
+
+func (x *InitialPdfTemplate) GetPublishedVersionId() int64 {
+	if x != nil {
+		return x.PublishedVersionId
+	}
+	return 0
+}
+
+func (x *InitialPdfTemplate) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *InitialPdfTemplate) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
 type SaveServiceConfigurationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
@@ -932,7 +1017,7 @@ type SaveServiceConfigurationResponse struct {
 
 func (x *SaveServiceConfigurationResponse) Reset() {
 	*x = SaveServiceConfigurationResponse{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -944,7 +1029,7 @@ func (x *SaveServiceConfigurationResponse) String() string {
 func (*SaveServiceConfigurationResponse) ProtoMessage() {}
 
 func (x *SaveServiceConfigurationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -957,7 +1042,7 @@ func (x *SaveServiceConfigurationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveServiceConfigurationResponse.ProtoReflect.Descriptor instead.
 func (*SaveServiceConfigurationResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{14}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SaveServiceConfigurationResponse) GetServiceId() int64 {
@@ -979,7 +1064,7 @@ type ListRequestServicesRequest struct {
 
 func (x *ListRequestServicesRequest) Reset() {
 	*x = ListRequestServicesRequest{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -991,7 +1076,7 @@ func (x *ListRequestServicesRequest) String() string {
 func (*ListRequestServicesRequest) ProtoMessage() {}
 
 func (x *ListRequestServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1004,7 +1089,7 @@ func (x *ListRequestServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequestServicesRequest.ProtoReflect.Descriptor instead.
 func (*ListRequestServicesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{15}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListRequestServicesRequest) GetPageSize() int32 {
@@ -1039,7 +1124,7 @@ type ListRequestServicesResponse struct {
 
 func (x *ListRequestServicesResponse) Reset() {
 	*x = ListRequestServicesResponse{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1051,7 +1136,7 @@ func (x *ListRequestServicesResponse) String() string {
 func (*ListRequestServicesResponse) ProtoMessage() {}
 
 func (x *ListRequestServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1064,7 +1149,7 @@ func (x *ListRequestServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequestServicesResponse.ProtoReflect.Descriptor instead.
 func (*ListRequestServicesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{16}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListRequestServicesResponse) GetServices() []*entity.Service {
@@ -1137,7 +1222,7 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\"?\n" +
 	"\x1eGetServiceConfigurationRequest\x12\x1d\n" +
 	"\n" +
-	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x93\x05\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\xeb\x05\n" +
 	"\x1fGetServiceConfigurationResponse\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
@@ -1156,13 +1241,14 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\x0ereview_enabled\x18\v \x01(\bR\rreviewEnabled\x12/\n" +
 	"\x13certificate_journal\x18\f \x01(\bR\x12certificateJournal\x12G\n" +
 	"\vroom_policy\x18\r \x01(\v2&.tasks.service.GetServiceRoomsResponseR\n" +
-	"roomPolicy\"\x8b\x02\n" +
+	"roomPolicy\x12V\n" +
+	"\x15published_certificate\x18\x0e \x01(\v2!.tasks.service.InitialPdfTemplateR\x14publishedCertificate\"\x8b\x02\n" +
 	"\x11ServiceProcessing\x128\n" +
 	"\x05start\x18\x01 \x01(\v2\".tasks.service.StartTaskTransitionR\x05start\x12A\n" +
 	"\bcomplete\x18\x02 \x01(\v2%.tasks.service.CompleteTaskTransitionR\bcomplete\x12-\n" +
 	"\x12completion_minutes\x18\x03 \x01(\x05R\x11completionMinutes\x12#\n" +
 	"\rwarning_hours\x18\x04 \x01(\x05R\fwarningHours\x12%\n" +
-	"\x0enotify_overdue\x18\x05 \x01(\bR\rnotifyOverdue\"\xae\x03\n" +
+	"\x0enotify_overdue\x18\x05 \x01(\bR\rnotifyOverdue\"\x83\x04\n" +
 	"\x1fSaveServiceConfigurationRequest\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
@@ -1172,7 +1258,13 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\n" +
 	"processing\x18\x06 \x01(\v2 .tasks.service.ServiceProcessingR\n" +
 	"processing\x12C\n" +
-	"\x0einitial_stages\x18\a \x03(\v2\x1c.tasks.service.WorkflowStageR\rinitialStages\"A\n" +
+	"\x0einitial_stages\x18\a \x03(\v2\x1c.tasks.service.WorkflowStageR\rinitialStages\x12S\n" +
+	"\x14initial_pdf_template\x18\b \x01(\v2!.tasks.service.InitialPdfTemplateR\x12initialPdfTemplate\"\x9d\x01\n" +
+	"\x12InitialPdfTemplate\x12)\n" +
+	"\x10certificate_type\x18\x03 \x01(\x05R\x0fcertificateType\x120\n" +
+	"\x14published_version_id\x18\x04 \x01(\x03R\x12publishedVersionId\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevision\"A\n" +
 	" SaveServiceConfigurationResponse\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"m\n" +
@@ -1208,7 +1300,7 @@ func file_tasks_service_catalog_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_catalog_service_proto_rawDescData
 }
 
-var file_tasks_service_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_tasks_service_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_tasks_service_catalog_service_proto_goTypes = []any{
 	(*CreateServiceRequest)(nil),             // 0: tasks.service.CreateServiceRequest
 	(*CreateServiceResponse)(nil),            // 1: tasks.service.CreateServiceResponse
@@ -1224,62 +1316,65 @@ var file_tasks_service_catalog_service_proto_goTypes = []any{
 	(*GetServiceConfigurationResponse)(nil),  // 11: tasks.service.GetServiceConfigurationResponse
 	(*ServiceProcessing)(nil),                // 12: tasks.service.ServiceProcessing
 	(*SaveServiceConfigurationRequest)(nil),  // 13: tasks.service.SaveServiceConfigurationRequest
-	(*SaveServiceConfigurationResponse)(nil), // 14: tasks.service.SaveServiceConfigurationResponse
-	(*ListRequestServicesRequest)(nil),       // 15: tasks.service.ListRequestServicesRequest
-	(*ListRequestServicesResponse)(nil),      // 16: tasks.service.ListRequestServicesResponse
-	(*entity.Service)(nil),                   // 17: tasks.entity.Service
-	(*entity.ServiceFormSchema)(nil),         // 18: tasks.entity.ServiceFormSchema
-	(*ServiceSettings)(nil),                  // 19: tasks.service.ServiceSettings
-	(*ServiceRouteRule)(nil),                 // 20: tasks.service.ServiceRouteRule
-	(*GetServiceRoomsResponse)(nil),          // 21: tasks.service.GetServiceRoomsResponse
-	(*StartTaskTransition)(nil),              // 22: tasks.service.StartTaskTransition
-	(*CompleteTaskTransition)(nil),           // 23: tasks.service.CompleteTaskTransition
-	(*WorkflowStage)(nil),                    // 24: tasks.service.WorkflowStage
-	(*ServiceRoom)(nil),                      // 25: tasks.service.ServiceRoom
+	(*InitialPdfTemplate)(nil),               // 14: tasks.service.InitialPdfTemplate
+	(*SaveServiceConfigurationResponse)(nil), // 15: tasks.service.SaveServiceConfigurationResponse
+	(*ListRequestServicesRequest)(nil),       // 16: tasks.service.ListRequestServicesRequest
+	(*ListRequestServicesResponse)(nil),      // 17: tasks.service.ListRequestServicesResponse
+	(*entity.Service)(nil),                   // 18: tasks.entity.Service
+	(*entity.ServiceFormSchema)(nil),         // 19: tasks.entity.ServiceFormSchema
+	(*ServiceSettings)(nil),                  // 20: tasks.service.ServiceSettings
+	(*ServiceRouteRule)(nil),                 // 21: tasks.service.ServiceRouteRule
+	(*GetServiceRoomsResponse)(nil),          // 22: tasks.service.GetServiceRoomsResponse
+	(*StartTaskTransition)(nil),              // 23: tasks.service.StartTaskTransition
+	(*CompleteTaskTransition)(nil),           // 24: tasks.service.CompleteTaskTransition
+	(*WorkflowStage)(nil),                    // 25: tasks.service.WorkflowStage
+	(*ServiceRoom)(nil),                      // 26: tasks.service.ServiceRoom
 }
 var file_tasks_service_catalog_service_proto_depIdxs = []int32{
-	17, // 0: tasks.service.CreateServiceResponse.service:type_name -> tasks.entity.Service
-	17, // 1: tasks.service.GetServiceResponse.service:type_name -> tasks.entity.Service
-	17, // 2: tasks.service.ListServicesResponse.services:type_name -> tasks.entity.Service
-	17, // 3: tasks.service.UpdateServiceResponse.service:type_name -> tasks.entity.Service
-	17, // 4: tasks.service.DeleteServiceResponse.service:type_name -> tasks.entity.Service
-	17, // 5: tasks.service.GetServiceConfigurationResponse.service:type_name -> tasks.entity.Service
-	18, // 6: tasks.service.GetServiceConfigurationResponse.form:type_name -> tasks.entity.ServiceFormSchema
-	19, // 7: tasks.service.GetServiceConfigurationResponse.settings:type_name -> tasks.service.ServiceSettings
-	20, // 8: tasks.service.GetServiceConfigurationResponse.routes:type_name -> tasks.service.ServiceRouteRule
+	18, // 0: tasks.service.CreateServiceResponse.service:type_name -> tasks.entity.Service
+	18, // 1: tasks.service.GetServiceResponse.service:type_name -> tasks.entity.Service
+	18, // 2: tasks.service.ListServicesResponse.services:type_name -> tasks.entity.Service
+	18, // 3: tasks.service.UpdateServiceResponse.service:type_name -> tasks.entity.Service
+	18, // 4: tasks.service.DeleteServiceResponse.service:type_name -> tasks.entity.Service
+	18, // 5: tasks.service.GetServiceConfigurationResponse.service:type_name -> tasks.entity.Service
+	19, // 6: tasks.service.GetServiceConfigurationResponse.form:type_name -> tasks.entity.ServiceFormSchema
+	20, // 7: tasks.service.GetServiceConfigurationResponse.settings:type_name -> tasks.service.ServiceSettings
+	21, // 8: tasks.service.GetServiceConfigurationResponse.routes:type_name -> tasks.service.ServiceRouteRule
 	12, // 9: tasks.service.GetServiceConfigurationResponse.processing:type_name -> tasks.service.ServiceProcessing
-	21, // 10: tasks.service.GetServiceConfigurationResponse.room_policy:type_name -> tasks.service.GetServiceRoomsResponse
-	22, // 11: tasks.service.ServiceProcessing.start:type_name -> tasks.service.StartTaskTransition
-	23, // 12: tasks.service.ServiceProcessing.complete:type_name -> tasks.service.CompleteTaskTransition
-	17, // 13: tasks.service.SaveServiceConfigurationRequest.service:type_name -> tasks.entity.Service
-	18, // 14: tasks.service.SaveServiceConfigurationRequest.form:type_name -> tasks.entity.ServiceFormSchema
-	19, // 15: tasks.service.SaveServiceConfigurationRequest.settings:type_name -> tasks.service.ServiceSettings
-	20, // 16: tasks.service.SaveServiceConfigurationRequest.routes:type_name -> tasks.service.ServiceRouteRule
-	12, // 17: tasks.service.SaveServiceConfigurationRequest.processing:type_name -> tasks.service.ServiceProcessing
-	24, // 18: tasks.service.SaveServiceConfigurationRequest.initial_stages:type_name -> tasks.service.WorkflowStage
-	17, // 19: tasks.service.ListRequestServicesResponse.services:type_name -> tasks.entity.Service
-	25, // 20: tasks.service.ListRequestServicesResponse.room:type_name -> tasks.service.ServiceRoom
-	0,  // 21: tasks.service.CatalogService.CreateService:input_type -> tasks.service.CreateServiceRequest
-	2,  // 22: tasks.service.CatalogService.GetService:input_type -> tasks.service.GetServiceRequest
-	4,  // 23: tasks.service.CatalogService.ListServices:input_type -> tasks.service.ListServicesRequest
-	15, // 24: tasks.service.CatalogService.ListRequestServices:input_type -> tasks.service.ListRequestServicesRequest
-	6,  // 25: tasks.service.CatalogService.UpdateService:input_type -> tasks.service.UpdateServiceRequest
-	8,  // 26: tasks.service.CatalogService.DeleteService:input_type -> tasks.service.DeleteServiceRequest
-	10, // 27: tasks.service.CatalogService.GetServiceConfiguration:input_type -> tasks.service.GetServiceConfigurationRequest
-	13, // 28: tasks.service.CatalogService.SaveServiceConfiguration:input_type -> tasks.service.SaveServiceConfigurationRequest
-	1,  // 29: tasks.service.CatalogService.CreateService:output_type -> tasks.service.CreateServiceResponse
-	3,  // 30: tasks.service.CatalogService.GetService:output_type -> tasks.service.GetServiceResponse
-	5,  // 31: tasks.service.CatalogService.ListServices:output_type -> tasks.service.ListServicesResponse
-	16, // 32: tasks.service.CatalogService.ListRequestServices:output_type -> tasks.service.ListRequestServicesResponse
-	7,  // 33: tasks.service.CatalogService.UpdateService:output_type -> tasks.service.UpdateServiceResponse
-	9,  // 34: tasks.service.CatalogService.DeleteService:output_type -> tasks.service.DeleteServiceResponse
-	11, // 35: tasks.service.CatalogService.GetServiceConfiguration:output_type -> tasks.service.GetServiceConfigurationResponse
-	14, // 36: tasks.service.CatalogService.SaveServiceConfiguration:output_type -> tasks.service.SaveServiceConfigurationResponse
-	29, // [29:37] is the sub-list for method output_type
-	21, // [21:29] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	22, // 10: tasks.service.GetServiceConfigurationResponse.room_policy:type_name -> tasks.service.GetServiceRoomsResponse
+	14, // 11: tasks.service.GetServiceConfigurationResponse.published_certificate:type_name -> tasks.service.InitialPdfTemplate
+	23, // 12: tasks.service.ServiceProcessing.start:type_name -> tasks.service.StartTaskTransition
+	24, // 13: tasks.service.ServiceProcessing.complete:type_name -> tasks.service.CompleteTaskTransition
+	18, // 14: tasks.service.SaveServiceConfigurationRequest.service:type_name -> tasks.entity.Service
+	19, // 15: tasks.service.SaveServiceConfigurationRequest.form:type_name -> tasks.entity.ServiceFormSchema
+	20, // 16: tasks.service.SaveServiceConfigurationRequest.settings:type_name -> tasks.service.ServiceSettings
+	21, // 17: tasks.service.SaveServiceConfigurationRequest.routes:type_name -> tasks.service.ServiceRouteRule
+	12, // 18: tasks.service.SaveServiceConfigurationRequest.processing:type_name -> tasks.service.ServiceProcessing
+	25, // 19: tasks.service.SaveServiceConfigurationRequest.initial_stages:type_name -> tasks.service.WorkflowStage
+	14, // 20: tasks.service.SaveServiceConfigurationRequest.initial_pdf_template:type_name -> tasks.service.InitialPdfTemplate
+	18, // 21: tasks.service.ListRequestServicesResponse.services:type_name -> tasks.entity.Service
+	26, // 22: tasks.service.ListRequestServicesResponse.room:type_name -> tasks.service.ServiceRoom
+	0,  // 23: tasks.service.CatalogService.CreateService:input_type -> tasks.service.CreateServiceRequest
+	2,  // 24: tasks.service.CatalogService.GetService:input_type -> tasks.service.GetServiceRequest
+	4,  // 25: tasks.service.CatalogService.ListServices:input_type -> tasks.service.ListServicesRequest
+	16, // 26: tasks.service.CatalogService.ListRequestServices:input_type -> tasks.service.ListRequestServicesRequest
+	6,  // 27: tasks.service.CatalogService.UpdateService:input_type -> tasks.service.UpdateServiceRequest
+	8,  // 28: tasks.service.CatalogService.DeleteService:input_type -> tasks.service.DeleteServiceRequest
+	10, // 29: tasks.service.CatalogService.GetServiceConfiguration:input_type -> tasks.service.GetServiceConfigurationRequest
+	13, // 30: tasks.service.CatalogService.SaveServiceConfiguration:input_type -> tasks.service.SaveServiceConfigurationRequest
+	1,  // 31: tasks.service.CatalogService.CreateService:output_type -> tasks.service.CreateServiceResponse
+	3,  // 32: tasks.service.CatalogService.GetService:output_type -> tasks.service.GetServiceResponse
+	5,  // 33: tasks.service.CatalogService.ListServices:output_type -> tasks.service.ListServicesResponse
+	17, // 34: tasks.service.CatalogService.ListRequestServices:output_type -> tasks.service.ListRequestServicesResponse
+	7,  // 35: tasks.service.CatalogService.UpdateService:output_type -> tasks.service.UpdateServiceResponse
+	9,  // 36: tasks.service.CatalogService.DeleteService:output_type -> tasks.service.DeleteServiceResponse
+	11, // 37: tasks.service.CatalogService.GetServiceConfiguration:output_type -> tasks.service.GetServiceConfigurationResponse
+	15, // 38: tasks.service.CatalogService.SaveServiceConfiguration:output_type -> tasks.service.SaveServiceConfigurationResponse
+	31, // [31:39] is the sub-list for method output_type
+	23, // [23:31] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_catalog_service_proto_init() }
@@ -1297,7 +1392,7 @@ func file_tasks_service_catalog_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_catalog_service_proto_rawDesc), len(file_tasks_service_catalog_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

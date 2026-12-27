@@ -116,7 +116,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 		Task: task, FormSchema: formSchema,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 		CanStart: details.CanStart, CanComplete: details.CanComplete, CanRequestClarification: details.CanRequestClarification,
-		ResultReturnReason: details.ResultReturnReason,
+		ResultReturnReason: details.ResultReturnReason, CertificateOrder: details.CertificateOrder,
 	}), nil
 }
 

@@ -89,6 +89,7 @@ message GetServiceConfigurationResponse {
   bool review_enabled = 11;
   bool certificate_journal = 12;
   GetServiceRoomsResponse room_policy = 13;
+  InitialPdfTemplate published_certificate = 14;
 }
 
 message ServiceProcessing {
@@ -112,6 +113,15 @@ message SaveServiceConfigurationRequest {
   ServiceProcessing processing = 6;
   // Only for creation. Existing workflows have their own optimistic version.
   repeated WorkflowStage initial_stages = 7;
+  // Link a draft or connect a published certificate without publishing draft edits.
+  InitialPdfTemplate initial_pdf_template = 8;
+}
+
+message InitialPdfTemplate {
+  int32 certificate_type = 3;
+  int64 published_version_id = 4;
+  int64 id = 1;
+  int64 revision = 2;
 }
 
 message SaveServiceConfigurationResponse {

@@ -3,6 +3,7 @@ package models
 import "time"
 
 type TaskListItem struct {
+	QueueCode          string
 	WorkGroup          string
 	ListUpdatedAt      time.Time
 	Attention          int32
@@ -29,6 +30,7 @@ type TaskListItem struct {
 }
 
 type TaskDetails struct {
+	CertificateOrder        bool
 	ResultPDFBytes          uint32 `gorm:"-"`
 	HasResultPDF            bool   `gorm:"-"`
 	HasAssignee             bool   `gorm:"-"`
@@ -73,6 +75,8 @@ const (
 )
 
 type TaskListFilter struct {
+	AllQueues             bool
+	QueueActive           *bool
 	WorkGroup             string
 	DueBefore             *time.Time
 	OverdueOnly           bool

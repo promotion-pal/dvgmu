@@ -58,7 +58,8 @@ func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string)
 func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
 	err := taskDetailsQuery(s.assignedTasksQuery(ctx, assigneeID), taskUUID).
-		Select(taskDetailsColumns+`, `+
+		Select(taskDetailsColumns+`, EXISTS(SELECT 1 FROM task_registration_keys k WHERE k.task_id=tasks.id AND k.key LIKE 'fesmu-certificate:%'
+ AND tasks.service_id IN (SELECT service_id FROM certificate_services)) AS certificate_order, `+
 			assignedTransitionAvailable("service_start_transitions", "to_status_id")+` AS can_start, `+
 			assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
 			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
@@ -186,7 +187,7 @@ func (s *TaskStorage) ListMine(ctx context.Context, authorID string, filter mode
 
 func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
+	read := func(query *gorm.DB) error {
 		var err error
 		if filter.QueueScope != "" {
 			query = query.Where("tasks.completed_at IS NULL")
@@ -205,10 +206,22 @@ func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string,
 		for i, item := range tasks {
 			if item.Confidential {
 				tasks[i] = dispatchSummary(item)
+				tasks[i].QueueCode = item.QueueCode
 			}
 		}
 		return err
-	})
+	}
+	var err error
+	if filter.AllQueues {
+		query := s.db.WithContext(ctx).Model(&models.Task{}).
+			Where("EXISTS (SELECT 1 FROM effective_queue_view_access v WHERE v.queue_code=tasks.queue_id AND v.user_uuid=?)", viewerID)
+		if filter.QueueActive != nil {
+			query = query.Where("EXISTS (SELECT 1 FROM queues q WHERE q.code=tasks.queue_id AND q.active=?)", *filter.QueueActive)
+		}
+		err = read(query)
+	} else {
+		err = s.withQueueView(ctx, viewerID, queueCode, read)
+	}
 	return tasks, err
 }
 
@@ -229,7 +242,11 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	query = filterTaskRows(tasksWithCatalog(query).Select(taskSummaryColumns), filter)
+	columns := taskSummaryColumns
+	if filter.AllQueues {
+		columns += ", tasks.queue_id AS queue_code"
+	}
+	query = filterTaskRows(tasksWithCatalog(query).Select(columns), filter)
 	if filter.WorkGroup != "" {
 		query = activeAssigned(query, filter).Select(taskSummaryColumns + ", " + workGroup + " AS work_group")
 		if filter.WorkGroup == "workflow" {
@@ -243,7 +260,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	}
 	const priorityOrder = "CASE WHEN tasks.confidential THEN 0 ELSE COALESCE(priorities.sort_order::bigint, -2147483649) END"
 	if filter.PriorityFirst {
-		query = query.Select(taskSummaryColumns + ", " + priorityOrder + " AS priority_order").
+		query = query.Select(columns + ", " + priorityOrder + " AS priority_order").
 			Order(priorityOrder + " DESC")
 	}
 	if after != nil {

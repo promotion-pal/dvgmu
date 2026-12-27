@@ -201,10 +201,15 @@ func archiveRows(tx *gorm.DB, actor string, f WorkspaceFilter, limit int, resolv
 		actions = actions.Where("e.created_at<?", *f.CreatedBefore)
 	}
 	actions = actions.Select("DISTINCT ON (e.task_id) e.task_id,e.kind,e.created_at").Order("e.task_id,e.created_at DESC,e.id DESC")
-	query := tx.Table("tasks").Joins("JOIN (?) activity ON activity.task_id=tasks.id", actions).
+	// Keep the actor's own event when access is lost. Join all task data
+	// (including searchable and filterable columns) only with current access.
+	query := tx.Table("(?) AS activity", actions).
+		Joins(`LEFT JOIN tasks ON tasks.id=activity.task_id AND (`+assignedExecutor+` OR
+			(NOT tasks.confidential AND EXISTS (SELECT 1 FROM effective_queue_view_access q
+			WHERE q.queue_code=tasks.queue_id AND q.user_uuid=?)))`, actor, actor).
 		Joins("LEFT JOIN queues ON queues.code=tasks.queue_id").
-		Where("("+assignedExecutor+` OR (NOT tasks.confidential AND EXISTS (SELECT 1 FROM effective_queue_view_access q WHERE q.queue_code=tasks.queue_id AND q.user_uuid=?)))`, actor, actor).
-		Where("(activity.kind NOT IN ('result_returned','result_accepted') OR tasks.author_id<>?)", actor)
+		Where(`(activity.kind NOT IN ('result_returned','result_accepted') OR EXISTS
+			(SELECT 1 FROM tasks t WHERE t.id=activity.task_id AND t.author_id<>?))`, actor)
 	f.CreatedFrom, f.CreatedBefore = nil, nil
 	query = filterTaskRows(tasksWithCatalog(query), f.TaskListFilter)
 	query, err := searchWorkspace(query, f, resolve)
@@ -219,5 +224,5 @@ func archiveRows(tx *gorm.DB, actor string, f WorkspaceFilter, limit int, resolv
 	return query.Select(taskSummaryColumns+`, activity.kind AS my_action, activity.created_at AS acted_at, `+assignedExecutor+` AS assigned_to_me,
  CASE WHEN NOT tasks.confidential THEN tasks.author_id ELSE '' END AS applicant,
  tasks.queue_id AS queue_code, queues.name AS queue_name, left(tasks.result,200) AS result_excerpt`, actor).
-		Order("activity.created_at DESC,tasks.uuid DESC").Offset(f.Offset).Limit(limit).Find(&page.Rows).Error
+		Order("activity.created_at DESC,activity.task_id DESC").Offset(f.Offset).Limit(limit).Find(&page.Rows).Error
 }

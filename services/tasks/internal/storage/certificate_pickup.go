@@ -74,7 +74,9 @@ func (s *TaskStorage) ApplyCertificateProgress(ctx context.Context, event Certif
 			history.CreatedAt = *event.IssuedAt
 		}
 		res := tx.Model(&task).Where(noTaskWorkflow).Where(noPendingResultReview).
-			Where("status_id IN (SELECT id FROM statuses WHERE code IN ('certificate-new','certificate-processing','certificate-ready'))").
+			Where(`(status_id IN (SELECT id FROM statuses WHERE code IN ('certificate-new','certificate-processing','certificate-ready'))
+ OR status_id IN (SELECT initial_status_id FROM service_settings WHERE service_id=?
+ UNION SELECT to_status_id FROM service_start_transitions WHERE service_id=?))`, task.ServiceID, task.ServiceID).
 			Updates(changes)
 		if res.Error != nil {
 			return res.Error

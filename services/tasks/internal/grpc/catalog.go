@@ -106,6 +106,9 @@ func (c *CatalogController) GetServiceConfiguration(ctx context.Context, req *co
 		Routes:  routeMessages(config.Routes.Rules),
 		Version: config.Version(),
 	}
+	if cert := config.PublishedCertificate; cert != nil {
+		response.PublishedCertificate = &api.InitialPdfTemplate{Id: cert.ID, Revision: cert.Revision, PublishedVersionId: cert.PublishedVersionID, CertificateType: cert.CertificateType}
+	}
 	if p.StartTo != 0 {
 		response.Processing.Start = &api.StartTaskTransition{FromStatusId: p.StartFrom, ToStatusId: p.StartTo}
 	}
@@ -174,7 +177,11 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 			CompletionMinutes: p.CompletionMinutes, WarningHours: p.WarningHours, NotifyOverdue: p.NotifyOverdue,
 		}
 	}
-	id, err := c.service.SaveWithProcessing(ctx, entry, req.Msg.ExpectedVersion, req.Msg.Form, settings, routeModels(req.Msg.Routes), processing, workflowStageModels(req.Msg.InitialStages))
+	var template *storage.InitialPDFTemplate
+	if t := req.Msg.InitialPdfTemplate; t != nil {
+		template = &storage.InitialPDFTemplate{ID: t.Id, Revision: t.Revision, CertificateType: t.CertificateType, PublishedVersionID: t.PublishedVersionId}
+	}
+	id, err := c.service.SaveWithProcessing(ctx, entry, req.Msg.ExpectedVersion, req.Msg.Form, settings, routeModels(req.Msg.Routes), processing, workflowStageModels(req.Msg.InitialStages), template)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
@@ -190,6 +197,12 @@ func entryMessage(entry models.Service) *entity.Service {
 
 func (c *CatalogController) rpcError(err error) error {
 	switch {
+	case connect.CodeOf(err) == connect.CodeInvalidArgument:
+		return err
+	case errors.Is(err, storage.ErrTemplateServiceTaken), errors.Is(err, storage.ErrJournalUnavailable):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, storage.ErrTemplateConflict):
+		return connect.NewError(connect.CodeAborted, err)
 	case errors.Is(err, service.ErrCatalogRoomUnavailable):
 		return connect.NewError(connect.CodeNotFound, service.ErrCatalogRoomUnavailable)
 	case errors.Is(err, service.ErrFacilitiesUnavailable):

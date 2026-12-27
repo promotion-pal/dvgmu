@@ -155,6 +155,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 	}
 	filter.DirectionID = req.Msg.DirectionId
 	filter.PriorityFirst = req.Msg.PriorityFirst
+	filter.AllQueues, filter.QueueActive = req.Msg.AllQueues, req.Msg.QueueActive
 	switch req.Msg.Scope {
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_UNSPECIFIED:
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_OPEN:
@@ -206,6 +207,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 
 	for _, item := range tasks {
 		message := &api.QueueTaskListItem{
+			QueueCode:      item.QueueCode,
 			AssignmentOnly: item.Confidential,
 			Uuid:           item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
