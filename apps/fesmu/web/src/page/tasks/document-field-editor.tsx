@@ -9,7 +9,7 @@ import { Switch } from "@/shared/ui/switch";
 import { ValueInput } from "@/shared/components/document/value-input";
 import { selectClass } from "./dictionary-shared";
 import {
-  acceptsSource, asJson, asValue, booleanOptions, canUnderline, editOptionCode, fieldTypePatch, fieldTypes, option,
+  acceptsSource, asJson, asValue, booleanOptions, canUnderline, editOptionCode, fieldForInput, fieldTypePatch, fieldTypes, option,
   setServiceValue, sourceCategory, type sourceGroups, sourcePatch,
 } from "./document-field-values";
 
@@ -61,6 +61,7 @@ export function DocumentFieldEditor({
 }: FieldProps) {
   const { name, type, required, options, display } = field;
   const sourceKey = field.sourceKey || field.mdmKey;
+  const registryNumber = field.sourceKey === "registry.number";
   const source = catalog.byKey.get(sourceKey);
   const services = serviceIds ?? Object.keys(field.serviceValues);
   const selectable = canUnderline(type);
@@ -102,6 +103,7 @@ export function DocumentFieldEditor({
           <span className="font-medium text-foreground">{sourceCategory(source)} · {source.label}</span>
           {sourceKey === "task.field" ? " — выберите вопрос или реквизит заявки в разделе «Услуги» ниже." : source.hint && " — " + source.hint}
         </p>}
+        {registryNumber && <p className="text-xs text-muted-foreground">Системный номер справки выводится полностью.</p>}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
           <TaskToggleRow>
             <Switch checked={required} onCheckedChange={required => change({ required })} />Обязательное поле
@@ -170,12 +172,12 @@ export function DocumentFieldEditor({
             <fieldset disabled={readOnly} className="grid min-w-0 gap-3">
               <div className={label}>
                 Значение по умолчанию
-                <ValueInput field={field} aria-label="Значение по умолчанию"
+                <ValueInput field={fieldForInput(field)} aria-label="Значение по умолчанию"
                   value={asJson(field.defaultValue)} onChange={value => change({ defaultValue: asValue(value) })} />
               </div>
               <div className={label}>
                 Пример для предпросмотра
-                <ValueInput field={field} aria-label="Пример для предпросмотра" value={asJson(field.example)}
+                <ValueInput field={fieldForInput(field)} aria-label="Пример для предпросмотра" value={asJson(field.example)}
                   onChange={value => change({ example: asValue(value) })} />
               </div>
             </fieldset>
@@ -190,7 +192,7 @@ export function DocumentFieldEditor({
               <label className={label}>Подсказка
                 <Input maxLength={500} value={field.hint} onChange={e => change({ hint: e.target.value })} />
               </label>
-              {(type === "text" || type === "multiline") && <label className={label}>Максимум символов
+              {!registryNumber && (type === "text" || type === "multiline") && <label className={label}>Максимум символов
                 <Input type="number" min={1} max={32768} value={field.maxLength || ""}
                   onChange={e => change({ maxLength: Math.min(32768, Math.max(0, Math.trunc(Number(e.target.value)))) })} />
               </label>}

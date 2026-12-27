@@ -25,12 +25,6 @@ func (s *CertificateStorage) WithInbox(enabled bool) *CertificateStorage {
 	return s
 }
 
-func (s *CertificateStorage) CertificateRegistryNumberLength(ctx context.Context) (int32, error) {
-	var length int32
-	err := s.db.WithContext(ctx).Raw("SELECT length((last_value + is_called::int)::text) FROM certificate_registry_number_seq").Scan(&length).Error
-	return length, err
-}
-
 func (s *CertificateStorage) CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return createCertificateOrder(tx, o)

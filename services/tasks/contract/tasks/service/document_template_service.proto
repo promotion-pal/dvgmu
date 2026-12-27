@@ -53,7 +53,8 @@ message DocumentPrintFields {
   string service_name = 3;
   bool paper = 4;
   bool electronic = 5;
-  int32 registry_number_max_length = 6;
+  reserved 6;
+  reserved "registry_number_max_length";
 }
 
 message DocumentDraft {

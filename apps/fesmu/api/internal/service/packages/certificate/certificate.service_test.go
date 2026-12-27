@@ -84,10 +84,6 @@ type fakeStore struct {
 	documents map[int64][]byte
 }
 
-func (f *fakeStore) CertificateRegistryNumberLength(context.Context) (int32, error) {
-	return int32(len(strconv.Itoa(len(f.rows) + 101))), nil
-}
-
 func (f *fakeStore) CertificateOrderCreate(_ context.Context, o *models.CertificateOrder) error {
 	o.ID = int64(len(f.rows) + 1)
 	o.CreatedAt = time.Now()

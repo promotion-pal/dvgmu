@@ -26,18 +26,10 @@ func (s DocumentTemplates) PrintFields(ctx context.Context, entry models.Service
 	if err != nil {
 		return nil, err
 	}
-	form := &api.DocumentPrintFields{
-		VersionId:   entry.PublishedVersionID,
+	return &api.DocumentPrintFields{
+		VersionId: entry.PublishedVersionID, Fields: slices.DeleteFunc(fields, automatic),
 		ServiceName: entry.Name, Paper: entry.Paper, Electronic: entry.Electronic,
-	}
-	for _, field := range fields {
-		if field.SourceKey == "registry.number" && field.MaxLength > 0 &&
-			(form.RegistryNumberMaxLength == 0 || field.MaxLength < form.RegistryNumberMaxLength) {
-			form.RegistryNumberMaxLength = field.MaxLength
-		}
-	}
-	form.Fields = slices.DeleteFunc(fields, automatic)
-	return form, nil
+	}, nil
 }
 
 func (s DocumentTemplates) validateSources(ctx context.Context, fields []*api.DocumentField, serviceIDs []int64) error {

@@ -39,12 +39,12 @@ func (r studyRenderer) GetStudyCertificateValues(_ context.Context, req *connect
 
 func (r studyRenderer) RenderDocument(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
 	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{payout}}") {
-		number := "Р-18"
-		if strings.Contains(req.Msg.Html, "ЧЕРНОВИК") {
-			number = "—"
+		if len(req.Msg.Fields) != 3 || req.Msg.Fields[0].Value != "Иванов Пётр" || req.Msg.Fields[2].Value != "2450" {
+			return nil, fmt.Errorf("incorrect scholarship fields %v", req.Msg.Fields)
 		}
-		if len(req.Msg.Fields) != 3 || req.Msg.Fields[0].Value != "Иванов Пётр" || req.Msg.Fields[1].Value != number || req.Msg.Fields[2].Value != "2450" {
-			r.t.Errorf("incorrect scholarship fields %v", req.Msg.Fields)
+		number := req.Msg.Fields[1].GetValue()
+		if strings.Contains(req.Msg.Html, "ЧЕРНОВИК") != (number == "—") {
+			r.t.Errorf("wrong preview marker for %q", number)
 		}
 		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-scholarship " + number)}), nil
 	}
@@ -298,11 +298,14 @@ func TestCertificatePrintSources(t *testing.T) {
 		}},
 	})
 	must(err)
+	if scholarship.Draft.Fields[1].MaxLength != 0 {
+		t.Fatal("registry number retained a user-defined length limit")
+	}
 	request("GET", "", 404)
 	scholarship, err = templates.Publish(ctx, scholarship.Id, scholarship.Revision, "admin")
 	must(err)
 	must(proto.Unmarshal(request("GET", "", 200), latest))
-	if latest.VersionId != scholarship.Versions[0].Id || latest.Paper || !latest.Electronic || len(latest.Fields) != 1 || latest.Fields[0].Name != "payout" || latest.RegistryNumberMaxLength != 6 {
+	if latest.VersionId != scholarship.Versions[0].Id || latest.Paper || !latest.Electronic || len(latest.Fields) != 1 || latest.Fields[0].Name != "payout" {
 		t.Fatalf("unexpected scholarship form: %v", latest)
 	}
 	post(latest.VersionId, "{}", 400)
@@ -311,7 +314,12 @@ func TestCertificatePrintSources(t *testing.T) {
 	if got := string(request("POST", scholarshipRequest+`,"preview":true}`, 200)); got != "%PDF-scholarship —" {
 		t.Fatalf("unexpected preview: %q", got)
 	}
-	request("POST", scholarshipRequest+`,"context":{"registry.number":"1234567"}}`, 400)
+	for _, number := range []string{"999999", "1000000"} {
+		body := scholarshipRequest + fmt.Sprintf(`,"context":{"registry.number":%q}}`, number)
+		if got := string(request("POST", body, 200)); got != "%PDF-scholarship "+number {
+			t.Fatalf("expected full registry number %s, got %q", number, got)
+		}
+	}
 	if got := string(post(latest.VersionId, `{"payout":2450}`, 200)); got != "%PDF-scholarship Р-18" {
 		t.Fatalf("unexpected scholarship document: %q", got)
 	}

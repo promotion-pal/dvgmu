@@ -28,6 +28,11 @@ func (s DocumentTemplates) Save(ctx context.Context, m *api.DocumentTemplate) (*
 		return nil, invalidDocument("укажите шаблон и ревизию")
 	}
 	m.Draft.Title = strings.TrimSpace(m.Draft.Title)
+	for _, field := range m.Draft.Fields {
+		if field.GetSourceKey() == "registry.number" {
+			field.MaxLength = 0
+		}
+	}
 	if !validCatalogName(m.Draft.Title) || !validDraftSize(m.Draft) {
 		return nil, invalidDocument("проверьте название и размер шаблона")
 	}

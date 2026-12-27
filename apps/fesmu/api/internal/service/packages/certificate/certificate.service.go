@@ -50,7 +50,6 @@ type EmployeeDirectory interface {
 }
 
 type Store interface {
-	CertificateRegistryNumberLength(ctx context.Context) (int32, error)
 	CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) ([]byte, error)) ([]byte, error)
 	CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error
 	CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus, taskNumber string) ([]*models.CertificateOrder, error)
@@ -251,16 +250,6 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("шаблон изменился, откройте форму заново"))
 	}
 	order.ServiceName, order.VersionID = fields.ServiceName, fields.VersionId
-	if fields.RegistryNumberMaxLength > 0 {
-		length, err := s.store.CertificateRegistryNumberLength(ctx)
-		if err != nil {
-			log.Error("registry number lookup failed", slog.Any("error", err))
-			return nil, errJournalUnavailable
-		}
-		if length > fields.RegistryNumberMaxLength {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("поле номера регистрации в шаблоне слишком короткое, обратитесь к администратору"))
-		}
-	}
 	response := &pb.CertificateOrderResponse{}
 	if onBehalf {
 		now := s.now()

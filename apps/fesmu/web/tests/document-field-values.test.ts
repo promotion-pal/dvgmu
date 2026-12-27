@@ -4,7 +4,7 @@ import { create, fromJson } from "@bufbuild/protobuf";
 import { ValueSchema } from "@bufbuild/protobuf/wkt";
 import { DocumentFieldSchema, DocumentDraftSchema, DocumentMdmSourceSchema } from "@fesmu/contract/tasks/service/document_template_service_pb";
 import {
-  acceptsSource, asJson, asValue, editOptionCode, fieldTypePatch, option, previewInputs, setServiceValue, sourceGroups, sourcePatch,
+  acceptsSource, asJson, asValue, editOptionCode, fieldForInput, fieldTypePatch, option, previewInputs, setServiceValue, sourceGroups, sourcePatch,
 } from "../src/page/tasks/document-field-values.ts";
 
 test("пустое значение, ноль и ответ «нет» не смешиваются", () => {
@@ -91,6 +91,19 @@ test("каталог группирует старые и новые источ�
   const rebound = { ...bound, ...sourcePatch(bound, student) };
   assert.equal(rebound.mdmKey, student.key);
   assert.equal(rebound.sourceKey, "");
+});
+
+test("только номер справки снимает ограничение длины при смене источника текста", () => {
+  const source = create(DocumentMdmSourceSchema, { key: "registry.number", category: "Реестр документов", type: "text" });
+  for (const type of ["text", "multiline"]) {
+    const field = create(DocumentFieldSchema, { type, maxLength: 32 });
+    assert.equal(sourcePatch(field, source).maxLength, 0);
+    const saved = { ...field, sourceKey: source.key };
+    assert.equal(fieldForInput(saved).maxLength, 0);
+    assert.equal(saved.maxLength, 32);
+    assert.equal(fieldForInput({ ...field, ...sourcePatch(field, { ...source, key: "order.task_number" }) }).maxLength, 32);
+    assert.equal(fieldForInput({ ...field, ...sourcePatch(field) }).maxLength, 32);
+  }
 });
 
 test("многострочный источник нельзя привязать к однострочному тексту", () => {

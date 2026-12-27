@@ -15,21 +15,28 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestCertificateRegistryNumberLength(t *testing.T) {
+func TestCertificateRegistryBoundary(t *testing.T) {
 	db, _ := certificateTestDB(t)
 	store := CertificateStorageNew(db)
-	for _, tc := range []struct {
-		called bool
-		length int32
-	}{{false, 6}, {true, 7}} {
-		if err := db.Exec("SELECT setval('certificate_registry_number_seq', 999999, ?)", tc.called).Error; err != nil {
+	if err := db.Exec("SELECT setval('certificate_registry_number_seq', 999999, false)").Error; err != nil {
+		t.Fatal(err)
+	}
+	orders := make([]models.CertificateOrder, 2)
+	for i := range orders {
+		orders[i] = models.CertificateOrder{
+			StudentMdmID: int64(i + 1), ServiceID: 73001, ServiceName: "Справка", VersionID: 17,
+			Status: statusOrdered, DeliveryMethod: "paper", Copies: 1,
+		}
+		if err := store.CertificateOrderCreate(t.Context(), &orders[i]); err != nil {
 			t.Fatal(err)
 		}
-		for range 2 {
-			got, err := store.CertificateRegistryNumberLength(t.Context())
-			if err != nil || got != tc.length {
-				t.Fatalf("next number length: got %d, want %d, err=%v", got, tc.length, err)
-			}
+	}
+	for i, want := range []string{"999999", "1000000"} {
+		pdf, err := store.CertificateOrderPrint(t.Context(), &orders[i], "test", time.Now(), func(o *models.CertificateOrder) ([]byte, error) {
+			return []byte("%PDF-" + o.RegistryNumber), nil
+		})
+		if err != nil || string(pdf) != "%PDF-"+want || orders[i].RegistryNumber != want || orders[i].VersionID != 17 {
+			t.Fatalf("registration %s: order=%+v, pdf=%q, err=%v", want, orders[i], pdf, err)
 		}
 	}
 }

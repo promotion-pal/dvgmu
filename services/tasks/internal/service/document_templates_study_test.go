@@ -19,6 +19,15 @@ func TestCertificateRegistryFields(t *testing.T) {
 	if err := validateCertificateFields(fields); err != nil {
 		t.Fatal(err)
 	}
+	value := structpb.NewStringValue("10")
+	number, err := formatDocumentValue(fields[0], value)
+	if err != nil || number.Value != "10" {
+		t.Fatalf("registry number: %v, %v", number, err)
+	}
+	fields[0].SourceKey = ""
+	if _, err := formatDocumentValue(fields[0], value); err == nil {
+		t.Fatal("accepted overlong manual text")
+	}
 }
 
 func TestCertificateTaskNumber(t *testing.T) {
