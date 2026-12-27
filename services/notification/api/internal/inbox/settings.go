@@ -122,7 +122,7 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 }
 
 func (s *Server) startLink(ctx context.Context, user, channel, address string) (string, error) {
-	if channel == "email" && (s.email == nil || !validEmail(address)) || channel == "max" && s.bot == nil {
+	if channel == "email" && (s.email == nil || !s.allowsEmail(address)) || channel == "max" && s.bot == nil {
 		return "", invalid()
 	}
 	var raw [24]byte

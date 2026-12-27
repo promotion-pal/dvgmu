@@ -221,6 +221,17 @@ services:
     environment:
       GRPC_PORT: "4000"
       NOTIFICATION_DSN: postgres://postgres:local-inbox@notification-db/inbox?sslmode=disable
+      # Personal SMTP smoke test. Never deliver to other accounts on this stand.
+      EMAIL_ENABLED: "${DEV_SMTP_PASSWORD:+true}"
+      SMTP_SELF_ONLY: "true"
+      SMTP_HOST: "${DEV_SMTP_HOST:-smtp.yandex.ru}"
+      SMTP_PORT: "${DEV_SMTP_PORT:-465}"
+      SMTP_TLS_MODE: "${DEV_SMTP_TLS_MODE:-tls}"
+      SMTP_FROM: "${DEV_SMTP_FROM:-}"
+      SMTP_FROM_NAME: "ДВГМУ · Тест"
+      SMTP_USERNAME: "${DEV_SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${DEV_SMTP_PASSWORD:-}"
+      PORTAL_PUBLIC_URL: http://localhost:18300
       INBOX_READER_TOKEN: local-inbox-reader
       INBOX_CERTIFICATES_TOKEN: local-inbox-certificates
       INBOX_HALLS_TOKEN: local-inbox-halls

@@ -21,6 +21,7 @@ import (
 
 type Server struct {
 	email      utils.Sender
+	selfOnly   string
 	bot        *maxBot
 	portal     string
 	limit      int

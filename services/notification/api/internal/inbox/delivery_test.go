@@ -150,3 +150,14 @@ func TestDeliveryPostgres(t *testing.T) {
 		t.Fatal(count, err)
 	}
 }
+
+func TestPersonalSMTP(t *testing.T) {
+	box := &testMailbox{}
+	s := &Server{email: box, selfOnly: "me@example.org"}
+	if err := s.sendMail(t.Context(), "other@example.org", "test", "test"); err == nil || len(box.messages) != 0 {
+		t.Fatal("sent outside personal mailbox")
+	}
+	if err := s.sendMail(t.Context(), s.selfOnly, "test", "test"); err != nil || len(box.messages) != 1 {
+		t.Fatal("personal mailbox unavailable", err)
+	}
+}
