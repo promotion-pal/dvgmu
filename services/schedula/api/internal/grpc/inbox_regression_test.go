@@ -95,18 +95,23 @@ func (f *lessonInbox) cancel(e *pb.Event) {
 	}
 }
 
+func (f *lessonInbox) worker(dir service.AlertDirectory, sink *inboxSink) inboxdelivery.Worker {
+	f.t.Helper()
+	pool, err := f.db.DB()
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return inboxdelivery.Worker{Source: "schedula", Token: "local", DB: pool, Client: sink, Resolve: f.svc.ChangeAlerts(dir)}
+}
+
 func (f *lessonInbox) deliver(dir service.AlertDirectory, recipients ...string) map[string]*notify.PublishRequest {
 	t := f.t
 	t.Helper()
-	pool, err := f.db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
 	if err := f.db.Exec("UPDATE inbox_outbox SET retry_at=now() WHERE retry_at>now()").Error; err != nil {
 		t.Fatal(err)
 	}
 	sink := &inboxSink{}
-	worker := inboxdelivery.Worker{Source: "schedula", Token: "local", DB: pool, Client: sink, Resolve: f.svc.ChangeAlerts(dir)}
+	worker := f.worker(dir, sink)
 	for {
 		ok, err := worker.Next(t.Context())
 		if err != nil {
@@ -134,8 +139,9 @@ func (f *lessonInbox) deliver(dir service.AlertDirectory, recipients ...string) 
 	return got
 }
 
-func TestScheduleInboxMoveAndCancelBeforeDelivery(t *testing.T) {
-	f := newLessonInbox(t)
+func (f *lessonInbox) moveBeyondMembership() *pb.Event {
+	t := f.t
+	t.Helper()
 	e := f.lesson("2099-12-07", "1", true)
 	f.deliver(f.dir, "teacher", "former", "member")
 	moved, err := f.EventMove(t.Context(), signed(&rpc.EventMoveRequest{
@@ -144,7 +150,13 @@ func TestScheduleInboxMoveAndCancelBeforeDelivery(t *testing.T) {
 	if err != nil || moved.Msg.Event == nil {
 		t.Fatalf("move: %v %v", moved, err)
 	}
-	f.cancel(moved.Msg.Event)
+	return moved.Msg.Event
+}
+
+func TestScheduleInboxMoveAndCancelBeforeDelivery(t *testing.T) {
+	f := newLessonInbox(t)
+	moved := f.moveBeyondMembership()
+	f.cancel(moved)
 	got := f.deliver(f.dir, "teacher", "former", "member")
 	if m := got["former"]; m.TargetId != "day" || m.Period != "2099-12-07" || strings.Contains(m.PreviousSlot+m.CurrentSlot, "11.12.2099") {
 		t.Fatal(m)
@@ -154,8 +166,48 @@ func TestScheduleInboxMoveAndCancelBeforeDelivery(t *testing.T) {
 			t.Fatal(m)
 		}
 	}
-	f.cancel(moved.Msg.Event)
+	f.cancel(moved)
 	f.deliver(f.dir)
+}
+
+func (f *lessonInbox) transferSubject() {
+	f.t.Helper()
+	subject := baseTestCatalog().Subjects[0]
+	subject.DepartmentId, subject.ExpectedDepartmentId = int32(mdm.UserEmployeeDepartment_USER_EMPLOYEE_DEPARTMENT_KAFEDRA_GIGIENY), new(plannerDepartment)
+	if _, err := f.CatalogSave(f.t.Context(), signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Subjects: []*pb.Subject{subject}}}, f.as("admin"))); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func checkWithdrawnLesson(t *testing.T, m *notify.PublishRequest, date string) {
+	t.Helper()
+	if m.TargetId != "day" || m.Period != date || !strings.Contains(m.CurrentSlot, "Снято") && !strings.Contains(m.CurrentSlot, "больше не входит") {
+		t.Fatal(m)
+	}
+}
+
+func TestScheduleInboxWithdrawalDuringMoveRetry(t *testing.T) {
+	f := newLessonInbox(t)
+	f.moveBeyondMembership()
+	offline := f.dir
+	unavailable := errors.New("roster unavailable")
+	offline.roster = func(context.Context, string, int32) ([]string, error) { return nil, unavailable }
+	sink := &inboxSink{}
+	worker := f.worker(offline, sink)
+	if ok, err := worker.Next(t.Context()); !ok || !errors.Is(err, unavailable) || len(sink.messages) != 0 {
+		t.Fatalf("expected deferred move: %v %v %v", ok, err, sink.messages)
+	}
+	f.transferSubject()
+	got := f.deliver(f.dir, "teacher", "former", "member")
+	checkWithdrawnLesson(t, got["former"], "2099-12-07")
+	if m := got["former"]; strings.Contains(m.PreviousSlot+m.CurrentSlot, "11.12.2099") {
+		t.Fatal(m)
+	}
+	for _, id := range []string{"teacher", "member"} {
+		if m := got[id]; m.TargetId != "day" || m.Period != "2099-12-11" || m.EventKey != got["member"].EventKey || !strings.Contains(m.CurrentSlot, "Снято") {
+			t.Fatal(m)
+		}
+	}
 }
 
 func TestScheduleInboxWithdrawalBatch(t *testing.T) {
@@ -181,13 +233,7 @@ func TestScheduleInboxWithdrawalBatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.deliver(f.dir)
-	transfer := func() {
-		t.Helper()
-		if _, err := f.CatalogSave(t.Context(), signed(&rpc.CatalogSaveRequest{Catalog: &pb.Catalog{Subjects: []*pb.Subject{subject}}}, f.as("admin"))); err != nil {
-			t.Fatal(err)
-		}
-	}
-	transfer()
+	f.transferSubject()
 	var count int64
 	if err := f.db.Table("inbox_outbox").Count(&count).Error; err != nil || count != 1 {
 		t.Fatalf("withdrawal batches: %d %v", count, err)
@@ -198,7 +244,7 @@ func TestScheduleInboxWithdrawalBatch(t *testing.T) {
 			t.Fatal(m)
 		}
 	}
-	transfer()
+	f.transferSubject()
 	f.deliver(f.dir)
 }
 
@@ -214,8 +260,9 @@ func (d advancingReview) Reviewers(_ context.Context, step models.ChangeReviewSt
 	return d.reviewers, nil
 }
 
-func TestScheduleInboxReviewAdvancesDuringLookup(t *testing.T) {
-	f := newLessonInbox(t)
+func (f *lessonInbox) requestMove() *pb.Change {
+	t := f.t
+	t.Helper()
 	e := f.lesson("2099-12-07", "1", true)
 	f.deliver(f.dir, "teacher", "former", "member")
 	r, err := f.ChangeCreate(t.Context(), signed(&rpc.ChangeCreateRequest{
@@ -224,7 +271,12 @@ func TestScheduleInboxReviewAdvancesDuringLookup(t *testing.T) {
 	if err != nil || r.Msg.GetChange().GetStage() != en.ChangeStage_CHANGE_STAGE_DEPARTMENT {
 		t.Fatalf("request: %v %v", r, err)
 	}
-	c := r.Msg.Change
+	return r.Msg.Change
+}
+
+func TestScheduleInboxReviewAdvancesDuringLookup(t *testing.T) {
+	f := newLessonInbox(t)
+	c := f.requestMove()
 	f.dir.reviewers = []service.Actor{
 		{ID: "second", CanReviewTransfers: true, Departments: []int32{plannerDepartment}},
 		{ID: "dean", CanReviewTransfers: true, ReviewFaculties: []int32{10}},
@@ -237,6 +289,46 @@ func TestScheduleInboxReviewAdvancesDuringLookup(t *testing.T) {
 	}}, "dean")
 	if got["dean"].EventKey != "review:"+c.Id+":1" {
 		t.Fatal(got)
+	}
+}
+
+type cancellingAuthor struct {
+	inboxDirectory
+	cancel func()
+}
+
+func (d cancellingAuthor) Author(_ context.Context, id string) (service.Actor, error) {
+	d.cancel()
+	return service.Actor{ID: id, Teacher: true}, nil
+}
+
+func TestScheduleInboxCancelDuringAuthorLookup(t *testing.T) {
+	f := newLessonInbox(t)
+	c := f.requestMove()
+	for _, reviewer := range []string{"kafedra-reviewer", "deanery-reviewer", "reviewer"} {
+		r, err := f.ChangeDecide(t.Context(), signed(&rpc.ChangeDecideRequest{Id: c.Id, ReviewStep: c.ReviewStep, Approve: true}, f.as(reviewer)))
+		if err != nil || r.Msg.Change == nil {
+			t.Fatalf("approve: %v %v", r, err)
+		}
+		c = r.Msg.Change
+	}
+	if c.Status != en.ChangeStatus_CHANGE_STATUS_APPROVED || c.After.GetDetails().GetDate() != "2099-12-08" {
+		t.Fatal(c)
+	}
+	sink := &inboxSink{}
+	worker := f.worker(cancellingAuthor{inboxDirectory: f.dir, cancel: func() { f.cancel(c.After) }}, sink)
+	if ok, err := worker.Next(t.Context()); err != nil || !ok {
+		t.Fatalf("approved change: %v %v", ok, err)
+	}
+	for _, m := range sink.messages {
+		if m.RecipientUuid != "teacher" || m.TargetId != "requests" {
+			t.Fatalf("stale move: %v", m)
+		}
+	}
+	for _, m := range f.deliver(f.dir, "teacher", "former", "member") {
+		if m.TargetId != "day" || m.Period != "2099-12-08" || !strings.Contains(m.CurrentSlot, "отменено") {
+			t.Fatal(m)
+		}
 	}
 }
 
@@ -256,7 +348,7 @@ func TestScheduleInboxCancelDuringRosterLookup(t *testing.T) {
 	}
 }
 
-func (f *lessonInbox) cycle() (*pb.Event, func(*rpc.CycleResourceOverride)) {
+func (f *lessonInbox) cycle() (*pb.Event, func(string, ...*rpc.CycleResourceOverride)) {
 	t := f.t
 	t.Helper()
 	ctx := t.Context()
@@ -282,12 +374,9 @@ func (f *lessonInbox) cycle() (*pb.Event, func(*rpc.CycleResourceOverride)) {
 		return r.Msg.Cycles[0]
 	}
 	c := read()
-	assign := func(override *rpc.CycleResourceOverride) {
+	assign := func(teacher string, overrides ...*rpc.CycleResourceOverride) {
 		t.Helper()
-		resources := &rpc.CycleResources{InstructorId: "teacher", RoomIds: []string{"a214"}}
-		if override != nil {
-			resources.Overrides = []*rpc.CycleResourceOverride{override}
-		}
+		resources := &rpc.CycleResources{InstructorId: teacher, RoomIds: []string{"a214"}, Overrides: overrides}
 		if _, err := f.CycleAssign(ctx, signed(&rpc.CycleAssignRequest{
 			DepartmentId: plannerDepartment, Assignments: []*rpc.CycleAssignment{{
 				Cycle: &rpc.WorkloadRef{Id: c.Id, Revision: c.Revision}, Resources: resources,
@@ -300,7 +389,7 @@ func (f *lessonInbox) cycle() (*pb.Event, func(*rpc.CycleResourceOverride)) {
 			t.Fatal("cycle not confirmed")
 		}
 	}
-	assign(nil)
+	assign("teacher")
 	f.dir.roster = func(context.Context, string, int32) ([]string, error) { return []string{"member"}, nil }
 	f.deliver(f.dir, "teacher", "member")
 	return c.Days[0].Event, assign
@@ -310,15 +399,31 @@ func TestScheduleInboxReplacementThenRoomChange(t *testing.T) {
 	f := newLessonInbox(t)
 	first, assign := f.cycle()
 	override := &rpc.CycleResourceOverride{EventId: first.Id, InstructorId: new("teacher-2")}
-	assign(override)
+	assign("teacher", override)
 	override.Rooms = &rpc.ResourceSelection{Ids: []string{"b"}}
-	assign(override)
+	assign("teacher", override)
 	got := f.deliver(f.dir, "teacher", "teacher-2", "member")
 	if m := got["teacher"]; m.TargetId != "day" || m.Period != first.Details.Date || strings.Contains(m.CurrentSlot, "102") {
 		t.Fatal(m)
 	}
 	for _, id := range []string{"teacher-2", "member"} {
 		if m := got[id]; m.TargetId != first.Id || !strings.Contains(m.CurrentSlot, "102") {
+			t.Fatal(m)
+		}
+	}
+}
+
+func TestScheduleInboxWithdrawalAfterCycleReplacement(t *testing.T) {
+	f := newLessonInbox(t)
+	first, assign := f.cycle()
+	assign("teacher-2")
+	f.transferSubject()
+	got := f.deliver(f.dir, "teacher", "teacher-2", "member")
+	for _, m := range got {
+		checkWithdrawnLesson(t, m, first.Details.Date)
+	}
+	for _, id := range []string{"teacher-2", "member"} {
+		if m := got[id]; m.EventKey != got["member"].EventKey || !strings.Contains(m.CurrentSlot, "Снято") || !strings.Contains(m.CurrentSlot, "занятий 2") {
 			t.Fatal(m)
 		}
 	}

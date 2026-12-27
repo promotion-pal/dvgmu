@@ -54,15 +54,15 @@ func (s *Service) ChangeAlerts(directory AlertDirectory) inboxdelivery.Resolve {
 		if c.Status != approved && c.Status != rejected {
 			return nil, nil
 		}
+		decision, err := decisionAlert(ctx, directory, c)
+		if err != nil {
+			return nil, err
+		}
 		alerts := map[string]*pb.PublishRequest{}
 		if c.Status == approved && c.Before.Status != draft && (c.After.Status == published || c.After.Status == cancelled) {
 			if err := s.lessonAlerts(ctx, directory, c, alerts); err != nil {
 				return nil, err
 			}
-		}
-		decision, err := decisionAlert(ctx, directory, c)
-		if err != nil {
-			return nil, err
 		}
 		if decision != nil {
 			if msg := alerts[c.AuthorID]; msg != nil {
@@ -83,33 +83,43 @@ func (s *Service) ChangeAlerts(directory AlertDirectory) inboxdelivery.Resolve {
 	}
 }
 
-func (s *Service) lessonAlerts(ctx context.Context, directory AlertDirectory, c models.Change, alerts map[string]*pb.PublishRequest) error {
+func changeLessonPairs(c models.Change) ([]models.Event, error) {
 	after := c.CycleEvents
 	if len(after) == 0 {
 		after = []models.Event{c.After}
 	}
-	var ids []string
 	var events []models.Event
 	for i, e := range after {
 		if !e.Timed() || onSunday(e) {
 			continue
 		}
-		ids = append(ids, e.ID)
 		old := c.Before
 		if i > 0 {
 			// A cycle move retains each day's teachers and shifts every start by the same amount.
 			if i >= len(c.SeriesDates) || !c.Before.Timed() || !c.After.Timed() {
-				return fmt.Errorf("incomplete cycle move snapshot")
+				return nil, fmt.Errorf("incomplete cycle move snapshot")
 			}
 			day, err := time.Parse(time.DateOnly, c.SeriesDates[i])
 			if err != nil {
-				return err
+				return nil, err
 			}
 			old = e
 			old.Date = &day
 			old.StartMinute = new(*e.StartMinute + *c.Before.StartMinute - *c.After.StartMinute)
 		}
 		events = append(events, old, e)
+	}
+	return events, nil
+}
+
+func (s *Service) lessonAlerts(ctx context.Context, directory AlertDirectory, c models.Change, alerts map[string]*pb.PublishRequest) error {
+	events, err := changeLessonPairs(c)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for pair := range slices.Chunk(events, 2) {
+		ids = append(ids, pair[1].ID)
 	}
 	people, err := loadAlertParticipants(ctx, directory, events)
 	if err != nil {

@@ -21,8 +21,17 @@ func (s *Storage) Publications(ctx context.Context, key string) ([]models.Event,
 func (s *Storage) Withdrawals(ctx context.Context, key string) ([]models.Event, error) {
 	var events []models.Event
 	err := s.db.WithContext(ctx).Unscoped().Table("inbox_withdrawals").
+		Select("event_id AS id, date, start_minute, duration_minutes, instructor_id, other_instructors, audiences").
 		Where("event_key = ?", key).Order("date, start_minute, event_id").Find(&events).Error
 	return events, err
+}
+
+func (s *Storage) WithdrawalChanges(ctx context.Context, key string) ([]models.Change, error) {
+	var changes []models.Change
+	err := s.db.WithContext(ctx).Select("before", "after", "series_dates", "cycle_events").
+		Where("id IN (SELECT unnest(pending_changes) FROM inbox_withdrawals WHERE event_key = ?)", key).
+		Order("decided_at, id").Find(&changes).Error
+	return changes, err
 }
 
 func (s *Storage) CurrentChangeEvents(ctx context.Context, ids []string) (map[string]models.Event, error) {

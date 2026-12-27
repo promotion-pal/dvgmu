@@ -23,6 +23,27 @@ func (s *Service) publicationAlerts(ctx context.Context, directory AlertDirector
 	if err != nil {
 		return nil, err
 	}
+	if withdrawn {
+		changes, err := s.store.WithdrawalChanges(ctx, job.Key)
+		if err != nil {
+			return nil, err
+		}
+		affected := make(map[string]bool, len(events))
+		for _, e := range events {
+			affected[e.ID] = true
+		}
+		for _, change := range changes {
+			pairs, err := changeLessonPairs(change)
+			if err != nil {
+				return nil, err
+			}
+			for pair := range slices.Chunk(pairs, 2) {
+				if affected[pair[0].ID] {
+					events = append(events, pair[0])
+				}
+			}
+		}
+	}
 	upcoming := func(events []models.Event) []models.Event {
 		now := time.Now()
 		return slices.DeleteFunc(events, func(e models.Event) bool {
@@ -52,13 +73,25 @@ func (s *Service) publicationAlerts(ctx context.Context, directory AlertDirector
 		count            int
 	}
 	byUser := map[string]summary{}
+	// Prefer the last published slot. Prior slots only add participants missing from it.
+	type assignment struct{ user, event string }
+	counted := map[assignment]bool{}
 	for _, e := range events {
 		for id := range people.ids(e) {
+			if withdrawn {
+				key := assignment{id, e.ID}
+				if counted[key] {
+					continue
+				}
+				counted[key] = true
+			}
 			batch := byUser[id]
-			if batch.count == 0 {
+			if batch.count == 0 || e.Date.Before(batch.first) {
 				batch.first = *e.Date
 			}
-			batch.last = *e.Date
+			if e.Date.After(batch.last) {
+				batch.last = *e.Date
+			}
 			batch.count++
 			if end := eventEnd(e, s.location); end.After(batch.end) {
 				batch.end = end
