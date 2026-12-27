@@ -28,7 +28,7 @@ func (m *Module) PayrollSummaryFetch(ctx context.Context, in *connect.Request[pb
 			}
 			out.Unit = units[0]
 		}
-		return r.summarizePayroll(period, unit, out)
+		return r.summarizePayrollMonths([]string{period}, unit, out)
 	})
 }
 
@@ -74,61 +74,44 @@ func (a payrollAmount) value() *int64 {
 	return proto.Int64(a.sum)
 }
 
-func (r request) payrollCoverage(period, unit string) (confirmed, missing bool, err error) {
-	err = r.tx.QueryRowContext(r.ctx, `SELECT
- EXISTS (SELECT 1 FROM units WHERE NOT example_only AND ($2='' OR id=$2))
- AND NOT EXISTS (SELECT 1 FROM units u
-   LEFT JOIN expected_payroll_periods p ON p.unit=u.id AND p.period=$1
-   WHERE NOT u.example_only AND ($2='' OR u.id=$2) AND p.unit IS NULL),
- EXISTS (SELECT 1 FROM expected_payroll_documents e
-   LEFT JOIN current_documents d USING (doc,period,unit,person,assignment)
-   WHERE e.period=$1 AND ($2='' OR e.unit=$2) AND d.active IS DISTINCT FROM true)
- OR EXISTS (SELECT 1 FROM statuses s
-   WHERE s.period=$1 AND ($2='' OR s.unit=$2) AND s.kind<>'ok'
-   AND NOT EXISTS (SELECT 1 FROM current_documents d WHERE d.period=s.period AND d.unit=s.unit
-      AND d.owner=s.owner AND d.person=s.person AND d.assignment=s.assignment AND d.active))`, period, unit).Scan(&confirmed, &missing)
-	return
+type payrollSummary struct {
+	out                *pb.PayrollSummaryResponse
+	totals             payrollTotals
+	confirmed, missing bool
 }
 
-func (r request) summarizePayroll(period, unit string, out *pb.PayrollSummaryResponse) error {
-	return r.summarizePayrollMonths([]string{period}, unit, out)
-}
-
-func (r request) summarizePayrollMonths(months []string, unit string, out *pb.PayrollSummaryResponse) error {
+// A series has one summary per month. Annual totals share one accumulator so
+// people with multiple payslips are counted only once.
+func (r request) summarizePayrollMonths(months []string, unit string, summaries ...*pb.PayrollSummaryResponse) error {
 	if len(months) == 0 {
-		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_NO_DATA
+		summaries[0].Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_NO_DATA
 		return nil
 	}
-	confirmed, missing := true, false
-	for _, period := range months {
-		covered, outstanding, err := r.payrollCoverage(period, unit)
-		if err != nil {
-			return err
-		}
-		confirmed = confirmed && covered
-		missing = missing || outstanding
+	groups := make([]payrollSummary, len(summaries))
+	for i, out := range summaries {
+		groups[i] = payrollSummary{out: out, confirmed: true, totals: payrollTotals{people: make(map[string]struct{})}}
 	}
-	var updated sql.NullTime
-	if err := r.tx.QueryRowContext(r.ctx, `SELECT max(e.recorded),coalesce(bool_or(NOT d.active),false),
- coalesce(bool_or(d.active AND d.corrected),false),
- EXISTS (SELECT 1 FROM statuses WHERE period=ANY($1::text[]) AND ($2='' OR unit=$2) AND kind='delayed')
- FROM current_documents d JOIN exchange e ON e.seq=d.exchange_seq
- WHERE d.period=ANY($1::text[]) AND ($2='' OR d.unit=$2)`, months, unit).
-		Scan(&updated, &out.HasRevoked, &out.HasCorrections, &out.HasDelay); err != nil {
+	byMonth := make(map[string]*payrollSummary, len(months))
+	for i, period := range months {
+		if len(groups) == 1 {
+			byMonth[period] = &groups[0]
+		} else {
+			byMonth[period] = &groups[i]
+		}
+	}
+	if err := r.payrollCoverage(months, unit, byMonth); err != nil {
 		return err
 	}
-	out.UpdatedAt = stamp(updated)
-	rows, err := r.tx.QueryContext(r.ctx, `SELECT person,document FROM current_documents
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT period,person,document FROM current_documents
  WHERE period=ANY($1::text[]) AND ($2='' OR unit=$2) AND active ORDER BY doc`, months, unit)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	totals := payrollTotals{people: make(map[string]struct{})}
 	for rows.Next() {
-		var person string
+		var period, person string
 		var wire []byte
-		if err := rows.Scan(&person, &wire); err != nil {
+		if err := rows.Scan(&period, &person, &wire); err != nil {
 			return err
 		}
 		var doc pb.Document
@@ -138,27 +121,83 @@ func (r request) summarizePayrollMonths(months []string, unit string, out *pb.Pa
 		if doc.Slip == nil {
 			return errors.New("active payroll document has no payslip")
 		}
-		if err := totals.addSlip(person, doc.Slip); err != nil {
+		if err := byMonth[period].totals.addSlip(person, doc.Slip); err != nil {
 			return err
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if len(totals.people) == 0 {
+	for i := range groups {
+		groups[i].finish()
+	}
+	return nil
+}
+
+func (r request) payrollCoverage(months []string, unit string, byMonth map[string]*payrollSummary) error {
+	rows, err := r.tx.QueryContext(r.ctx, `WITH docs AS (
+ SELECT doc,period,unit,person,assignment,owner,active,corrected,exchange_seq FROM current_documents
+ WHERE period=ANY($1::text[]) AND ($2='' OR unit=$2)
+ ), missing AS (
+ SELECT e.period FROM expected_payroll_documents e
+ LEFT JOIN docs d USING (doc,period,unit,person,assignment)
+ WHERE e.period=ANY($1::text[]) AND ($2='' OR e.unit=$2) AND d.active IS DISTINCT FROM true
+ UNION ALL
+ SELECT s.period FROM statuses s
+ WHERE s.period=ANY($1::text[]) AND ($2='' OR s.unit=$2) AND s.kind<>'ok'
+ AND NOT EXISTS (SELECT 1 FROM docs d WHERE d.period=s.period AND d.unit=s.unit
+   AND d.owner=s.owner AND d.person=s.person AND d.assignment=s.assignment AND d.active)
+ ), changes AS (
+ SELECT d.period,max(e.recorded) AS updated,bool_or(NOT d.active) AS revoked,
+   bool_or(d.active AND d.corrected) AS corrected
+ FROM docs d JOIN exchange e ON e.seq=d.exchange_seq GROUP BY d.period
+ )
+ SELECT m.period,
+ EXISTS (SELECT 1 FROM units WHERE NOT example_only AND ($2='' OR id=$2))
+ AND NOT EXISTS (SELECT 1 FROM units u
+   LEFT JOIN expected_payroll_periods p ON p.unit=u.id AND p.period=m.period
+   WHERE NOT u.example_only AND ($2='' OR u.id=$2) AND p.unit IS NULL),
+ m.period IN (SELECT period FROM missing),c.updated,coalesce(c.revoked,false),coalesce(c.corrected,false),
+ EXISTS (SELECT 1 FROM statuses WHERE period=m.period AND ($2='' OR unit=$2) AND kind='delayed')
+ FROM unnest($1::text[]) m(period) LEFT JOIN changes c ON c.period=m.period`, months, unit)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var period string
+		var updated sql.NullTime
+		var confirmed, missing, revoked, corrected, delayed bool
+		if err := rows.Scan(&period, &confirmed, &missing, &updated, &revoked, &corrected, &delayed); err != nil {
+			return err
+		}
+		group := byMonth[period]
+		group.confirmed = group.confirmed && confirmed
+		group.missing = group.missing || missing
+		out := group.out
+		out.UpdatedAt = max(out.UpdatedAt, stamp(updated))
+		out.HasRevoked = out.HasRevoked || revoked
+		out.HasCorrections = out.HasCorrections || corrected
+		out.HasDelay = out.HasDelay || delayed
+	}
+	return rows.Err()
+}
+
+func (s *payrollSummary) finish() {
+	out := s.out
+	if len(s.totals.people) == 0 {
 		switch {
-		case missing || out.HasRevoked:
+		case s.missing || out.HasRevoked:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_WAITING
-		case confirmed:
+		case s.confirmed:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE
 			out.Add, out.Take, out.Due, out.Employees = proto.Int64(0), proto.Int64(0), proto.Int64(0), proto.Int64(0)
 		default:
 			out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_NO_DATA
 		}
-		return nil
+		return
 	}
-	totals.fill(out, !confirmed || missing)
-	return nil
+	s.totals.fill(out, !s.confirmed || s.missing)
 }
 
 type payrollTotals struct {

@@ -387,6 +387,15 @@ func TestUnassignedVisibilityBulkJSON(t *testing.T) {
 		if data, err := protojson.Marshal(req); err != nil || len(data) <= 1<<20 {
 			t.Fatalf("expected JSON request over 1 MiB, got %d bytes: %v", len(data), err)
 		}
+		if visible {
+			last := req.Changes[len(req.Changes)-1]
+			last.Revision++
+			if _, err := client.UnassignedVisibilityUpdate(ctx, signed(req, office)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("stale revision at the end of the batch: %v", err)
+			}
+			fetch(false)
+			last.Revision--
+		}
 		result, err := client.UnassignedVisibilityUpdate(ctx, signed(req, office))
 		if err != nil || result.Msg.Updated != total {
 			t.Fatalf("set visible=%t: %v, %v", visible, result, err)

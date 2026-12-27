@@ -186,6 +186,16 @@ func TestPayrollSummary(t *testing.T) {
 	if dec := fetch(8, "2026-12", "nursing"); dec.Coverage != pb.PayrollCoverage_PAYROLL_COVERAGE_WAITING || dec.Add != nil || dec.Employees != nil {
 		t.Fatalf("incorrect waiting month: %v", dec)
 	}
+	series, err := m.PayrollAnalyticsFetch(profile(8), connect.NewRequest(&pb.PayrollAnalyticsRequest{Period: "2026-11", UnitId: "nursing", EndMonth: 12}))
+	if err != nil || len(series.Msg.Series) != 12 {
+		t.Fatal("missing monthly series", err)
+	}
+	for _, month := range []int{6, 7, 11, 12} {
+		want := fetch(8, fmt.Sprintf("2026-%02d", month), "nursing")
+		if !proto.Equal(series.Msg.Series[month-1], want) {
+			t.Fatalf("monthly coverage differs from standalone summary for month %d", month)
+		}
+	}
 
 	corrected := publish("A", 2, 4500000)
 	corrected.Document.Slip.Due = proto.Int64(2000000)

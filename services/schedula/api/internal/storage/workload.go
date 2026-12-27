@@ -12,16 +12,24 @@ import (
 	scheduleenum "fesmu/contract/schedula/enum"
 )
 
-func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
+func (s *Storage) workloadRows(ctx context.Context) *gorm.DB {
 	return s.db.WithContext(ctx).Model(&models.WorkloadItem{}).
 		Select("workload_items.*, faculty_name, faculty.semester, COALESCE(balance.draft_hours, 0) AS draft_hours, COALESCE(balance.published_hours, 0) AS published_hours").
-		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, cp.semester, f.name AS faculty_name FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`).
-		Joins(`LEFT JOIN LATERAL (
-			SELECT SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
-			       SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours
-			FROM workload_charges ch JOIN workload_placements p ON p.event_id = ch.event_id JOIN events e ON e.id = p.event_id
-			WHERE ch.workload_id = workload_items.id AND e.deleted_at IS NULL
-		) balance ON true`, scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED)
+		Joins(`LEFT JOIN (SELECT cp.id AS plan_id, cp.semester, f.name AS faculty_name FROM course_plans cp JOIN faculties f ON cp.faculty_id = f.id) faculty ON faculty.plan_id = workload_items.course_plan_id`)
+}
+
+func (s *Storage) workloadHours(ctx context.Context) *gorm.DB {
+	return s.db.WithContext(ctx).Table("workload_charges ch").
+		Select(`ch.workload_id, SUM(p.hours) FILTER (WHERE e.status = ?) AS draft_hours,
+			SUM(p.hours) FILTER (WHERE e.status = ?) AS published_hours`,
+			scheduleenum.EventStatus_EVENT_STATUS_DRAFT, scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED).
+		Joins("JOIN workload_placements p ON p.event_id = ch.event_id JOIN events e ON e.id = p.event_id").
+		Where("e.deleted_at IS NULL").Group("ch.workload_id")
+}
+
+func (s *Storage) workloadBalances(ctx context.Context) *gorm.DB {
+	hours := s.workloadHours(ctx).Where("ch.workload_id = workload_items.id")
+	return s.workloadRows(ctx).Joins("LEFT JOIN LATERAL (?) balance ON true", hours)
 }
 
 func (s *Storage) WorkloadsForEvent(ctx context.Context, eventID string) ([]models.WorkloadItem, error) {
@@ -53,7 +61,7 @@ func (s *Storage) ActiveWorkloadEvents(ctx context.Context, workloads, cycles []
 func (s *Storage) WorkloadPlacements(ctx context.Context, ids []string) ([]models.WorkloadPlacement, error) {
 	var linked []models.WorkloadPlacement
 	err := s.db.WithContext(ctx).Model(&models.WorkloadPlacement{}).
-		Where("event_id IN ?", ids).Select("event_id, hours").Order("event_id").Find(&linked).Error
+		Where("event_id = ANY(?::text[])", &ids).Select("event_id, hours").Order("event_id").Find(&linked).Error
 	return linked, err
 }
 
@@ -112,7 +120,10 @@ func (s *Storage) RemoveDrafts(ctx context.Context, events []models.Event) error
 
 func (s *Storage) PlacementByEvent(ctx context.Context, id string) (models.WorkloadPlacement, error) {
 	var placement models.WorkloadPlacement
-	err := s.db.WithContext(ctx).Take(&placement, "event_id = ?", id).Error
+	err := s.db.WithContext(ctx).Model(&models.Event{}).
+		Select("p.event_id, p.workload_id, p.hours").
+		Joins("LEFT JOIN workload_placements p ON p.event_id = events.id").
+		Take(&placement, "events.id = ?", id).Error
 	return placement, err
 }
 
@@ -138,7 +149,9 @@ func (s *Storage) InsertPlacements(ctx context.Context, rows []models.WorkloadPl
 
 func (s *Storage) Workload(ctx context.Context, termID string) ([]models.WorkloadItem, error) {
 	var rows []models.WorkloadItem
-	err := s.workloadBalances(ctx).Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error
+	hours := s.workloadHours(ctx).Where("e.term_id = ?", termID)
+	err := s.workloadRows(ctx).Joins("LEFT JOIN (?) balance ON balance.workload_id = workload_items.id", hours).
+		Where("term_id = ?", termID).Order("date_from, subject_id, id").Find(&rows).Error
 	return rows, err
 }
 

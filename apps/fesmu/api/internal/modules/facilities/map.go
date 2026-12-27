@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"dvgmu/api/internal/auth"
@@ -50,18 +51,26 @@ func mapNumber(number string) string {
 	return numberPrefix.ReplaceAllString(normalizeMapLabel(number), "$2")
 }
 
-func projectMap(site *pb.Site, records []*pb.RoomRecord) (buildingMap, error) {
-	var plan struct {
-		Floors []struct {
-			Floor   int32
-			Outline [][2]float64
-			Rooms   []struct {
-				mapRoom
-				Kind, Name string
-			}
+type mapPlan struct {
+	Floors []struct {
+		Floor   int32
+		Outline [][2]float64
+		Rooms   []struct {
+			mapRoom
+			Kind, Name string
 		}
 	}
-	if err := json.Unmarshal(buildingPlan, &plan); err != nil {
+}
+
+var loadMapPlan = sync.OnceValues(func() (mapPlan, error) {
+	var plan mapPlan
+	err := json.Unmarshal(buildingPlan, &plan)
+	return plan, err
+})
+
+func projectMap(site *pb.Site, records []*pb.RoomRecord) (buildingMap, error) {
+	plan, err := loadMapPlan()
+	if err != nil {
 		return buildingMap{}, err
 	}
 	matches := make(map[mapRoomKey]int)

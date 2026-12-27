@@ -309,8 +309,8 @@ func workloadProto(row models.WorkloadItem) *rpc.WorkloadItem {
 }
 
 func (s *Service) EventWorkload(ctx context.Context, id string) (*rpc.EventWorkload, error) {
-	if _, err := eventByID(ctx, s.store, id); err != nil {
-		return nil, err
+	if !validID(id) {
+		return nil, invalid("некорректный идентификатор занятия")
 	}
 	return eventWorkload(ctx, s.store, id)
 }
@@ -318,10 +318,13 @@ func (s *Service) EventWorkload(ctx context.Context, id string) (*rpc.EventWorkl
 func eventWorkload(ctx context.Context, store *storage.Storage, id string) (*rpc.EventWorkload, error) {
 	placement, err := store.PlacementByEvent(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("занятие не найдено"))
 	}
 	if err != nil {
 		return nil, err
+	}
+	if placement.EventID == "" {
+		return nil, nil
 	}
 	rows, err := store.WorkloadsForEvent(ctx, id)
 	if err != nil {

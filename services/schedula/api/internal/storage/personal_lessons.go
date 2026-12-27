@@ -28,7 +28,7 @@ func (s *Storage) UnassignedLessons(ctx context.Context, groups []string, from, 
 }
 
 // Check only the fields needed to resolve teaching assignments and subgroup membership.
-func (s *Storage) HasPersonalLessons(ctx context.Context, scope *PersonalCalendar, since time.Time, visible func(models.Event) bool) (bool, error) {
+func (s *Storage) HasPersonalLessons(ctx context.Context, scope *CalendarScope, since time.Time, visible func(models.Event) bool) (bool, error) {
 	q := scope.filter(s.db.WithContext(ctx).Model(&models.Event{})).
 		Select("date", "instructor_id", "other_instructors", "audiences", "type", "subject_id", "department_id").
 		Where("status = ? AND date >= ? AND start_minute IS NOT NULL AND duration_minutes > 0", scheduleenum.EventStatus_EVENT_STATUS_PUBLISHED, since).

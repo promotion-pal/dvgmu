@@ -92,13 +92,11 @@ func publicArchiveWindow(query *gorm.DB, from, to time.Time, termIDs []string) *
 }
 
 func (s *Storage) PublicArchiveEvents(ctx context.Context, from, to time.Time, termIDs []string, group string) ([]models.Event, error) {
-	query := publicArchiveWindow(s.events(ctx), from, to, termIDs)
+	query := publicArchiveWindow(s.db.WithContext(ctx).Model(&models.Event{}), from, to, termIDs)
 	if group != "" {
 		query = query.Where(audienceContainsGroup, group)
 	}
-	var events []models.Event
-	err := query.Find(&events).Error
-	return events, err
+	return s.eventsWithRooms(ctx, query)
 }
 
 type ArchiveRoomOption struct {

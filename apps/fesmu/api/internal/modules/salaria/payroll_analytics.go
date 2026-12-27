@@ -47,20 +47,22 @@ func (m *Module) PayrollAnalyticsFetch(ctx context.Context, in *connect.Request[
 		periods := make([]string, 0, end)
 		for i := 1; i <= end; i++ {
 			period := fmt.Sprintf("%s-%02d", p.Period[:4], i)
-			summary := &pb.PayrollSummaryResponse{Period: period, Unit: scope}
-			if err := r.summarizePayroll(period, p.UnitId, summary); err != nil {
-				return err
-			}
-			out.Series = append(out.Series, summary)
-			if p.Annual && summary.Add != nil {
-				periods = append(periods, period)
-			}
+			periods = append(periods, period)
+			out.Series = append(out.Series, &pb.PayrollSummaryResponse{Period: period, Unit: scope})
+		}
+		if err := r.summarizePayrollMonths(periods, p.UnitId, out.Series...); err != nil {
+			return err
 		}
 		comparisonPeriod, comparisonMonths := p.Period, []string{p.Period}
 		if p.Annual {
-			comparisonPeriod, comparisonMonths = p.Period[:4], periods
+			comparisonPeriod, comparisonMonths = p.Period[:4], nil
+			for _, summary := range out.Series {
+				if summary.Add != nil {
+					comparisonMonths = append(comparisonMonths, summary.Period)
+				}
+			}
 			out.AnnualSummary = &pb.PayrollSummaryResponse{Period: comparisonPeriod, Unit: scope}
-			if err := r.summarizePayrollMonths(periods, p.UnitId, out.AnnualSummary); err != nil {
+			if err := r.summarizePayrollMonths(comparisonMonths, p.UnitId, out.AnnualSummary); err != nil {
 				return err
 			}
 		}

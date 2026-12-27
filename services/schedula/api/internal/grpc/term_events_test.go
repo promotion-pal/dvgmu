@@ -1,11 +1,14 @@
 package grpc_test
 
 import (
+	"slices"
 	"testing"
 
 	"connectrpc.com/connect"
 
+	"dvgmu/schedula/internal/domain/models"
 	"dvgmu/schedula/internal/storage"
+	pb "fesmu/contract/schedula/entity"
 	enums "fesmu/contract/schedula/enum"
 	rpc "fesmu/contract/schedula/service"
 )
@@ -47,6 +50,22 @@ func TestDenseTermEvents(t *testing.T) {
 		t.Fatalf("first event with allocation: %+v", first)
 	}
 
+	filter := &pb.ScheduleFilter{DateFrom: "2026-09-01", DateTo: "2026-09-02", Audiences: []*pb.Audience{{Group: "301"}}}
+	request := &rpc.ScheduleFetchRequest{Filter: filter, IncludeDrafts: true, TransfersInRange: true}
+	for _, options := range []bool{false, true} {
+		request.IncludeGroupOptions = options
+		view, err := client.ScheduleFetch(ctx, signed(request, admin))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(view.Msg.Events) != 1 || view.Msg.Events[0].Id != first.ID || len(view.Msg.Events[0].RoomAllocations) != 1 ||
+			view.Msg.Events[0].RoomAllocations[0].Room.Site.Id != "main" {
+			t.Fatalf("filtered calendar with options=%t: %d events, missing lesson or allocation", options, len(view.Msg.Events))
+		}
+		if options && !slices.Equal(view.Msg.GroupOptions, []string{"301", "402"}) {
+			t.Fatalf("groups before filtering: %v", view.Msg.GroupOptions)
+		}
+	}
 	const start, end = "2026-09-01", "2027-01-31"
 	plan := &rpc.CoursePlan{Id: "plan", TermId: "term", FacultyId: "medicine", Course: 3,
 		DateFrom: start, DateTo: end, Groups: []string{"301"},
@@ -70,5 +89,23 @@ func TestDenseTermEvents(t *testing.T) {
 	req.Plan.Calendar[0].Type = enums.PeriodType_PERIOD_TYPE_HOLIDAYS
 	if _, err := client.CoursePlanPreview(ctx, signed(req, admin)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("expected a calendar conflict for subgroup 301/1: %v", err)
+	}
+
+	items, err := store.Workload(ctx, term.ID)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("expected one workload: %d, %v", len(items), err)
+	}
+	placement := models.WorkloadPlacement{EventID: first.ID, WorkloadID: items[0].ID, Hours: 2, RequestHash: []byte("dense")}
+	if err := store.InsertPlacements(ctx, []models.WorkloadPlacement{placement}, items); err != nil {
+		t.Fatal(err)
+	}
+	filter.Audiences = nil
+	request.CompactCalendar = true
+	view, err := client.ScheduleFetch(ctx, signed(request, admin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(view.Msg.Events) != 65536 || !slices.Equal(view.Msg.WorkloadDraftIds, []string{first.ID}) {
+		t.Fatalf("dense calendar: %d events, linked drafts %v", len(view.Msg.Events), view.Msg.WorkloadDraftIds)
 	}
 }

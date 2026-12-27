@@ -92,6 +92,60 @@ test("public event details include the site address exactly once alongside the r
     assert.equal(utils.eventFields({ ...event, roomLabel: "Дистанционно", remote: true }).location, "Дистанционно");
 });
 
+test("switching calendar layouts keeps the selected week and day, including on mobile", async () => {
+    const server = await createSchedulaServer([{ name: "calendar-layout", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula.fn.ts")) return `
+            export const view = {};
+            export const usePlanningDesktop = () => false, useSchedulaMobile = () => view.mobile, useSchedulaDesktop = () => !view.mobile;
+            export const useCanViewGeneralCalendar = () => false, useCalendarEvent = () => ({});
+            export const useSchedula = () => ({
+                filter: view.filter, setFilter: update => { view.filter = update(view.filter); },
+                dateFrom: view.filter.dateFrom, dateTo: view.filter.dateTo, range: {}, selectedAudiences: [],
+            });
+        `;
+        if (id.endsWith("/section-nav.tsx")) return `
+            export const actions = {};
+            export const SectionNav = ({ children }) => children;
+            export function SectionButton({ children, onClick }) { actions[children] = onClick; return null; }
+        `;
+    } }]);
+    const { Schedula } = await server.ssrLoadModule("/src/widgets/schedula/schedula.ui.tsx");
+    const { view } = await server.ssrLoadModule("/src/widgets/schedula/schedula.fn.ts");
+    const { actions } = await server.ssrLoadModule("/src/shared/components/section-nav.tsx");
+    const render = () => {
+        for (const label of Object.keys(actions)) delete actions[label];
+        renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Schedula, { publicView: true })));
+    };
+    const selected = { course: 4, dateFrom: "2026-12-07", dateTo: "2026-12-12", day: "2026-12-09" };
+    for (const mobile of [false, true]) {
+        view.mobile = mobile;
+        view.filter = selected;
+        render();
+        actions["Список"]();
+        assert.deepEqual(view.filter, { ...selected, layout: "list" });
+        render();
+        actions[mobile ? "День" : "Сетка"]();
+        assert.deepEqual(view.filter, { ...selected, layout: mobile ? undefined : "grid" });
+    }
+    view.mobile = false;
+    view.filter = { layout: "list", dateFrom: selected.day, dateTo: selected.day };
+    render();
+    actions["Сетка"]();
+    assert.equal(view.filter.dateFrom, selected.dateFrom);
+    assert.equal(view.filter.dateTo, selected.dateTo);
+    assert.equal(view.filter.layout, "grid");
+    assert.equal(view.filter.day, selected.day);
+    render();
+    actions["День"]();
+    assert.equal(view.filter.dateFrom, selected.day);
+    assert.equal(view.filter.dateTo, selected.day);
+    render();
+    actions["Неделя"]();
+    assert.equal(view.filter.day, selected.day);
+    assert.equal(view.filter.dateFrom, selected.dateFrom);
+    assert.equal(view.filter.dateTo, selected.dateTo);
+});
+
 test("students and teachers see a cancelled class only in personal transfers at its original time", async () => {
     const server = await createSchedulaServer([{ name: "personal-cancellation", enforce: "pre", transform(_, id) {
         if (id.endsWith("/user.provider.ts")) return `
