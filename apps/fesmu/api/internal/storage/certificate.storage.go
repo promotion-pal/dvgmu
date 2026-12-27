@@ -100,10 +100,13 @@ LEFT JOIN certificate_tasks t ON t.order_id=o.id WHERE o.id=? FOR UPDATE OF o`, 
 }
 
 // CertificateOrderFetch — журнал, новые сверху; status UNSPECIFIED — все.
-func (s *CertificateStorage) CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus) ([]*models.CertificateOrder, error) {
-	q := s.db.WithContext(ctx).Order("created_at DESC, id DESC")
+func (s *CertificateStorage) CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus, taskNumber string) ([]*models.CertificateOrder, error) {
+	q := s.db.WithContext(ctx).Order("certificate_orders.created_at DESC, certificate_orders.id DESC")
+	if taskNumber != "" {
+		q = q.Select("certificate_orders.*, certificate_tasks.task_number").Joins("JOIN certificate_tasks ON certificate_tasks.order_id=certificate_orders.id").Where("certificate_tasks.task_number=?", taskNumber)
+	}
 	if status != pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_UNSPECIFIED {
-		q = q.Where("status = ?", status)
+		q = q.Where("certificate_orders.status = ?", status)
 	}
 	var out []*models.CertificateOrder
 	if err := q.Find(&out).Error; err != nil {
@@ -114,7 +117,8 @@ func (s *CertificateStorage) CertificateOrderFetch(ctx context.Context, status p
 
 func (s *CertificateStorage) CertificateOrderByID(ctx context.Context, id int64) (*models.CertificateOrder, error) {
 	var o models.CertificateOrder
-	if err := s.db.WithContext(ctx).First(&o, id).Error; err != nil {
+	if err := s.db.WithContext(ctx).Select("certificate_orders.*, certificate_tasks.task_number").
+		Joins("LEFT JOIN certificate_tasks ON certificate_tasks.order_id=certificate_orders.id").First(&o, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, models.ErrCertificateOrderNotFound
 		}

@@ -37,6 +37,7 @@ service CertificateService {
     rpc CertificatePrintFields (CertificatePrintFieldsRequest) returns (tasks.service.DocumentPrintFields);
     // Сформировать документ для печати; заказ становится «готова к выдаче»
     // (certificate.post). Повторно — перепечатка, статус не меняется.
+    rpc CertificatePreview (CertificatePrintRequest) returns (CertificatePrintResponse);
     rpc CertificatePrint (CertificatePrintRequest) returns (CertificatePrintResponse);
     // Отклонить заказ с причиной — её видит студент (certificate.post).
     rpc CertificateCancel (CertificateCancelRequest) returns (CertificateCancelResponse);
@@ -80,6 +81,7 @@ message CertificateOrderEntry {
 message CertificateFetchRequest {
     // UNSPECIFIED — all.
     CertificateOrderStatus status = 1;
+    string task_number = 2;
 }
 
 message CertificateFetchResponse {

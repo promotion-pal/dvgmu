@@ -112,9 +112,12 @@ func (f *fakeStore) CertificateOrderPrint(ctx context.Context, order *models.Cer
 	return f.CertificateOrderMarkReady(ctx, order.ID, by, at)
 }
 
-func (f *fakeStore) CertificateOrderFetch(_ context.Context, status pb.CertificateOrderStatus) ([]*models.CertificateOrder, error) {
+func (f *fakeStore) CertificateOrderFetch(_ context.Context, status pb.CertificateOrderStatus, taskNumber string) ([]*models.CertificateOrder, error) {
 	var out []*models.CertificateOrder
 	for _, r := range f.rows {
+		if taskNumber != "" && r.TaskNumber != taskNumber {
+			continue
+		}
 		if status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_UNSPECIFIED || r.Status == status {
 			cp := *r
 			out = append(out, &cp)
@@ -461,5 +464,20 @@ func TestStudentPickup(t *testing.T) {
 	first := order.IssuedAt
 	if err := confirm(as("u-student")); err != nil || first != order.IssuedAt {
 		t.Fatal("duplicate pickup", err)
+	}
+}
+
+func TestElectronicOrderRequiresSignature(t *testing.T) {
+	s, store := newService()
+	req := &pb.CertificateOrderRequest{UserId: studentID, Type: enrollment, Copies: 1, DeliveryMethod: "electronic"}
+	if _, err := s.CertificateOrder(as("u-meddean", post), req); code(err) != connect.CodeFailedPrecondition || len(store.rows) != 0 {
+		t.Fatalf("unsigned direct issue: %v", err)
+	}
+	mustOrder(t, s, "u-student")
+	order := store.rows[0]
+	order.DeliveryMethod = "electronic"
+	order.Status = pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY
+	if _, err := s.CertificateIssue(as("u-meddean", post), &pb.CertificateIssueRequest{Id: 1}); code(err) != connect.CodeFailedPrecondition || order.Status != pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
+		t.Fatalf("unsigned issue: %v, status %v", err, order.Status)
 	}
 }

@@ -64,6 +64,11 @@ VALUES (5,'test',6,1,'test'),(5,'legacy',6,1,'test'),(5,'cancelled',6,4,'test')`
 	}
 	pending, err := store.CertificateOrderByID(ctx, id)
 	must(err)
+	rows, err := store.CertificateOrderFetch(ctx, statusOrdered, "X-42")
+	must(err)
+	if pending.TaskNumber != "X-42" || len(rows) != 1 || rows[0].ID != id {
+		t.Fatalf("order lookup by task: %+v, rows: %+v", pending, rows)
+	}
 	if pending.Status != statusOrdered || pending.RegistryNumber != "" || pending.RegisteredAt != nil {
 		t.Fatalf("failed print: %+v", pending)
 	}

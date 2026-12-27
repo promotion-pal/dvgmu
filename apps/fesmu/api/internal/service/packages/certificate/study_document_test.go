@@ -247,3 +247,21 @@ func TestEnrollmentWithoutTemplateClient(t *testing.T) {
 		t.Fatalf("unexpected enrollment fallback: %v", err)
 	}
 }
+
+func TestCertificatePreviewDoesNotRegister(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload printValues
+		if json.NewDecoder(r.Body).Decode(&payload) != nil || payload.Context["registry.number"] != "ЧЕРНОВИК" || payload.VersionID != 9 {
+			t.Error("wrong preview context")
+		}
+		io.WriteString(w, "%PDF-1.7\n")
+	}))
+	defer srv.Close()
+	s, store := newService()
+	s.study = NewStudyDocuments(srv.URL, "test-certificate-token")
+	mustOrder(t, s, "u-student")
+	res, err := s.CertificatePreview(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: 9})
+	if err != nil || len(res.GetContent()) == 0 || store.rows[0].Status != statusOrdered || store.rows[0].RegistryNumber != "" || store.rows[0].RegisteredAt != nil {
+		t.Fatal(res, err, store.rows[0])
+	}
+}

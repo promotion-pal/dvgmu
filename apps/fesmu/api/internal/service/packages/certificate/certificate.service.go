@@ -66,7 +66,7 @@ type EmployeeDirectory interface {
 type Store interface {
 	CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) (bool, error)) error
 	CertificateOrderCreate(ctx context.Context, o *models.CertificateOrder) error
-	CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus) ([]*models.CertificateOrder, error)
+	CertificateOrderFetch(ctx context.Context, status pb.CertificateOrderStatus, taskNumber string) ([]*models.CertificateOrder, error)
 	CertificateOrderFetchByStudent(ctx context.Context, studentID int64) ([]*models.CertificateOrder, error)
 	CertificateOrderByID(ctx context.Context, id int64) (*models.CertificateOrder, error)
 	CertificateOrderSetFaculty(ctx context.Context, id int64, faculty int32, group, recordBook string) error
@@ -228,6 +228,9 @@ func (s *Service) CertificateOrder(ctx context.Context, req *pb.CertificateOrder
 		if !me.scope().allows(order.FacultyCode) {
 			return nil, errNotYourFaculty
 		}
+		if method == "electronic" {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("для выдачи электронной справки нужен подписанный PDF"))
+		}
 		now := s.now()
 		order.Status = statusIssued
 		order.IssuedBy, order.IssuedAt = me.name, &now
@@ -293,7 +296,7 @@ func (s *Service) CertificateFetch(ctx context.Context, req *pb.CertificateFetch
 	}
 	sc := me.scope()
 
-	orders, err := s.store.CertificateOrderFetch(ctx, req.GetStatus())
+	orders, err := s.store.CertificateOrderFetch(ctx, req.GetStatus(), req.GetTaskNumber())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -331,6 +334,12 @@ func (s *Service) CertificatePrintFields(ctx context.Context, req *pb.Certificat
 // CertificatePrint — документ для печати; «заказана» → «готова к выдаче».
 // Перепечатка готовой или выданной статус не меняет.
 func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrintRequest) (*pb.CertificatePrintResponse, error) {
+	return s.printOrder(ctx, req, false)
+}
+func (s *Service) CertificatePreview(ctx context.Context, req *pb.CertificatePrintRequest) (*pb.CertificatePrintResponse, error) {
+	return s.printOrder(ctx, req, true)
+}
+func (s *Service) printOrder(ctx context.Context, req *pb.CertificatePrintRequest, preview bool) (*pb.CertificatePrintResponse, error) {
 	const op = "Certificate.CertificatePrint"
 	log := s.log.With(slog.String("op", op), slog.Int64("order_id", req.GetId()))
 
@@ -351,9 +360,25 @@ func (s *Service) CertificatePrint(ctx context.Context, req *pb.CertificatePrint
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось найти данные студента"))
 	}
-	doc, failed, err := s.renderAndSave(ctx, log, profile, me, order, printValues{
-		Manual: req.GetManual(), VersionID: req.GetVersionId(), Requisites: req.GetRequisites(),
-	})
+	values := printValues{Manual: req.GetManual(), VersionID: req.GetVersionId(), Requisites: req.GetRequisites()}
+	if preview {
+		if values.VersionID <= 0 || s.study == nil || !orderable[order.Type] {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("для просмотра нужен опубликованный шаблон PDF"))
+		}
+		// Preview never reserves a number or transitions the order to READY.
+		sample := *order
+		now := s.now()
+		sample.RegisteredAt = &now
+		sample.RegistryNumber = "ЧЕРНОВИК"
+		values.Context = s.employeeValues(ctx, me)
+		addOrderValues(values.Context, &sample)
+		doc, failed := s.render(ctx, log, profile, order.Type, values)
+		if failed != nil {
+			return nil, connect.NewError(connect.CodeUnavailable, errors.New(failed.Message))
+		}
+		return &pb.CertificatePrintResponse{Content: doc.content, FileName: "preview.pdf"}, nil
+	}
+	doc, failed, err := s.renderAndSave(ctx, log, profile, me, order, values)
 	if failed != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New(failed.GetMessage()))
 	}
@@ -378,6 +403,9 @@ func (s *Service) CertificateIssue(ctx context.Context, req *pb.CertificateIssue
 	}
 	if order.Status == statusCancelled {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("заказ отклонён"))
+	}
+	if order.DeliveryMethod == "electronic" && order.Status != statusIssued {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("для выдачи электронной справки нужен подписанный PDF"))
 	}
 	if err := s.store.CertificateOrderMarkIssued(ctx, order.ID, me.name, me.token.UUID, s.now()); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)

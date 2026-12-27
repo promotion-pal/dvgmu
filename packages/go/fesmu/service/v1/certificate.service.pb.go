@@ -284,6 +284,7 @@ type CertificateFetchRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// UNSPECIFIED — all.
 	Status        CertificateOrderStatus `protobuf:"varint,1,opt,name=status,proto3,enum=contract.service.v1.CertificateOrderStatus" json:"status,omitempty"`
+	TaskNumber    string                 `protobuf:"bytes,2,opt,name=task_number,json=taskNumber,proto3" json:"task_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,6 +324,13 @@ func (x *CertificateFetchRequest) GetStatus() CertificateOrderStatus {
 		return x.Status
 	}
 	return CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_UNSPECIFIED
+}
+
+func (x *CertificateFetchRequest) GetTaskNumber() string {
+	if x != nil {
+		return x.TaskNumber
+	}
+	return ""
 }
 
 type CertificateFetchResponse struct {
@@ -994,9 +1002,11 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	"\rregistered_at\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\fregisteredAtB\f\n" +
 	"\n" +
 	"_issued_atB\v\n" +
-	"\t_ready_at\"^\n" +
+	"\t_ready_at\"\x7f\n" +
 	"\x17CertificateFetchRequest\x12C\n" +
-	"\x06status\x18\x01 \x01(\x0e2+.contract.service.v1.CertificateOrderStatusR\x06status\"\xa1\x01\n" +
+	"\x06status\x18\x01 \x01(\x0e2+.contract.service.v1.CertificateOrderStatusR\x06status\x12\x1f\n" +
+	"\vtask_number\x18\x02 \x01(\tR\n" +
+	"taskNumber\"\xa1\x01\n" +
 	"\x18CertificateFetchResponse\x12B\n" +
 	"\x06orders\x18\x01 \x03(\v2*.contract.service.v1.CertificateOrderEntryR\x06orders\x12\x1c\n" +
 	"\tfaculties\x18\x02 \x03(\tR\tfaculties\x12#\n" +
@@ -1049,14 +1059,15 @@ const file_fesmu_service_v1_certificate_service_proto_rawDesc = "" +
 	" CERTIFICATE_ORDER_STATUS_ORDERED\x10\x01\x12#\n" +
 	"\x1fCERTIFICATE_ORDER_STATUS_ISSUED\x10\x02\x12\"\n" +
 	"\x1eCERTIFICATE_ORDER_STATUS_READY\x10\x03\x12&\n" +
-	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\xac\a\n" +
+	"\"CERTIFICATE_ORDER_STATUS_CANCELLED\x10\x042\x9f\b\n" +
 	"\x12CertificateService\x12o\n" +
 	"\x10CertificateOrder\x12,.contract.service.v1.CertificateOrderRequest\x1a-.contract.service.v1.CertificateOrderResponse\x12o\n" +
 	"\x10CertificateFetch\x12,.contract.service.v1.CertificateFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12o\n" +
 	"\x10CertificateIssue\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12w\n" +
 	"\x18CertificateConfirmPickup\x12,.contract.service.v1.CertificateIssueRequest\x1a-.contract.service.v1.CertificateIssueResponse\x12s\n" +
 	"\x12CertificateMyFetch\x12..contract.service.v1.CertificateMyFetchRequest\x1a-.contract.service.v1.CertificateFetchResponse\x12p\n" +
-	"\x16CertificatePrintFields\x122.contract.service.v1.CertificatePrintFieldsRequest\x1a\".tasks.service.DocumentPrintFields\x12o\n" +
+	"\x16CertificatePrintFields\x122.contract.service.v1.CertificatePrintFieldsRequest\x1a\".tasks.service.DocumentPrintFields\x12q\n" +
+	"\x12CertificatePreview\x12,.contract.service.v1.CertificatePrintRequest\x1a-.contract.service.v1.CertificatePrintResponse\x12o\n" +
 	"\x10CertificatePrint\x12,.contract.service.v1.CertificatePrintRequest\x1a-.contract.service.v1.CertificatePrintResponse\x12r\n" +
 	"\x11CertificateCancel\x12-.contract.service.v1.CertificateCancelRequest\x1a..contract.service.v1.CertificateCancelResponseB\xcb\x01\n" +
 	"\x17com.contract.service.v1B\x17CertificateServiceProtoP\x01Z)fesmu/contract/fesmu/service/v1;servicev1\xa2\x02\x03CSX\xaa\x02\x13Contract.Service.V1\xca\x02\x13Contract\\Service\\V1\xe2\x02\x1fContract\\Service\\V1\\GPBMetadata\xea\x02\x15Contract::Service::V1b\x06proto3"
@@ -1120,18 +1131,20 @@ var file_fesmu_service_v1_certificate_service_proto_depIdxs = []int32{
 	10, // 20: contract.service.v1.CertificateService.CertificateConfirmPickup:input_type -> contract.service.v1.CertificateIssueRequest
 	4,  // 21: contract.service.v1.CertificateService.CertificateMyFetch:input_type -> contract.service.v1.CertificateMyFetchRequest
 	5,  // 22: contract.service.v1.CertificateService.CertificatePrintFields:input_type -> contract.service.v1.CertificatePrintFieldsRequest
-	6,  // 23: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
-	8,  // 24: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
-	13, // 25: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
-	3,  // 26: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	11, // 27: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
-	11, // 28: contract.service.v1.CertificateService.CertificateConfirmPickup:output_type -> contract.service.v1.CertificateIssueResponse
-	3,  // 29: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
-	18, // 30: contract.service.v1.CertificateService.CertificatePrintFields:output_type -> tasks.service.DocumentPrintFields
-	7,  // 31: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
-	9,  // 32: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
-	25, // [25:33] is the sub-list for method output_type
-	17, // [17:25] is the sub-list for method input_type
+	6,  // 23: contract.service.v1.CertificateService.CertificatePreview:input_type -> contract.service.v1.CertificatePrintRequest
+	6,  // 24: contract.service.v1.CertificateService.CertificatePrint:input_type -> contract.service.v1.CertificatePrintRequest
+	8,  // 25: contract.service.v1.CertificateService.CertificateCancel:input_type -> contract.service.v1.CertificateCancelRequest
+	13, // 26: contract.service.v1.CertificateService.CertificateOrder:output_type -> contract.service.v1.CertificateOrderResponse
+	3,  // 27: contract.service.v1.CertificateService.CertificateFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	11, // 28: contract.service.v1.CertificateService.CertificateIssue:output_type -> contract.service.v1.CertificateIssueResponse
+	11, // 29: contract.service.v1.CertificateService.CertificateConfirmPickup:output_type -> contract.service.v1.CertificateIssueResponse
+	3,  // 30: contract.service.v1.CertificateService.CertificateMyFetch:output_type -> contract.service.v1.CertificateFetchResponse
+	18, // 31: contract.service.v1.CertificateService.CertificatePrintFields:output_type -> tasks.service.DocumentPrintFields
+	7,  // 32: contract.service.v1.CertificateService.CertificatePreview:output_type -> contract.service.v1.CertificatePrintResponse
+	7,  // 33: contract.service.v1.CertificateService.CertificatePrint:output_type -> contract.service.v1.CertificatePrintResponse
+	9,  // 34: contract.service.v1.CertificateService.CertificateCancel:output_type -> contract.service.v1.CertificateCancelResponse
+	26, // [26:35] is the sub-list for method output_type
+	17, // [17:26] is the sub-list for method input_type
 	17, // [17:17] is the sub-list for extension type_name
 	17, // [17:17] is the sub-list for extension extendee
 	0,  // [0:17] is the sub-list for field type_name

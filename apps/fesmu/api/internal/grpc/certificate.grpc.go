@@ -91,6 +91,17 @@ func (h *CertificateHandler) CertificatePrintFields(
 	return connect.NewResponse(resp), nil
 }
 
+func (h *CertificateHandler) CertificatePreview(
+	ctx context.Context,
+	req *connect.Request[pb.CertificatePrintRequest],
+) (*connect.Response[pb.CertificatePrintResponse], error) {
+	resp, err := h.service.CertificatePreview(ctx, req.Msg)
+	if err != nil {
+		return nil, asConnect(err)
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (h *CertificateHandler) CertificatePrint(
 	ctx context.Context,
 	req *connect.Request[pb.CertificatePrintRequest],
