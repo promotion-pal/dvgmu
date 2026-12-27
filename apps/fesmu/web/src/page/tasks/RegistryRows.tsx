@@ -10,7 +10,6 @@ import { useUserProvider } from "@/features/provider/user.provider";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
-import { ACCESS } from "@/shared/config/access";
 import { DEPARTMENT_LABEL } from "@/shared/config/departments";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -67,7 +66,6 @@ export function RegistryRows({ query, page, update }: {
   query: string; page: number; update: (key: string, value: string) => void;
 }) {
   const access = useTaskAccess();
-  const admin = useUserProvider(s => s.hasRole(...ACCESS.ADMIN));
   const user = useUserProvider(s => s.user?.uuid);
   const key = "fesmu:tasks:registry:columns:" + user;
   const [selected, setSelected] = useState(() => readColumns(key));
@@ -159,24 +157,25 @@ export function RegistryRows({ query, page, update }: {
         <div className="min-w-0 [&_[data-slot=table-container]]:max-h-[65dvh]">
           <Table aria-label="Реестр заявок">
             <TableHeader className="sticky top-0 z-10 bg-muted">
-              <TableRow>{visible.map(([id, title]) => <TableHead key={id}>{title}</TableHead>)}<TableHead>Действия</TableHead></TableRow>
+              <TableRow>{visible.map(([id, title]) => <TableHead key={id}>{title}</TableHead>)}<TableHead className="w-px whitespace-nowrap text-right">Действия</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {rows.map(row => row.task && (
                 <TableRow key={row.task.uuid}>
                   {visible.map(([id, , get]) => (
-                    <TableCell key={id} className="min-w-32 max-w-72 whitespace-normal wrap-anywhere">
-                      {id === "status" ? <StatusBadge name={row.task!.statusName} color={row.task!.statusColor} /> : get(row) || "—"}
+                    <TableCell key={id} className={id === "number" ? "whitespace-nowrap tabular-nums" : "min-w-32 max-w-72 whitespace-normal wrap-anywhere"}>
+                      {id === "status" ? (
+                        <div className="w-max max-w-64">
+                          <StatusBadge name={row.task!.statusName} color={row.task!.statusColor} />
+                        </div>
+                      ) : get(row) || "—"}
                     </TableCell>
                   ))}
-                  <TableCell>
+                  <TableCell className="w-px whitespace-nowrap text-right">
                     <Button variant="outline" asChild><Link to={{
                       pathname: ROUTE.QUEUE_TASK.replace(":uuid", row.task.uuid),
                       search: new URLSearchParams({ queue: row.queueCode, registry: query }).toString(),
                     }}>Открыть</Link></Button>
-                    {admin && row.task.serviceId > 0n && <Button variant="ghost" asChild>
-                      <Link to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(row.task.serviceId))}>Услуга</Link>
-                    </Button>}
                   </TableCell>
                 </TableRow>
               ))}
