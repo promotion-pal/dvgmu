@@ -193,6 +193,8 @@ func New(
 		mux.Handle("/"+requestserviceconnect.QueueServiceName+"/", requestsProxy)
 		mux.Handle("/"+requestserviceconnect.DocumentTemplateServiceName+"/", requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceGetMyTaskAccessProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServiceListTaskWorkspaceProcedure, requestsProxy)
+		mux.Handle(requestserviceconnect.TaskServicePrepareTaskDocumentProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServicePreviewTaskRecipientProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceCreateTaskProcedure, requestsProxy)
 		mux.Handle(requestserviceconnect.TaskServiceListTaskApplicantsProcedure, requestsProxy)

@@ -5,6 +5,13 @@ const users = require("../adfs-mock/users.json");
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
+    // Both endpoints must reach Tasks through the portal gateway, even before login.
+    const guest = await browser.newContext();
+    for (const method of ["ListTaskWorkspace", "PrepareTaskDocument"]) {
+      const response = await guest.request.post("http://localhost:18200/tasks.service.TaskService/" + method, { data: {} });
+      assert.equal(response.status(), 401, method);
+    }
+    await guest.close();
     for (const [username, width] of [["demo-student-1", 320], ["staff", 360], ["admin", 1280]]) {
       const context = await browser.newContext({ viewport: { width, height: 850 } });
       await context.request.post("http://localhost:18201/login", {
@@ -26,6 +33,16 @@ const users = require("../adfs-mock/users.json");
         await page.getByRole("heading").first().waitFor();
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         console.log(username, width, new URL(page.url()).pathname);
+      }
+      const workspace = page.getByRole("navigation", { name: "Работа с заявками" });
+      for (const path of ["dispatch", "archive", "registry"]) {
+        const href = "/lk/tasks/" + path;
+        if (!(await workspace.locator('a[href="' + href + '"]').count())) continue;
+        const rows = page.waitForResponse(r => r.url().endsWith("/ListTaskWorkspace") && r.request().method() === "POST");
+        await page.goto("http://localhost:18300" + href);
+        assert((await rows).ok(), username + " " + path);
+        await workspace.waitFor();
+        console.log(username, path, "OK");
       }
       const catalog=page.waitForResponse(r => r.url().endsWith("/ListRequestServices") && r.request().method()==="POST");
       await page.goto("http://localhost:18300/lk/tasks");
