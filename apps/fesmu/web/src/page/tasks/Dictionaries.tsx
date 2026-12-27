@@ -27,13 +27,14 @@ import {
   DeleteDictionaryEntry,
   DictionaryData,
   DictionarySearch,
+  DictionaryEmpty,
+  dictionaryListClass,
   dictionaryDialog,
   type Creation,
   DictionaryFields,
   DictionaryForm,
   DictionaryHeading,
   SaveButton,
-  dictionaryCard,
   dictionaryFilterClass,
   dictionaryPage,
   selectClass,
@@ -164,7 +165,7 @@ type Row = { id: bigint; cells: ReactNode[] };
 
 function DictionaryTable({ headings, rows, empty }: { headings: string[]; rows: Row[]; empty: string }) {
   if (rows.length === 0) {
-    return <p className={`${dictionaryCard} text-sm text-muted-foreground`}>{empty}</p>;
+    return <DictionaryEmpty>{empty}</DictionaryEmpty>;
   }
 
   return (
@@ -243,7 +244,7 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
   const names = new Map(directions.map(({ id, name }) => [id, name]));
 
   return (
-    <div className="grid gap-3">
+    <div className={dictionaryListClass}>
       <div className="flex flex-wrap items-end gap-3">
         <DictionarySearch value={search} onChange={setSearch} />
         <label className={dictionaryFilterClass}>
@@ -454,7 +455,7 @@ function Directions({ creating, closeCreate }: Creation) {
   const refresh = () => setVersion((previous) => previous + 1);
 
   return (
-    <div className="grid gap-4">
+    <div className={dictionaryListClass}>
       <div className="flex flex-wrap items-end gap-3">
         <DictionarySearch value={search} onChange={setSearch} />
         <ActivityFilter value={active} onChange={setActive} />
@@ -633,7 +634,7 @@ function NamedDictionary({
   const loadEntries = useCallback((signal: AbortSignal) => load(signal, active), [load, active]);
 
   return (
-    <div className="grid gap-3">
+    <div className={dictionaryListClass}>
       <div className="flex flex-wrap items-end gap-3">
         <DictionarySearch value={search} onChange={setSearch} />
         <ActivityFilter value={active} onChange={setActive} />

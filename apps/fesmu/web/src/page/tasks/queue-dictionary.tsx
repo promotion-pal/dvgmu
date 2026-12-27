@@ -25,6 +25,8 @@ import {
   SaveButton,
   DictionaryFields,
   DictionarySearch,
+  DictionaryEmpty,
+  dictionaryListClass,
   dictionaryDialog,
   type Creation,
 } from "./dictionary-shared";
@@ -40,7 +42,7 @@ export function QueueDictionary({ creating, closeCreate }: Creation) {
   const load = useCallback((signal: AbortSignal) => listTaskQueues(signal, active), [active]);
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div className={dictionaryListClass}>
       <div className="flex flex-wrap items-end gap-3">
         <DictionarySearch value={search} onChange={setSearch} />
         <ActivityFilter value={active} onChange={setActive} />
@@ -89,13 +91,13 @@ export function QueueDictionary({ creating, closeCreate }: Creation) {
               </TableBody>
             </Table>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <DictionaryEmpty>
               {search
                 ? "Ничего не найдено."
                 : active === undefined
                   ? "Очередей пока нет."
                   : "Нет очередей с выбранным состоянием."}
-            </p>
+            </DictionaryEmpty>
           );
         }}
       </DictionaryData>

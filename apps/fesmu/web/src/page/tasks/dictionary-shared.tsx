@@ -19,6 +19,16 @@ export const selectClass =
   "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base font-normal text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 export const dictionaryCard = "min-w-0 rounded-2xl border bg-card p-4 text-card-foreground";
 
+export const dictionaryListClass = "grid min-w-0 gap-3";
+
+export function DictionaryEmpty({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className={`${dictionaryCard} text-sm text-muted-foreground`}>
+      {children}
+    </p>
+  );
+}
+
 export function DictionaryHeading({
   title,
   description,

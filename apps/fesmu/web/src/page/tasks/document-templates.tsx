@@ -20,6 +20,8 @@ import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import {
   DictionarySearch,
+  DictionaryEmpty,
+  dictionaryListClass,
   DictionaryData,
   SaveButton,
   dictionaryCard,
@@ -130,7 +132,7 @@ export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigin
           );
         const others = templates.filter((t) => !linked(t));
         return (
-          <div className="grid gap-3">
+          <div className={dictionaryListClass}>
             {serviceId ? (
               <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}>
                 <PlusIcon />
@@ -150,13 +152,13 @@ export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigin
               </div>
             )}
             {!current.length && (
-              <p className={dictionaryCard}>
+              <DictionaryEmpty>
                 {serviceId
                   ? "В настройках шаблонов эта услуга пока не выбрана."
                   : search || state
                     ? "Ничего не найдено."
                     : "Шаблонов пока нет."}
-              </p>
+              </DictionaryEmpty>
             )}
             {current.map(row)}
             {!!others.length && (
