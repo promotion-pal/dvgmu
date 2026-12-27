@@ -129,6 +129,13 @@ func (s *Service) lessonAlerts(ctx context.Context, directory AlertDirectory, c 
 	if err != nil {
 		return err
 	}
+	var replay bool
+	if len(current) < len(ids) {
+		replay, err = s.store.ReplayDepartures(ctx, c.ID)
+		if err != nil {
+			return err
+		}
+	}
 	if err := people.loadMemberships(ctx, s.store, slices.AppendSeq(events, maps.Values(current))); err != nil {
 		return err
 	}
@@ -137,11 +144,11 @@ func (s *Service) lessonAlerts(ctx context.Context, directory AlertDirectory, c 
 	for pair := range slices.Chunk(events, 2) {
 		old, next := pair[0], pair[1]
 		latest, ok := current[next.ID]
-		if !ok {
+		if !ok && !replay {
 			continue
 		}
 		before, recipients := people.ids(old), people.ids(next)
-		if latest.Revision != next.Revision {
+		if !ok || latest.Revision != next.Revision {
 			// A later job covers continuing participants. Keep only departures at this step.
 			final := people.ids(latest)
 			maps.DeleteFunc(before, func(id string, _ bool) bool { return recipients[id] || final[id] })

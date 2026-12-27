@@ -34,6 +34,13 @@ func (s *Storage) WithdrawalChanges(ctx context.Context, key string) ([]models.C
 	return changes, err
 }
 
+func (s *Storage) ReplayDepartures(ctx context.Context, changeID string) (bool, error) {
+	var replay bool
+	err := s.db.WithContext(ctx).Table("inbox_outbox").Select("replay_departures").
+		Where("event_key = ?", "change:"+changeID).Scan(&replay).Error
+	return replay, err
+}
+
 func (s *Storage) CurrentChangeEvents(ctx context.Context, ids []string) (map[string]models.Event, error) {
 	var events []models.Event
 	err := s.db.WithContext(ctx).Select("id", "revision", "date", "instructor_id", "other_instructors", "audiences").

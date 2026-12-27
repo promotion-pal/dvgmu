@@ -210,6 +210,34 @@ func TestScheduleInboxWithdrawalDuringMoveRetry(t *testing.T) {
 	}
 }
 
+func TestScheduleInboxWithdrawalAfterLostMoveResponse(t *testing.T) {
+	f := newLessonInbox(t)
+	f.moveBeyondMembership()
+	sink := &inboxSink{fail: true}
+	worker := f.worker(f.dir, sink)
+	if ok, err := worker.Next(t.Context()); !ok || err == nil || len(sink.messages) != 1 {
+		t.Fatalf("expected lost response: %v %v %v", ok, err, sink.messages)
+	}
+	first := sink.messages[0]
+	checkWithdrawnLesson(t, first, "2099-12-07")
+	if first.RecipientUuid != "former" || !strings.HasPrefix(first.EventKey, "change:") {
+		t.Fatal(first)
+	}
+	f.transferSubject()
+	got := f.deliver(f.dir, "former", "member", "teacher")
+	checkWithdrawnLesson(t, got["former"], "2099-12-07")
+	if got["former"].EventKey != first.EventKey {
+		t.Fatalf("removal key changed: %s -> %s", first.EventKey, got["former"].EventKey)
+	}
+	for _, id := range []string{"member", "teacher"} {
+		m := got[id]
+		if !strings.HasPrefix(m.EventKey, "withdraw:") || m.EventKey != got["member"].EventKey ||
+			m.TargetId != "day" || m.Period != "2099-12-11" || !strings.Contains(m.CurrentSlot, "Снято") {
+			t.Fatal(m)
+		}
+	}
+}
+
 func TestScheduleInboxWithdrawalBatch(t *testing.T) {
 	f := newLessonInbox(t)
 	f.lesson("2099-12-04", "2", false)
