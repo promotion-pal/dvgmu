@@ -1,0 +1,594 @@
+.dormitory-page-shell.dormitory-page-shell {
+  min-height: 100%;
+  background: #eef2f7;
+  padding: 1.25rem clamp(1rem, 3vw, 2.75rem) 2.5rem;
+  color: #101a2e;
+}
+
+.dormitory-page-content {
+  max-width: 88rem;
+}
+
+.dormitory-page-heading {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 7.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #d8e0eb;
+  border-radius: 1.5rem;
+  background: linear-gradient(90deg, #e8edf2 0%, rgb(232 237 242 / 96%) 42%, rgb(232 237 242 / 48%) 100%), url("../../assets/campus.svg") center 62% / cover no-repeat;
+  padding: 1.1rem clamp(1.25rem, 3vw, 2rem);
+}
+
+.dormitory-page-heading::after {
+  position: absolute;
+  z-index: 0;
+  right: -3rem;
+  bottom: -8.5rem;
+  width: 17rem;
+  height: 17rem;
+  border: 1px solid rgb(20 34 126 / 10%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.25rem rgb(20 34 126 / 4%), 0 0 0 2.5rem rgb(20 34 126 / 3%);
+  content: "";
+  pointer-events: none;
+  user-select: none;
+}
+
+.dormitory-heading-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dormitory-heading-icon {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #14227e;
+  color: white;
+  box-shadow: 0 8px 24px rgb(20 34 126 / 20%);
+}
+
+.dormitory-heading-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.8;
+}
+
+.dormitory-heading-eyebrow {
+  margin: 0 0 0.25rem;
+  color: #14227e;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dormitory-heading-copy h1 {
+  margin: 0;
+  color: #101a2e;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.dormitory-heading-description {
+  margin: 0.45rem 0 0;
+  color: #586b89;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.dormitory-refresh-button {
+  position: relative;
+  z-index: 1;
+  min-height: 2.75rem;
+  flex: none;
+  border-color: #d1d9e6 !important;
+  border-radius: 999px !important;
+  background: white !important;
+  padding-inline: 1.125rem;
+  color: #14227e !important;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 6%);
+}
+
+.dormitory-refresh-button:hover:not(:disabled) {
+  border-color: #aebbd2 !important;
+  background: #f5f7fb !important;
+}
+
+.dormitory-refresh-button svg {
+  transition: transform 180ms ease;
+}
+
+.dormitory-refresh-button:hover:not(:disabled) svg {
+  transform: rotate(45deg);
+}
+
+.dormitory-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: -0.375rem;
+}
+
+.dormitory-quick-links a {
+  display: inline-flex;
+  min-height: 2.625rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #dbe1e9;
+  border-radius: 999px;
+  background: white;
+  padding: 0.5rem 1rem;
+  color: #14227e;
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.dormitory-quick-links a:hover {
+  border-color: #9caed1;
+  background: #f5f7fb;
+}
+
+.dormitory-quick-links a:focus-visible {
+  outline: 2px solid #14227e;
+  outline-offset: 2px;
+}
+
+.dormitory-quick-links svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.dormitory-page-content [id^="dormitory-"] {
+  scroll-margin-top: 5.5rem;
+}
+
+.dormitory-notice,
+.dormitory-alert {
+  margin: 0;
+  border: 1px solid;
+  border-radius: 1rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dormitory-notice {
+  border-color: #cbd5f0;
+  background: #f3f5fc;
+  color: #14227e;
+}
+
+.dormitory-alert {
+  border-color: #fecaca;
+  background: #fff5f5;
+  color: #b42318;
+}
+
+.dormitory-card {
+  border-radius: 1.25rem !important;
+  outline: 1px solid #e1e6ee;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 5%) !important;
+}
+
+.dormitory-schedule-card > [data-slot="card-header"] {
+  background: linear-gradient(105deg, #fff 0%, #f8faff 100%);
+}
+
+.dormitory-card [data-slot="card-header"] {
+  border-color: #e9edf3;
+}
+
+.dormitory-panel-heading h2,
+.dormitory-schedule-card h2 {
+  color: #101a2e;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.dormitory-count-badge {
+  background: #eef1f7 !important;
+  color: #14227e !important;
+}
+
+.dormitory-count-badge strong {
+  color: #14227e !important;
+}
+
+.dormitory-schedule-controls {
+  border: 1px solid #e4e9f1;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 82%);
+  padding: 0.375rem;
+}
+
+.dormitory-schedule-select {
+  width: auto;
+  min-height: 2.5rem;
+  border-color: #e1e6ef !important;
+  border-radius: 999px !important;
+  background-color: white !important;
+  padding-inline: 0.875rem;
+  color: #14227e !important;
+  font-weight: 550;
+}
+
+.dormitory-schedule-select [data-slot="select-value"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dormitory-select-content {
+  z-index: 80;
+}
+
+.dormitory-schedule-empty {
+  display: flex;
+  min-height: 7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  border: 1px dashed #cbd4e3;
+  border-radius: 1rem;
+  background: linear-gradient(115deg, #f8faff, #fff);
+  padding: 1.25rem;
+  text-align: left;
+}
+
+.dormitory-schedule-empty-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9edfa;
+  color: #14227e;
+}
+
+.dormitory-schedule-empty-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.dormitory-schedule-empty p {
+  margin: 0;
+  color: #26334a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.dormitory-schedule-empty div > span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #718096;
+  font-size: 0.8rem;
+}
+
+.dormitory-manage-heading {
+  background: linear-gradient(105deg, #fff 0%, #f8faff 100%);
+}
+
+.dormitory-manage-heading > div {
+  min-width: 0;
+}
+
+.dormitory-manage-eyebrow {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #65759b;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dormitory-manage-access {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid #dce3f2;
+  background: #eef1f9;
+  color: #14227e;
+}
+
+.dormitory-manage-access > span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #5368bb;
+  box-shadow: 0 0 0 3px rgb(83 104 187 / 12%);
+}
+
+.dormitory-manage-step {
+  border: 1px solid #e8edf4;
+  border-radius: 1rem;
+  background: #fafbfe;
+  padding: 1rem;
+}
+
+.dormitory-user-search .relative input {
+  min-height: 2.875rem;
+  border-color: #dce3ef;
+  border-radius: 999px;
+  padding-left: 1rem;
+}
+
+.dormitory-user-search > button {
+  min-height: 2.875rem;
+  align-self: stretch;
+  border-radius: 999px;
+  background: #14227e;
+  padding-inline: 1.25rem;
+  color: white;
+  box-shadow: 0 5px 14px rgb(20 34 126 / 16%);
+}
+
+.dormitory-user-search > button:hover:not(:disabled) {
+  background: #24368f;
+}
+
+.dormitory-user-option {
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 3%);
+}
+
+.dormitory-user-option.is-selected {
+  border-color: #14227e;
+  background: #f5f7ff;
+}
+
+.dormitory-assignment-form > h3 {
+  color: #14227e;
+}
+
+.dormitory-selected-student {
+  border-color: #e3e8f1;
+  background: linear-gradient(145deg, #f8faff, #fff);
+}
+
+.dormitory-selected-student-label {
+  color: #65759b;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.dormitory-assignment-calendar > div > section {
+  max-width: none;
+}
+
+.dormitory-page-content details > summary {
+  background: #f2f4f8;
+}
+
+.dormitory-page-content details > summary:hover,
+.dormitory-page-content details[open] > summary {
+  background: #eaedf5;
+  color: #14227e;
+}
+
+.dormitory-page-content details > summary:focus-visible {
+  outline: 2px solid #14227e;
+  outline-offset: -2px;
+}
+
+.dormitory-page-content input:focus,
+.dormitory-page-content select:focus {
+  border-color: #14227e;
+  box-shadow: 0 0 0 3px rgb(20 34 126 / 12%);
+}
+
+.dormitory-page-content form > button[type="submit"] {
+  border-radius: 999px;
+}
+
+.dormitory-page-content :is(table tbody tr, ul > li) {
+  transition: background-color 140ms ease;
+}
+
+@media (max-width: 640px) {
+  .dormitory-page-shell.dormitory-page-shell {
+    padding: 0.875rem 0.75rem 1.5rem;
+  }
+
+  .dormitory-page-heading {
+    min-height: 7rem;
+    align-items: flex-start;
+    border-radius: 1.25rem;
+    background-position: 58% 62%;
+    padding: 0.9rem;
+  }
+
+  .dormitory-heading-copy {
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .dormitory-heading-icon {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+
+  .dormitory-heading-description {
+    max-width: 18rem;
+    font-size: 0.825rem;
+  }
+
+  .dormitory-refresh-button {
+    min-width: 2.625rem;
+    min-height: 2.625rem;
+    justify-content: center;
+    overflow: hidden;
+    padding-inline: 0.75rem;
+    font-size: 0;
+  }
+
+  .dormitory-refresh-button svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+:where(html.dark) .dormitory-page-shell.dormitory-page-shell {
+  background: #151b27;
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-page-heading {
+  border-color: #354154;
+  background: linear-gradient(90deg, #202a3b 0%, rgb(32 42 59 / 96%) 42%, rgb(32 42 59 / 48%) 100%), url("../../assets/campus.svg") center 62% / cover no-repeat;
+}
+
+:where(html.dark) .dormitory-heading-copy h1,
+:where(html.dark) .dormitory-panel-heading h2,
+:where(html.dark) .dormitory-schedule-card h2 {
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-heading-eyebrow,
+:where(html.dark) .dormitory-heading-icon {
+  color: #bdc8ff;
+}
+
+:where(html.dark) .dormitory-heading-icon {
+  background: #283448;
+}
+
+:where(html.dark) .dormitory-heading-description {
+  color: #aab5c8;
+}
+
+:where(html.dark) .dormitory-card {
+  background: #1c2533;
+  outline-color: #354154;
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-card [data-slot="card-header"] {
+  border-color: #354154;
+}
+
+:where(html.dark) .dormitory-card :is(.text-slate-900, .text-slate-800, .text-slate-700, .text-slate-600, .text-slate-500) {
+  color: #c6d0e0;
+}
+
+:where(html.dark) .dormitory-card :is(input, select) {
+  border-color: #45536a;
+  background: #202a3b;
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-card :is(input, select)::placeholder {
+  color: #aab5c8;
+}
+
+:where(html.dark) .dormitory-card :is(table thead, details > summary, .bg-white) {
+  background-color: #202a3b;
+}
+
+:where(html.dark) .dormitory-schedule-card > [data-slot="card-header"],
+:where(html.dark) .dormitory-page-content details > summary {
+  background: #202a3b;
+}
+
+:where(html.dark) .dormitory-page-content details > summary:hover,
+:where(html.dark) .dormitory-page-content details[open] > summary {
+  background: #283448;
+}
+
+:where(html.dark) .dormitory-count-badge {
+  background: #283448 !important;
+  color: #bdc8ff !important;
+}
+
+:where(html.dark) .dormitory-count-badge strong {
+  color: #bdc8ff !important;
+}
+
+:where(html.dark) .dormitory-refresh-button {
+  border-color: #45536a !important;
+  background: #202a3b !important;
+  color: #bdc8ff !important;
+}
+
+:where(html.dark) .dormitory-notice {
+  border-color: #354154;
+  background: #202a3b;
+  color: #bdc8ff;
+}
+
+:where(html.dark) .dormitory-schedule-controls,
+:where(html.dark) .dormitory-manage-heading {
+  border-color: #354154;
+  background: #202a3b;
+}
+
+:where(html.dark) .dormitory-schedule-select {
+  border-color: #45536a !important;
+  background-color: #202a3b !important;
+  color: #bdc8ff !important;
+}
+
+:where(html.dark) .dormitory-select-content {
+  border-color: #45536a;
+  background: #202a3b;
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-schedule-empty,
+:where(html.dark) .dormitory-manage-step {
+  border-color: #354154;
+  background: #202a3b;
+}
+
+:where(html.dark) .dormitory-schedule-empty-icon {
+  background: #283448;
+  color: #bdc8ff;
+}
+
+:where(html.dark) .dormitory-schedule-empty p {
+  color: #edf2fa;
+}
+
+:where(html.dark) .dormitory-schedule-empty div > span,
+:where(html.dark) .dormitory-manage-eyebrow {
+  color: #aab5c8;
+}
+
+:where(html.dark) .dormitory-manage-access {
+  border-color: #45536a;
+  background: #283448;
+  color: #bdc8ff;
+}
+
+:where(html.dark) .dormitory-user-option.is-selected {
+  border-color: #8797e0;
+  background: #283448;
+}
+
+:where(html.dark) .dormitory-selected-student {
+  border-color: #354154;
+  background: linear-gradient(145deg, #202a3b, #1c2533);
+}
+
+:where(html.dark) .dormitory-assignment-form > h3,
+:where(html.dark) .dormitory-selected-student-label {
+  color: #bdc8ff;
+}

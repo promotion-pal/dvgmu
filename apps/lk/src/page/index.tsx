@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, BarChart3, Building2, ClipboardCheck, ClipboardList, Eye, EyeOff, FileText, GraduationCap, KeyRound, LoaderCircle, RefreshCw, ShoppingCart, UsersRound } from "lucide-react";
-import { Navigate, NavLink, Route, Routes, useParams, useSearchParams } from "react-router";
+import { Eye, EyeOff, FileText, KeyRound, LoaderCircle, RefreshCw } from "lucide-react";
+import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, type ServiceAccessRule } from "@/widgets/session";
 import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
@@ -25,37 +25,13 @@ import type { File as StoredFile } from "@fesmu/contract/file/entity/file.entity
 import { DocumentsPage } from "./documents.page";
 import { DeanCertificatesPage } from "./dean";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
+import HomeOverviewPage from "./home-overview.page";
 
 const TestingPage = lazy(() => import("./test.page").then(({ TestingPage: page }) => ({ default: page })));
-const modules = [
-  { title: "Закупки", description: "Мои закупки", href: ROUTER.PURCHASE, icon: ShoppingCart, color: "bg-emerald-50 text-emerald-700", access: SERVICE_ACCESS.purchase },
-  {
-    title: "Руководство",
-    description: "Инструкции и материалы портала",
-    href: ROUTER.DOCUMENTS,
-    icon: FileText,
-    color: "bg-emerald-50 text-emerald-700",
-  },
-  {
-    title: "Мои справки",
-    description: "Заказать справку в деканате",
-    href: ROUTER.MY_DOCUMENT_REQUESTS,
-    icon: FileText,
-    color: "bg-violet-50 text-violet-700",
-  },
-  { title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, color: "bg-amber-50 text-amber-700" },
-];
-
-const learningModules = [
-  { title: "Текущий контроль", description: "Самостоятельное тестирование или прохождение под контролем преподавателя.", category: "current", icon: ClipboardCheck, color: "bg-blue-50 text-blue-700" },
-  { title: "Экзаменационные тесты", description: "Предэкзаменационная подготовка и экзаменационные сессии.", category: "exam", icon: GraduationCap, color: "bg-violet-50 text-violet-700" },
-  { title: "ГИА", description: "Государственная итоговая аттестация и результаты её прохождения.", category: "gia", icon: ClipboardCheck, color: "bg-fuchsia-50 text-fuchsia-700" },
-];
-
 export function PageRoutes() {
   return (
     <Routes>
-      <Route path={ROUTER.INDEX} element={<DashboardPage />} />
+      <Route path={ROUTER.INDEX} element={<HomeOverviewPage />} />
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
       <Route path={ROUTER.USERS} element={<UsersPage />} />
       <Route path={ROUTER.PURCHASE} element={<PurchasePage />} />
@@ -187,194 +163,6 @@ function StudentDocumentsCell({ userId }: { userId?: bigint }) {
 
 function educationFormLabel(value?: UserStudentEducationForm) { return ({ [UserStudentEducationForm.BUDGET]: "Бюджет", [UserStudentEducationForm.TARGET]: "Целевое", [UserStudentEducationForm.CONTRACT]: "Договор", [UserStudentEducationForm.SPECIAL_QUOTA]: "Особая квота" } as Record<number, string>)[value ?? 0] ?? "Не указана"; }
 function studentStatusLabel(value?: UserStudentStatus) { return ({ [UserStudentStatus.STUDYING]: "Обучается", [UserStudentStatus.EXPELLED]: "Отчислен", [UserStudentStatus.ACADEMIC_LEAVE]: "Академический отпуск", [UserStudentStatus.RESTORED]: "Восстановлен", [UserStudentStatus.GRADUATED]: "Выпустился", [UserStudentStatus.TRANSFERRED]: "Переведён" } as Record<number, string>)[value ?? 0] ?? "Не указан"; }
-
-function DashboardPage() {
-  const { status, user } = useUserProvider();
-  const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
-  const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
-  const visibleLearningModules = learningModules.filter(({ category }) => category === "current" ? canUseCurrentTesting : !isStudent && canUseExamTesting);
-  const canViewDeanStudents = hasServiceAccess(user, SERVICE_ACCESS.dean);
-  const showGeneralBlocks = status === "ready" && !isStudent;
-  const fullName = [user?.lastName, user?.firstName, user?.patronymic].filter(Boolean).join(" ");
-  const visibleModules = modules.filter((module) => !("access" in module) || Boolean(module.access && hasServiceAccess(user, module.access)));
-
-  return (
-    <main className="min-h-screen bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
-      <div className="mx-auto w-full max-w-5xl space-y-6">
-        <header>
-          <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-            {status === "ready" ? `Здравствуйте${fullName ? `, ${fullName}` : ""}!` : "Главная"}
-          </h1>
-          <p className="mb-0 mt-2 text-sm text-slate-600">Личный кабинет ДВГМУ: доступные разделы и данные профиля собраны на одной странице.</p>
-        </header>
-
-        {status === "ready" && <Card className="w-full gap-4 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-5" role="region" aria-label="Профиль">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-xs font-medium uppercase tracking-wide text-slate-500">Пользователь</p>
-            <h2 className="m-0 mt-1 break-words text-lg font-semibold text-slate-900">
-              {fullName || "Профиль не заполнен"}
-            </h2>
-            {user && <>
-              <div className="mt-3 grid gap-2 text-sm min-[420px]:grid-cols-2 lg:grid-cols-3">
-                <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Электронная почта</span><span className="block truncate font-medium text-slate-700">{user.email || "Не указана"}</span></div>
-                <div className="min-w-0 rounded-lg bg-slate-50 px-3 py-2"><span className="block text-xs text-slate-500">Телефон</span><span className="block truncate font-medium text-slate-700">{user.phone || "Не указан"}</span></div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                <span className="mr-1 text-sm text-slate-500">Роли и доступы</span>
-                {user.roles.length ? user.roles.map((role) => <span key={role} className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800">{userRoleTitle(role)}</span>) : <span className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-600">Роли не назначены</span>}
-                {!user.roles.includes(UserRole.ADMIN) && (user.permission?.permissions ?? []).map((permission) => <span key={permission} className="rounded-full border border-slate-200 px-2.5 py-1 text-xs text-slate-700">{userPermissionLabel(permission)}</span>)}
-              </div>
-            </>}
-          </div>
-          <Button asChild size="lg" className="h-10 w-full shrink-0 gap-2 rounded-lg bg-blue-700 px-4 text-white hover:bg-blue-800 sm:w-auto">
-            <NavLink to={ROUTER.PROFILE}>Открыть профиль<ArrowRight aria-hidden="true" /></NavLink>
-          </Button>
-        </Card>}
-
-        {status === "ready" && isStudent && <section aria-labelledby="certificate-order-heading">
-          <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.MY_DOCUMENT_REQUESTS}>
-            <Card variant="interactive" className="flex flex-col gap-5 border-blue-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <div className="flex min-w-0 items-start gap-4">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><FileText aria-hidden="true" className="size-6" /></span>
-                <div>
-                  <h2 className="m-0 text-lg font-semibold text-slate-900" id="certificate-order-heading">Заказать справку</h2>
-                  <p className="mt-1 mb-0 text-sm leading-5 text-slate-600">Подайте заявку в деканат и следите за её статусом в личном кабинете.</p>
-                </div>
-              </div>
-              <span className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white transition group-hover:bg-blue-800">Перейти к заказу<ArrowRight aria-hidden="true" className="size-4" /></span>
-            </Card>
-          </NavLink>
-        </section>}
-
-        {showGeneralBlocks && <section aria-labelledby="modules-heading">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="m-0 text-lg font-semibold text-slate-900" id="modules-heading">Доступные модули</h2>
-              <p className="m-0 mt-1 text-sm text-slate-600">Показаны разделы, доступные вашей учётной записи.</p>
-            </div>
-            <span className="text-xs text-slate-500">{visibleModules.length} разделов</span>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            {visibleModules.map(({ title, description, href, icon: Icon, color }) => (
-              <NavLink
-                className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                key={href}
-                to={href}
-              >
-                <Card variant="interactive" className="h-full p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className={`grid size-11 place-items-center rounded-xl ${color}`}>
-                      <Icon aria-hidden="true" className="size-5" />
-                    </span>
-                    <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3>
-                  <p className="mt-1 text-sm leading-5 text-slate-500">{description}</p>
-                </Card>
-              </NavLink>
-            ))}
-          </div>
-        </section>}
-
-        {visibleLearningModules.length > 0 && <section aria-labelledby="learning-heading">
-          <div className="mb-3"><h2 className="m-0 text-lg font-semibold text-slate-900" id="learning-heading">{isStudent ? "Текущий контроль" : "Обучение"}</h2></div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {visibleLearningModules.map(({ title, description, category, icon: Icon, color }) => <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" key={category} to={category === "gia" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia") : category === "exam" ? (isStudent ? ROUTER.EXAM_ACCESS + "?category=exam" : ROUTER.EXAM_TEST) : ROUTER.TESTING + "?category=current"}>
-              <Card variant="interactive" className="h-full p-5"><div className="flex items-start justify-between gap-3"><span className={`grid size-11 place-items-center rounded-xl ${color}`}><Icon aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div><h3 className="mt-4 text-base font-semibold text-slate-900">{title}</h3><p className="mt-1 text-sm leading-5 text-slate-500">{description}</p></Card>
-            </NavLink>)}
-          </div>
-        </section>}
-
-        {showGeneralBlocks && <section aria-labelledby="dormitory-heading">
-          <div className="mb-3">
-            <h2 className="m-0 text-lg font-semibold text-slate-900" id="dormitory-heading">Общежитие</h2>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DORMITORY}>
-              <Card variant="interactive" className="h-full p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-5" /></span>
-                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Дежурство</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-500">График и запись на дежурство</p>
-              </Card>
-            </NavLink>
-            <Card className="h-full gap-0 p-5 opacity-70">
-              <div className="flex items-start justify-between gap-3">
-                <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-500"><ClipboardList aria-hidden="true" className="size-5" /></span>
-                <span className="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Скоро</span>
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-slate-700">Регистрация</h3>
-              <p className="mt-1 text-sm leading-5 text-slate-500">Регистрация в общежитии</p>
-            </Card>
-          </div>
-        </section>}
-
-        {showGeneralBlocks && canViewDeanStudents && <section aria-labelledby="dean-heading">
-          <div className="mb-3">
-            <h2 className="m-0 text-lg font-semibold text-slate-900" id="dean-heading">Деканат</h2>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_CERTIFICATES}>
-              <Card variant="interactive" className="h-full p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><FileText aria-hidden="true" className="size-5" /></span>
-                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Справки</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-500">Заказ и получение справок</p>
-              </Card>
-            </NavLink>
-            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_STUDENTS}>
-              <Card variant="interactive" className="h-full p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
-                  <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
-                </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Студенты</h3>
-                <p className="mt-1 text-sm leading-5 text-slate-500">Список и сведения о студентах</p>
-              </Card>
-            </NavLink>
-            <NavLink className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DEAN_EDUCATION}>
-              <Card variant="interactive" className="h-full p-5">
-                <div className="flex items-start justify-between gap-3"><span className="grid size-11 place-items-center rounded-xl bg-violet-50 text-violet-700"><ClipboardCheck aria-hidden="true" className="size-5" /></span><ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" /></div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Ведомость</h3><p className="mt-1 text-sm leading-5 text-slate-500">Успеваемость, посещаемость и причины пропусков</p>
-              </Card>
-            </NavLink>
-          </div>
-        </section>}
-
-        {user?.roles.includes(UserRole.ADMIN) && (
-          <section aria-labelledby="management-heading">
-            <div className="mb-3">
-              <h2 className="m-0 text-lg font-semibold text-slate-900" id="management-heading">Управление</h2>
-            </div>
-            <div className="grid gap-3 md:grid-cols-3">
-              <NavLink
-                className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                to={ROUTER.USERS}
-              >
-                <Card variant="interactive" className="h-full p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="grid size-11 place-items-center rounded-xl bg-slate-100 text-slate-700">
-                      <UsersRound aria-hidden="true" className="size-5" />
-                    </span>
-                    <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-slate-900">Пользователи</h3>
-                  <p className="mt-1 text-sm leading-5 text-slate-500">Профили и роли</p>
-                </Card>
-              </NavLink>
-            </div>
-          </section>
-        )}
-      </div>
-    </main>
-  );
-}
 
 function ProfilePage() {
   const { status, user, availableUsers, fetchUsers, fetchById, fetchFullByID } = useUserProvider();
@@ -668,11 +456,4 @@ function SectionPage({ title }: { title: string }) {
       </Card>
     </main>
   );
-}
-
-function userRoleTitle(role: UserRole) {
-  if (role === UserRole.STUDENT) return "Студент";
-  if (role === UserRole.EMPLOYEE) return "Сотрудник";
-  if (role === UserRole.ADMIN) return "Администратор";
-  return "Пользователь";
 }

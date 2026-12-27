@@ -185,13 +185,26 @@
 }
 
 .testing-page {
-  background: #fff;
+  --testing-page-background: #f2f4f7;
+  --testing-page-border: #e6e7e9;
+  background: var(--testing-page-background);
   color: #000c1f;
 }
-:root.dark .testing-page { background: #08111f; color: #f7faff; }
+:root.dark .testing-page {
+  --testing-page-background: #08111f;
+  --testing-page-border: #293850;
+  background: var(--testing-page-background);
+  color: #f7faff;
+}
 .testing-page > div { max-inline-size: 76.25rem; }
-.testing-page > div > header h1 { font-size: clamp(1.5rem, 3cqi, 2rem); line-height: 1.25; }
-.testing-page > div > header p { font-size: 1rem; line-height: 1.5; }
+.testing-page > div > header {
+  align-items: flex-start;
+  border-block-end: 1px solid var(--testing-page-border);
+  padding-block-end: 1rem;
+}
+.testing-page > div > header h1 { color: inherit; font-size: clamp(1.5rem, 3cqi, 2rem); line-height: 1.25; }
+.testing-page > div > header p { color: #505b6b; font-size: 1rem; line-height: 1.5; }
+:root.dark .testing-page > div > header p { color: #b3c2d5; }
 .testing-page > div > header [data-slot="button"] { min-block-size: 2.75rem; }
 .testing-workspace [data-slot="button"][data-variant="default"] {
   background: var(--testing-primary);

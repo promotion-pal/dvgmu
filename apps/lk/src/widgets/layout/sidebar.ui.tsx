@@ -1,70 +1,102 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { NavLink, useLocation } from "react-router";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
+import { ArrowRight, BarChart3, BookOpen, CheckSquare, ChevronRight, GraduationCap, Grid2X2, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Star, Terminal, UsersRound, X } from "lucide-react";
 import { ROUTER } from "@/shared/config/path";
-import { appText, TestingLanguageControl } from "@/widgets/test/testing-i18n";
-import { localizeReactNode } from "@/shared/lib/localize-react-node";
+import { HOME_LINKS_CHANGE_EVENT, SIDEBAR_PANEL_EVENT, readHomeLinks, rememberHomeSection, saveHomeLinks, type SidebarPanelRequest } from "@/shared/lib/home-navigation";
+import { userRoleLabel } from "@/widgets/users/users.utils";
+import { CommonModal } from "@/shared/components/modal";
 import { ThemeMenu } from "./theme-menu.ui";
+import { TestingLanguageControl } from "@/widgets/test/testing-i18n";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider } from "@/widgets/session";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
-import {
-  BarChart3,
-  ClipboardCheck,
-  CircleHelp,
-  ClipboardList,
-  ShoppingCart,
-  GraduationCap,
-  FileText,
-  House,
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings2,
-  UserRound,
-  UsersRound,
-  X,
-} from "lucide-react";
+import "./sidebar.css";
 
-const navigation = [
-  { title: "Главная", icon: House, href: ROUTER.INDEX },
-  { title: "Закупки", icon: ShoppingCart, href: ROUTER.PURCHASE, access: SERVICE_ACCESS.purchase },
-  { title: "Аналитика", icon: BarChart3, href: ROUTER.ANALYTICS },
-];
+type HomeSection = {
+  title: string;
+  description: string;
+  href: string;
+  icon: typeof Search;
+  group: string;
+};
+type SidebarPanel = SidebarPanelRequest | null;
 
-const workspaceItems = [
-  { title: "Мои справки", icon: FileText, href: ROUTER.MY_DOCUMENT_REQUESTS },
-  { title: "Руководство", icon: FileText, href: ROUTER.DOCUMENTS },
-];
+const temporarilyHidden = new Set([
+  ROUTER.PURCHASE,
+  ROUTER.EXAM_TEST,
+  ROUTER.EXAM_ACCESS,
+  `${ROUTER.TESTING}?category=gia`,
+  `${ROUTER.EXAM_ACCESS}?category=gia`,
+  ROUTER.DORMITORY,
+  ROUTER.DEAN_CERTIFICATES,
+  ROUTER.DEAN_STUDENTS,
+  ROUTER.DEAN_EDUCATION,
+  ROUTER.MY_DOCUMENT_REQUESTS,
+  ROUTER.DOCUMENTS,
+]);
 
 export function Sidebar({ children }: { children: ReactNode }) {
-  const { user, status } = useUserProvider();
+  const { user, status, userId } = useUserProvider();
   const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
-  const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
-  const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
-  const canAccessDormitory = hasServiceAccess(user, SERVICE_ACCESS.dormitory);
-  const canViewDeanStudents = hasServiceAccess(user, SERVICE_ACCESS.dean);
-  const canManageUsers = hasServiceAccess(user, SERVICE_ACCESS.users);
+  const accountKey = userId?.toString() ?? "guest";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+  const [panel, setPanel] = useState<SidebarPanel>(null);
+  const [query, setQuery] = useState("");
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const isDesktopCollapsed = collapsed && !isMobile;
-  const sidebarWidth = isDesktopCollapsed ? 72 : isMobile ? Math.min(320, viewportWidth - 16) : 256;
-  const activeTestingCategory = new URLSearchParams(location.search).get("category");
-  const examPath = isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST;
-  const giaPath = isStudent ? ROUTER.EXAM_ACCESS + "?category=gia" : ROUTER.TESTING + "?category=gia";
-  const testingNavClass = (category: string) => {
-    const active = category === "gia"
-      ? (location.pathname === ROUTER.TESTING || location.pathname === ROUTER.EXAM_ACCESS) && activeTestingCategory === "gia"
-      : category === "exam"
-        ? location.pathname === ROUTER.EXAM_TEST || (location.pathname === ROUTER.EXAM_ACCESS && activeTestingCategory !== "gia") || (location.pathname === ROUTER.TESTING && (activeTestingCategory === "exam" || activeTestingCategory === null))
-        : location.pathname === ROUTER.TESTING && activeTestingCategory === category;
-    return `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${active ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`;
-  };
+  const sidebarWidth = isDesktopCollapsed ? 76 : isMobile ? Math.min(320, viewportWidth - 16) : 288;
+  const activeHref = `${location.pathname}${location.search}`;
+
+  const availableSections = useMemo(() => {
+    const sections: HomeSection[] = [];
+    if (hasServiceAccess(user, SERVICE_ACCESS.purchase)) {
+      sections.push({ title: "Закупки", description: "Мои закупки", href: ROUTER.PURCHASE, icon: Grid2X2, group: "Платформа" });
+    }
+    sections.push({ title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, group: "Платформа" });
+    if (hasServiceAccess(user, SERVICE_ACCESS.testingCurrent)) {
+      const href = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
+      sections.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href, icon: CheckSquare, group: "Обучение" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.testingExam)) {
+      sections.push({ title: "Экзамены", description: "Подготовка и прохождение экзаменационных тестов", href: isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST, icon: GraduationCap, group: "Обучение" });
+      sections.push({ title: "ГИА", description: "Государственная итоговая аттестация", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=gia` : `${ROUTER.TESTING}?category=gia`, icon: CheckSquare, group: "Обучение" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.dormitory)) {
+      sections.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Grid2X2, group: "Общежитие" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.dean)) {
+      sections.push({ title: "Справки", description: "Заказ и получение справок", href: ROUTER.DEAN_CERTIFICATES, icon: BookOpen, group: "Деканат" });
+      sections.push({ title: "Студенты", description: "Список и сведения о студентах", href: ROUTER.DEAN_STUDENTS, icon: GraduationCap, group: "Деканат" });
+      sections.push({ title: "Ведомость", description: "Успеваемость, посещаемость и пропуски", href: ROUTER.DEAN_EDUCATION, icon: CheckSquare, group: "Деканат" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.users)) {
+      sections.push({ title: "Пользователи", description: "Профили и роли", href: ROUTER.USERS, icon: UsersRound, group: "Управление" });
+    }
+    sections.push({ title: "Мои справки", description: "Заявки на справки в деканат", href: ROUTER.MY_DOCUMENT_REQUESTS, icon: BookOpen, group: "Рабочая область" });
+    sections.push({ title: "Руководство", description: "Инструкции и материалы портала", href: ROUTER.DOCUMENTS, icon: BookOpen, group: "Рабочая область" });
+    return sections.filter(({ href }) => !temporarilyHidden.has(href));
+  }, [isStudent, user]);
+
+  const sectionsByHref = new Map(availableSections.map((section) => [section.href, section]));
+  const favoriteSections = favorites.flatMap((href) => {
+    const section = sectionsByHref.get(href);
+    return section ? [section] : [];
+  });
+  const filteredSections = availableSections.filter((section) =>
+    `${section.title} ${section.description}`.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")),
+  );
+  const groups = [...new Set(availableSections.map(({ group }) => group))].map((label) => ({
+    label,
+    items: availableSections.filter((section) => section.group === label),
+  }));
+  const activeGroup = groups.find(({ items }) => items.some(({ href }) => href === activeHref || href.split("?")[0] === location.pathname));
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
@@ -73,7 +105,6 @@ export function Sidebar({ children }: { children: ReactNode }) {
       setViewportWidth(window.innerWidth);
       if (!media.matches) setMobileOpen(false);
     };
-
     media.addEventListener("change", updateViewport);
     window.addEventListener("resize", updateViewport);
     return () => {
@@ -87,302 +118,235 @@ export function Sidebar({ children }: { children: ReactNode }) {
   }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
+    if (status !== "ready" || userId == null) return;
+    rememberHomeSection(userId.toString(), activeHref);
+  }, [activeHref, status, userId]);
+
+  useEffect(() => {
+    const refresh = () => setFavorites(readHomeLinks(accountKey, "favorites"));
+    refresh();
+    window.addEventListener("storage", refresh);
+    window.addEventListener(HOME_LINKS_CHANGE_EVENT, refresh);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(HOME_LINKS_CHANGE_EVENT, refresh);
     };
-  }, [mobileOpen]);
+  }, [accountKey]);
+
+  useEffect(() => {
+    if (!activeGroup || expandedGroups.includes(activeGroup.label)) return;
+    setExpandedGroups((current) => [...current, activeGroup.label]);
+  }, [activeGroup, expandedGroups]);
+
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setQuery("");
+        setPanel("search");
+      }
+    };
+    const onPanelRequest = (event: Event) => {
+      const requestedPanel = (event as CustomEvent<SidebarPanelRequest>).detail;
+      if (requestedPanel === "search") setQuery("");
+      setPanel(requestedPanel);
+    };
+    window.addEventListener("keydown", onShortcut);
+    window.addEventListener(SIDEBAR_PANEL_EVENT, onPanelRequest);
+    return () => {
+      window.removeEventListener("keydown", onShortcut);
+      window.removeEventListener(SIDEBAR_PANEL_EVENT, onPanelRequest);
+    };
+  }, []);
+
+  const toggleFavorite = (href: string) => {
+    const next = favorites.includes(href) ? favorites.filter((item) => item !== href) : [href, ...favorites];
+    setFavorites(saveHomeLinks(accountKey, "favorites", next));
+  };
+  const openPanel = (nextPanel: Exclude<SidebarPanel, null>) => {
+    if (nextPanel === "search") setQuery("");
+    setPanel(nextPanel);
+  };
+  const closePanel = () => setPanel(null);
 
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="relative flex min-h-screen w-full bg-slate-100">
+        <div className="portal-shell">
           <AnimatePresence>
-            {mobileOpen && (
-              <m.button
-                aria-label="Закрыть меню"
-                className="fixed inset-0 z-30 bg-slate-950/40 md:hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
-                onClick={() => setMobileOpen(false)}
-              />
-            )}
+            {mobileOpen && <m.button aria-label="Закрыть меню" className="portal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileOpen(false)} />}
           </AnimatePresence>
-
           <m.aside
             aria-hidden={isMobile && !mobileOpen}
             inert={isMobile && !mobileOpen}
             aria-label="Навигационное меню"
             aria-modal={isMobile && mobileOpen ? true : undefined}
             role={isMobile && mobileOpen ? "dialog" : undefined}
-            className="fixed inset-y-0 left-0 z-40 flex h-[100dvh] max-h-[100dvh] flex-col border-r border-slate-200 bg-white pt-[env(safe-area-inset-top)] shadow-xl md:sticky md:top-0 md:z-10 md:h-screen md:max-h-screen md:pt-0 md:shadow-none"
+            className="portal-sidebar"
+            data-collapsed={isDesktopCollapsed}
             initial={false}
-            animate={{
-              width: sidebarWidth,
-              x: isMobile && !mobileOpen ? -sidebarWidth - 2 : 0,
-              visibility: isMobile && !mobileOpen ? "hidden" : "visible",
-            }}
-            transition={{
-              width: { type: "spring", stiffness: 360, damping: 38 },
-              x: { type: "spring", stiffness: 360, damping: 38 },
-            }}
+            animate={{ width: sidebarWidth, x: isMobile && !mobileOpen ? -sidebarWidth - 2 : 0, visibility: isMobile && !mobileOpen ? "hidden" : "visible" }}
+            transition={{ width: { type: "spring", stiffness: 360, damping: 38 }, x: { type: "spring", stiffness: 360, damping: 38 } }}
           >
-            <header className={`relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 ${isDesktopCollapsed ? "md:justify-center md:px-0" : ""}`}>
-              <div className={`flex min-w-0 flex-1 items-center gap-3 p-1.5 text-left ${isDesktopCollapsed ? "md:flex-none md:justify-center md:gap-0 md:p-0" : ""}`}>
-                <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-blue-700">
-                  <img aria-hidden="true" alt="" src="/brand-mark.png" className="absolute size-16 max-w-none mix-blend-screen" />
-                </span>
-                <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-900">ДВГМУ</span>
-                </SidebarLabel>
+            <nav aria-label="Основная навигация" className="portal-nav">
+              <div className="portal-nav-scroll">
+                <Link className="portal-mark" to={ROUTER.INDEX} aria-label="ДВГМУ — главная" title={isDesktopCollapsed ? "ДВГМУ — главная" : undefined}>
+                  <Terminal aria-hidden="true" />
+                  {!isDesktopCollapsed && <span>ДВГМУ<small>FESMU</small></span>}
+                </Link>
+                <button className="portal-nav-row portal-search-button" type="button" onClick={() => openPanel("search")} aria-label={isDesktopCollapsed ? "Найти раздел" : undefined} title={isDesktopCollapsed ? "Найти раздел" : undefined}>
+                  <Search aria-hidden="true" /><span>Найти раздел</span>{!isDesktopCollapsed && <kbd>⌘ K</kbd>}
+                </button>
+                {!isDesktopCollapsed && <div className="portal-heading-row"><h2>Избранное</h2><button className="portal-text-button" type="button" onClick={() => openPanel("favorites")}>{favoriteSections.length ? "Ещё" : "Настроить"}</button></div>}
+                {favoriteSections.slice(0, isDesktopCollapsed ? 4 : 4).map((section) => (
+                  <FavoriteRow key={section.href} section={section} collapsed={isDesktopCollapsed} onToggle={() => toggleFavorite(section.href)} onNavigate={() => setMobileOpen(false)} />
+                ))}
+                {!isDesktopCollapsed && <h2 className="portal-section-title">Разделы</h2>}
+                <div className="portal-section-groups">
+                  {groups.map((group) => <SectionGroup key={group.label} group={group} collapsed={isDesktopCollapsed} expanded={expandedGroups.includes(group.label)} onToggle={() => setExpandedGroups((current) => current.includes(group.label) ? current.filter((item) => item !== group.label) : [...current, group.label])} onNavigate={() => setMobileOpen(false)} />)}
+                </div>
               </div>
-              <button
-                aria-label="Закрыть меню"
-                className="rounded-md p-2 text-slate-500 hover:bg-slate-100 md:hidden"
-                onClick={() => setMobileOpen(false)}
-                type="button"
-              >
-                <X className="size-4" />
-              </button>
-              {isDesktopCollapsed && (
-                <button
-                  aria-label="Развернуть меню"
-                  className="absolute -right-3 top-6 z-20 hidden size-6 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 md:grid"
-                  onClick={() => setCollapsed(false)}
-                  title="Развернуть меню"
-                  type="button"
-                >
-                  <PanelLeftOpen className="size-3.5 shrink-0" />
+              <footer className="portal-sidebar-footer">
+                <button className="portal-nav-row portal-directory-button" type="button" onClick={() => openPanel("directory")} aria-label={isDesktopCollapsed ? "Все разделы" : undefined} title={isDesktopCollapsed ? "Все разделы" : undefined}>
+                  <LayoutGrid aria-hidden="true" /><span>Все разделы</span><ArrowRight aria-hidden="true" />
                 </button>
-              )}
-              {!isDesktopCollapsed && (
-                <button
-                  aria-label="Свернуть меню"
-                  className="hidden shrink-0 rounded-md p-2 text-slate-500 hover:bg-slate-100 md:inline-flex"
-                  onClick={() => setCollapsed(true)}
-                  type="button"
-                >
-                  <PanelLeftClose className="size-4 shrink-0" />
+                <button className="portal-account-button" type="button" onClick={() => openPanel("account")} aria-label={isDesktopCollapsed ? "Профиль" : undefined} title={isDesktopCollapsed ? "Профиль" : undefined}>
+                  <b aria-hidden="true">{userInitials(user?.firstName, user?.lastName)}</b>
+                  {!isDesktopCollapsed && <span><strong>{user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : status === "loading" ? "Загрузка профиля…" : "Профиль"}</strong><small>{user?.roles.map(userRoleLabel).join(" · ") || "Открыть профиль"}</small></span>}
+                  {!isDesktopCollapsed && <ChevronRight aria-hidden="true" />}
                 </button>
-              )}
-            </header>
-
-            <nav aria-label="Основная навигация" className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-3 py-4">
-              <SidebarSection title="Платформа" collapsed={collapsed}>
-                {navigation.filter((item) => !("access" in item) || Boolean(item.access && hasServiceAccess(user, item.access))).map(({ title, icon: Icon, href }) => (
-                  <NavLink
-                    className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                    end
-                    to={href}
-                    key={title}
-                    onClick={() => setMobileOpen(false)}
-                    title={isDesktopCollapsed ? title : undefined}
-                  >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    <SidebarLabel collapsed={isDesktopCollapsed}>{title}</SidebarLabel>
-                  </NavLink>
-                ))}
-              </SidebarSection>
-
-              {(canUseCurrentTesting || canUseExamTesting) && <SidebarSection className="mt-7" title="Обучение" collapsed={collapsed}>
-                {canUseCurrentTesting && <NavLink className={testingNavClass("current")} end to={`${ROUTER.TESTING}?category=current`} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Текущий контроль" : undefined}>
-                  <ClipboardList aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Текущий контроль</SidebarLabel>
-                </NavLink>}
-                {canUseExamTesting && <NavLink className={testingNavClass("exam")} end to={examPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "Экзамены" : undefined}>
-                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>Экзамены</SidebarLabel>
-                </NavLink>}
-                {canUseExamTesting && <NavLink className={testingNavClass("gia")} end to={giaPath} onClick={() => setMobileOpen(false)} title={isDesktopCollapsed ? "ГИА" : undefined}>
-                  <GraduationCap aria-hidden="true" className="size-4 shrink-0" /><SidebarLabel collapsed={isDesktopCollapsed}>ГИА</SidebarLabel>
-                </NavLink>}
-              </SidebarSection>}
-
-              {canAccessDormitory && <SidebarSection className="mt-7" title="Общежитие" collapsed={collapsed}>
-                <NavLink
-                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                  end
-                  to={ROUTER.DORMITORY}
-                  onClick={() => setMobileOpen(false)}
-                  title={isDesktopCollapsed ? "Дежурство" : undefined}
-                >
-                  <ClipboardList aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed}>Дежурство</SidebarLabel>
-                </NavLink>
-              </SidebarSection>}
-
-              {canViewDeanStudents && <SidebarSection className="mt-7" title="Деканат" collapsed={collapsed}>
-                <NavLink
-                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                  end
-                  to={ROUTER.DEAN_CERTIFICATES}
-                  onClick={() => setMobileOpen(false)}
-                  title={isDesktopCollapsed ? "Справки" : undefined}
-                >
-                  <FileText aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed}>Справки</SidebarLabel>
-                </NavLink>
-                <NavLink
-                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                  end
-                  to={ROUTER.DEAN_STUDENTS}
-                  onClick={() => setMobileOpen(false)}
-                  title={isDesktopCollapsed ? "Студенты" : undefined}
-                >
-                  <UsersRound aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed}>Студенты</SidebarLabel>
-                </NavLink>
-                <NavLink
-                  className={({ isActive }) => `flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                  end
-                  to={ROUTER.DEAN_EDUCATION}
-                  onClick={() => setMobileOpen(false)}
-                  title={isDesktopCollapsed ? "Ведомость" : undefined}
-                >
-                  <ClipboardCheck aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed}>Ведомость</SidebarLabel>
-                </NavLink>
-              </SidebarSection>}
-
-              {canManageUsers && (
-                <SidebarSection className="mt-7" title="Управление" collapsed={collapsed}>
-                  <NavLink
-                    className={({ isActive }) => `group flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                    end
-                    to={ROUTER.USERS}
-                    onClick={() => setMobileOpen(false)}
-                    title={isDesktopCollapsed ? "Пользователи" : undefined}
-                  >
-                    <UsersRound aria-hidden="true" className="size-4 shrink-0" />
-                    <SidebarLabel collapsed={isDesktopCollapsed}>Пользователи</SidebarLabel>
-                  </NavLink>
-                </SidebarSection>
-              )}
-
-              <SidebarSection className="mt-7" title="Рабочая область" collapsed={collapsed}>
-                {workspaceItems.map(({ title, icon: Icon, href }) => (
-                  <NavLink
-                    className={({ isActive }) => `flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-left text-sm transition-colors ${isActive ? "bg-slate-100 font-medium text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"} ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:px-0" : ""}`}
-                    end
-                    to={href}
-                    key={title}
-                    title={isDesktopCollapsed ? title : undefined}
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    <SidebarLabel collapsed={isDesktopCollapsed}>{title}</SidebarLabel>
-                  </NavLink>
-                ))}
-              </SidebarSection>
+              </footer>
             </nav>
-
-            <footer className="shrink-0 border-t border-slate-100 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <NavLink
-                className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-2.5 py-2 hover:bg-slate-100 ${isDesktopCollapsed ? "md:justify-center md:gap-0 md:border-0 md:bg-transparent md:px-0 md:hover:bg-transparent" : ""}`}
-                to={ROUTER.PROFILE}
-                title={appText("Открыть профиль")}
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-slate-600">
-                  <UserRound aria-hidden="true" className="size-4" />
-                </span>
-                <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-800">
-                    {user ? `${user.firstName} ${user.lastName}` : status === "loading" ? "Загружаю профиль…" : "Профиль"}
-                  </span>
-                  <span className="block truncate text-xs text-slate-500">
-                    {user?.email || user?.phone || "Открыть профиль"}
-                  </span>
-                </SidebarLabel>
-              </NavLink>
-              <div className={`mt-2 grid grid-cols-2 gap-1 ${isDesktopCollapsed ? "md:grid-cols-1" : ""}`}>
-                <button className={`flex h-9 min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-400 ${isDesktopCollapsed ? "md:w-full md:flex-none md:gap-0 md:px-0" : ""}`} disabled type="button" title="Раздел скоро появится">
-                  <CircleHelp aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0">Помощь</SidebarLabel>
-                </button>
-                <button className={`flex h-9 min-w-0 cursor-not-allowed items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-400 ${isDesktopCollapsed ? "md:w-full md:flex-none md:gap-0 md:px-0" : ""}`} disabled type="button" title="Раздел скоро появится">
-                  <Settings2 aria-hidden="true" className="size-4 shrink-0" />
-                  <SidebarLabel collapsed={isDesktopCollapsed} className="min-w-0">Настройки</SidebarLabel>
-                </button>
-              </div>
-              <button
-                className={`mt-1 flex h-9 w-full items-center justify-center gap-2 rounded-md px-2 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${isDesktopCollapsed ? "md:gap-0 md:px-0" : ""}`}
-                onClick={() => void logout()}
-                title="Выйти"
-                type="button"
-              >
-                <LogOut aria-hidden="true" className="size-4 shrink-0" />
-                <SidebarLabel collapsed={isDesktopCollapsed}>Выйти</SidebarLabel>
-              </button>
-            </footer>
+            {isMobile && <button className="portal-mobile-close" aria-label="Закрыть меню" type="button" onClick={() => setMobileOpen(false)}><X aria-hidden="true" /></button>}
           </m.aside>
-
-          <div className="flex min-w-0 flex-1 flex-col">
-            <ApplicationHeader>
-              <button aria-label="Открыть меню" className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden" onClick={() => setMobileOpen(true)} type="button">
-                <Menu className="size-5" />
-              </button>
-            </ApplicationHeader>
-            <div className="min-w-0 flex-1">{children}</div>
+          <div className="portal-main-column">
+            <ApplicationHeader
+              collapsed={isDesktopCollapsed}
+              isMobile={isMobile}
+              onToggleSidebar={() => isMobile ? setMobileOpen(true) : setCollapsed((value) => !value)}
+              onOpenPanel={openPanel}
+            />
+            <div className="portal-main-content">{children}</div>
           </div>
+          <SidebarPanelDialog panel={panel} onClose={closePanel} onOpenPanel={openPanel} query={query} setQuery={setQuery} sections={availableSections} filteredSections={filteredSections} favoriteSections={favoriteSections} favorites={favorites} onToggleFavorite={toggleFavorite} logout={() => void logout()} userName={user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : "Профиль"} />
         </div>
       </MotionConfig>
     </LazyMotion>
   );
 }
 
-export function ApplicationHeader({ children }: { children?: ReactNode }) {
-  return <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 pt-[env(safe-area-inset-top)] md:h-14 md:pt-0">
-    {localizeReactNode(children)}
-    <div className="ml-auto flex items-center gap-2"><TestingLanguageControl /><ThemeMenu /></div>
+function SectionGroup({
+  group,
+  collapsed,
+  expanded,
+  onToggle,
+  onNavigate,
+}: {
+  group: { label: string; items: HomeSection[] };
+  collapsed: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+}) {
+  const location = useLocation();
+  if (group.items.length === 1) return <SectionLink section={group.items[0]} collapsed={collapsed} onNavigate={onNavigate} />;
+  const Icon = group.items[0].icon;
+  return <div className="portal-group">
+    <button className="portal-nav-row" type="button" aria-label={collapsed ? group.label : undefined} aria-expanded={expanded} title={collapsed ? group.label : undefined} onClick={onToggle}>
+      <Icon aria-hidden="true" /><span>{group.label}</span><ChevronRight aria-hidden="true" className={expanded ? "is-expanded" : ""} />
+    </button>
+    {expanded && <div className="portal-group-children">{group.items.map((section) => <SectionLink key={section.href} section={section} collapsed={collapsed} onNavigate={onNavigate} />)}</div>}
+    {group.items.some(({ href }) => href === location.pathname) && collapsed && <span className="portal-active-marker" />}
+  </div>;
+}
+
+function SectionLink({ section, collapsed, onNavigate }: { section: HomeSection; collapsed: boolean; onNavigate: () => void }) {
+  const Icon = section.icon;
+  return <NavLink className="portal-nav-row" to={section.href} end aria-label={collapsed ? section.title : undefined} title={collapsed ? section.title : undefined} onClick={onNavigate}>
+    <Icon aria-hidden="true" /><span>{section.title}</span>
+  </NavLink>;
+}
+
+function FavoriteRow({ section, collapsed, onToggle, onNavigate }: { section: HomeSection; collapsed: boolean; onToggle: () => void; onNavigate: () => void }) {
+  const Icon = section.icon;
+  return <div className="portal-favorite-row">
+    <NavLink className="portal-nav-row" to={section.href} end onClick={onNavigate} aria-label={collapsed ? section.title : undefined} title={collapsed ? section.title : undefined}>
+      <Icon aria-hidden="true" /><span>{section.title}</span>
+    </NavLink>
+    {!collapsed && <button type="button" className="portal-icon-button portal-favorite-toggle" aria-label={`Убрать из избранного: ${section.title}`} onClick={onToggle}><Star aria-hidden="true" fill="currentColor" /></button>}
+  </div>;
+}
+
+export function ApplicationHeader({ collapsed = false, isMobile = false, onToggleSidebar, onOpenPanel }: { collapsed?: boolean; isMobile?: boolean; onToggleSidebar?: () => void; onOpenPanel?: (panel: Exclude<SidebarPanel, null>) => void } = {}) {
+  const { user } = useUserProvider();
+  return <header className="portal-header">
+    {onToggleSidebar && <button className="portal-icon-button portal-sidebar-toggle" type="button" aria-label={isMobile ? "Открыть меню" : collapsed ? "Развернуть меню" : "Свернуть меню"} onClick={onToggleSidebar}>
+      {isMobile ? <Menu aria-hidden="true" /> : collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+    </button>}
+    {user?.roles.length ? <div className="portal-role-pill">{user.roles.map(userRoleLabel).join(" · ")}</div> : <span className="portal-header-spacer" />}
+    <div className="portal-header-actions">
+      {onOpenPanel && <>
+        <button className="portal-icon-button" type="button" aria-label="Все разделы" onClick={() => onOpenPanel("directory")}><Grid2X2 aria-hidden="true" /></button>
+        <button className="portal-icon-button" type="button" aria-label="Найти раздел" onClick={() => onOpenPanel?.("search")}><Search aria-hidden="true" /></button>
+      </>}
+      <TestingLanguageControl />
+      <ThemeMenu />
+    </div>
   </header>;
 }
 
-function SidebarSection({
-  children,
-  className = "",
-  collapsed,
-  title,
+function SidebarPanelDialog({
+  panel,
+  onClose,
+  onOpenPanel,
+  query,
+  setQuery,
+  sections,
+  filteredSections,
+  favoriteSections,
+  favorites,
+  onToggleFavorite,
+  logout,
+  userName,
 }: {
-  children: ReactNode;
-  className?: string;
-  collapsed: boolean;
-  title: string;
+  panel: SidebarPanel;
+  onClose: () => void;
+  onOpenPanel: (panel: Exclude<SidebarPanel, null>) => void;
+  query: string;
+  setQuery: (query: string) => void;
+  sections: HomeSection[];
+  filteredSections: HomeSection[];
+  favoriteSections: HomeSection[];
+  favorites: string[];
+  onToggleFavorite: (href: string) => void;
+  logout: () => void;
+  userName: string;
 }) {
-  return (
-    <section className={className}>
-      <h2 className={`mb-2 px-2.5 text-xs font-medium text-slate-400 ${collapsed ? "md:sr-only md:mb-0" : ""}`}>{appText(title)}</h2>
-      <div className="space-y-1">{children}</div>
-    </section>
-  );
+  const title = panel === "search" ? "Найти раздел" : panel === "directory" ? "Все разделы" : panel === "favorites" ? "Избранное" : panel === "account" ? "Профиль" : "";
+  const shownSections = panel === "favorites" ? favoriteSections : panel === "search" ? filteredSections : sections;
+  const grouped = [...new Set(shownSections.map(({ group }) => group))].map((label) => ({ label, items: shownSections.filter((item) => item.group === label) }));
+  return <CommonModal open={panel !== null} onOpenChange={(open) => { if (!open) onClose(); }} title={title} description={panel === "account" ? undefined : "Портал ДВГМУ"} className="portal-dialog">
+    {panel === "search" && <label className="portal-dialog-search"><Search aria-hidden="true" /><input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти сервис или действие" aria-label="Найти сервис или действие" /><kbd>⌘ K</kbd></label>}
+    {panel === "account" ? <div className="portal-account-panel">
+      <p>{userName}</p>
+      <Link to={ROUTER.PROFILE} className="portal-dialog-action" onClick={onClose}>Открыть профиль<ArrowRight aria-hidden="true" /></Link>
+      <button type="button" className="portal-dialog-action" onClick={() => { onClose(); logout(); }}><LogOut aria-hidden="true" />Выйти</button>
+    </div> : <div className="portal-dialog-list">
+      {panel === "favorites" && <button type="button" className="portal-dialog-link" onClick={() => onOpenPanel("directory")}>Добавить разделы в избранное<ArrowRight aria-hidden="true" /></button>}
+      {grouped.map((group) => <section key={group.label} className="portal-dialog-group"><h3>{group.label}</h3>{group.items.map((section) => <DialogSection key={section.href} section={section} favorite={favorites.includes(section.href)} showFavorite={panel !== "favorites"} onToggleFavorite={() => onToggleFavorite(section.href)} onNavigate={onClose} />)}</section>)}
+      {!shownSections.length && <p className="portal-dialog-empty">{panel === "favorites" ? "Избранных разделов пока нет." : query ? "Разделы не найдены." : "Нет доступных разделов."}</p>}
+    </div>}
+  </CommonModal>;
 }
 
-function SidebarLabel({
-  children,
-  className = "",
-  collapsed,
-}: {
-  children: ReactNode;
-  className?: string;
-  collapsed: boolean;
-}) {
-  return (
-    <m.span
-      aria-hidden={collapsed}
-      animate={{ opacity: collapsed ? 0 : 1, width: collapsed ? 0 : "auto" }}
-      className={`overflow-hidden whitespace-nowrap ${className}`}
-      transition={{
-        opacity: { duration: 0.12, delay: collapsed ? 0 : 0.12 },
-        width: { duration: 0.18, ease: "easeInOut" },
-      }}
-    >
-      {localizeReactNode(children)}
-    </m.span>
-  );
+function DialogSection({ section, favorite, showFavorite, onToggleFavorite, onNavigate }: { section: HomeSection; favorite: boolean; showFavorite: boolean; onToggleFavorite: () => void; onNavigate: () => void }) {
+  const Icon = section.icon;
+  return <div className="portal-dialog-section">
+    <Link className="portal-dialog-link" to={section.href} onClick={onNavigate}><Icon aria-hidden="true" /><span><strong>{section.title}</strong><small>{section.description}</small></span><ArrowRight aria-hidden="true" /></Link>
+    {showFavorite && <button type="button" className="portal-icon-button" aria-label={`${favorite ? "Убрать из" : "Добавить в"} избранное: ${section.title}`} aria-pressed={favorite} onClick={onToggleFavorite}><Star aria-hidden="true" fill={favorite ? "currentColor" : "none"} /></button>}
+  </div>;
+}
+
+function userInitials(firstName?: string, lastName?: string) {
+  return `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toLocaleUpperCase("ru") || "ДВ";
 }

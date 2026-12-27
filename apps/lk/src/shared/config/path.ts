@@ -1,5 +1,6 @@
 export const ROUTER = {
     INDEX: "/",
+    AUTH: "/auth",
     PROFILE: "/profile",
     USERS: "/users",
     PURCHASE: "/purchase",

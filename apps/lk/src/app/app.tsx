@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter, useLocation } from "react-router";
+import { BrowserRouter, Navigate, useLocation } from "react-router";
 import { PageRoutes } from "../page";
 import { DocumentsPage } from "../page/documents.page";
 import { SupportPage } from "../page/support.page";
@@ -26,6 +26,7 @@ function App() {
 
 function RoutedApp() {
   const { pathname } = useLocation();
+  if (pathname === ROUTER.AUTH) return <AuthenticatedApp />;
   if (pathname === ROUTER.EXAM_ACCESS) return <PublicLayout><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю тесты…</main>}><PublicExamTestPage /></Suspense></PublicLayout>;
   if (pathname === ROUTER.DOCUMENTS || pathname === ROUTER.DOCUMENTS_LEGACY) return <PublicPageRoute page={<DocumentsPage />} />;
   if (pathname === ROUTER.SUPPORT) return <PublicPageRoute page={<SupportPage />} />;
@@ -50,6 +51,8 @@ function AuthenticatedApp() {
   const userId = useUserProvider((state) => state.userId);
   const refreshSession = useUserProvider((state) => state.refreshSession);
   const logout = useUserProvider((state) => state.logout);
+  const location = useLocation();
+  const { pathname } = location;
 
   useEffect(() => {
     clearLegacyAuthStorage();
@@ -67,7 +70,15 @@ function AuthenticatedApp() {
     return <main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загрузка…</main>;
   }
 
-  if (status !== "ready") return <LoginPage />;
+  if (status !== "ready") {
+    if (pathname === ROUTER.AUTH) return <LoginPage />;
+    return <Navigate to={ROUTER.AUTH} replace state={{ from: `${pathname}${location.search}${location.hash}` }} />;
+  }
+  if (pathname === ROUTER.AUTH) {
+    const from = (location.state as { from?: unknown } | null)?.from;
+    const target = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : ROUTER.INDEX;
+    return <Navigate to={target} replace />;
+  }
 
   return (
     <Sidebar>

@@ -555,7 +555,9 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     <CommonWrapperPage
       className="testing-page"
       title={activeAttempt ? undefined : analysisSessionId ? analysisTitle || tr("Результаты теста") : hasRole(UserRole.STUDENT) && !canManage ? catalogCategory === "current" ? testingText("current") : catalogCategory === "gia" ? testingText("gia") : catalogCategory === "exam" ? testingText("exams") : testingText("testing") : catalogCategory === "gia" ? tr("ГИА") : catalogCategory === "exam" ? tr("Экзаменационные тесты") : tr("Тестирование")}
-      description={activeAttempt ? undefined : analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : catalogCategory === "gia" ? undefined : catalogCategory === "exam" ? tr("Банк, выдача сессий и результаты экзаменационных тестов.") : undefined}
+      description={activeAttempt ? undefined : analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : catalogCategory === "gia" ? undefined : catalogCategory === "exam" ? tr("Банк, выдача сессий и результаты экзаменационных тестов.") : canManage ? tr("Банк тестов, сессии и результаты в одном разделе.") : undefined}
+      icon={activeAttempt ? undefined : <BookOpen aria-hidden="true" className="size-5" />}
+      iconClassName="bg-blue-50 text-blue-800"
       actions={activeAttempt ? undefined : <>
             {<Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide${catalogCategory === "current" ? "&section=current" : catalogCategory === "exam" ? "&section=pre-exam" : catalogCategory === "gia" ? "&section=gia" : ""}`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
             <Button aria-label={tr("Обновить")} disabled={refreshing} variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>
@@ -698,11 +700,12 @@ export function PublicExamTestPage() {
 
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
-  return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("testing")}>
+  return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("testing")} icon={activeAttempt ? undefined : <BookOpen aria-hidden="true" className="size-5" />} iconClassName="bg-blue-50 text-blue-800">
+    <div className="testing-workspace space-y-6" aria-busy={loading || busy}>
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {submitted && <Notice tone="success" onClose={() => setSubmitted(false)}>{t("completed")}</Notice>}
     {activeAttempt ? <><PublicStudentIdentity student={studentProfile} /><AttemptRunner key={activeAttempt.id.toString()} attempt={activeAttempt} title={activeAttemptSession?.testTitle ?? t("testing")} singleAnswer={testRequiresSingleAnswer(activeAttemptSession?.type)} busy={busy} onSaveAnswer={(questionId, optionIds) => savePublicExamAttemptAnswer({ recordBook, attemptId: activeAttempt.id, questionId, optionIds })} onSubmit={finishAttempt} /></> : <>
-      <Card className="max-w-3xl gap-4 p-4 sm:p-5">
+      <Card className="testing-panel max-w-3xl gap-4">
         <form className="flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={search}>
           <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
             {t("recordBook")}
@@ -714,6 +717,7 @@ export function PublicExamTestPage() {
       {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
       {searched && <StudentSessions category={studentCategory} sessions={sessions} includePreExam busy={busy} result={null} gradeLabel="" onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
+    </div>
   </CommonWrapperPage>;
 }
 
