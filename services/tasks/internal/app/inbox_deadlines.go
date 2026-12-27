@@ -29,7 +29,7 @@ const deadlineKey = `'sla:'||t.id||':'||t.assignee_uuid||':'||extract(epoch from
 const activeDeadline = `t.sla_due_at IS NOT NULL AND t.assignee_uuid IS NOT NULL
  AND NOT t.confidential AND t.completed_at IS NULL AND t.result_submitted_at IS NULL
  AND t.certificate_ready_at IS NULL
- AND NOT EXISTS (SELECT 1 FROM certificate_services c WHERE c.service_id=t.service_id)
+ AND t.certificate_version_id IS NULL
  AND NOT EXISTS (SELECT 1 FROM task_clarifications c WHERE c.task_id=t.id AND c.answered_at IS NULL)`
 
 func (a *App) scheduleDeadlines(ctx context.Context, eventID string) error {

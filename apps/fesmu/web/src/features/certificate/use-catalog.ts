@@ -1,18 +1,14 @@
 import { useEffect, useState } from "react";
-import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
-import { ENV } from "@/shared/config/env";
+import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
+import { listRequestServices } from "@/features/tasks/api";
 
-export type Kind = {
-  type: FileGenerateType;
-  label: string;
-  archived: boolean;
-  destination: number;
-  revision: number;
-};
-export const catalogUrl = ENV.API + "/certificate-catalog";
+export function canOrderCertificate(service: Service) {
+  return service.active && service.certificateJournal && !service.registrationOnly &&
+    service.publishedVersionId > 0n && (service.paper || service.electronic);
+}
 
-export function useCatalog(enabled = true) {
-  const [items, setItems] = useState<Kind[]>([]);
+export function useCatalog(enabled: boolean) {
+  const [items, setItems] = useState<Service[]>();
   const [error, setError] = useState(false);
   useEffect(() => {
     if (!enabled) return;
@@ -21,12 +17,10 @@ export function useCatalog(enabled = true) {
       controller.abort();
       controller = new AbortController();
       const { signal } = controller;
-      fetch(catalogUrl, { credentials: "include", signal })
-        .then(async (res) => {
-          if (!res.ok) throw Error();
-          const data = await res.json();
+      listRequestServices(signal, "")
+        .then(({ services }) => {
           if (!signal.aborted) {
-            setItems(data);
+            setItems(services.filter(canOrderCertificate));
             setError(false);
           }
         })
@@ -35,18 +29,11 @@ export function useCatalog(enabled = true) {
         });
     }
     load();
-    window.addEventListener("catalog-updated", load);
     window.addEventListener("focus", load);
     return () => {
       controller.abort();
-      window.removeEventListener("catalog-updated", load);
       window.removeEventListener("focus", load);
     };
   }, [enabled]);
-  return {
-    items,
-    error,
-    active: items.filter((i) => !i.archived),
-    label: (id: number) => items.find((i) => i.type === id)?.label,
-  };
+  return { items, error };
 }

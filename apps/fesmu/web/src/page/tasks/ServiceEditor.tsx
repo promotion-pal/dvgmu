@@ -1,12 +1,15 @@
 import { useUserProvider } from "@/features/provider/user.provider";
 import { newCode } from "./service-code";
 import { readServiceDraft, serviceDraftKey, steps, useSaveServiceDraft } from "./service-draft";
-import { DocumentTemplates, JournalSummary, LinkServicePdf, PdfTemplatePicker, type PdfChoice } from "./document-templates";
+import { DocumentTemplates, LinkServicePdf, PdfTemplatePicker, type PdfChoice } from "./document-templates";
 import { create } from "@bufbuild/protobuf";
 import { Input } from "@/shared/ui/input";
 import { toast } from "sonner";
 import { ServiceOverview, BackLink, Preview, PreviewDialog } from "./service-overview";
-import { duration, formSummary, audiences, sections, type Section } from "./service-summary";
+import {
+  audiences, deliverySummary, duration, formSummary, journalRestriction, journalSettings, sections,
+  type CertificateDelivery, type Section,
+} from "./service-summary";
 import { ServiceBasicFields } from "./service-basic-fields";
 import { previewTitle, titleProblem } from "./service-title";
 
@@ -112,6 +115,9 @@ export default function TaskServiceEditor() {
                 return <EditorForm key={draftKey} data={data} reload={reload} draftKey={draftKey} />;
               }
               if (!service || !section) return <ServiceOverview data={data} />;
+              if (service.certificateJournal && ["form", "stages", "rooms", "review", "priority"].includes(section)) {
+                return <Navigate replace to="?edit=result" />;
+              }
               const path = ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(id));
               return (
                 <div className="grid gap-5">
@@ -157,26 +163,24 @@ export default function TaskServiceEditor() {
                   ) : section === "result" ? (
                     <div className={dictionaryCard + " grid justify-items-start gap-4 wrap-anywhere"}>
                       <h2 className="text-lg font-semibold">
-                        {c?.certificateJournal
-                          ? "Справка в PDF"
+                        {service.certificateJournal
+                          ? "Регистрация в журнале справок"
                           : c?.pdfTemplate
                             ? "PDF · " + c.pdfTemplate
                             : "Ответ в карточке заявки"}
                       </h2>
-                      {c?.certificateJournal ? (
-                        <JournalSummary config={c} />
-                      ) : (
-                        <LinkServicePdf config={c} />
-                      )}
+                      <LinkServicePdf config={c} />
                       <Button asChild variant="outline">
                         <Link to="?edit=templates">Открыть шаблоны документов</Link>
                       </Button>
-                      <p className="mt-2 w-full border-t pt-4">
-                        {c?.reviewEnabled ? "Результат проходит проверку." : "Проверка результата отключена."}
-                      </p>
-                      <Link className="text-primary underline" to="?edit=review">
-                        Настроить проверку и оспаривание
-                      </Link>
+                      {!service.certificateJournal && <>
+                        <p className="mt-2 w-full border-t pt-4">
+                          {c?.reviewEnabled ? "Результат проходит проверку." : "Проверка результата отключена."}
+                        </p>
+                        <Link className="text-primary underline" to="?edit=review">
+                          Настроить проверку и оспаривание
+                        </Link>
+                      </>}
                     </div>
                   ) : (
                     <EditorForm data={data} edit={section} reload={reload} />
@@ -212,6 +216,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
   }));
   const patch = (change: Partial<typeof info>) => setInfo({ ...info, ...change });
   const [pdfTemplate, setPdfTemplate] = useState<PdfChoice | undefined>(draft?.pdfTemplate);
+  const [delivery, setDelivery] = useState<CertificateDelivery | undefined>(draft?.delivery);
   const [next, setNext] = useState<"card" | "pdf">(draft?.next ?? (!edit && configuration?.pdfTemplate ? "pdf" : "card"));
   const [stages, setStages] = useState(draft?.stages ?? (!edit && !!configuration?.stageNames.length));
   const [workflow, setWorkflow] = useState<WorkflowStage[]>(() => draft?.workflow ?? [
@@ -276,7 +281,11 @@ function EditorForm({ data, edit, reload, draftKey }: {
       toStatusId: processing.complete.toStatusId,
     },
   });
-  const transitionValues = resolveNewTransitions(transitionDrafts, selectedInitialStatusId);
+  const stagePDF = stages && workflow.some((stage) => stage.actions.some((action) => action.issueResultPdf));
+  const wantsPDF = !edit && (stagePDF || next === "pdf");
+  const registration = edit ? (service?.certificateJournal ? service : undefined) : wantsPDF ? delivery : undefined;
+  const journal = !!registration;
+  const transitionValues = resolveNewTransitions(journal ? { start: transitionDrafts.start } : transitionDrafts, selectedInitialStatusId);
   const [deadline, setDeadline] = useState(() => {
     if (draft) return draft.deadline;
     const minutes = processing?.completionMinutes ?? 0;
@@ -319,7 +328,9 @@ function EditorForm({ data, edit, reload, draftKey }: {
     </Button>
   );
   const [previewRoom, setPreviewRoom] = useState<{ code: string; name?: string }>();
+  const restriction = journalRestriction({ applicantRole: info.applicantRole, confidential, descriptionRequired }, stages, fields.length);
   const preview = {
+    delivery: registration,
     name,
     description,
     confidential,
@@ -334,34 +345,31 @@ function EditorForm({ data, edit, reload, draftKey }: {
     defaultsActive.length === 1 && localQueues.some((q) => q.active && q.code === defaultsActive[0].queueId);
   const needsQueue = !hasWorkflow && !hasDefault;
   const initialStatus = stages ? workflow[0]?.statusId : selectedInitialStatusId;
-  const stagePDF = stages && workflow.some((stage) => stage.actions.some((action) => action.issueResultPdf));
   const warnings = [
     !directions.some((d) => d.active && d.id === directionId) && "Выберите активное направление",
     (!initialStatus || !priority) && "Без начального статуса и приоритета заявки подать нельзя",
-    !hasWorkflow && !transitionValues.complete.toStatusId && "Не выбран статус завершения",
+    !journal && !hasWorkflow && !transitionValues.complete.toStatusId && "Не выбран статус завершения",
     needsQueue && "Для включения услуги выберите одну активную очередь по умолчанию",
   ].filter(Boolean);
-  const wantsPDF = !edit && (stagePDF || next === "pdf");
-  const student = info.applicantRole === "student" && !stages;
-  const journal = wantsPDF && student && !!pdfTemplate?.certificateType;
   const afterCreation = wantsPDF && !journal;
   const [activationChoice, setActivationChoice] = useState<boolean | undefined>(draft?.activationChoice);
   const snapshot = useMemo(() => ({
     step, returned, info, confidential, descriptionRequired, basic, fields, stages, workflow, routes,
-    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, activationChoice,
+    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, delivery, activationChoice,
   }), [
     step, returned, info, confidential, descriptionRequired, basic, fields, stages, workflow, routes,
-    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, activationChoice,
+    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, delivery, activationChoice,
   ]);
   const clearDraft = useSaveServiceDraft(draftKey, snapshot);
+  const incomplete = needsQueue || (journal && (!initialStatus || !priority));
   const active =
     !afterCreation &&
-    (edit ? info.active : !needsQueue && (activationChoice ?? (info.active && !warnings.length)));
+    (edit ? info.active : !incomplete && (activationChoice ?? (info.active && !warnings.length)));
   function problem() {
-    if ((current === "result" || current === "check") && wantsPDF && pdfTemplate) {
-      if (pdfTemplate.needsSetup) return "Сначала настройте регистрацию в шаблоне документа.";
-      if (pdfTemplate.certificateType && !student) return "Для этой справки выберите студентов и один этап обработки.";
-      if (journal && (fields.length || descriptionRequired)) return "Для заказа справки уберите дополнительные поля и обязательное описание на шаге 2.";
+    if ((current === "result" || current === "check") && wantsPDF && registration) {
+      if (!pdfTemplate?.publishedVersionId) return "Для журнала справок выберите опубликованный шаблон.";
+      if (restriction) return restriction;
+      if (!registration.paper && !registration.electronic) return "Выберите хотя бы один способ получения справки.";
     }
     if (current === "info" && (!name.trim() || !directionId)) return "Укажите название и направление.";
     if (current === "process") {
@@ -457,6 +465,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
     const input = {
       service: {
         ...info,
+        ...journalSettings(registration),
         id: edit ? service?.id : 0n,
         name: name.trim(),
         description: description.trim(),
@@ -478,7 +487,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
         !edit || edit === "process" || edit === "deadline"
           ? {
               start: !stages && start.toStatusId ? start : undefined,
-              complete: !stages && complete.toStatusId ? complete : undefined,
+              complete: journal && edit === "deadline" ? processing?.complete : !stages && complete.toStatusId ? complete : undefined,
               completionMinutes,
               warningHours: deadline.inherit ? -1 : Number(deadline.warning),
               notifyOverdue: deadline.overdue,
@@ -494,7 +503,6 @@ function EditorForm({ data, edit, reload, draftKey }: {
           })),
       initialPdfTemplate: wantsPDF && pdfTemplate
         ? { id: pdfTemplate.id, revision: pdfTemplate.revision,
-            certificateType: journal ? pdfTemplate.certificateType : undefined,
             publishedVersionId: journal ? pdfTemplate.publishedVersionId : undefined } : undefined,
       expectedVersion: edit ? configuration?.version : "",
     };
@@ -513,6 +521,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
       const code = ConnectError.from(cause).code;
       if (code === Code.Aborted && input.initialPdfTemplate) {
         setPdfTemplate(undefined);
+        setDelivery(undefined);
         move(steps.findIndex(([key]) => key === "result"));
         setError("Шаблон изменился или больше недоступен. Выберите его заново.");
       } else if (code === Code.Aborted) {
@@ -550,14 +559,14 @@ function EditorForm({ data, edit, reload, draftKey }: {
     ]
       .filter(Boolean)
       .join(" · "),
-    formSummary(basic, confidential, fields, descriptionRequired),
+    journal ? "Форма заказа справки" : formSummary(basic, confidential, fields, descriptionRequired),
     stages
       ? "Несколько этапов"
       : [
           "Один этап",
           status(selectedInitialStatusId),
           status(transitionValues.start.toStatusId),
-          status(transitionValues.complete.toStatusId),
+          !journal && status(transitionValues.complete.toStatusId),
         ]
           .filter(Boolean)
           .join(" → "),
@@ -569,7 +578,11 @@ function EditorForm({ data, edit, reload, draftKey }: {
           )
           .join(" / ")
       : activeQueues.map((q) => q?.name).join(", ") || "Очередь не выбрана",
-    [duration(completionMinutes), journal ? "PDF · " + pdfTemplate.title : afterCreation ? (pdfTemplate ? "PDF · " + pdfTemplate.title : "Подключить PDF после создания") : "Ответ в карточке заявки"]
+    [
+      duration(completionMinutes),
+      wantsPDF ? (pdfTemplate ? "PDF · " + pdfTemplate.title : "Подключить PDF после создания") : "Ответ в карточке заявки",
+      registration && "Журнал справок · " + deliverySummary(registration),
+    ]
       .filter(Boolean)
       .join(" · "),
   ];
@@ -577,7 +590,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
     <TaskToggleRow>
       <Switch
         checked={active}
-        disabled={needsQueue && !active}
+        disabled={incomplete && !active}
         onCheckedChange={(checked) => (edit ? patch({ active: checked }) : setActivationChoice(checked))}
       />
       {edit ? "Услуга активна" : "Включить услугу сразу после создания"}
@@ -675,6 +688,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
                       Кто может подать заявку
                       <select
                         className={selectClass}
+                        disabled={!!edit && journal}
                         value={info.applicantRole}
                         onChange={(e) => patch({ applicantRole: e.target.value })}
                       >
@@ -688,7 +702,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
                   </div>
                   <div>
                     <TaskToggleRow>
-                      <Switch checked={confidential} onCheckedChange={setConfidential} />
+                      <Switch disabled={!!edit && journal} checked={confidential} onCheckedChange={setConfidential} />
                       Конфиденциальные обращения
                     </TaskToggleRow>
                     {confidential && (
@@ -698,8 +712,8 @@ function EditorForm({ data, edit, reload, draftKey }: {
                     )}
                   </div>
                   {edit && activation}
-                  {edit && needsQueue && !active && (
-                    <p className="text-sm">Для включения услуги сначала выберите очередь или настройте этапы.</p>
+                  {edit && incomplete && !active && (
+                    <p className="text-sm">{journal ? "Для включения услуги задайте очередь, начальный статус и приоритет." : "Для включения услуги сначала выберите очередь или настройте этапы."}</p>
                   )}
                   <details
                     className="border-t pt-3"
@@ -736,7 +750,13 @@ function EditorForm({ data, edit, reload, draftKey }: {
                 </section>
               </>
             )}
-            {current === "form" && (
+            {current === "form" && (journal && !restriction ? (
+              <div className={dictionaryCard + " grid gap-2"}>
+                <p>Студент выбирает способ получения справки. Поля документа сотрудник заполняет по шаблону.</p>
+                <p>Чтобы изменить способ получения, откройте шаг «Сроки и результат».</p>
+                {!previewVisible && previewToggle}
+              </div>
+            ) : (
               <>
                 <ServiceBasicFields
                   action={!previewVisible && previewToggle}
@@ -756,7 +776,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
                   roomPolicy={preview.roomPolicy}
                 />
               </>
-            )}
+            ))}
             {current === "routes" && stages && (
               <WorkflowDraft
                 directionId={directionId}
@@ -831,6 +851,8 @@ function EditorForm({ data, edit, reload, draftKey }: {
                       </label>
                     ))}
                   </fieldset>
+                ) : journal ? (
+                  <p className="text-sm text-muted-foreground">Заявка на справку проходит один этап. Выдачу и отказ регистрируют в журнале.</p>
                 ) : (
                   <div className="rounded-xl bg-muted p-4 text-sm">
                     {configuration?.stageNames.length ? (
@@ -870,6 +892,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
                   </p>
                 ) : (
                   <ServiceTransitions
+                    journal={journal}
                     statuses={statuses}
                     drafts={transitionDrafts}
                     values={transitionValues}
@@ -906,12 +929,15 @@ function EditorForm({ data, edit, reload, draftKey }: {
                       <span className="text-sm text-muted-foreground">
                         {key === "card"
                           ? "Заявитель увидит результат в своей заявке."
-                          : "Заявитель сможет скачать документ из карточки заявки."}
+                          : "Выберите шаблон и настройте выдачу документа."}
                       </span>
                     </span>
                   </label>
                 ))}
-                {wantsPDF && <PdfTemplatePicker student={student} value={pdfTemplate} onChange={setPdfTemplate} />}
+                {wantsPDF && (
+                  <PdfTemplatePicker value={pdfTemplate} onChange={setPdfTemplate} restriction={restriction}
+                    delivery={delivery} onDeliveryChange={setDelivery} />
+                )}
               </div>
             )}
             {current === "check" && (
@@ -980,10 +1006,10 @@ function EditorForm({ data, edit, reload, draftKey }: {
               {previewVisible && previewToggle}
             </div>
             <Preview {...preview} onRoomChange={(code, name) => setPreviewRoom({ code, name })} />
-            <div className="border-t pt-3 text-sm wrap-anywhere">
+            {!journal && <div className="border-t pt-3 text-sm wrap-anywhere">
               <p className="text-muted-foreground">Тема у исполнителя</p>
               {previewTitle(basic, fields, name, confidential, previewRoom)}
-            </div>
+            </div>}
           </aside>
         )}
       </div>

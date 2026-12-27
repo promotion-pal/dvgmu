@@ -6,7 +6,6 @@ import (
 	"maps"
 	"strings"
 
-	fileenum "fesmu/contract/file/enum"
 	files "fesmu/contract/file/service"
 	mdm "fesmu/contract/mdm/entity"
 	api "fesmu/contract/tasks/service"
@@ -47,26 +46,18 @@ func (s DocumentTemplates) GeneratePublished(ctx context.Context, versionID int6
 	return fillDocument(ctx, snapshot, values, prepareOnly)
 }
 
-func (s DocumentTemplates) GenerateCertificate(ctx context.Context, kind fileenum.FileGenerateType, serviceID, expectedVersion int64, profile *mdm.UserFull, manual *structpb.Struct, attributes map[string]string) ([]byte, error) {
-	versionID, err := s.PublishedVersionForService(ctx, serviceID)
-	if errors.Is(err, gorm.ErrRecordNotFound) && expectedVersion == 0 && len(manual.GetFields()) == 0 {
-		return nil, nil
+func (s DocumentTemplates) GenerateCertificate(ctx context.Context, serviceID, versionID int64, profile *mdm.UserFull, manual *structpb.Struct, attributes map[string]string) ([]byte, error) {
+	if versionID <= 0 {
+		return nil, invalidDocument("укажите версию шаблона")
 	}
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if _, err := s.CertificateVersion(ctx, serviceID, versionID); errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, invalidDocument("версия шаблона недоступна для этой услуги")
+	} else if err != nil {
 		return nil, err
-	}
-	if err != nil || (expectedVersion != 0 && expectedVersion != versionID) {
-		return nil, invalidDocument("шаблон изменился, откройте форму печати заново")
 	}
 	snapshot, err := s.PublishedSnapshot(ctx, versionID)
 	if err != nil {
 		return nil, err
-	}
-	// A binding may predate the enrollment publication checks.
-	if kind == fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT {
-		if err := validateEnrollmentFields(snapshot.Fields); err != nil {
-			return nil, err
-		}
 	}
 	values, err := s.studyValues(ctx, serviceID, snapshot.Fields, profile, manual, attributes)
 	if err != nil {

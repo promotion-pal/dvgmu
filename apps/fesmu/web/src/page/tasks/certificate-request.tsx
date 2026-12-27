@@ -5,7 +5,7 @@ import {
   type CertificateOrderEntry as Order,
 } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { toast } from "sonner";
-import { certificateClient, certificateStatus } from "@/features/certificate/certificate.fn";
+import { certificateClient, certificateRegistration, certificateStatus } from "@/features/certificate/certificate.fn";
 import { taskClient, taskCallOptions } from "@/features/tasks/api";
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
@@ -49,11 +49,11 @@ export function CertificateRequest({ order, onIssued }: Props) {
       <p className="font-medium">
         {order.deliveryMethod === "electronic" ? "Электронная справка" : `Бумажная копия · ${order.copies} экз.`}
       </p>
+      {order.registryNumber && <p>{certificateRegistration(order)}</p>}
       {ready && paper && (
         <>
           <p>
-            Заберите справку в деканате{order.faculty && ` (факультет «${order.faculty}»)`}. Подтвердите получение
-            после того, как заберёте документ.
+            Подтвердите получение после того, как заберёте бумажную справку у исполнителя.
           </p>
           <Dialog
             open={open}
@@ -112,23 +112,19 @@ export function CertificateBadge({ order }: { order: Order }) {
 export function CertificateCards({
   orders,
   onIssued,
-  nameFor,
   target = false,
 }: {
   orders: Order[];
   onIssued: Props["onIssued"];
-  nameFor: (order: Order) => string;
   target?: boolean;
 }) {
   return (
     <>
       {orders.map((order) => {
-        const name = nameFor(order);
-
         return (
           <section key={String(order.id)} className={dictionaryCard + " grid gap-2 wrap-anywhere"}>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-semibold text-lg">{name}</h2>
+              <h2 className="font-semibold text-lg">{order.serviceName}</h2>
               <CertificateBadge order={order} />
             </div>
             <p className="text-sm text-muted-foreground">

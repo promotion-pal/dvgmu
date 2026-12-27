@@ -234,7 +234,7 @@ func TestTaskPDFPublicationAndFormVersion(t *testing.T) {
 		}
 		cert, err = templates.Save(ctx, cert)
 		must(err)
-		if _, err := templates.Publish(ctx, cert.Id, cert.Revision, "test"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "выдачи справок") {
+		if _, err := templates.Publish(ctx, cert.Id, cert.Revision, "test"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "автоматическую выдачу PDF") {
 			t.Fatalf("certificate service %d: %v", id, err)
 		}
 	}

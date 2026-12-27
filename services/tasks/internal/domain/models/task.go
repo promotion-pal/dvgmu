@@ -51,6 +51,8 @@ type Task struct {
 	Result                       *string            `gorm:"type:text"`
 	SLADueAt                     *time.Time
 	CertificateReadyAt           *time.Time
+	CertificateVersionID         *int64
+	CertificateDeliveryMethod    *string
 	ResultSubmittedAt            *time.Time
 	FirstResponseAt              *time.Time
 	CompletedAt                  *time.Time

@@ -277,6 +277,9 @@ type DocumentPrintFields struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VersionId     int64                  `protobuf:"varint,1,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
 	Fields        []*DocumentField       `protobuf:"bytes,2,rep,name=fields,proto3" json:"fields,omitempty"`
+	ServiceName   string                 `protobuf:"bytes,3,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
+	Paper         bool                   `protobuf:"varint,4,opt,name=paper,proto3" json:"paper,omitempty"`
+	Electronic    bool                   `protobuf:"varint,5,opt,name=electronic,proto3" json:"electronic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -325,6 +328,27 @@ func (x *DocumentPrintFields) GetFields() []*DocumentField {
 	return nil
 }
 
+func (x *DocumentPrintFields) GetServiceName() string {
+	if x != nil {
+		return x.ServiceName
+	}
+	return ""
+}
+
+func (x *DocumentPrintFields) GetPaper() bool {
+	if x != nil {
+		return x.Paper
+	}
+	return false
+}
+
+func (x *DocumentPrintFields) GetElectronic() bool {
+	if x != nil {
+		return x.Electronic
+	}
+	return false
+}
+
 type DocumentDraft struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	Title                 string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
@@ -333,11 +357,8 @@ type DocumentDraft struct {
 	Fields                []*DocumentField       `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
 	AutoPdfServiceIds     []int64                `protobuf:"varint,8,rep,packed,name=auto_pdf_service_ids,json=autoPdfServiceIds,proto3" json:"auto_pdf_service_ids,omitempty"`
 	PreparationServiceIds []int64                `protobuf:"varint,9,rep,packed,name=preparation_service_ids,json=preparationServiceIds,proto3" json:"preparation_service_ids,omitempty"`
-	CertificateTypes      map[int64]int32        `protobuf:"bytes,10,rep,name=certificate_types,json=certificateTypes,proto3" json:"certificate_types,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	// Registration policy for new services using this version.
-	JournalType   int32 `protobuf:"varint,11,opt,name=journal_type,json=journalType,proto3" json:"journal_type,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *DocumentDraft) Reset() {
@@ -410,20 +431,6 @@ func (x *DocumentDraft) GetPreparationServiceIds() []int64 {
 		return x.PreparationServiceIds
 	}
 	return nil
-}
-
-func (x *DocumentDraft) GetCertificateTypes() map[int64]int32 {
-	if x != nil {
-		return x.CertificateTypes
-	}
-	return nil
-}
-
-func (x *DocumentDraft) GetJournalType() int32 {
-	if x != nil {
-		return x.JournalType
-	}
-	return 0
 }
 
 type DocumentVersion struct {
@@ -513,11 +520,10 @@ type DocumentTemplate struct {
 	// Read-only. The draft service assignments differ from the published ones.
 	HasUnpublishedServiceChanges bool `protobuf:"varint,6,opt,name=has_unpublished_service_changes,json=hasUnpublishedServiceChanges,proto3" json:"has_unpublished_service_changes,omitempty"`
 	// Read-only summary of the latest publication for the service wizard.
-	PublishedJournalType   int32  `protobuf:"varint,7,opt,name=published_journal_type,json=publishedJournalType,proto3" json:"published_journal_type,omitempty"`
-	PublishedTitle         string `protobuf:"bytes,8,opt,name=published_title,json=publishedTitle,proto3" json:"published_title,omitempty"`
-	NeedsRegistrationSetup bool   `protobuf:"varint,9,opt,name=needs_registration_setup,json=needsRegistrationSetup,proto3" json:"needs_registration_setup,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	PublishedTitle     string `protobuf:"bytes,8,opt,name=published_title,json=publishedTitle,proto3" json:"published_title,omitempty"`
+	PublishedVersionId int64  `protobuf:"varint,10,opt,name=published_version_id,json=publishedVersionId,proto3" json:"published_version_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *DocumentTemplate) Reset() {
@@ -592,13 +598,6 @@ func (x *DocumentTemplate) GetHasUnpublishedServiceChanges() bool {
 	return false
 }
 
-func (x *DocumentTemplate) GetPublishedJournalType() int32 {
-	if x != nil {
-		return x.PublishedJournalType
-	}
-	return 0
-}
-
 func (x *DocumentTemplate) GetPublishedTitle() string {
 	if x != nil {
 		return x.PublishedTitle
@@ -606,11 +605,11 @@ func (x *DocumentTemplate) GetPublishedTitle() string {
 	return ""
 }
 
-func (x *DocumentTemplate) GetNeedsRegistrationSetup() bool {
+func (x *DocumentTemplate) GetPublishedVersionId() int64 {
 	if x != nil {
-		return x.NeedsRegistrationSetup
+		return x.PublishedVersionId
 	}
-	return false
+	return 0
 }
 
 type DocumentTemplateServices struct {
@@ -1062,24 +1061,24 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1a\n" +
 	"\bcategory\x18\x04 \x01(\tR\bcategory\x12\x12\n" +
-	"\x04hint\x18\x05 \x01(\tR\x04hintJ\x04\b\x06\x10\aR\x12supports_name_case\"j\n" +
+	"\x04hint\x18\x05 \x01(\tR\x04hintJ\x04\b\x06\x10\aR\x12supports_name_case\"\xc3\x01\n" +
 	"\x13DocumentPrintFields\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x01 \x01(\x03R\tversionId\x124\n" +
-	"\x06fields\x18\x02 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\"\xeb\x03\n" +
+	"\x06fields\x18\x02 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\x12!\n" +
+	"\fservice_name\x18\x03 \x01(\tR\vserviceName\x12\x14\n" +
+	"\x05paper\x18\x04 \x01(\bR\x05paper\x12\x1e\n" +
+	"\n" +
+	"electronic\x18\x05 \x01(\bR\n" +
+	"electronic\"\xcf\x02\n" +
 	"\rDocumentDraft\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04html\x18\x02 \x01(\tR\x04html\x12\x10\n" +
 	"\x03css\x18\x03 \x01(\tR\x03css\x124\n" +
 	"\x06fields\x18\x04 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\x12/\n" +
 	"\x14auto_pdf_service_ids\x18\b \x03(\x03R\x11autoPdfServiceIds\x126\n" +
-	"\x17preparation_service_ids\x18\t \x03(\x03R\x15preparationServiceIds\x12_\n" +
-	"\x11certificate_types\x18\n" +
-	" \x03(\v22.tasks.service.DocumentDraft.CertificateTypesEntryR\x10certificateTypes\x12!\n" +
-	"\fjournal_type\x18\v \x01(\x05R\vjournalType\x1aC\n" +
-	"\x15CertificateTypesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\x03R\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\bbindingsR\tscenariosR\x0fmodule_template\"\xcf\x01\n" +
+	"\x17preparation_service_ids\x18\t \x03(\x03R\x15preparationServiceIdsJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\bbindingsR\tscenariosR\x0fmodule_templateR\x11certificate_typesR\fjournal_type\"\xcf\x01\n" +
 	"\x0fDocumentVersion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x129\n" +
@@ -1094,10 +1093,11 @@ const file_tasks_service_document_template_service_proto_rawDesc = "" +
 	"\x05draft\x18\x03 \x01(\v2\x1c.tasks.service.DocumentDraftR\x05draft\x12:\n" +
 	"\bversions\x18\x04 \x03(\v2\x1e.tasks.service.DocumentVersionR\bversions\x12C\n" +
 	"\bservices\x18\x05 \x01(\v2'.tasks.service.DocumentTemplateServicesR\bservices\x12E\n" +
-	"\x1fhas_unpublished_service_changes\x18\x06 \x01(\bR\x1chasUnpublishedServiceChanges\x124\n" +
-	"\x16published_journal_type\x18\a \x01(\x05R\x14publishedJournalType\x12'\n" +
-	"\x0fpublished_title\x18\b \x01(\tR\x0epublishedTitle\x128\n" +
-	"\x18needs_registration_setup\x18\t \x01(\bR\x16needsRegistrationSetup\";\n" +
+	"\x1fhas_unpublished_service_changes\x18\x06 \x01(\bR\x1chasUnpublishedServiceChanges\x12'\n" +
+	"\x0fpublished_title\x18\b \x01(\tR\x0epublishedTitle\x120\n" +
+	"\x14published_version_id\x18\n" +
+	" \x01(\x03R\x12publishedVersionIdJ\x04\b\a\x10\bJ\x04\b\t\x10\n" +
+	"R\x16published_journal_typeR\x18needs_registration_setup\";\n" +
 	"\x18DocumentTemplateServices\x12\x1f\n" +
 	"\vservice_ids\x18\x01 \x03(\x03R\n" +
 	"serviceIds\"\x1e\n" +
@@ -1143,7 +1143,7 @@ func file_tasks_service_document_template_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_document_template_service_proto_rawDescData
 }
 
-var file_tasks_service_document_template_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_tasks_service_document_template_service_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_tasks_service_document_template_service_proto_goTypes = []any{
 	(*DocumentField)(nil),                  // 0: tasks.service.DocumentField
 	(*DocumentMdmSource)(nil),              // 1: tasks.service.DocumentMdmSource
@@ -1161,46 +1161,44 @@ var file_tasks_service_document_template_service_proto_goTypes = []any{
 	(*DocumentResult)(nil),                 // 13: tasks.service.DocumentResult
 	nil,                                    // 14: tasks.service.DocumentField.ServiceValuesEntry
 	nil,                                    // 15: tasks.service.DocumentField.TaskFieldsEntry
-	nil,                                    // 16: tasks.service.DocumentDraft.CertificateTypesEntry
-	(*structpb.Value)(nil),                 // 17: google.protobuf.Value
-	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
-	(*structpb.Struct)(nil),                // 19: google.protobuf.Struct
+	(*structpb.Value)(nil),                 // 16: google.protobuf.Value
+	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
+	(*structpb.Struct)(nil),                // 18: google.protobuf.Struct
 }
 var file_tasks_service_document_template_service_proto_depIdxs = []int32{
 	11, // 0: tasks.service.DocumentField.options:type_name -> tasks.service.DocumentOption
-	17, // 1: tasks.service.DocumentField.default_value:type_name -> google.protobuf.Value
-	17, // 2: tasks.service.DocumentField.example:type_name -> google.protobuf.Value
+	16, // 1: tasks.service.DocumentField.default_value:type_name -> google.protobuf.Value
+	16, // 2: tasks.service.DocumentField.example:type_name -> google.protobuf.Value
 	14, // 3: tasks.service.DocumentField.service_values:type_name -> tasks.service.DocumentField.ServiceValuesEntry
 	15, // 4: tasks.service.DocumentField.task_fields:type_name -> tasks.service.DocumentField.TaskFieldsEntry
 	0,  // 5: tasks.service.DocumentPrintFields.fields:type_name -> tasks.service.DocumentField
 	0,  // 6: tasks.service.DocumentDraft.fields:type_name -> tasks.service.DocumentField
-	16, // 7: tasks.service.DocumentDraft.certificate_types:type_name -> tasks.service.DocumentDraft.CertificateTypesEntry
-	18, // 8: tasks.service.DocumentVersion.created_at:type_name -> google.protobuf.Timestamp
-	3,  // 9: tasks.service.DocumentVersion.snapshot:type_name -> tasks.service.DocumentDraft
-	3,  // 10: tasks.service.DocumentTemplate.draft:type_name -> tasks.service.DocumentDraft
-	4,  // 11: tasks.service.DocumentTemplate.versions:type_name -> tasks.service.DocumentVersion
-	6,  // 12: tasks.service.DocumentTemplate.services:type_name -> tasks.service.DocumentTemplateServices
-	5,  // 13: tasks.service.ListDocumentTemplatesResponse.templates:type_name -> tasks.service.DocumentTemplate
-	1,  // 14: tasks.service.ListDocumentTemplatesResponse.sources:type_name -> tasks.service.DocumentMdmSource
-	3,  // 15: tasks.service.PreviewDocumentRequest.draft:type_name -> tasks.service.DocumentDraft
-	19, // 16: tasks.service.PreviewDocumentRequest.values:type_name -> google.protobuf.Struct
-	19, // 17: tasks.service.DocumentResult.resolved:type_name -> google.protobuf.Struct
-	17, // 18: tasks.service.DocumentField.ServiceValuesEntry.value:type_name -> google.protobuf.Value
-	12, // 19: tasks.service.DocumentTemplateService.PreviewDocument:input_type -> tasks.service.PreviewDocumentRequest
-	7,  // 20: tasks.service.DocumentTemplateService.ListDocumentTemplates:input_type -> tasks.service.ListDocumentTemplatesRequest
-	9,  // 21: tasks.service.DocumentTemplateService.GetDocumentTemplate:input_type -> tasks.service.GetDocumentTemplateRequest
-	5,  // 22: tasks.service.DocumentTemplateService.SaveDocumentTemplate:input_type -> tasks.service.DocumentTemplate
-	10, // 23: tasks.service.DocumentTemplateService.PublishDocumentTemplate:input_type -> tasks.service.PublishDocumentTemplateRequest
-	13, // 24: tasks.service.DocumentTemplateService.PreviewDocument:output_type -> tasks.service.DocumentResult
-	8,  // 25: tasks.service.DocumentTemplateService.ListDocumentTemplates:output_type -> tasks.service.ListDocumentTemplatesResponse
-	5,  // 26: tasks.service.DocumentTemplateService.GetDocumentTemplate:output_type -> tasks.service.DocumentTemplate
-	5,  // 27: tasks.service.DocumentTemplateService.SaveDocumentTemplate:output_type -> tasks.service.DocumentTemplate
-	5,  // 28: tasks.service.DocumentTemplateService.PublishDocumentTemplate:output_type -> tasks.service.DocumentTemplate
-	24, // [24:29] is the sub-list for method output_type
-	19, // [19:24] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	17, // 7: tasks.service.DocumentVersion.created_at:type_name -> google.protobuf.Timestamp
+	3,  // 8: tasks.service.DocumentVersion.snapshot:type_name -> tasks.service.DocumentDraft
+	3,  // 9: tasks.service.DocumentTemplate.draft:type_name -> tasks.service.DocumentDraft
+	4,  // 10: tasks.service.DocumentTemplate.versions:type_name -> tasks.service.DocumentVersion
+	6,  // 11: tasks.service.DocumentTemplate.services:type_name -> tasks.service.DocumentTemplateServices
+	5,  // 12: tasks.service.ListDocumentTemplatesResponse.templates:type_name -> tasks.service.DocumentTemplate
+	1,  // 13: tasks.service.ListDocumentTemplatesResponse.sources:type_name -> tasks.service.DocumentMdmSource
+	3,  // 14: tasks.service.PreviewDocumentRequest.draft:type_name -> tasks.service.DocumentDraft
+	18, // 15: tasks.service.PreviewDocumentRequest.values:type_name -> google.protobuf.Struct
+	18, // 16: tasks.service.DocumentResult.resolved:type_name -> google.protobuf.Struct
+	16, // 17: tasks.service.DocumentField.ServiceValuesEntry.value:type_name -> google.protobuf.Value
+	12, // 18: tasks.service.DocumentTemplateService.PreviewDocument:input_type -> tasks.service.PreviewDocumentRequest
+	7,  // 19: tasks.service.DocumentTemplateService.ListDocumentTemplates:input_type -> tasks.service.ListDocumentTemplatesRequest
+	9,  // 20: tasks.service.DocumentTemplateService.GetDocumentTemplate:input_type -> tasks.service.GetDocumentTemplateRequest
+	5,  // 21: tasks.service.DocumentTemplateService.SaveDocumentTemplate:input_type -> tasks.service.DocumentTemplate
+	10, // 22: tasks.service.DocumentTemplateService.PublishDocumentTemplate:input_type -> tasks.service.PublishDocumentTemplateRequest
+	13, // 23: tasks.service.DocumentTemplateService.PreviewDocument:output_type -> tasks.service.DocumentResult
+	8,  // 24: tasks.service.DocumentTemplateService.ListDocumentTemplates:output_type -> tasks.service.ListDocumentTemplatesResponse
+	5,  // 25: tasks.service.DocumentTemplateService.GetDocumentTemplate:output_type -> tasks.service.DocumentTemplate
+	5,  // 26: tasks.service.DocumentTemplateService.SaveDocumentTemplate:output_type -> tasks.service.DocumentTemplate
+	5,  // 27: tasks.service.DocumentTemplateService.PublishDocumentTemplate:output_type -> tasks.service.DocumentTemplate
+	23, // [23:28] is the sub-list for method output_type
+	18, // [18:23] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_document_template_service_proto_init() }
@@ -1215,7 +1213,7 @@ func file_tasks_service_document_template_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_document_template_service_proto_rawDesc), len(file_tasks_service_document_template_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

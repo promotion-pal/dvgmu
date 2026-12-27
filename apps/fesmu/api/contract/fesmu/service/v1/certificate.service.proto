@@ -5,24 +5,16 @@ package contract.service.v1;
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/struct.proto";
 import "tasks/service/document_template_service.proto";
-import "file/enum/file.enum.proto";
 
 option go_package = "service_v1;service_pb";
 
-// CertificateService combines two package services' responses (MDM's own
-// profile lookup, then the files service's document generation) behind one
-// call — the same shape as UserImportService. See
-// internal/service/packages/certificate.
-//
-// Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
-// (READY, «готова к выдаче») → студент расписывается и забирает (ISSUED).
-// Деканат может отклонить заказ с причиной (CANCELLED). При самостоятельном заказе
-// студенту возвращаются данные заказа без файла.
-//
-// Факультет студента — по первым двум цифрам зачётки; деканат — подразделение
-// сотрудника в MDM. Сотрудник с правом certificate.* видит заказы только своих
-// факультетов; без подразделения-деканата (и ADMIN) — все.
+// Заявитель заказывает справку по услуге. Портал закрепляет версию шаблона
+// из Tasks, а журнал присваивает номер и дату при первом оформлении.
+// Выдача бумажного экземпляра подтверждается сотрудником либо заявителем.
+// Электронный документ после оформления ожидает подписи.
 service CertificateService {
+    // Услуги для оформления бумажной справки за студента (certificate.post).
+    rpc CertificateCatalog (CertificateCatalogRequest) returns (CertificateCatalogResponse);
     // Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
     // за любого студента: сразу выдана, файл в ответе.
     rpc CertificateOrder (CertificateOrderRequest) returns (CertificateOrderResponse);
@@ -56,7 +48,8 @@ message CertificateOrderEntry {
     int64 id = 1;
     int64 student_mdm_id = 2;
     string student_name = 3;
-    contract.file.enum.FileGenerateType type = 4;
+    reserved 4;
+    reserved "type";
     int32 copies = 5;
     CertificateOrderStatus status = 6;
     string ordered_by = 7;
@@ -76,6 +69,9 @@ message CertificateOrderEntry {
     string task_number = 18;
     string registry_number = 19;
     google.protobuf.Timestamp registered_at = 20;
+    int64 service_id = 21;
+    string service_name = 22;
+    int64 version_id = 23;
 }
 
 message CertificateFetchRequest {
@@ -94,12 +90,17 @@ message CertificateFetchResponse {
 message CertificateMyFetchRequest {}
 
 message CertificatePrintFieldsRequest {
-    contract.file.enum.FileGenerateType type = 1;
+    reserved 1;
+    reserved "type";
+    // For a new document use service_id, for an existing order use order_id.
+    int64 service_id = 2;
+    int64 order_id = 3;
 }
 
 message CertificatePrintRequest {
     int64 id = 1;
-    map<string, string> requisites = 2;
+    reserved 2;
+    reserved "requisites";
     google.protobuf.Struct manual = 3;
     int64 version_id = 4;
 }
@@ -130,18 +131,31 @@ message CertificateIssueResponse {
     bytes content = 3;
 }
 
+message CertificateCatalogRequest {}
+
+message CertificateCatalogEntry {
+    int64 service_id = 1;
+    string service_name = 2;
+}
+
+message CertificateCatalogResponse {
+    repeated CertificateCatalogEntry services = 1;
+}
+
 message CertificateOrderRequest {
-    // The student; 0 — the caller. Someone else needs certificate.issue.
+    // The student; 0 — the caller. Someone else needs certificate.post.
     int64 user_id = 1;
-    contract.file.enum.FileGenerateType type = 2;
+    reserved 2;
+    reserved "type";
     // How many copies the student needs. MDM/Files don't track this — it's
     // carried through for the deanery's own paperwork; the document itself
     // is still generated once per request.
     int32 copies = 3;
-    // paper (default for legacy clients) or electronic.
+    // paper or electronic.
     string delivery_method = 4;
     google.protobuf.Struct manual = 5;
     int64 version_id = 6;
+    int64 service_id = 7;
 }
 
 message CertificateOrderResponse {

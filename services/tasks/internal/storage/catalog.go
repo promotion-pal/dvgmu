@@ -28,15 +28,20 @@ func (s *ServiceStorage) Create(ctx context.Context, service *models.Service) er
 	})
 }
 
+const serviceColumns = `services.*, CASE WHEN services.certificate_journal THEN (
+ SELECT v.id FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
+ WHERE b.service_id=services.id AND b.published ORDER BY v.version DESC LIMIT 1
+ ) END AS published_version_id`
+
 func (s *ServiceStorage) Get(ctx context.Context, id int64) (models.Service, error) {
 	var service models.Service
-	err := visibleServices(ctx, s.db.WithContext(ctx), false).First(&service, id).Error
+	err := visibleServices(ctx, s.db.WithContext(ctx), false).Select(serviceColumns).First(&service, id).Error
 	return service, err
 }
 
 func (s *ServiceStorage) List(ctx context.Context, directionID *int64, afterID int64, limit int) ([]models.Service, error) {
 	var services []models.Service
-	query := visibleServices(ctx, s.db.WithContext(ctx), false).Where("id > ?", afterID)
+	query := visibleServices(ctx, s.db.WithContext(ctx), false).Select(serviceColumns).Where("id > ?", afterID)
 	if directionID != nil {
 		query = query.Where("direction_id = ?", *directionID)
 	}
@@ -65,11 +70,11 @@ func (s *ServiceStorage) Update(ctx context.Context, id int64, changes map[strin
 		}
 		if changes["active"] == true {
 			var current models.Service
-			if err := tx.Select("id", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&current, id).Error; err != nil {
+			if err := tx.Select("id", "active", "certificate_journal").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&current, id).Error; err != nil {
 				return err
 			}
 			if !current.Active {
-				if err := checkActivationRoute(tx, id); err != nil {
+				if err := checkActivationRoute(tx, id, current.CertificateJournal); err != nil {
 					return err
 				}
 			}
@@ -88,14 +93,16 @@ func (s *ServiceStorage) Update(ctx context.Context, id int64, changes map[strin
 
 func (s *ServiceStorage) Delete(ctx context.Context, id int64) (models.Service, error) {
 	var service models.Service
-	result := s.db.WithContext(ctx).Clauses(clause.Returning{}).Delete(&service, id)
-	if result.Error != nil {
-		return service, result.Error
-	}
-	if result.RowsAffected == 0 {
-		return service, gorm.ErrRecordNotFound
-	}
-	return service, nil
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, id).Error; err != nil {
+			return err
+		}
+		if service.CertificateJournal {
+			return ErrJournalBinding
+		}
+		return tx.Delete(&service).Error
+	})
+	return service, err
 }
 
 func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string, afterID int64, limit int) ([]models.Service, error) {
@@ -116,11 +123,14 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
             SELECT 1 FROM service_rooms WHERE service_id = services.id AND room_id = ?
         )) OR (services.room_mode = ? AND `+inlineRoom+")", models.ServiceRoomAny, models.ServiceRoomSelected, roomID, models.ServiceRoomNone)
 	}
-	err := query.Select(`services.*, (SELECT type_id FROM certificate_services WHERE service_id=services.id) AS certificate_type, COALESCE((
- SELECT (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(services.id::text)
+	err := query.Joins(`LEFT JOIN LATERAL (
+ SELECT v.id, (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(services.id::text) AS auto_pdf
  FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
  WHERE b.service_id=services.id AND b.published ORDER BY v.version DESC LIMIT 1
- ),false) AS pdf_available`).Order("services.id ASC").Limit(limit).Find(&entries).Error
+ ) publication ON true`).
+		Where("NOT services.certificate_journal OR publication.id IS NOT NULL").
+		Select("services.*, publication.id AS published_version_id, COALESCE(publication.auto_pdf,false) AS pdf_available").
+		Order("services.id ASC").Limit(limit).Find(&entries).Error
 	return entries, err
 }
 
@@ -134,7 +144,7 @@ func visibleServices(ctx context.Context, db *gorm.DB, requests bool) *gorm.DB {
 	if user.ID == "" {
 		return db.Where("services.applicant_role = 'all'")
 	}
-	return db.Where(`(services.applicant_role IN ? OR (NOT services.confidential AND EXISTS (
+	return db.Where(`(services.applicant_role IN ? OR (NOT services.certificate_journal AND NOT services.confidential AND EXISTS (
  SELECT 1 FROM effective_direction_access grants WHERE grants.direction_id=services.direction_id
  AND grants.user_uuid=? AND grants.role='registrar')))`, user.ServiceRoles(), user.ID)
 }

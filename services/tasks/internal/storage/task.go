@@ -58,11 +58,10 @@ func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string)
 func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
 	err := taskDetailsQuery(s.assignedTasksQuery(ctx, assigneeID), taskUUID).
-		Select(taskDetailsColumns+`, EXISTS(SELECT 1 FROM task_registration_keys k WHERE k.task_id=tasks.id AND k.key LIKE 'fesmu-certificate:%'
- AND tasks.service_id IN (SELECT service_id FROM certificate_services)) AS certificate_order, `+
+		Select(taskDetailsColumns+`, tasks.certificate_version_id IS NOT NULL AS certificate_order, `+
 			assignedTransitionAvailable("service_start_transitions", "to_status_id")+` AS can_start, `+
-			assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
-			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
+			"tasks.certificate_version_id IS NULL AND "+assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
+			"tasks.certificate_version_id IS NULL AND "+assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
 			COALESCE((
 				SELECT CASE WHEN event.kind IN ('result_returned', 'result_disputed') THEN event.data->>'reason' END
 				FROM task_events event
@@ -292,7 +291,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "name", "direction_id", "active", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "name", "direction_id", "active", "certificate_journal", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -301,7 +300,20 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			Take(&direction, service.DirectionID).Error; err != nil {
 			return err
 		}
-		if !service.Active || !direction.Active {
+		if !direction.Active || service.CertificateJournal != (task.CertificateVersionID != nil) {
+			return ErrTaskServiceUnavailable
+		}
+		if service.CertificateJournal {
+			// The portal checked availability and delivery before accepting this
+			// order. Disabling new orders must not strand its delayed delivery.
+			if *task.CertificateVersionID <= 0 || task.CertificateDeliveryMethod == nil ||
+				(*task.CertificateDeliveryMethod != "paper" && *task.CertificateDeliveryMethod != "electronic") {
+				return ErrTaskServiceUnavailable
+			}
+			if _, err := (DocumentTemplates{DB: tx}).CertificateVersion(ctx, serviceID, *task.CertificateVersionID); err != nil {
+				return err
+			}
+		} else if !service.Active {
 			return ErrTaskServiceUnavailable
 		}
 
@@ -601,7 +613,7 @@ func listApplicantWorkspace(query *gorm.DB, filter models.TaskListFilter, after 
  WHEN tasks.completed_at IS NOT NULL THEN 0
  WHEN NOT (` + noPendingClarification + `) THEN 4
  WHEN EXISTS (SELECT 1 FROM task_result_reviews r WHERE r.task_id=tasks.id AND r.waiting_status_id=tasks.status_id AND r.reviewer_uuid::text=tasks.author_id AND r.due_at > statement_timestamp()) THEN 3
- WHEN tasks.certificate_ready_at IS NOT NULL THEN 2
+ WHEN tasks.certificate_ready_at IS NOT NULL AND tasks.certificate_delivery_method='paper' THEN 2
  WHEN tasks.assignee_uuid IS NOT NULL THEN 1 ELSE 0 END`
 	query = query.Where("(tasks.completed_at IS NOT NULL) = ?", *filter.Completed)
 	if filter.Search != "" {

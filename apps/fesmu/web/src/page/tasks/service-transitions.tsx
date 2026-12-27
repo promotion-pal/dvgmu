@@ -12,11 +12,13 @@ import {
 } from "./service-transition-settings";
 
 export function ServiceTransitions({
+  journal,
   statuses,
   drafts,
   values,
   onChange,
 }: {
+  journal: boolean;
   statuses: Status[];
   drafts: TransitionDrafts;
   values: Record<TransitionKind, Transition>;
@@ -26,7 +28,7 @@ export function ServiceTransitions({
   return (
     <section className={dictionaryCard + " grid gap-4"}>
       <h2 className="font-semibold">Что меняется при работе с заявкой</h2>
-      {transitions.map(({ kind, terminal, title }) => {
+      {transitions.filter(({ terminal }) => !journal || !terminal).map(({ kind, terminal, title }) => {
         const { fromStatusId, toStatusId } = values[kind];
         const source = drafts[kind]?.fromStatusId;
         const set = (fromStatusId: bigint | undefined, toStatusId: bigint) =>

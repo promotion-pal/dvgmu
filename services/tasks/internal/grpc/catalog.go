@@ -63,7 +63,6 @@ func (c *CatalogController) ListRequestServices(ctx context.Context, req *connec
 		msg := entryMessage(entry)
 		msg.CompletionMinutes = entry.SLACompletionMinutes
 		msg.PdfAvailable = entry.PDFAvailable
-		msg.CertificateType = entry.CertificateType
 		msg.RegistrationOnly = !actor.CanApply(entry.ApplicantRole)
 		response.Services = append(response.Services, msg)
 	}
@@ -98,7 +97,7 @@ func (c *CatalogController) GetServiceConfiguration(ctx context.Context, req *co
 		ExecutorCount:      config.ExecutorCount,
 		PdfTemplate:        config.PDFTemplate,
 		ReviewEnabled:      config.ReviewEnabled,
-		CertificateJournal: config.CertificateJournal,
+		CertificateJournal: config.Entry.CertificateJournal,
 		RoomPolicy:         serviceRoomsResponse(config.Entry.RoomMode, config.Rooms),
 		Processing:         &api.ServiceProcessing{CompletionMinutes: p.CompletionMinutes, WarningHours: p.WarningHours, NotifyOverdue: p.NotifyOverdue},
 		ReadinessWarnings:  config.Warnings, StageNames: config.StageNames, Service: entryMessage(config.Entry),
@@ -107,7 +106,7 @@ func (c *CatalogController) GetServiceConfiguration(ctx context.Context, req *co
 		Version: config.Version(),
 	}
 	if cert := config.PublishedCertificate; cert != nil {
-		response.PublishedCertificate = &api.InitialPdfTemplate{Id: cert.ID, Revision: cert.Revision, PublishedVersionId: cert.PublishedVersionID, CertificateType: cert.CertificateType}
+		response.PublishedCertificate = &api.InitialPdfTemplate{Id: cert.ID, Revision: cert.Revision, PublishedVersionId: cert.PublishedVersionID}
 	}
 	if p.StartTo != 0 {
 		response.Processing.Start = &api.StartTaskTransition{FromStatusId: p.StartFrom, ToStatusId: p.StartTo}
@@ -131,6 +130,9 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 	}
 	entry := models.Service{
 		ApplicantRole:       input.GetApplicantRole(),
+		CertificateJournal:  input.CertificateJournal,
+		Paper:               input.Paper,
+		Electronic:          input.Electronic,
 		Confidential:        input.GetConfidential(),
 		RequiredRoute:       input.GetRequiredRoute(),
 		DescriptionRequired: input.GetDescriptionRequired(),
@@ -179,7 +181,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 	}
 	var template *storage.InitialPDFTemplate
 	if t := req.Msg.InitialPdfTemplate; t != nil {
-		template = &storage.InitialPDFTemplate{ID: t.Id, Revision: t.Revision, CertificateType: t.CertificateType, PublishedVersionID: t.PublishedVersionId}
+		template = &storage.InitialPDFTemplate{ID: t.Id, Revision: t.Revision, PublishedVersionID: t.PublishedVersionId}
 	}
 	id, err := c.service.SaveWithProcessing(ctx, entry, req.Msg.ExpectedVersion, req.Msg.Form, settings, routeModels(req.Msg.Routes), processing, workflowStageModels(req.Msg.InitialStages), template)
 	if err != nil {
@@ -190,6 +192,7 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 
 func entryMessage(entry models.Service) *entity.Service {
 	return &entity.Service{
+		CertificateJournal: entry.CertificateJournal, Paper: entry.Paper, Electronic: entry.Electronic, PublishedVersionId: entry.PublishedVersionID,
 		Id: entry.ID, DirectionId: entry.DirectionID, Description: entry.Description, Code: entry.Code, Name: entry.Name,
 		SortOrder: entry.SortOrder, Active: &entry.Active, ApplicantRole: &entry.ApplicantRole, Confidential: &entry.Confidential, RequiredRoute: &entry.RequiredRoute, DescriptionRequired: &entry.DescriptionRequired,
 	}
@@ -199,7 +202,7 @@ func (c *CatalogController) rpcError(err error) error {
 	switch {
 	case connect.CodeOf(err) == connect.CodeInvalidArgument:
 		return err
-	case errors.Is(err, storage.ErrTemplateServiceTaken), errors.Is(err, storage.ErrJournalUnavailable):
+	case errors.Is(err, storage.ErrTemplateServiceTaken), errors.Is(err, storage.ErrJournalUnavailable), errors.Is(err, storage.ErrJournalBinding), errors.Is(err, storage.ErrJournalSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, storage.ErrTemplateConflict):
 		return connect.NewError(connect.CodeAborted, err)

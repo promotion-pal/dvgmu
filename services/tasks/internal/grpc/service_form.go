@@ -54,7 +54,7 @@ func (c *ServiceFormController) rpcError(err error) error {
 	switch {
 	case errors.Is(err, storage.ErrServiceWorkflowFormReference):
 		return connect.NewError(connect.CodeInvalidArgument, errors.New("Поле или вариант используется в маршруте. Сначала измените переходы в настройках этапов."))
-	case errors.Is(err, storage.ErrDescriptionRequired):
+	case errors.Is(err, storage.ErrJournalOptions), errors.Is(err, storage.ErrDescriptionRequired):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrInvalidServiceForm):
 		return connect.NewError(connect.CodeInvalidArgument, err)

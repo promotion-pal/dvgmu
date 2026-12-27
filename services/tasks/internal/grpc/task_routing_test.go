@@ -108,10 +108,11 @@ func TestTaskDepartmentRouting(t *testing.T) {
 	routes.Rules = append(routes.Rules, models.ServiceRouteRule{ApplicantDepartmentID: hr.String(), QueueID: "one", Active: true})
 	must(db.Save(&routes).Error)
 	check(second, "", "triage", models.RouteAmbiguous)
-	var certID int64
-	must(db.Raw("SELECT service_id FROM certificate_services WHERE type_id=6").Scan(&certID).Error)
+	ctx, order := certificateTestOrder(t, db, first)
 	for route, want := range map[string]string{"faculty:10": "cert-10", "": "cert-common"} {
-		task, err := svc.Create(t.Context(), service.TaskRegistration{ServiceID: certID, Title: "Certificate", IdempotencyKey: uuid.NewString(), CertificateRoute: route}, first, "")
+		order.CertificateRoute = route
+		order.IdempotencyKey = "fesmu-certificate:" + uuid.NewString()
+		task, err := svc.CreateFromOrder(ctx, order, first)
 		must(err)
 		if task.QueueID == nil || *task.QueueID != want {
 			t.Errorf("certificate route %q: want %s", route, want)

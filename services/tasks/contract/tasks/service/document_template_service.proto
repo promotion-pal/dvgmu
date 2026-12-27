@@ -50,6 +50,9 @@ message DocumentMdmSource {
 message DocumentPrintFields {
   int64 version_id = 1;
   repeated DocumentField fields = 2;
+  string service_name = 3;
+  bool paper = 4;
+  bool electronic = 5;
 }
 
 message DocumentDraft {
@@ -57,13 +60,10 @@ message DocumentDraft {
   string html = 2;
   string css = 3;
   repeated DocumentField fields = 4;
-  reserved 5, 6, 7;
-  reserved "bindings", "scenarios", "module_template";
+  reserved 5, 6, 7, 10, 11;
+  reserved "bindings", "scenarios", "module_template", "certificate_types", "journal_type";
   repeated int64 auto_pdf_service_ids = 8;
   repeated int64 preparation_service_ids = 9;
-  map<int64, int32> certificate_types = 10;
-  // Registration policy for new services using this version.
-  int32 journal_type = 11;
 }
 
 message DocumentVersion {
@@ -83,10 +83,11 @@ message DocumentTemplate {
   DocumentTemplateServices services = 5;
   // Read-only. The draft service assignments differ from the published ones.
   bool has_unpublished_service_changes = 6;
+  reserved 7, 9;
+  reserved "published_journal_type", "needs_registration_setup";
   // Read-only summary of the latest publication for the service wizard.
-  int32 published_journal_type = 7;
   string published_title = 8;
-  bool needs_registration_setup = 9;
+  int64 published_version_id = 10;
 }
 
 message DocumentTemplateServices {

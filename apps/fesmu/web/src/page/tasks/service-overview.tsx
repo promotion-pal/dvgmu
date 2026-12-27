@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { CertificateDeliveryFields } from "@/features/certificate/certificate-order-dialog";
 import { fieldWidths } from "@/features/tasks/request-layout";
 import type { GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import type { EditorData } from "./ServiceEditor";
@@ -26,11 +28,21 @@ import {
 import { ROUTE } from "@/shared/config/path";
 import { TaskBasicInputs } from "@/features/tasks/task-basic-fields";
 import { TaskRequestField } from "@/features/tasks/task-request-fields";
-import { audiences, sections, formSummary, duration } from "./service-summary";
+import { audiences, sections, deliverySummary, formSummary, duration, type CertificateDelivery } from "./service-summary";
 import type { FormField, TaskBasicFields } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { dictionaryCard } from "./dictionary-shared";
 
+function CertificatePreview({ paper, electronic }: CertificateDelivery) {
+  const [delivery, setDelivery] = useState<"paper" | "electronic">(paper ? "paper" : "electronic");
+  const [copies, setCopies] = useState(1);
+  return (
+    <CertificateDeliveryFields paper={paper} electronic={electronic} delivery={delivery} setDelivery={setDelivery}
+      copies={copies} setCopies={setCopies} />
+  );
+}
+
 type PreviewProps = {
+  delivery?: CertificateDelivery;
   roomPolicy?: GetServiceRoomsResponse;
   onRoomChange?: (code: string, name?: string) => void;
   name: string;
@@ -41,6 +53,7 @@ type PreviewProps = {
   fields: FormField[];
 };
 export function Preview({
+  delivery,
   name,
   description,
   roomPolicy,
@@ -57,19 +70,21 @@ export function Preview({
         <h3 className="text-xl font-semibold">{name}</h3>
         {description && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{description}</p>}
       </div>
-      <TaskBasicInputs basic={basic} confidential={confidential} descriptionRequired={descriptionRequired} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        {fields.map((field, index) => (
-          <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
-            <TaskRequestField
-              onRoomChange={(name) => onRoomChange?.(field.code, name)}
-              roomPolicy={roomPolicy}
-              field={field}
-              name={"preview-" + field.code}
-            />
-          </div>
-        ))}
-      </div>
+      {delivery ? <CertificatePreview {...delivery} /> : <>
+        <TaskBasicInputs basic={basic} confidential={confidential} descriptionRequired={descriptionRequired} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((field, index) => (
+            <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
+              <TaskRequestField
+                onRoomChange={(name) => onRoomChange?.(field.code, name)}
+                roomPolicy={roomPolicy}
+                field={field}
+                name={"preview-" + field.code}
+              />
+            </div>
+          ))}
+        </div>
+      </>}
     </div>
   );
 }
@@ -126,13 +141,15 @@ export function ServiceOverview({ data }: { data: EditorData }) {
       ? `Основная очередь — «${queue.name}».` +
         (exceptions ? " Для отдельных подразделений действуют свои правила." : "")
       : "Выберите основную очередь для новых заявок.";
-  const process = c.stageNames.length
-    ? "Настройте приоритет новых заявок и действия на каждом этапе."
-    : initialName
-      ? `Начальный статус — «${initialName}». Выберите статусы для начала и завершения работы.`
-      : "Выберите начальный статус, приоритет и статусы для начала и завершения работы.";
+  const process = service.certificateJournal
+    ? "Задайте начальный статус и приоритет. Выдачу и отказ регистрируют в журнале."
+    : c.stageNames.length
+      ? "Настройте приоритет новых заявок и действия на каждом этапе."
+      : initialName
+        ? `Начальный статус — «${initialName}». Выберите статусы для начала и завершения работы.`
+        : "Выберите начальный статус, приоритет и статусы для начала и завершения работы.";
   const reminders =
-    service.confidential || c.certificateJournal
+    service.confidential || service.certificateJournal
       ? ""
       : !p || p.warningHours < 0
         ? " Для напоминаний действуют общие настройки портала."
@@ -141,6 +158,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
           : p.notifyOverdue
             ? " Исполнитель получит уведомление о просрочке."
             : " Напоминания отключены.";
+  const advanced = service.certificateJournal ? ["access"] as const : ["access", "stages", "review", "priority", "rooms"] as const;
   const rows = [
     [
       "info",
@@ -167,15 +185,15 @@ export function ServiceOverview({ data }: { data: EditorData }) {
       p?.completionMinutes
         ? `Срок выполнения — ${duration(p.completionMinutes)}.` + reminders
         : "Срок выполнения не задан." +
-          (service.confidential || c.certificateJournal
+          (service.confidential || service.certificateJournal
             ? ""
             : " Здесь можно настроить напоминания исполнителю."),
     ],
     [
       "result",
       FileCheck2Icon,
-      (c.certificateJournal
-        ? "Сотрудник проверяет справку и формирует PDF."
+      (service.certificateJournal
+        ? `Справка с регистрацией в журнале · ${deliverySummary(service)}.`
         : c.pdfTemplate
           ? `Заявитель получит PDF по шаблону «${c.pdfTemplate}».`
           : "Заявитель увидит ответ в своей заявке. Если нужен PDF, выберите шаблон документа.") +
@@ -198,6 +216,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
           </div>
         </div>
         <PreviewDialog
+          delivery={service.certificateJournal ? service : undefined}
           roomPolicy={c.roomPolicy}
           {...service}
           fields={c.form?.fields ?? []}
@@ -218,7 +237,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
         aria-label="Настройки услуги"
         className="min-w-0 divide-y rounded-2xl border bg-card text-card-foreground"
       >
-        {rows.map(([key, Icon, summary]) => (
+        {rows.filter(([key]) => !service.certificateJournal || key !== "form").map(([key, Icon, summary]) => (
           <Link
             key={key}
             to={"?edit=" + key}
@@ -242,7 +261,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
         <details className="min-w-0">
           <summary className="cursor-pointer py-3 text-sm font-medium">Дополнительные настройки</summary>
           <div className={dictionaryCard + " grid gap-3 text-sm"}>
-            {(["access", "stages", "review", "priority", "rooms"] as const).map((key) => (
+            {advanced.map((key) => (
               <Link key={key} to={"?edit=" + key} className="text-primary hover:underline">
                 {sections[key]}
               </Link>

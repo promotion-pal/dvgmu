@@ -39,7 +39,8 @@ const draftSchema = z.object({
   deadline: z.object({
     amount: z.string(), unit: z.number(), inherit: z.boolean(), warning: z.string(), overdue: z.boolean(),
   }),
-  pdfTemplate: z.object({ id, revision: id, title: z.string(), publishedVersionId: id.optional(), certificateType: z.int().optional(), needsSetup: z.boolean().optional() }).optional(),
+  pdfTemplate: z.object({ id, revision: id, title: z.string(), publishedVersionId: id.optional() }).optional(),
+  delivery: z.object({ paper: z.boolean(), electronic: z.boolean() }).optional(),
   next: z.enum(["card", "pdf"]),
   activationChoice: z.boolean().optional(),
 });

@@ -1,6 +1,3 @@
-import { useCatalog } from "@/features/certificate/use-catalog";
-import { typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn";
-import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CertificateOrderStatus as Status } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { useCertificateRequests } from "@/features/tasks/use-certificate-requests";
 import { CertificateCards } from "./certificate-request";
@@ -24,7 +21,8 @@ export default function MyTasksPage() {
   const access = useTaskAccess();
   const rights = access?.rights;
   const target = params.get("certificate");
-  const mine = useCertificateRequests(target);
+  const query = params.toString();
+  const mine = useCertificateRequests(target, query);
   const onIssued = (id: bigint) => {
     mine.issued(id);
     access?.retry();
@@ -39,7 +37,6 @@ export default function MyTasksPage() {
     return next;
   }
   const applicantId = useUserProvider((state) => state.user?.uuid);
-  const query = params.toString();
 
   const loadTasks = useCallback(
     (after: MyTasksCursor | undefined, signal: AbortSignal) =>
@@ -54,14 +51,12 @@ export default function MyTasksPage() {
   const filtered = ["serviceId", "statusId", "priorityId", "createdFrom", "createdTo"].some((k) => params.has(k));
   const unlinked = mine.orders.filter((o) => !o.taskNumber);
   const closed = unlinked.filter((o) => o.status === Status.ISSUED || o.status === Status.CANCELLED);
-  const catalog = useCatalog(!!target || unlinked.length > 0);
-  const nameFor = (order: CertificateOrderEntry) => catalog.label(order.type) || typeLabel(order.type);
   const extra = filtered
     ? []
     : unlinked.filter(
         (o) =>
           closed.includes(o) === completed &&
-          ("справка " + nameFor(o)).toLowerCase().includes(search.trim().toLowerCase()),
+          ("справка " + o.serviceName).toLowerCase().includes(search.trim().toLowerCase()),
       );
   const failure = mine.failed && (
     <p role="alert" className="text-sm">
@@ -83,7 +78,7 @@ export default function MyTasksPage() {
           (mine.loading ? (
             <p role="status">Загружаем заявку…</p>
           ) : order ? (
-            <CertificateCards nameFor={nameFor} key={target} orders={[order]} onIssued={onIssued} target />
+            <CertificateCards key={target} orders={[order]} onIssued={onIssued} target />
           ) : (
             <p>Заявка не найдена.</p>
           ))}
@@ -170,7 +165,7 @@ export default function MyTasksPage() {
         <TaskFilters />
       </details>
       {failure}
-      {extra.length > 0 && <CertificateCards nameFor={nameFor} orders={extra} onIssued={onIssued} />}
+      {extra.length > 0 && <CertificateCards orders={extra} onIssued={onIssued} />}
       <TaskList
         certificates={byNumber}
         onIssued={onIssued}

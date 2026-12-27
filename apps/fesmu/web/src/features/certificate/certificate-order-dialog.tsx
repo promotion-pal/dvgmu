@@ -1,7 +1,7 @@
 import { requestDialog, requestHeader, requestBody, requestFooter } from "@/features/tasks/request-layout";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { Kind } from "./use-catalog";
+import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { useCertificateOrder } from "./certificate.fn";
 import { ENV } from "@/shared/config/env";
 import { ROUTE } from "@/shared/config/path";
@@ -17,29 +17,85 @@ import {
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+
+type Delivery = "paper" | "electronic";
+
+function validCopies(copies: number) {
+  return Number.isInteger(copies) && copies >= 1 && copies <= 10;
+}
+
+export function CertificateDeliveryFields({ delivery, setDelivery, copies, setCopies, ...methods }: {
+  paper: boolean;
+  electronic: boolean;
+  delivery: Delivery;
+  setDelivery: (value: Delivery) => void;
+  copies: number;
+  setCopies: (value: number) => void;
+}) {
+  return (
+    <>
+      <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
+        <legend className="mb-2 font-medium">Способ получения</legend>
+        {(["paper", "electronic"] as const).filter((method) => methods[method]).map((method) => (
+          <label
+            key={method}
+            className="portal-action-row border has-checked:border-primary has-checked:bg-muted flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3"
+          >
+            <input
+              type="radio"
+              className="size-5 shrink-0 accent-brand"
+              name="delivery"
+              value={method}
+              checked={delivery === method}
+              onChange={() => setDelivery(method)}
+            />
+            {method === "paper" ? "Бумажная копия" : "Электронная справка"}
+          </label>
+        ))}
+      </fieldset>
+
+      {delivery === "electronic" && (
+        <p className="text-sm text-muted-foreground">
+          Для выдачи нужна электронная подпись. Скачать подписанную справку на портале пока нельзя.
+        </p>
+      )}
+      {delivery === "paper" && (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="certificate-copies">Количество экземпляров</Label>
+          <Input
+            id="certificate-copies"
+            type="number"
+            min={1}
+            max={10}
+            value={copies || ""}
+            onChange={(event) => setCopies(Number(event.target.value))}
+            className="w-24"
+          />
+          {!validCopies(copies) && <p role="alert" className="text-sm text-destructive">Укажите целое число от 1 до 10.</p>}
+        </div>
+      )}
+    </>
+  );
+}
 
 export function CertificateOrderDialog({
-  items,
-  initial,
+  service,
   onOrdered,
   onClose,
 }: {
-  items: Kind[];
-  initial: Kind;
+  service: Service;
   onOrdered?: () => void;
   onClose: () => void;
 }) {
   const { step, order, receipt } = useCertificateOrder(onOrdered);
-  const [selected, setKind] = useState(initial.type);
-  const kind = items.find((i) => i.type === selected)?.type;
-  const [delivery, setDelivery] = useState<"paper" | "electronic">("paper");
+  const [delivery, setDelivery] = useState<Delivery>(service.paper ? "paper" : "electronic");
   const [copies, setCopies] = useState(1);
+  const valid = service[delivery] && (delivery === "electronic" || validCopies(copies));
   const handleOpenChange = (open: boolean) => {
     if (!open && step !== "loading") onClose();
   };
   const handleSubmit = () => {
-    if (kind && step === "idle") void order(kind, delivery === "paper" ? copies : 1, delivery);
+    if (valid && step === "idle") void order(service, delivery === "paper" ? copies : 1, delivery);
   };
   return (
     <Dialog open onOpenChange={handleOpenChange}>
@@ -70,77 +126,28 @@ export function CertificateOrderDialog({
         ) : (
           <>
             <DialogHeader className={requestHeader}>
-              <DialogTitle className="text-xl font-semibold sm:text-2xl">
-                {items.length === 1 ? "Справка " + initial.label.replace(/^./, c => c.toLowerCase()) : "Заказ справки"}
-              </DialogTitle>
-              <DialogDescription>Выберите, как хотите получить справку.</DialogDescription>
+              <DialogTitle className="text-xl font-semibold wrap-anywhere sm:text-2xl">{service.name}</DialogTitle>
+              <DialogDescription>
+                {service.paper && service.electronic ? "Выберите, как хотите получить справку." : "Проверьте способ получения справки."}
+              </DialogDescription>
             </DialogHeader>
 
             <div className={requestBody + " flex flex-col gap-5"}>
-              {items.length > 1 && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="certificate-kind">Тип справки</Label>
-                  <Select value={String(kind)} onValueChange={(value) => setKind(Number(value) as Kind["type"])}>
-                    <SelectTrigger id="certificate-kind" className="w-full text-left">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {items.map((item) => (
-                        <SelectItem key={item.type} value={String(item.type)}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
-                <legend className="mb-2 font-medium">Способ получения</legend>
-                {(["paper", "electronic"] as const).map((method) => (
-                  <label
-                    key={method}
-                    className="portal-action-row border has-checked:border-primary has-checked:bg-muted flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3"
-                  >
-                    <input
-                      type="radio"
-                      className="size-5 shrink-0 accent-brand"
-                      name="delivery"
-                      value={method}
-                      checked={delivery === method}
-                      onChange={() => setDelivery(method)}
-                    />
-                    {method === "paper" ? "Бумажная копия" : "Электронная справка"}
-                  </label>
-                ))}
-              </fieldset>
-
-              {delivery === "electronic" && (
-                <p className="text-sm text-muted-foreground">
-                  Скачать подписанную справку на портале пока нельзя. Уточните в деканате, как её получить.
-                </p>
-              )}
-              {delivery === "paper" && (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="certificate-copies">Количество экземпляров</Label>
-                  <Input
-                    id="certificate-copies"
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={copies}
-                    onChange={(event) => setCopies(Math.max(1, Number(event.target.value) || 1))}
-                    className="w-24"
-                  />
-                </div>
-              )}
+              <CertificateDeliveryFields
+                paper={service.paper}
+                electronic={service.electronic}
+                delivery={delivery}
+                setDelivery={setDelivery}
+                copies={copies}
+                setCopies={setCopies}
+              />
             </div>
 
             <DialogFooter className={requestFooter}>
               <Button variant="ghost" onClick={() => handleOpenChange(false)}>
                 Отмена
               </Button>
-              <Button disabled={!kind} onClick={handleSubmit}>
+              <Button disabled={!valid} onClick={handleSubmit}>
                 Отправить заявку
               </Button>
             </DialogFooter>

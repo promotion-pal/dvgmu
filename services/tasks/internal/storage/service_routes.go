@@ -39,7 +39,7 @@ func readServiceRoutes(db *gorm.DB, serviceID int64) (models.ServiceRoutes, erro
 func (s *ServiceRoutesStorage) Replace(ctx context.Context, routes models.ServiceRoutes, expectedVersion int64) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, routes.ServiceID).Error; err != nil {
+		if err := tx.Select("id", "certificate_journal", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, routes.ServiceID).Error; err != nil {
 			return err
 		}
 		current, err := readServiceRoutes(tx, routes.ServiceID)
@@ -48,6 +48,9 @@ func (s *ServiceRoutesStorage) Replace(ctx context.Context, routes models.Servic
 		}
 		if current.Version != expectedVersion {
 			return ErrServiceRoutesVersionConflict
+		}
+		if service.CertificateJournal && service.Active && routes.Resolve("").Outcome != models.RouteMatched {
+			return ErrActivationRoute
 		}
 		return writeServiceRoutes(tx, routes)
 	})

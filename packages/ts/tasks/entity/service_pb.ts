@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service.proto.
  */
 export const file_tasks_entity_service: GenFile = /*@__PURE__*/
-  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5ItoDCgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhkKDGNvbmZpZGVudGlhbBgKIAEoCEgCiAEBEhsKDnJlcXVpcmVkX3JvdXRlGAsgASgISAOIAQESIQoUZGVzY3JpcHRpb25fcmVxdWlyZWQYDCABKAhIBIgBARIaChJjb21wbGV0aW9uX21pbnV0ZXMYDSABKAUSFQoNcGRmX2F2YWlsYWJsZRgOIAEoCBIdChBjZXJ0aWZpY2F0ZV90eXBlGA8gASgFSAWIAQFCCQoHX2FjdGl2ZUIRCg9fYXBwbGljYW50X3JvbGVCDwoNX2NvbmZpZGVudGlhbEIRCg9fcmVxdWlyZWRfcm91dGVCFwoVX2Rlc2NyaXB0aW9uX3JlcXVpcmVkQhMKEV9jZXJ0aWZpY2F0ZV90eXBlQo4BChBjb20udGFza3MuZW50aXR5QgxTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
+  fileDesc("Chp0YXNrcy9lbnRpdHkvc2VydmljZS5wcm90bxIMdGFza3MuZW50aXR5IpwECgdTZXJ2aWNlEgoKAmlkGAEgASgDEhQKDGRpcmVjdGlvbl9pZBgCIAEoAxIMCgRjb2RlGAMgASgJEgwKBG5hbWUYBCABKAkSEwoLZGVzY3JpcHRpb24YBSABKAkSEgoKc29ydF9vcmRlchgGIAEoBRITCgZhY3RpdmUYByABKAhIAIgBARIbCg5hcHBsaWNhbnRfcm9sZRgIIAEoCUgBiAEBEhkKEXJlZ2lzdHJhdGlvbl9vbmx5GAkgASgIEhkKDGNvbmZpZGVudGlhbBgKIAEoCEgCiAEBEhsKDnJlcXVpcmVkX3JvdXRlGAsgASgISAOIAQESIQoUZGVzY3JpcHRpb25fcmVxdWlyZWQYDCABKAhIBIgBARIaChJjb21wbGV0aW9uX21pbnV0ZXMYDSABKAUSFQoNcGRmX2F2YWlsYWJsZRgOIAEoCBIbChNjZXJ0aWZpY2F0ZV9qb3VybmFsGBAgASgIEg0KBXBhcGVyGBEgASgIEhIKCmVsZWN0cm9uaWMYEiABKAgSHAoUcHVibGlzaGVkX3ZlcnNpb25faWQYEyABKANCCQoHX2FjdGl2ZUIRCg9fYXBwbGljYW50X3JvbGVCDwoNX2NvbmZpZGVudGlhbEIRCg9fcmVxdWlyZWRfcm91dGVCFwoVX2Rlc2NyaXB0aW9uX3JlcXVpcmVkSgQIDxAQUhBjZXJ0aWZpY2F0ZV90eXBlQo4BChBjb20udGFza3MuZW50aXR5QgxTZXJ2aWNlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
 
 /**
  * @generated from message tasks.entity.Service
@@ -93,9 +93,24 @@ export type Service = Message<"tasks.entity.Service"> & {
   /**
    * Student orders use the certificate journal instead of the generic form.
    *
-   * @generated from field: optional int32 certificate_type = 15;
+   * @generated from field: bool certificate_journal = 16;
    */
-  certificateType?: number | undefined;
+  certificateJournal: boolean;
+
+  /**
+   * @generated from field: bool paper = 17;
+   */
+  paper: boolean;
+
+  /**
+   * @generated from field: bool electronic = 18;
+   */
+  electronic: boolean;
+
+  /**
+   * @generated from field: int64 published_version_id = 19;
+   */
+  publishedVersionId: bigint;
 };
 
 /**

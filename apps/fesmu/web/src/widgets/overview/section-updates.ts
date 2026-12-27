@@ -171,13 +171,13 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
       const { orders } = await certificateClient.certificateMyFetch({}, { signal });
       const ready = orders.find(o => o.status === CertificateOrderStatus.READY);
       if (ready) return {
-        title: "Справка готова",
+        title: ready.serviceName,
         to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+ready.id : ROUTE.MY.CERTIFICATE,
-        detail: ready.deliveryMethod === "electronic" ? "Электронная справка подготовлена" : "Заберите в деканате",
-        urgent: true,
+        detail: ready.deliveryMethod === "electronic" ? "Ожидает подписи" : "Заберите бумажную справку у исполнителя",
+        urgent: ready.deliveryMethod === "paper",
       };
       const order = orders.find(o => o.status === CertificateOrderStatus.ORDERED);
-      if (order) return { title: "Заявка на справку", to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+order.id : ROUTE.MY.CERTIFICATE, detail: "Деканат готовит справку" };
+      if (order) return { title: order.serviceName, to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+order.id : ROUTE.MY.CERTIFICATE, detail: "Исполнитель готовит справку" };
       return summary("Нет активных заказов", "Заказать справку");
     }],
     [ROUTE.SCHEDULA_PLANNER, () => planner(signal)],

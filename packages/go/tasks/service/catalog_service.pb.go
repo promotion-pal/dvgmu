@@ -942,7 +942,6 @@ func (x *SaveServiceConfigurationRequest) GetInitialPdfTemplate() *InitialPdfTem
 
 type InitialPdfTemplate struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	CertificateType    int32                  `protobuf:"varint,3,opt,name=certificate_type,json=certificateType,proto3" json:"certificate_type,omitempty"`
 	PublishedVersionId int64                  `protobuf:"varint,4,opt,name=published_version_id,json=publishedVersionId,proto3" json:"published_version_id,omitempty"`
 	Id                 int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	Revision           int64                  `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
@@ -978,13 +977,6 @@ func (x *InitialPdfTemplate) ProtoReflect() protoreflect.Message {
 // Deprecated: Use InitialPdfTemplate.ProtoReflect.Descriptor instead.
 func (*InitialPdfTemplate) Descriptor() ([]byte, []int) {
 	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *InitialPdfTemplate) GetCertificateType() int32 {
-	if x != nil {
-		return x.CertificateType
-	}
-	return 0
 }
 
 func (x *InitialPdfTemplate) GetPublishedVersionId() int64 {
@@ -1259,12 +1251,11 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"processing\x18\x06 \x01(\v2 .tasks.service.ServiceProcessingR\n" +
 	"processing\x12C\n" +
 	"\x0einitial_stages\x18\a \x03(\v2\x1c.tasks.service.WorkflowStageR\rinitialStages\x12S\n" +
-	"\x14initial_pdf_template\x18\b \x01(\v2!.tasks.service.InitialPdfTemplateR\x12initialPdfTemplate\"\x9d\x01\n" +
-	"\x12InitialPdfTemplate\x12)\n" +
-	"\x10certificate_type\x18\x03 \x01(\x05R\x0fcertificateType\x120\n" +
+	"\x14initial_pdf_template\x18\b \x01(\v2!.tasks.service.InitialPdfTemplateR\x12initialPdfTemplate\"\x8a\x01\n" +
+	"\x12InitialPdfTemplate\x120\n" +
 	"\x14published_version_id\x18\x04 \x01(\x03R\x12publishedVersionId\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
-	"\brevision\x18\x02 \x01(\x03R\brevision\"A\n" +
+	"\brevision\x18\x02 \x01(\x03R\brevisionJ\x04\b\x03\x10\x04R\x10certificate_type\"A\n" +
 	" SaveServiceConfigurationResponse\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"m\n" +

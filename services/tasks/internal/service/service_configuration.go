@@ -7,7 +7,6 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
-	fileenum "fesmu/contract/file/enum"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -40,16 +39,27 @@ func (s *CatalogService) SaveWithProcessing(ctx context.Context, entry models.Se
 	if template != nil && (template.ID <= 0 || template.Revision <= 0) {
 		return 0, ErrInvalidServiceSettings
 	}
-	if template != nil && template.CertificateType != 0 {
-		if template.PublishedVersionID <= 0 || entry.ApplicantRole != "student" || len(stages) > 0 || (entry.ID != 0 && entry.Active) || len(form.GetFields()) > 0 || entry.DescriptionRequired {
-			return 0, invalidDocument("Для справки выберите студентов, один этап и форму без дополнительных полей. Уже созданную услугу сначала отключите.")
+	if entry.CertificateJournal {
+		if !entry.Paper && !entry.Electronic {
+			return 0, invalidDocument("Выберите способ получения справки.")
 		}
-		selected := *template
-		selected.CheckCertificate = func(d *api.DocumentDraft) error {
-			return validateJournalFields(selected.CertificateType, d)
+		if entry.ApplicantRole != "student" || len(stages) > 0 || len(form.GetFields()) > 0 || entry.DescriptionRequired || entry.Confidential {
+			return 0, invalidDocument("Для справки выберите студентов, один этап и форму без дополнительных полей, обязательного описания и режима конфиденциальности.")
 		}
-		template = &selected
-	} else if template != nil && (entry.ID != 0 || entry.Active || template.PublishedVersionID != 0) {
+		if template != nil {
+			if template.PublishedVersionID <= 0 {
+				return 0, invalidDocument("Выберите опубликованный шаблон справки.")
+			}
+			selected := *template
+			selected.CheckCertificate = func(store storage.DocumentTemplates, id int64, d *api.DocumentDraft) error {
+				if err := validateCertificateFields(d.Fields); err != nil {
+					return err
+				}
+				return DocumentTemplates{store}.validateSources(ctx, d.Fields, []int64{id})
+			}
+			template = &selected
+		}
+	} else if entry.Paper || entry.Electronic || (template != nil && (entry.ID != 0 || entry.Active || template.PublishedVersionID != 0)) {
 		return 0, ErrInvalidServiceSettings
 	}
 	if len(stages) > 0 {
@@ -96,18 +106,4 @@ func (s *CatalogService) SaveWithProcessing(ctx context.Context, entry models.Se
 		defaults = *settings
 	}
 	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized), processing, stages, template)
-}
-
-func validateJournalFields(kind int32, d *api.DocumentDraft) error {
-	if err := validateStudyCertificateFields(d.Fields); err != nil {
-		return err
-	}
-	switch fileenum.FileGenerateType(kind) {
-	case fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_STUDY_CERTIFICATE:
-		return nil
-	case fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT:
-		return validateEnrollmentFields(d.Fields)
-	default:
-		return invalidDocument("Выберите доступный вид справки.")
-	}
 }

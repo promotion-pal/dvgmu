@@ -7,14 +7,15 @@ export function allowed(grants, actor, action, scope, now) {
   );
 }
 
-export function resolve({ catalog, routes, templates, executors }, { typeId, facultyCode }) {
-  const item = catalog.find(entry => entry.typeId === typeId);
-  if (!item || item.state !== "active") throw Error("unavailable");
-  if (!templates.includes(typeId)) throw Error("missing_template");
+export function resolve({ catalog, routes, templates, executors }, { serviceId, facultyCode, deliveryMethod }) {
+  const item = catalog.find(entry => entry.serviceId === serviceId);
+  if (!item?.active || !item.certificateJournal) throw Error("unavailable");
+  if (!["paper", "electronic"].includes(deliveryMethod) || !item[deliveryMethod]) throw Error("delivery_unavailable");
+  if (!templates.includes(item.publishedVersionId)) throw Error("missing_template");
 
   const route = routes.find(r => r.serviceId === item.serviceId);
   if (!route) throw Error("missing_route");
-  const rules = route.rules.filter(r => r.active && r.typeId === typeId);
+  const rules = route.rules.filter(r => r.active);
   const exact = rules.filter(r => r.facultyCode != null && r.facultyCode === facultyCode);
   const matches = exact.length ? exact : rules.filter(r => r.facultyCode == null);
   if (!matches.length) throw Error("missing_route");
@@ -22,7 +23,7 @@ export function resolve({ catalog, routes, templates, executors }, { typeId, fac
 
   const { queue } = matches[0];
   return {
-    typeId, title: item.title, serviceId: item.serviceId,
+    serviceId, title: item.title, versionId: item.publishedVersionId, deliveryMethod,
     routeVersion: route.version, queue,
     manual: !executors[queue]?.length,
   };

@@ -40,7 +40,6 @@ export function detachDocumentService(draft: DocumentDraft, serviceId: bigint) {
   draft.preparationServiceIds = (draft.preparationServiceIds ?? []).filter(id => id !== serviceId);
   draft.autoPdfServiceIds = draft.autoPdfServiceIds.filter(id => id !== serviceId);
   const id = String(serviceId);
-  delete draft.certificateTypes[id];
   for (const field of draft.fields) {
     delete field.taskFields[id];
     delete field.serviceValues[id];
@@ -74,8 +73,8 @@ export function pdfWarnings(draft: DocumentDraft, forms: TaskForms, names: Map<s
       } else if (!key && !field.mdmKey) {
         warnings.push("«" + label + "» заполняется вручную. Задайте значение по умолчанию или выберите источник данных.");
       } else if (key.startsWith("registry.")) {
-        if (!warnings.some(w => w.includes("из журнала деканата"))) {
-          warnings.push("Поле «" + label + "» заполняется из журнала деканата. Для студенческой услуги выберите вид справки. Для обычной заявки смените источник данных.");
+        if (!warnings.some(w => w.includes("из журнала справок"))) {
+          warnings.push("Поле «" + label + "» заполняется из журнала справок. Подключите регистрацию в настройках услуги или смените источник для автоматической выдачи.");
         }
       } else if (key === "employee.department" ||
         (key.startsWith("order.") && key !== "order.task_number" && key !== "order.date")) {
@@ -85,7 +84,6 @@ export function pdfWarnings(draft: DocumentDraft, forms: TaskForms, names: Map<s
     if (field.sourceKey !== "task.field") continue;
     for (const serviceId of draft.autoPdfServiceIds) {
       const id = String(serviceId);
-  delete draft.certificateTypes[id];
       const code = field.taskFields[id];
       const fields = forms.get(id);
       if (code && !code.startsWith("@") && fields == null) continue;

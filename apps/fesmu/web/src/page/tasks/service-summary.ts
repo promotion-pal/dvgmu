@@ -1,4 +1,5 @@
 import { ServiceRoomMode } from "@fesmu/contract/tasks/service/service_settings_service_pb";
+import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import {
   FormFieldType,
   TaskTitleMode,
@@ -27,6 +28,29 @@ export const sections = {
   priority: "Правила приоритета",
 };
 export type Section = keyof typeof sections;
+
+export type CertificateDelivery = Pick<Service, "paper" | "electronic">;
+
+export function journalSettings(delivery?: CertificateDelivery) {
+  return { certificateJournal: !!delivery, paper: !!delivery?.paper, electronic: !!delivery?.electronic };
+}
+
+export function deliverySummary({ paper, electronic }: CertificateDelivery) {
+  return [paper && "бумажная копия", electronic && "электронная справка с подписью"].filter(Boolean).join(" или ");
+}
+
+export function journalRestriction(
+  service: Pick<Service, "applicantRole" | "confidential" | "descriptionRequired">,
+  stages: boolean,
+  fields: number,
+  roomMode?: ServiceRoomMode,
+) {
+  if (service.applicantRole !== "student" || stages) return "Для журнала справок выберите студентов и один этап обработки.";
+  if (service.confidential) return "Отключите конфиденциальный режим. Заказы видны сотрудникам с доступом к журналу.";
+  if (fields || service.descriptionRequired) return "Для заказа справки уберите дополнительные поля и обязательное описание из формы заявки.";
+  if (roomMode && roomMode !== ServiceRoomMode.NONE) return "Для заказа справки отключите выбор помещения.";
+  return "";
+}
 
 export function duration(minutes = 0) {
   if (!minutes) return "Без срока";

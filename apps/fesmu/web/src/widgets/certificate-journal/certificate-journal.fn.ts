@@ -1,30 +1,20 @@
 import { useState } from "react";
 import { ConnectError, createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
-import {
-    CertificateOrderStatus,
-    CertificateService,
-} from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
+import type { CertificateCatalogEntry, CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
+import { UserRole, UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { UserService } from "@fesmu/contract/mdm/service/user.service_pb";
+import { useCan } from "@/features/access";
+import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
+import { useUserProvider } from "@/features/provider/user.provider";
 import { useFetchState } from "@/features/lib/fetch";
-import { CERTIFICATE_STATUS, downloadFile } from "@/features/certificate/certificate.fn";
+import { CERTIFICATE_STATUS, certificateClient, downloadFile } from "@/features/certificate/certificate.fn";
 import type { PrintValues } from "./certificate-print-values";
 import { connectTransport } from "@/shared/config/api";
 
-const certificateClient = createClient(CertificateService, connectTransport);
 const mdmClient = createClient(UserService, connectTransport);
-
-/** Справки, которые можно заказать и выдать. */
-const CERTIFICATE_TYPES = [
-    { type: FileGenerateType.WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT, label: "О зачислении" },
-    { type: FileGenerateType.WORD_GEN_STUDY_CERTIFICATE, label: "Об обучении" },
-] as const;
-
-const typeLabel = (type: FileGenerateType) =>
-    CERTIFICATE_TYPES.find((t) => t.type === type)?.label ?? "Справка";
 
 const STATUS_LABEL = Object.fromEntries(
     Object.entries(CERTIFICATE_STATUS).map(([k, v]) => [k, v.label]),
@@ -33,6 +23,9 @@ const STATUS_LABEL = Object.fromEntries(
 const errorText = (error: unknown) => ConnectError.from(error).rawMessage;
 
 const useCertificateJournal = (taskNumber?: string) => {
+    const actorId = useUserProvider(user => user.userId);
+    const canView = useCan(PermissionSection.CERTIFICATE, PermissionAction.FETCH);
+    const canIssue = useCan(PermissionSection.CERTIFICATE, PermissionAction.POST);
     const orders = useFetchState<CertificateOrderEntry>();
     const [status, setStatus] = useState<CertificateOrderStatus>(CertificateOrderStatus.ORDERED);
     const [busy, setBusy] = useState<bigint | null>(null);
@@ -76,7 +69,9 @@ const useCertificateJournal = (taskNumber?: string) => {
     // Печать: документ скачивается, заказ — «готова к выдаче» (повторно — перепечатка).
     const print = (order: CertificateOrderEntry, values?: PrintValues) =>
         act(order, async () => {
-            const response = await certificateClient.certificatePrint({ id: order.id, ...values });
+            const response = await certificateClient.certificatePrint({
+                id: order.id, versionId: order.versionId, manual: values?.manual,
+            });
             downloadFile(response.fileName, response.content);
             if (order.status === CertificateOrderStatus.ORDERED) {
                 toast.success(order.deliveryMethod === "electronic" ? "Справка ожидает подписи" : `Готова к выдаче: ${order.studentName}. Студент увидит это в кабинете.`);
@@ -99,16 +94,16 @@ const useCertificateJournal = (taskNumber?: string) => {
     };
 
     // Сформировать за студента: сразу записывается выданной.
-    const orderFor = async (student: User, type: FileGenerateType, copies: number, values?: PrintValues) => {
+    const orderFor = async (student: User, serviceId: bigint, copies: number, values: PrintValues) => {
         try {
-            const response = await certificateClient.certificateOrder({ userId: student.id, type, copies, ...values });
+            const response = await certificateClient.certificateOrder({ userId: student.id, serviceId, copies, deliveryMethod: "paper", ...values });
             if (!response.success) {
                 toast.error(response.message || "Не удалось сформировать справку");
                 return false;
             }
             downloadFile(response.fileName, response.content);
             toast.success("Справка сформирована и выдана");
-            await fetch();
+            if (canView) await fetch();
             return true;
         } catch (error) {
             toast.error(`Не удалось сформировать справку: ${errorText(error)}`);
@@ -116,25 +111,33 @@ const useCertificateJournal = (taskNumber?: string) => {
         }
     };
 
-    return { orders, status, changeStatus, fetch, print, issue, cancel, busy, scope, orderFor };
+    return { actorId, canView, canIssue, orders, status, changeStatus, fetch, print, issue, cancel, busy, scope, orderFor };
 };
 
 /** Список пользователей MDM для выбора студента. */
 const useStudentPicker = () => {
     const users = useFetchState<User>();
+    const actorId = useUserProvider(user => user.userId);
+    const [services, setServices] = useState<CertificateCatalogEntry[]>([]);
     const load = async () => {
-        if (users.list.length > 0) return;
         users.setLoading(true);
+        users.setError(false);
         try {
-            const response = await mdmClient.userFetch({});
-            users.setList(response.users);
+            const [catalog, students] = await Promise.all([
+                certificateClient.certificateCatalog({}),
+                users.list.length ? users.list : mdmClient.userFetch({}).then(({ users }) =>
+                    users.filter(u => u.id !== actorId && u.status === UserStatus.ACTIVE && u.roles.includes(UserRole.STUDENT))),
+            ]);
+            setServices(catalog.services);
+            users.setList(students);
         } catch (error) {
-            toast.error(`Не удалось загрузить пользователей: ${errorText(error)}`);
+            users.setError(true);
+            toast.error(`Не удалось загрузить данные для выдачи: ${errorText(error)}`);
         } finally {
             users.setLoading(false);
         }
     };
-    return { users, load };
+    return { users, services, load };
 };
 
-export { CERTIFICATE_TYPES, STATUS_LABEL, typeLabel, useCertificateJournal, useStudentPicker };
+export { STATUS_LABEL, useCertificateJournal, useStudentPicker };

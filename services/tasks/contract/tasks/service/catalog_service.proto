@@ -118,7 +118,8 @@ message SaveServiceConfigurationRequest {
 }
 
 message InitialPdfTemplate {
-  int32 certificate_type = 3;
+  reserved 3;
+  reserved "certificate_type";
   int64 published_version_id = 4;
   int64 id = 1;
   int64 revision = 2;

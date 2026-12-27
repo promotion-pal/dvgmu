@@ -21,17 +21,17 @@ type Processing struct {
 }
 
 type ServiceConfiguration struct {
-	PublishedCertificate              *InitialPDFTemplate
-	Rooms                             []models.ServiceRoom
-	Processing                        Processing
-	ExecutorCount                     int32
-	PDFTemplate                       string
-	ReviewEnabled, CertificateJournal bool
-	Warnings, StageNames              []string
-	Entry                             models.Service
-	Form                              models.ServiceFormVersion
-	Settings                          models.ServiceSettings
-	Routes                            models.ServiceRoutes
+	PublishedCertificate *InitialPDFTemplate
+	Rooms                []models.ServiceRoom
+	Processing           Processing
+	ExecutorCount        int32
+	PDFTemplate          string
+	ReviewEnabled        bool
+	Warnings, StageNames []string
+	Entry                models.Service
+	Form                 models.ServiceFormVersion
+	Settings             models.ServiceSettings
+	Routes               models.ServiceRoutes
 }
 
 func (c ServiceConfiguration) Version() string {
@@ -41,7 +41,7 @@ func (c ServiceConfiguration) Version() string {
 	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%t/%t/%t/%q/%d/%d/%d/%d",
 		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.Confidential, entry.RequiredRoute, entry.DescriptionRequired, entry.ApplicantRole,
 		c.Form.Version, c.Routes.Version, c.Settings.InitialStatusID, c.Settings.DefaultPriorityID)
-	data += fmt.Sprintf("/%v", c.Processing)
+	data += fmt.Sprintf("/%v/%t/%t/%t/%d", c.Processing, entry.CertificateJournal, entry.Paper, entry.Electronic, entry.PublishedVersionID)
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
 }
 
@@ -77,6 +77,19 @@ func readServiceConfiguration(tx *gorm.DB, id int64, lock string) (ServiceConfig
  LEFT JOIN service_complete_transitions c ON c.service_id=s.id WHERE s.id=?`, id).Scan(&config.Processing).Error; err != nil {
 		return config, err
 	}
+	if config.Entry.CertificateJournal {
+		var binding InitialPDFTemplate
+		if err := tx.Raw(`SELECT t.id,t.revision,v.id AS published_version_id
+ FROM service_document_templates b JOIN document_templates t ON t.id=b.template_id
+ JOIN document_versions v ON v.template_id=t.id
+ WHERE b.service_id=? AND b.published ORDER BY v.version DESC LIMIT 1`, id).Scan(&binding).Error; err != nil {
+			return config, err
+		}
+		if binding.ID != 0 {
+			config.PublishedCertificate = &binding
+			config.Entry.PublishedVersionID = binding.PublishedVersionID
+		}
+	}
 	config.Routes, err = readServiceRoutes(tx, id)
 	return config, err
 }
@@ -87,6 +100,12 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		current := ServiceConfiguration{Processing: Processing{WarningHours: -1}, Form: models.ServiceFormVersion{Schema: "{}"}}
 		creating := entry.ID == 0
+		if !creating && template != nil && entry.CertificateJournal {
+			// PublishChecked also locks the template before locking the service.
+			if err := tx.Exec("SELECT id FROM document_templates WHERE id=? FOR UPDATE", template.ID).Error; err != nil {
+				return err
+			}
+		}
 		if creating {
 			if entry.ApplicantRole == "" {
 				entry.ApplicantRole = "all"
@@ -110,11 +129,24 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			if current.Version() != expectedVersion {
 				return ErrServiceConfigurationVersionConflict
 			}
+			if current.Entry.CertificateJournal {
+				if !entry.CertificateJournal {
+					return ErrJournalBinding
+				}
+				if template != nil {
+					existing := current.PublishedCertificate
+					if existing == nil || existing.ID != template.ID || existing.Revision != template.Revision || existing.PublishedVersionID != template.PublishedVersionID {
+						return ErrTemplateConflict
+					}
+				}
+			} else if entry.CertificateJournal && (current.Entry.Active || current.Entry.RoomMode != models.ServiceRoomNone) {
+				return ErrJournalUnavailable
+			}
 		}
 
 		// Existing tasks retain the access mode captured on submission.
 		if entry != current.Entry {
-			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential", "required_route", "description_required").
+			if err := tx.Model(&entry).Select("direction_id", "code", "name", "description", "sort_order", "active", "applicant_role", "confidential", "required_route", "description_required", "certificate_journal", "paper", "electronic").
 				Updates(&entry).Error; err != nil {
 				return err
 			}
@@ -150,9 +182,11 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 				return err
 			}
 		}
-		if template != nil && template.CertificateType != 0 {
-			if err := template.linkPublishedCertificate(tx, entry.ID, creating); err != nil {
-				return err
+		if entry.CertificateJournal {
+			if creating || !current.Entry.CertificateJournal {
+				if err := connectJournal(tx, entry.ID, template); err != nil {
+					return err
+				}
 			}
 		} else if template != nil {
 			if err := template.linkDraft(tx, entry.ID); err != nil {
@@ -169,8 +203,8 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			}
 			return tx.Create(&workflow).Error
 		}
-		if entry.Active && (creating || !current.Entry.Active) {
-			return checkActivationRoute(tx, entry.ID)
+		if entry.Active && (creating || !current.Entry.Active || entry.CertificateJournal) {
+			return checkActivationRoute(tx, entry.ID, entry.CertificateJournal)
 		}
 		return nil
 	})
@@ -179,7 +213,12 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 
 var ErrActivationRoute = errors.New("Для включения услуги выберите одну активную очередь по умолчанию или настройте этапы.")
 
-func checkActivationRoute(tx *gorm.DB, id int64) error {
+func checkActivationRoute(tx *gorm.DB, id int64, journal bool) error {
+	if journal {
+		if err := checkJournalSettings(tx, id); err != nil {
+			return err
+		}
+	}
 	workflow, err := readServiceWorkflow(tx, id)
 	if err != nil {
 		return err
@@ -239,40 +278,26 @@ func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
 		}
 	}
 	var state struct {
-		ExecutorCount                               int32
-		PDFTemplate                                 string
-		ReviewEnabled, NeedsPDF, CertificateJournal bool
+		ExecutorCount           int32
+		PDFTemplate             string
+		ReviewEnabled, NeedsPDF bool
 	}
 	if err := tx.Raw(`SELECT
  (SELECT count(DISTINCT user_uuid) FROM effective_direction_access WHERE direction_id=? AND role='executor') AS executor_count,
  EXISTS(SELECT FROM service_result_review_settings WHERE service_id=?) AS review_enabled,
- EXISTS(SELECT FROM certificate_services WHERE service_id=?) AS certificate_journal,
  EXISTS(SELECT FROM service_workflows w,jsonb_array_elements(w.stages) st,jsonb_array_elements(st->'actions') act
  WHERE w.service_id=? AND act->>'issue_result_pdf'='true') AS needs_pdf,
  (SELECT CASE WHEN (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(b.service_id::text)
  THEN v.snapshot->>'title' END FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
- WHERE b.service_id=? AND b.published ORDER BY v.version DESC LIMIT 1) AS pdf_template`, c.Entry.DirectionID, c.Entry.ID, c.Entry.ID, c.Entry.ID, c.Entry.ID).Scan(&state).Error; err != nil {
+ WHERE b.service_id=? AND b.published ORDER BY v.version DESC LIMIT 1) AS pdf_template`, c.Entry.DirectionID, c.Entry.ID, c.Entry.ID, c.Entry.ID).Scan(&state).Error; err != nil {
 		return err
-	}
-	c.CertificateJournal = state.CertificateJournal
-	if c.CertificateJournal {
-		var binding InitialPDFTemplate
-		if err := tx.Raw(`SELECT t.id,t.revision,v.id AS published_version_id,j.type_id AS certificate_type
- FROM certificate_services j JOIN service_document_templates b ON b.service_id=j.service_id AND b.published
- JOIN document_templates t ON t.id=b.template_id JOIN document_versions v ON v.template_id=t.id
- WHERE j.service_id=? ORDER BY v.version DESC LIMIT 1`, c.Entry.ID).Scan(&binding).Error; err != nil {
-			return err
-		}
-		if binding.ID != 0 {
-			c.PublishedCertificate = &binding
-		}
 	}
 	c.ExecutorCount, c.PDFTemplate, c.ReviewEnabled = state.ExecutorCount, state.PDFTemplate, state.ReviewEnabled
 	if len(rows) == 0 {
 		if c.ExecutorCount == 0 {
 			c.Warnings = append(c.Warnings, "Нет исполнителей направления")
 		}
-		if c.Processing.CompleteTo == 0 {
+		if c.Processing.CompleteTo == 0 && !c.Entry.CertificateJournal {
 			c.Warnings = append(c.Warnings, "Нет перехода завершения")
 		}
 	}

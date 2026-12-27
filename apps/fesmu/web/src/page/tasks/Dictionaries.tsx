@@ -383,12 +383,14 @@ function ServiceList({ user, directions, queueNames }: Awaited<ReturnType<typeof
                         <PencilIcon />
                       </Link>
                     </Button>
-                    <DeleteDictionaryEntry
-                      name={service.name}
-                      description="Вместе с услугой будут удалены её форма, настройки и маршруты."
-                      remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
-                      onDeleted={() => setVersion((previous) => previous + 1)}
-                    />
+                    {!service.certificateJournal && (
+                      <DeleteDictionaryEntry
+                        name={service.name}
+                        description="Вместе с услугой будут удалены её форма, настройки и маршруты."
+                        remove={() => taskCatalog.deleteService({ id: service.id }, taskCallOptions)}
+                        onDeleted={() => setVersion((previous) => previous + 1)}
+                      />
+                    )}
                   </div>,
                 ],
               }))]}

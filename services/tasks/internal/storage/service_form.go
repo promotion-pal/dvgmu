@@ -54,8 +54,17 @@ func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVer
 	nextVersion := expectedVersion + 1
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id", "description_required").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
+		if err := tx.Select("id", "description_required", "certificate_journal").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
 			return err
+		}
+		if service.CertificateJournal {
+			var hasFields bool
+			if err := tx.Raw("SELECT COALESCE(jsonb_array_length(?::jsonb->'fields'),0)>0", schema).Scan(&hasFields).Error; err != nil {
+				return err
+			}
+			if hasFields {
+				return ErrJournalOptions
+			}
 		}
 		if descriptionHidden && service.DescriptionRequired {
 			return ErrDescriptionRequired

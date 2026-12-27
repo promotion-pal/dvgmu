@@ -13,25 +13,27 @@ SELECT to_regclass('public.tasks_demo_initialized') IS NULL AS first_run \gset
 DO $$ BEGIN
   IF current_database() <> 'tasks' OR EXISTS (SELECT FROM tasks)
     OR EXISTS (SELECT FROM direction_access) OR EXISTS (SELECT FROM queue_view_access)
-    OR (SELECT array_agg(code::text ORDER BY id) FROM services) IS DISTINCT FROM ARRAY['certificate-6','certificate-7']
+    OR (SELECT array_agg(code::text ORDER BY id) FROM services) IS DISTINCT FROM ARRAY['study-certificate','enrollment-certificate']
     OR (SELECT count(*) FROM directions) <> 1
+    OR (SELECT count(*) FROM service_document_templates WHERE published AND draft) <> 2
     OR (SELECT count(*) FROM document_versions) <> 6
     OR NOT EXISTS (SELECT FROM document_templates WHERE id=1 AND revision=5)
   THEN RAISE EXCEPTION 'Ожидался исходный каталог после миграций. Демо не загружено.';
   END IF;
 END $$;
 CREATE TABLE tasks_demo_initialized (created_at timestamptz DEFAULT now());
+CREATE TEMP TABLE demo_certificate_templates ON COMMIT DROP AS
+SELECT s.code, b.template_id FROM service_document_templates b JOIN services s ON s.id=b.service_id;
 DELETE FROM service_document_templates WHERE service_id IN (1,2);
-DELETE FROM certificate_services WHERE service_id IN (1,2);
 DELETE FROM service_routes WHERE service_id IN (1,2);
 DELETE FROM service_start_transitions WHERE service_id IN (1,2);
 DELETE FROM service_complete_transitions WHERE service_id IN (1,2);
 DELETE FROM service_settings WHERE service_id IN (1,2);
-DELETE FROM services WHERE code IN ('certificate-6','certificate-7');
+DELETE FROM services WHERE code IN ('study-certificate','enrollment-certificate');
 DELETE FROM queues WHERE code IN ('cert-10','cert-20','cert-30','cert-40','cert-71','cert-common');
 DELETE FROM directions WHERE code='fesmu-certificates';
 DELETE FROM priorities WHERE code='certificate-standard';
-DELETE FROM statuses WHERE code IN ('certificate-new','certificate-processing','certificate-done','certificate-ready','certificate-refused');
+DELETE FROM statuses WHERE code IN ('certificate-new','certificate-processing','certificate-done','certificate-ready','certificate-refused','certificate-signature');
 
 INSERT INTO directions (id, code, name, active, sort_order, review_queue_code) VALUES
   (1, 'dir-c693e1e0e3e624220c22a112', 'Административно-хозяйственная часть', true, 1, NULL),
@@ -58,7 +60,8 @@ INSERT INTO statuses (id, code, name, color, active, terminal, sort_order) VALUE
   (10, 'status-22df893c8c0bc262a15aab17', 'Отменена', '#94A3B8', true, true, 0),
   (11, 'certificate-ready', 'Справка готова к выдаче', '', true, false, 0),
   (12, 'certificate-done', 'Справка выдана', '', true, true, 0),
-  (13, 'certificate-refused', 'В выдаче справки отказано', '', true, true, 0);
+  (13, 'certificate-refused', 'В выдаче справки отказано', '', true, true, 0),
+  (14, 'certificate-signature', 'Ожидает подписи', '', true, false, 0);
 
 INSERT INTO priorities (id, code, name, active, sort_order) VALUES
   (1, 'priority-ef5d39c3a93396b0834ab4b7', 'Низкий', true, 1),
@@ -69,12 +72,16 @@ INSERT INTO priorities (id, code, name, active, sort_order) VALUES
 INSERT INTO services (id, code, name, active, room_mode, sort_order, description, confidential, direction_id, warning_hours, applicant_role, notify_overdue, required_route, auto_priority_rules, description_required, sla_completion_minutes) VALUES
   (1, 'service-341d8a12', 'Ремонт оборудования', true, 'none', 0, 'Если в аудитории или кабинете сломалось оборудование, укажите помещение и опишите неисправность.', false, 1, 12, 'all', true, false, '{}', true, 4320),
   (2, 'service-964fccfe', 'Согласование командировки', true, 'none', 0, 'Подайте заявку на командировку. Её последовательно рассмотрят заведующий кафедрой, деканат и бухгалтерия.', false, 2, -1, 'staff', false, false, '{}', true, 7200),
-  (3, 'service-b3bcb3f0', 'Справка об обучении', true, 'none', 0, 'Справка, подтверждающая обучение в университете, для предъявления по месту требования.', false, 3, -1, 'student', false, false, '{}', false, 4320);
+  (3, 'study-certificate', 'Справка об обучении', true, 'none', 0, 'Справка, подтверждающая обучение в университете, для предъявления по месту требования.', false, 3, -1, 'student', false, false, '{}', false, 4320),
+  (4, 'enrollment-certificate', 'Справка о зачислении', true, 'none', 0, 'Справка с номером и датой приказа о зачислении в университет.', false, 3, -1, 'student', false, false, '{}', false, 4320);
+
+UPDATE services SET certificate_journal=true, paper=true, electronic=true WHERE id IN (3,4);
 
 INSERT INTO service_settings (service_id, initial_status_id, default_priority_id) VALUES
   (1, 1, 2),
   (2, 3, 2),
-  (3, 1, 2);
+  (3, 1, 2),
+  (4, 1, 2);
 
 INSERT INTO service_form_versions (schema, version, service_id) VALUES
   ('{
@@ -178,6 +185,8 @@ INSERT INTO service_form_versions (schema, version, service_id) VALUES
     "descriptionHidden": true
   }
 }', 1, 3);
+INSERT INTO service_form_versions (schema, version, service_id)
+SELECT schema, version, 4 FROM service_form_versions WHERE service_id=3;
 
 INSERT INTO service_routes (rules, version, service_id) VALUES
   ('[
@@ -192,14 +201,18 @@ INSERT INTO service_routes (rules, version, service_id) VALUES
     "queue_id": "queue-17ea1666096d18f9e5e580a2"
   }
 ]', 1, 3);
+INSERT INTO service_routes (rules, version, service_id)
+SELECT rules, version, 4 FROM service_routes WHERE service_id=3;
 
 INSERT INTO service_start_transitions (service_id, to_status_id, from_status_id) VALUES
   (1, 2, 1),
-  (3, 2, 1);
+  (3, 2, 1),
+  (4, 2, 1);
 
 INSERT INTO service_complete_transitions (service_id, to_status_id, from_status_id) VALUES
   (1, 8, 2),
-  (3, 8, 2);
+  (3, 8, 2),
+  (4, 8, 2);
 
 INSERT INTO service_workflows (stages, version, service_id) VALUES
   ('[
@@ -290,9 +303,6 @@ INSERT INTO service_workflows (stages, version, service_id) VALUES
   }
 ]', 1, 2);
 
-INSERT INTO certificate_services (type_id, service_id) VALUES
-  (6, 3);
-
 INSERT INTO direction_access (role, reason, user_uuid, granted_by, direction_id) VALUES
   ('executor', 'Демонстрационный стенд', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', 1),
   ('assigner', 'Демонстрационный стенд', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 1),
@@ -318,12 +328,9 @@ INSERT INTO queue_view_access (reason, user_uuid, granted_by, queue_code) VALUES
   ('Демонстрационный стенд', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'queue-17ea1666096d18f9e5e580a2'),
   ('Демонстрационный стенд', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'queue-17ea1666096d18f9e5e580a2');
 
-
-UPDATE document_templates SET revision=revision+1,
-  draft=draft || '{"certificateTypes":{"3":6}}'::jsonb WHERE id=1;
-INSERT INTO document_versions(template_id,version,snapshot,created_by)
-SELECT id,6,draft,'00000000-0000-4000-8000-000000000001' FROM document_templates WHERE id=1;
-INSERT INTO service_document_templates(service_id,template_id,draft,published) VALUES (3,1,true,true);
+INSERT INTO service_document_templates(service_id,template_id,draft,published)
+SELECT s.id, t.template_id, true, true
+FROM services s JOIN demo_certificate_templates t ON t.code=s.code;
 SELECT setval('directions_id_seq',max(id)) FROM directions;
 SELECT setval('priorities_id_seq',max(id)) FROM priorities;
 SELECT setval('statuses_id_seq',max(id)) FROM statuses;

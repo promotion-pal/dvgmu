@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { CertificateOrderStatus as Status } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import { certificateStatus } from "@/features/certificate/certificate.fn";
-import { useCan } from "@/features/access";
-import { PermissionAction, PermissionSection } from "@/shared/config/permissions";
+import { certificateRegistration, certificateStatus } from "@/features/certificate/certificate.fn";
 import { Button } from "@/shared/ui/button";
-import { CancelDialog, StudyPrintDialog, useCertificateJournal } from "@/widgets/certificate-journal";
+import { CancelDialog, CertificatePrintDialog, useCertificateJournal } from "@/widgets/certificate-journal";
 import { dictionaryCard } from "./dictionary-shared";
 
 export function CertificateActions({ number }: { number: string }) {
-  const view = useCan(PermissionSection.CERTIFICATE, PermissionAction.FETCH);
-  const issue = useCan(PermissionSection.CERTIFICATE, PermissionAction.POST);
   const journal = useCertificateJournal(number);
+  const { canView: view, canIssue: issue } = journal;
   const [dialog, show] = useState<"print" | "cancel">();
   useEffect(() => {
     if (view) void journal.fetch();
@@ -32,19 +29,21 @@ export function CertificateActions({ number }: { number: string }) {
           <p role="alert">{error ? "Не удалось загрузить заказ." : "Заказ недоступен. Проверьте доступ к справкам факультета."}</p>
           <Button className="w-fit" variant="outline" onClick={() => journal.fetch()}>Обновить</Button>
         </> : <>
-          <p>{order.studentName}{order.registryNumber && " · № " + order.registryNumber}</p>
+          <p>{order.studentName}{order.registryNumber && " · " + certificateRegistration(order)}</p>
+          <p className="text-sm">{electronic ? "Электронная справка" : `Бумажная копия · ${order.copies} экз.`}</p>
           <p className="text-sm text-muted-foreground">
             {pending ? "Проверьте данные перед оформлением справки." : ready && electronic ? certificateStatus(order).label + ". Выдача без электронной подписи недоступна."
               : ready ? "Справка готова. Отметьте выдачу, когда студент заберёт документ."
               : order.status === Status.ISSUED ? "Справка выдана." : "В выдаче отказано. " + order.cancelReason}
           </p>
-          {issue && <div className="flex flex-wrap gap-2">
-            {ready && !electronic && <Button disabled={busy} onClick={() => journal.issue(order)}>Отметить выдачу</Button>}
-            {order.status !== Status.CANCELLED && <Button variant={pending ? "default" : "outline"} disabled={busy} onClick={() => show("print")}>
-              {pending ? "Подготовить справку" : "Распечатать повторно"}
+          {issue && order.studentMdmId !== journal.actorId && <div className="flex flex-wrap gap-2">
+            {ready && order.deliveryMethod === "paper" && <Button disabled={busy} onClick={() => journal.issue(order)}>Отметить выдачу</Button>}
+            {order.status !== Status.CANCELLED && <Button variant={pending ? "default" : "outline"} disabled={busy}
+              onClick={() => pending ? show("print") : void journal.print(order)}>
+              {pending ? "Подготовить справку" : electronic ? "Скачать для подписи" : "Распечатать повторно"}
             </Button>}
             {(pending || ready) && <Button disabled={busy} variant="outline" onClick={() => show("cancel")}>Отклонить</Button>}
-            {dialog === "print" && <StudyPrintDialog order={order} busy={busy} onClose={() => show(undefined)} onSubmit={values => journal.print(order, values)} />}
+            {pending && dialog === "print" && <CertificatePrintDialog order={order} busy={busy} onClose={() => show(undefined)} onSubmit={values => journal.print(order, values)} />}
             {dialog === "cancel" && <CancelDialog order={order} onClose={() => show(undefined)} onSubmit={journal.cancel} />}
           </div>}
         </>}

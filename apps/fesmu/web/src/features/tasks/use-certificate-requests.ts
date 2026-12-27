@@ -7,7 +7,7 @@ import { certificateClient } from "@/features/certificate/certificate.fn";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { ACCESS } from "@/shared/config/access";
 
-export function useCertificateRequests(target?: string | null) {
+export function useCertificateRequests(target?: string | null, listQuery?: string) {
   const user = useUserProvider((s) => s.user?.uuid);
   const student = useUserProvider((s) => s.hasRole(...ACCESS.STUDENT));
   const [revision, reload] = useState(0);
@@ -48,7 +48,7 @@ export function useCertificateRequests(target?: string | null) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [revision, user, student, target]);
+  }, [revision, user, student, target, listQuery]);
   const current = data?.owner === user ? data : undefined;
   return {
     orders: current?.orders ?? [],

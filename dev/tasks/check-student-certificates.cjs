@@ -11,15 +11,29 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       const uuid = "11111111-1111-4111-8111-111111111112";
+      const service = {
+        id: "9007199254740993",
+        directionId: "1",
+        name: "Справка о стипендии",
+        active: true,
+        certificateJournal: true,
+        publishedVersionId: "101",
+        paper: true,
+        electronic: true,
+      };
+      const electronic = { ...service, id: "87", name: "Расчёт стипендии", paper: false };
+      const paper = { ...service, id: "88", name: "Выписка", electronic: false };
       const task = {
         uuid,
-        title: "Справка об обучении",
+        title: service.name,
         number: "REQ-42",
         description: "Заказ справки №700. Бумажная копия",
       };
       const order = {
         id: "700",
-        type: 6,
+        serviceId: service.id,
+        serviceName: service.name,
+        versionId: service.publishedVersionId,
         deliveryMethod: "paper",
         copies: 2,
         faculty: "Лечебный",
@@ -29,9 +43,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       const old = { ...order, id: "701", status: 2 };
       let registered = false,
         confirmations = 0,
-        submissions = 0;
-      const kind = { type: 6, label: "Об обучении", archived: false };
-      await page.route("**/certificate-catalog", (r) => r.fulfill({ json: [kind] }));
+        submissions = 0,
+        electronicSubmissions = 0;
       await page.route(/\/(contract\.|tasks\.service\.)/, async (r) => {
         const method = r.request().url().split("/").pop();
         let json = {};
@@ -43,10 +56,28 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             json = { directions: [{ id: "1", name: "Справки", active: true }] };
             break;
           case "ListRequestServices":
-            json = { services: [{ id: "12", directionId: "1", name: "Тест", certificateType: 6, active: true }] };
+            json = {
+              services: [
+                service, electronic, paper,
+                { ...service, id: "89", name: "Без публикации", publishedVersionId: "0" },
+                { ...service, id: "90", name: "Неактивная", active: false },
+                { ...service, id: "91", name: "Нет доставки", paper: false, electronic: false },
+                { ...service, id: "92", name: "Только регистратор", registrationOnly: true },
+              ],
+            };
             break;
           case "CertificateOrder": {
             const body = r.request().postDataJSON();
+            assert(!("type" in body));
+            assert.equal(body.versionId, service.publishedVersionId);
+            if (body.serviceId === electronic.id) {
+              assert.equal(body.deliveryMethod, "electronic");
+              assert.equal(body.copies, 1);
+              electronicSubmissions++;
+              json = { success: true, order: { ...order, id: "702", serviceId: electronic.id, serviceName: electronic.name, deliveryMethod: "electronic", copies: 1 } };
+              break;
+            }
+            assert.equal(body.serviceId, service.id);
             assert.equal(body.deliveryMethod, "paper");
             assert.equal(body.copies, 2);
             submissions++;
@@ -66,11 +97,14 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             json = {
               tasks:
                 registered &&
-                r.request().postDataJSON().search !== "об обучении" &&
+                r.request().postDataJSON().search !== "о стипендии" &&
                 !!r.request().postDataJSON().completed === (order.status === 2)
                   ? [task]
                   : [],
             };
+            break;
+          case "GetMyTaskHistory":
+            if (order.deliveryMethod === "electronic") json = { events: [{ kind: "certificate_signature" }] };
             break;
           case "GetMyTask":
             json = { task, statusName: "Заказана" };
@@ -86,11 +120,27 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       const my = origin + "/lk/tasks/my";
       await page.goto(my);
       await page.getByRole("link", { name: "Подать заявку", exact: true }).click();
-      await button("Заказать справку «Об обучении»").click();
       const dlg = page.getByRole("dialog");
+      await button(`Заказать справку «${paper.name}»`).click();
+      assert.equal(await dlg.getByRole("radio").count(), 1);
+      assert(await dlg.getByRole("radio", { name: "Бумажная копия" }).isChecked());
+      await button("Отмена").click();
+      await dlg.waitFor({ state: "detached" });
+      assert.equal(await page.getByRole("button", { name: /Заказать справку/ }).count(), 3);
+      await button(`Заказать справку «${electronic.name}»`).click();
+      assert.equal(await dlg.getByRole("radio").count(), 1);
+      assert(await dlg.getByRole("radio", { name: "Электронная справка" }).isChecked());
+      await button("Отправить заявку").click();
+      await dlg.getByRole("link", { name: "Открыть заявку" }).waitFor();
+      assert.equal(electronicSubmissions, 1);
+      await page.keyboard.press("Escape");
+      await dlg.waitFor({ state: "detached" });
+      await button(`Заказать справку «${service.name}»`).click();
       await dlg.getByText("Электронная справка", { exact: true }).click();
       assert.equal(await dlg.locator("input[type=number]").count(), 0);
       await dlg.getByText("Бумажная копия", { exact: true }).click();
+      await dlg.locator("input[type=number]").fill("11");
+      assert(await button("Отправить заявку").isDisabled());
       await dlg.locator("input[type=number]").fill("2");
       await button("Отправить заявку").click();
       await page.getByRole("link", { name: "Открыть заявку" }).click();
@@ -98,9 +148,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       assert.equal(submissions, 1);
       registered = true;
       order.taskNumber = task.number;
+      order.registryNumber = "04-15";
+      order.registeredAt = "2026-12-27T15:00:00Z";
       order.status = 3;
       await page.waitForURL(my + "/" + uuid, { timeout: 8500 });
       await button("Забрал справку").waitFor();
+      await page.getByText("Реестр № 04-15 от 28.12.2026", { exact: true }).waitFor();
       await page.getByText("Данные заявки", { exact: true }).click();
       assert(!(await page.locator("main").innerText()).includes("700"));
       await fits();
@@ -116,16 +169,22 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       await page.getByRole("link", { name: task.title }).waitFor();
       await page.getByText("Выдана", { exact: true }).nth(1).waitFor();
       assert.equal(await page.getByText("Выдана", { exact: true }).count(), 2);
-      await page.getByLabel("Название или номер заявки").fill("об обучении");
+      await page.getByLabel("Название или номер заявки").fill("о стипендии");
       await button("Найти").click();
       await page.getByRole("link", { name: task.title }).waitFor({ state: "detached" });
       await page.getByText("Выдана", { exact: true }).waitFor();
       assert.equal(await page.getByText(/По этим фильтрам заявки не найдены/).count(), 0);
+      await button("Очистить").click();
+      await page.getByRole("link", { name: task.title }).waitFor();
       order.status = 3;
       order.deliveryMethod = "electronic";
+      await page.getByRole("link", { name: /Активные/ }).click();
+      await page.getByText("Ожидает подписи", { exact: true }).waitFor();
+      assert.equal(await button("Забрал справку").count(), 0);
       await page.goto(my + "?certificate=700");
       await page.waitForURL(my + "/" + uuid);
-      await page.getByText("Подготовлена", { exact: true }).waitFor();
+      await page.getByText("Ожидает подписи", { exact: true }).waitFor();
+      await page.getByRole("region", { name: "Ход выполнения" }).getByText("Электронная справка ожидает подписи").waitFor();
       assert.equal(await button("Забрал справку").count(), 0);
       assert.equal(await page.getByText(/Скачать PDF/).count(), 0);
       await fits();

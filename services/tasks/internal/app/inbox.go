@@ -27,7 +27,7 @@ func (a *App) taskAlerts(ctx context.Context, event inboxdelivery.Event) ([]*pb.
  FROM task_events e JOIN tasks t ON e.task_id=t.id
  LEFT JOIN task_result_reviews r ON r.task_id=t.id
  WHERE e.id=$1 AND NOT t.confidential AND NOT e.internal
- AND NOT EXISTS (SELECT 1 FROM certificate_services c WHERE c.service_id=t.service_id)
+ AND t.certificate_version_id IS NULL
  AND CASE
  WHEN e.kind IN ('assigned','reassigned','clarification_answered','result_disputed','result_returned') THEN
   (e.kind NOT IN ('assigned','reassigned') OR t.assignee_uuid::text=e.data->>'assignee_uuid')

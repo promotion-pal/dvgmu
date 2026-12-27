@@ -25,17 +25,19 @@ var (
 )
 
 type TaskRegistration struct {
-	ExpectedQueueCode    *string
-	ExpectedConfidential *bool
-	CertificateRoute     string
-	RoomID               string
-	ServiceID            int64
-	FormVersion          int64
-	Title                string
-	Description          string
-	ExtraFields          *structpb.Struct
-	IdempotencyKey       string
-	Intake               *models.TaskIntake
+	ExpectedQueueCode         *string
+	ExpectedConfidential      *bool
+	CertificateRoute          string
+	CertificateVersionID      int64
+	CertificateDeliveryMethod string
+	RoomID                    string
+	ServiceID                 int64
+	FormVersion               int64
+	Title                     string
+	Description               string
+	ExtraFields               *structpb.Struct
+	IdempotencyKey            string
+	Intake                    *models.TaskIntake
 }
 
 type TaskService struct {
@@ -225,6 +227,9 @@ func (s *TaskService) create(ctx context.Context, input TaskRegistration, applic
 	if key == "" || len(key) > 128 || strings.ContainsRune(key, 0) {
 		return models.Task{}, fmt.Errorf("%w: idempotency_key must contain 1 to 128 bytes", ErrInvalidTask)
 	}
+	if strings.HasPrefix(key, "fesmu-certificate:") != (expectedVersion == nil) {
+		return models.Task{}, fmt.Errorf("%w: invalid registration key", ErrInvalidTask)
+	}
 	if strings.ContainsRune(input.Description, 0) {
 		return models.Task{}, fmt.Errorf("%w: invalid description", ErrInvalidTask)
 	}
@@ -269,6 +274,12 @@ func (s *TaskService) create(ctx context.Context, input TaskRegistration, applic
 	fingerprint, err := taskFingerprint(input.ServiceID, input.FormVersion, task.Title, task.Description, extra)
 	if err != nil {
 		return models.Task{}, fmt.Errorf("encode task fingerprint: %w", err)
+	}
+	if expectedVersion == nil {
+		task.CertificateVersionID = &input.CertificateVersionID
+		task.CertificateDeliveryMethod = &input.CertificateDeliveryMethod
+		digest := sha256.Sum256(fmt.Appendf(nil, "%s:%d:%s:%s", fingerprint, input.CertificateVersionID, input.CertificateDeliveryMethod, input.CertificateRoute))
+		fingerprint = hex.EncodeToString(digest[:])
 	}
 	if input.Intake != nil {
 		encoded, err := json.Marshal(struct {

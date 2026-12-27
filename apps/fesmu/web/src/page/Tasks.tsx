@@ -1,4 +1,4 @@
-import { useCatalog, type Kind } from "@/features/certificate/use-catalog";
+import { canOrderCertificate } from "@/features/certificate/use-catalog";
 import { CertificateOrderDialog } from "@/features/certificate/certificate-order-dialog";
 import { ACCESS } from "@/shared/config/access";
 import { useContext, useEffect, useState } from "react";
@@ -108,19 +108,14 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   }, [attempt, roomId]);
 
   const student = useUserProvider((s) => s.hasRole(...ACCESS.STUDENT));
-  const catalog = useCatalog(student && !quick && !roomId);
-  const [chosen, choose] = useState<Kind>();
-  const types = new Map(catalog.active.map((item) => [Number(item.type), item]));
+  const [chosen, choose] = useState<Service>();
   const groups =
     state.status === "ready"
       ? state.groups
           .map((group) => ({
             ...group,
             services: group.services.filter(
-              (s) =>
-                s.certificateType === undefined ||
-                s.registrationOnly ||
-                (student && !quick && !roomId && types.has(s.certificateType)),
+              (s) => !s.certificateJournal || (student && !quick && !roomId && canOrderCertificate(s)),
             ),
           }))
           .filter((group) => group.services.length)
@@ -131,9 +126,9 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
     .map(({ direction, services }) => ({
       direction,
       services: services.filter(
-        ({ name, description, registrationOnly, certificateType }) =>
+        ({ name, description, registrationOnly, certificateJournal }) =>
           (!quick || !registrationOnly) &&
-          [name, description, certificateType !== undefined ? "Справки " + types.get(certificateType)?.label : ""]
+          [name, description, certificateJournal ? "Справки" : ""]
             .join(" ")
             .toLocaleLowerCase("ru")
             .includes(query),
@@ -260,30 +255,25 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   </Button>
                 )}
               </div>
-              {student && catalog.error && <p role="alert">Не удалось загрузить виды справок. Обновите страницу.</p>}
-              {chosen && <CertificateOrderDialog items={[chosen]} initial={chosen} onClose={() => choose(undefined)} />}
+              {chosen && <CertificateOrderDialog service={chosen} onClose={() => choose(undefined)} />}
               {sections.map(({ direction, services }) => (
                 <div key={String(direction.id)}>
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
                   <ul className="portal-pair mt-3">
                     {services.map((service) => {
-                      const kind =
-                        service.certificateType !== undefined && !service.registrationOnly
-                          ? types.get(service.certificateType)
-                          : undefined;
                       return (
                         <li
                           key={String(service.id)}
                           className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
                         >
                           <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
-                            <h4 className="font-semibold">{kind?.label ?? service.name}</h4>
-                            {kind ? (
-                              <p className="text-sm text-muted-foreground">Бумажная или электронная справка</p>
-                            ) : (
-                              service.description && (
-                                <p className="text-sm text-muted-foreground">{service.description}</p>
-                              )
+                            <h4 className="font-semibold">{service.name}</h4>
+                            {service.description && <p className="text-sm text-muted-foreground">{service.description}</p>}
+                            {service.certificateJournal && (
+                              <p className="text-sm text-muted-foreground">
+                                {service.paper && service.electronic ? "Бумажная или электронная справка"
+                                  : service.paper ? "Бумажная справка" : "Электронная справка"}
+                              </p>
                             )}
                             {service.completionMinutes > 0 && (
                               <p className="text-sm">
@@ -293,7 +283,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                                   : service.completionMinutes / 60 + " ч"}
                               </p>
                             )}
-                            {service.certificateType === undefined && service.pdfAvailable && (
+                            {!service.certificateJournal && service.pdfAvailable && (
                               <p className="text-sm">Доступна выдача PDF в личном кабинете</p>
                             )}
                             <Button
@@ -305,8 +295,8 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                               {pinned.includes(service) ? "★ Убрать из избранного" : "☆ В избранное"}
                             </Button>
                           </div>
-                          {kind ? (
-                            <Button aria-label={`Заказать справку «${kind.label}»`} onClick={() => choose(kind)}>
+                          {service.certificateJournal ? (
+                            <Button aria-label={`Заказать справку «${service.name}»`} onClick={() => choose(service)}>
                               Заказать
                             </Button>
                           ) : (

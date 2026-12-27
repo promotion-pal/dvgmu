@@ -21,8 +21,8 @@ wait_query() {
   compose logs --tail=20 mdm tasks
   exit 1
 }
-wait_query postgres mdm "to_regclass('students') IS NOT NULL AND to_regclass('user_roles') IS NOT NULL"
-wait_query tasks-db tasks "to_regclass('queues_direction_idx') IS NOT NULL"
+wait_query postgres mdm "EXISTS (SELECT FROM goose_db_version_user WHERE version_id=29 AND is_applied)"
+wait_query tasks-db tasks "EXISTS (SELECT FROM goose_db_version WHERE version_id=72 AND is_applied)"
 compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U postgres mdm < people.sql
 rooms=$(compose exec -T facilities-db psql -X -U facilities facilities -Atc "SELECT count(*) FROM sites WHERE id='test-campus'")
 if [[ "$rooms" == 0 ]]; then

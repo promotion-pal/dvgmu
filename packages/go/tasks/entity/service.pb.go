@@ -40,9 +40,12 @@ type Service struct {
 	CompletionMinutes   int32 `protobuf:"varint,13,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
 	PdfAvailable        bool  `protobuf:"varint,14,opt,name=pdf_available,json=pdfAvailable,proto3" json:"pdf_available,omitempty"`
 	// Student orders use the certificate journal instead of the generic form.
-	CertificateType *int32 `protobuf:"varint,15,opt,name=certificate_type,json=certificateType,proto3,oneof" json:"certificate_type,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	CertificateJournal bool  `protobuf:"varint,16,opt,name=certificate_journal,json=certificateJournal,proto3" json:"certificate_journal,omitempty"`
+	Paper              bool  `protobuf:"varint,17,opt,name=paper,proto3" json:"paper,omitempty"`
+	Electronic         bool  `protobuf:"varint,18,opt,name=electronic,proto3" json:"electronic,omitempty"`
+	PublishedVersionId int64 `protobuf:"varint,19,opt,name=published_version_id,json=publishedVersionId,proto3" json:"published_version_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Service) Reset() {
@@ -173,9 +176,30 @@ func (x *Service) GetPdfAvailable() bool {
 	return false
 }
 
-func (x *Service) GetCertificateType() int32 {
-	if x != nil && x.CertificateType != nil {
-		return *x.CertificateType
+func (x *Service) GetCertificateJournal() bool {
+	if x != nil {
+		return x.CertificateJournal
+	}
+	return false
+}
+
+func (x *Service) GetPaper() bool {
+	if x != nil {
+		return x.Paper
+	}
+	return false
+}
+
+func (x *Service) GetElectronic() bool {
+	if x != nil {
+		return x.Electronic
+	}
+	return false
+}
+
+func (x *Service) GetPublishedVersionId() int64 {
+	if x != nil {
+		return x.PublishedVersionId
 	}
 	return 0
 }
@@ -184,7 +208,7 @@ var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\x9c\x05\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\x88\x06\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -201,14 +225,18 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"\x0erequired_route\x18\v \x01(\bH\x03R\rrequiredRoute\x88\x01\x01\x126\n" +
 	"\x14description_required\x18\f \x01(\bH\x04R\x13descriptionRequired\x88\x01\x01\x12-\n" +
 	"\x12completion_minutes\x18\r \x01(\x05R\x11completionMinutes\x12#\n" +
-	"\rpdf_available\x18\x0e \x01(\bR\fpdfAvailable\x12.\n" +
-	"\x10certificate_type\x18\x0f \x01(\x05H\x05R\x0fcertificateType\x88\x01\x01B\t\n" +
+	"\rpdf_available\x18\x0e \x01(\bR\fpdfAvailable\x12/\n" +
+	"\x13certificate_journal\x18\x10 \x01(\bR\x12certificateJournal\x12\x14\n" +
+	"\x05paper\x18\x11 \x01(\bR\x05paper\x12\x1e\n" +
+	"\n" +
+	"electronic\x18\x12 \x01(\bR\n" +
+	"electronic\x120\n" +
+	"\x14published_version_id\x18\x13 \x01(\x03R\x12publishedVersionIdB\t\n" +
 	"\a_activeB\x11\n" +
 	"\x0f_applicant_roleB\x0f\n" +
 	"\r_confidentialB\x11\n" +
 	"\x0f_required_routeB\x17\n" +
-	"\x15_description_requiredB\x13\n" +
-	"\x11_certificate_typeB\x8e\x01\n" +
+	"\x15_description_requiredJ\x04\b\x0f\x10\x10R\x10certificate_typeB\x8e\x01\n" +
 	"\x10com.tasks.entityB\fServiceProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (

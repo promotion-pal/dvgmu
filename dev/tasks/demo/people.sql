@@ -20,6 +20,10 @@ INSERT INTO users(uuid, ad_object_id, email, first_name, last_name) VALUES
 INSERT INTO user_roles(user_id,role)
 SELECT id, CASE email WHEN 'admin@fesmu.local' THEN 4 WHEN 'p.andreeva@fesmu.local' THEN 1 ELSE 2 END
 FROM users WHERE uuid::text LIKE '00000000-0000-4000-8000-%';
+INSERT INTO employees(user_id,department,position,status,source_key,created_at,updated_at)
+SELECT id,64,66,1,'tasks-demo:dean',now(),now() FROM users WHERE email='dean@fesmu.local';
+INSERT INTO user_permissions(user_id,permission)
+SELECT id,'certificate.post' FROM users WHERE email='dean@fesmu.local';
 INSERT INTO students(user_id,"group",record_book,status,education_form)
 SELECT id,'115-ЛД','1026981',1,1 FROM users WHERE email='p.andreeva@fesmu.local';
 INSERT INTO tasks_demo_initialized DEFAULT VALUES;

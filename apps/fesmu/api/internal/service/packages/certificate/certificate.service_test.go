@@ -1,12 +1,12 @@
 package certificate
 
 import (
-	"dvgmu/api/internal/faculty"
-
 	"context"
 	"errors"
 	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 	"time"
@@ -15,22 +15,23 @@ import (
 
 	"dvgmu/api/internal/auth"
 	"dvgmu/api/internal/domain/models"
+	"dvgmu/api/internal/faculty"
 	pb "fesmu/contract/fesmu/service/v1"
-	fileentity "fesmu/contract/file/entity"
-	fileenum "fesmu/contract/file/enum"
-	filespb "fesmu/contract/file/service"
 	entity "fesmu/contract/mdm/entity"
 	mdmenum "fesmu/contract/mdm/enum"
 	mdmpb "fesmu/contract/mdm/service"
+	tasks "fesmu/contract/tasks/service"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
-	studentID  = 501 // лечебный (зачётка 10…)
-	otherID    = 502 // педиатрический (20…)
-	noBookID   = 503 // зачётки нет
-	clerkID    = 900 // без деканата — все факультеты
-	medDeanID  = 901 // деканат лечебного
-	enrollment = fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT
+	studentID = 501 // лечебный (зачётка 10…)
+	otherID   = 502 // педиатрический (20…)
+	noBookID  = 503 // зачётки нет
+	clerkID   = 900 // без деканата — все факультеты
+	medDeanID = 901 // деканат лечебного
+	serviceID = 73001
+	versionID = 17
 )
 
 var students = map[int64]struct{ name, book, group string }{
@@ -47,9 +48,13 @@ func (fakeMDM) UserFetchByID(_ context.Context, req *connect.Request[mdmpb.UserF
 	if !ok {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("no user"))
 	}
+	role := mdmenum.UserRole_USER_ROLE_STUDENT
+	if req.Msg.GetId() == clerkID {
+		role = mdmenum.UserRole_USER_ROLE_STAFF
+	}
 	return connect.NewResponse(&mdmpb.UserFetchByIDResponse{
 		Profile: &entity.UserFull{
-			User:    &entity.User{Id: req.Msg.GetId(), LastName: st.name, FirstName: "И."},
+			User:    &entity.User{Id: req.Msg.GetId(), LastName: st.name, FirstName: "И.", Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: []mdmenum.UserRole{role}},
 			Student: &entity.Student{RecordBook: st.book, Group: st.group},
 		},
 	}), nil
@@ -63,6 +68,7 @@ func (fakeMDM) UserFetchByUUID(_ context.Context, req *connect.Request[mdmpb.Use
 		"u-meddean": {Id: medDeanID},
 	}
 	u := users[req.Msg.GetUuid()]
+	u.Status = mdmenum.UserStatus_USER_STATUS_ACTIVE
 	u.LastName, u.FirstName = "Кто-то", req.Msg.GetUuid()
 	response := &mdmpb.UserFetchByUUIDResponse{User: u}
 	if req.Msg.GetUuid() == "u-meddean" {
@@ -73,13 +79,10 @@ func (fakeMDM) UserFetchByUUID(_ context.Context, req *connect.Request[mdmpb.Use
 	return connect.NewResponse(response), nil
 }
 
-type fakeFiles struct{}
-
-func (fakeFiles) FileGenerate(context.Context, *connect.Request[filespb.FileGenerateRequest]) (*connect.Response[filespb.FileGenerateResponse], error) {
-	return connect.NewResponse(&filespb.FileGenerateResponse{Success: true, File: &fileentity.File{FileName: "справка.docx"}, Content: []byte("doc")}), nil
+type fakeStore struct {
+	rows      []*models.CertificateOrder
+	documents map[int64][]byte
 }
-
-type fakeStore struct{ rows []*models.CertificateOrder }
 
 func (f *fakeStore) CertificateOrderCreate(_ context.Context, o *models.CertificateOrder) error {
 	o.ID = int64(len(f.rows) + 1)
@@ -88,28 +91,27 @@ func (f *fakeStore) CertificateOrderCreate(_ context.Context, o *models.Certific
 	return nil
 }
 
-func (f *fakeStore) CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) (bool, error)) error {
+func (f *fakeStore) CertificateOrderPrint(ctx context.Context, order *models.CertificateOrder, by string, at time.Time, render func(*models.CertificateOrder) ([]byte, error)) ([]byte, error) {
 	fresh := order.ID == 0
 	if fresh {
 		order.ID, order.CreatedAt = int64(len(f.rows)+1), at
 	}
-	if order.RegistryNumber == "" {
-		order.RegistryNumber, order.RegisteredAt = strconv.FormatInt(order.ID+100, 10), &at
+	if order.RegistryNumber != "" {
+		return f.documents[order.ID], nil
 	}
-	registered, err := render(order)
+	order.RegistryNumber, order.RegisteredAt = strconv.FormatInt(order.ID+100, 10), &at
+	pdf, err := render(order)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if !registered {
-		order.RegistryNumber, order.RegisteredAt = "", nil
-	}
+	f.documents[order.ID] = pdf
 	if fresh {
 		f.rows = append(f.rows, order)
-		return nil
+		return pdf, nil
 	}
 	row := f.row(order.ID)
 	row.RegistryNumber, row.RegisteredAt = order.RegistryNumber, order.RegisteredAt
-	return f.CertificateOrderMarkReady(ctx, order.ID, by, at)
+	return pdf, f.CertificateOrderMarkReady(ctx, order.ID, by, at)
 }
 
 func (f *fakeStore) CertificateOrderFetch(_ context.Context, status pb.CertificateOrderStatus, taskNumber string) ([]*models.CertificateOrder, error) {
@@ -154,12 +156,6 @@ func (f *fakeStore) CertificateOrderByID(_ context.Context, id int64) (*models.C
 	return nil, models.ErrCertificateOrderNotFound
 }
 
-func (f *fakeStore) CertificateOrderSetFaculty(_ context.Context, id int64, faculty int32, group, book string) error {
-	r := f.row(id)
-	r.FacultyCode, r.Group, r.RecordBook = faculty, group, book
-	return nil
-}
-
 func (f *fakeStore) CertificateOrderMarkReady(_ context.Context, id int64, by string, at time.Time) error {
 	if r := f.row(id); r.Status == statusOrdered {
 		r.Status, r.PreparedBy, r.ReadyAt = pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY, by, &at
@@ -168,7 +164,7 @@ func (f *fakeStore) CertificateOrderMarkReady(_ context.Context, id int64, by st
 }
 
 func (f *fakeStore) CertificateOrderMarkIssued(_ context.Context, id int64, by, actorID string, at time.Time) error {
-	if r := f.row(id); r.Status == statusOrdered || r.Status == pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
+	if r := f.row(id); r.Status == statusReady && r.DeliveryMethod == "paper" {
 		r.Status, r.IssuedBy, r.IssuedAt = statusIssued, by, &at
 	}
 	return nil
@@ -181,9 +177,33 @@ func (f *fakeStore) CertificateOrderCancel(_ context.Context, id int64, reason, 
 	return nil
 }
 
-func newService() (*Service, *fakeStore) {
-	store := &fakeStore{}
-	return NewService(slog.New(slog.NewTextHandler(io.Discard, nil)), fakeMDM{}, fakeFiles{}, store, nil, nil), store
+func newService(t *testing.T) (*Service, *fakeStore) {
+	t.Helper()
+	data, err := proto.Marshal(&tasks.DocumentPrintFields{
+		ServiceName: "Справка о стипендии", VersionId: versionID, Paper: true, Electronic: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/certificate-orders/document" || r.Header.Get("Authorization") != "Bearer test" {
+			t.Errorf("unexpected request: %s", r.URL)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if r.Method == http.MethodGet {
+			if r.URL.Query().Get("serviceId") != strconv.Itoa(serviceID) {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			w.Write(data)
+			return
+		}
+		io.WriteString(w, "%PDF-1.7")
+	}))
+	t.Cleanup(srv.Close)
+	store := &fakeStore{documents: make(map[int64][]byte)}
+	return NewService(slog.New(slog.NewTextHandler(io.Discard, nil)), fakeMDM{}, store, NewDocuments(srv.URL, "test"), nil), store
 }
 
 func as(uuid string, perms ...string) context.Context {
@@ -199,7 +219,7 @@ func code(err error) connect.Code { return connect.CodeOf(err) }
 
 func mustOrder(t *testing.T, s *Service, who string) {
 	t.Helper()
-	resp, err := s.CertificateOrder(as(who), &pb.CertificateOrderRequest{Type: studyType, Copies: 1})
+	resp, err := s.CertificateOrder(as(who), &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: 1})
 	if err != nil || !resp.GetSuccess() {
 		t.Fatalf("order as %s: %v %v", who, resp, err)
 	}
@@ -216,13 +236,13 @@ func TestFacultyFromRecordBook(t *testing.T) {
 }
 
 func TestOrder_StudentGetsReceiptWithoutDocument(t *testing.T) {
-	s, store := newService()
-	resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: 2})
+	s, store := newService(t)
+	resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: 2})
 	if err != nil || !resp.GetSuccess() || len(resp.GetContent()) != 0 || resp.GetFileName() != "" || resp.GetOrder().GetId() != 1 || resp.GetOrder().GetStatus() != statusOrdered {
 		t.Fatalf("expected receipt without file: %v %v", resp, err)
 	}
 	o := store.rows[0]
-	if o.TaskAuthor != "u-student" || o.StudentMdmID != studentID || o.Status != statusOrdered || o.Copies != 2 || o.FacultyCode != faculty.Medical || o.Group != "101" {
+	if o.ServiceID != serviceID || o.VersionID != versionID || o.ServiceName != "Справка о стипендии" || o.TaskAuthor != "u-student" || o.StudentMdmID != studentID || o.Status != statusOrdered || o.Copies != 2 || o.FacultyCode != faculty.Medical || o.Group != "101" {
 		t.Fatalf("journal row: %+v", o)
 	}
 
@@ -237,16 +257,16 @@ func TestOrder_StudentGetsReceiptWithoutDocument(t *testing.T) {
 }
 
 func TestOrder_SelfOnlyWithoutRight(t *testing.T) {
-	s, store := newService()
-	_, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{UserId: otherID, Type: enrollment, Copies: 1})
+	s, store := newService(t)
+	_, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{UserId: otherID, ServiceId: serviceID, Copies: 1})
 	if code(err) != connect.CodePermissionDenied || len(store.rows) != 0 {
 		t.Fatalf("other without right: err=%v rows=%d", err, len(store.rows))
 	}
 }
 
 func TestOrder_OnBehalfIssuedWithFile(t *testing.T) {
-	s, store := newService()
-	resp, err := s.CertificateOrder(as("u-clerk", post), &pb.CertificateOrderRequest{UserId: otherID, Type: studyType, Copies: 1})
+	s, store := newService(t)
+	resp, err := s.CertificateOrder(as("u-clerk", post), &pb.CertificateOrderRequest{UserId: otherID, ServiceId: serviceID, Copies: 1})
 	if err != nil || !resp.GetSuccess() || len(resp.GetContent()) == 0 {
 		t.Fatalf("on behalf: %v %v", resp, err)
 	}
@@ -256,30 +276,29 @@ func TestOrder_OnBehalfIssuedWithFile(t *testing.T) {
 }
 
 func TestOrder_DeniesOtherFacultyBeforeRendering(t *testing.T) {
-	s, store := newService()
-	s.files = nil
-	_, err := s.CertificateOrder(as("u-meddean", post), &pb.CertificateOrderRequest{UserId: otherID, Type: enrollment, Copies: 1})
+	s, store := newService(t)
+	s.documents = nil
+	_, err := s.CertificateOrder(as("u-meddean", post), &pb.CertificateOrderRequest{UserId: otherID, ServiceId: serviceID, Copies: 1})
 	if code(err) != connect.CodePermissionDenied || len(store.rows) != 0 {
 		t.Fatalf("outside faculty: %v", err)
 	}
 }
 
 func TestOrder_RejectsBadInput(t *testing.T) {
-	s, _ := newService()
-	military := fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_MILITARY_REGISTRATION_CARD
-	if _, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: military, Copies: 1}); code(err) != connect.CodeInvalidArgument {
-		t.Fatalf("non-certificate document: %v", err)
+	s, _ := newService(t)
+	if _, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Copies: 1}); code(err) != connect.CodeInvalidArgument {
+		t.Fatalf("missing service: %v", err)
 	}
-	if _, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: 50}); code(err) != connect.CodeInvalidArgument {
+	if _, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: 50}); code(err) != connect.CodeInvalidArgument {
 		t.Fatalf("50 copies: %v", err)
 	}
-	if _, err := s.CertificateOrder(context.Background(), &pb.CertificateOrderRequest{Type: enrollment, Copies: 1}); code(err) != connect.CodeUnauthenticated {
+	if _, err := s.CertificateOrder(context.Background(), &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: 1}); code(err) != connect.CodeUnauthenticated {
 		t.Fatalf("no user: %v", err)
 	}
 }
 
 func TestJournal_DeaneryScope(t *testing.T) {
-	s, _ := newService()
+	s, _ := newService(t)
 	mustOrder(t, s, "u-student") // лечебный, id 1
 	mustOrder(t, s, "u-other")   // педиатрический, id 2
 
@@ -317,20 +336,26 @@ func TestJournal_DeaneryScope(t *testing.T) {
 }
 
 func TestFlow_PrintReadyIssue(t *testing.T) {
-	s, store := newService()
+	s, store := newService(t)
 	mustOrder(t, s, "u-student")
 
-	if _, err := s.CertificatePrint(as("u-meddean", view), &pb.CertificatePrintRequest{Id: 1}); code(err) != connect.CodePermissionDenied {
+	if _, err := s.CertificatePrint(as("u-meddean", view), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); code(err) != connect.CodePermissionDenied {
 		t.Fatalf("print with only view: %v", err)
 	}
-	printed, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1})
+	if _, err := s.CertificateIssue(as("u-meddean", post), &pb.CertificateIssueRequest{Id: 1}); code(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("issue without registration: %v", err)
+	}
+	printed, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID})
 	if err != nil || len(printed.GetContent()) == 0 || printed.GetOrder().GetStatus() != pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY || printed.GetOrder().GetReadyAt() == nil {
 		t.Fatalf("print: %v %v", printed, err)
 	}
 	firstReady := *store.rows[0].ReadyAt
+	if _, err := s.CertificateIssue(as("u-student", post), &pb.CertificateIssueRequest{Id: 1}); code(err) != connect.CodePermissionDenied {
+		t.Fatalf("self issue: %v", err)
+	}
 
 	// Перепечатка — статус и время «готова» не меняются.
-	if _, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1}); err != nil {
+	if _, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); err != nil {
 		t.Fatal(err)
 	}
 	if !store.rows[0].ReadyAt.Equal(firstReady) {
@@ -341,9 +366,13 @@ func TestFlow_PrintReadyIssue(t *testing.T) {
 	if err != nil || issued.GetOrder().GetStatus() != statusIssued || len(issued.GetContent()) != 0 {
 		t.Fatalf("issue: %v %v", issued, err)
 	}
+	if duplicate, err := s.CertificateIssue(as("u-clerk", post), &pb.CertificateIssueRequest{Id: 1}); err != nil ||
+		duplicate.Order.IssuedBy != issued.Order.IssuedBy || !proto.Equal(duplicate.Order.IssuedAt, issued.Order.IssuedAt) {
+		t.Fatalf("duplicate issue changed the receipt: %v %v", duplicate, err)
+	}
 	// Even a user with printing rights may not reprint their own order.
 	for _, ctx := range []context.Context{as("u-student"), as("u-student", post)} {
-		if _, err := s.CertificatePrint(ctx, &pb.CertificatePrintRequest{Id: 1}); code(err) != connect.CodePermissionDenied {
+		if _, err := s.CertificatePrint(ctx, &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); code(err) != connect.CodePermissionDenied {
 			t.Fatalf("self reprint: %v", err)
 		}
 	}
@@ -359,7 +388,7 @@ func TestFlow_PrintReadyIssue(t *testing.T) {
 }
 
 func TestFlow_Cancel(t *testing.T) {
-	s, _ := newService()
+	s, _ := newService(t)
 	mustOrder(t, s, "u-student")
 
 	if _, err := s.CertificateCancel(as("u-meddean", post), &pb.CertificateCancelRequest{Id: 1, Reason: "  "}); code(err) != connect.CodeInvalidArgument {
@@ -369,7 +398,7 @@ func TestFlow_Cancel(t *testing.T) {
 	if err != nil || c.GetOrder().GetStatus() != statusCancelled || c.GetOrder().GetCancelReason() != "Нет данных о зачислении" {
 		t.Fatalf("cancel: %v %v", c, err)
 	}
-	if _, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1}); code(err) != connect.CodeFailedPrecondition {
+	if _, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); code(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("print cancelled: %v", err)
 	}
 	if _, err := s.CertificateIssue(as("u-meddean", post), &pb.CertificateIssueRequest{Id: 1}); code(err) != connect.CodeFailedPrecondition {
@@ -378,18 +407,13 @@ func TestFlow_Cancel(t *testing.T) {
 }
 
 func TestJournal_UnknownFacultyOnlyForAll(t *testing.T) {
-	s, store := newService()
-	// Старый заказ без факультета; у студента зачётки нет — так и остаётся.
-	store.rows = append(store.rows, &models.CertificateOrder{ID: 1, StudentMdmID: noBookID, Status: statusOrdered, Type: enrollment})
-	// Старый заказ без факультета; зачётка в MDM есть — уточняется.
-	store.rows = append(store.rows, &models.CertificateOrder{ID: 2, StudentMdmID: studentID, Status: statusOrdered, Type: enrollment})
+	s, store := newService(t)
+	store.rows = append(store.rows, &models.CertificateOrder{ID: 1, StudentMdmID: noBookID, Status: statusOrdered, ServiceID: serviceID})
+	mustOrder(t, s, "u-student")
 
 	dean, _ := s.CertificateFetch(as("u-meddean", view), &pb.CertificateFetchRequest{})
 	if len(dean.GetOrders()) != 1 || dean.GetOrders()[0].GetId() != 2 {
-		t.Fatalf("deanery sees only the backfilled medical order: %v", dean.GetOrders())
-	}
-	if store.rows[1].FacultyCode != faculty.Medical {
-		t.Fatalf("backfill not saved: %+v", store.rows[1])
+		t.Fatalf("deanery sees only its faculty: %v", dean.GetOrders())
 	}
 	all, _ := s.CertificateFetch(as("u-clerk", view), &pb.CertificateFetchRequest{})
 	if len(all.GetOrders()) != 2 || all.GetOrders()[0].GetFaculty() != "" {
@@ -405,9 +429,8 @@ func TestDeliveryMethod(t *testing.T) {
 	}{
 		{"", 2, "paper"}, {"paper", 3, "paper"}, {"electronic", 1, "electronic"}, {"electronic", 2, ""}, {"unknown", 1, ""},
 	} {
-		s, store := newService()
-		s.files = nil // Self-service must not call the document renderer.
-		resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{Type: enrollment, Copies: tc.copies, DeliveryMethod: tc.method})
+		s, store := newService(t)
+		resp, err := s.CertificateOrder(as("u-student"), &pb.CertificateOrderRequest{ServiceId: serviceID, Copies: tc.copies, DeliveryMethod: tc.method})
 		if tc.want == "" {
 			if code(err) != connect.CodeInvalidArgument || len(store.rows) != 0 {
 				t.Errorf("%+v: %v", tc, err)
@@ -435,7 +458,7 @@ func (f *fakeStore) ConfirmPaperPickup(ctx context.Context, id, studentID int64,
 }
 
 func TestStudentPickup(t *testing.T) {
-	s, store := newService()
+	s, store := newService(t)
 	ready := pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY
 	order := &models.CertificateOrder{StudentMdmID: studentID, Status: ready, DeliveryMethod: "paper"}
 	if err := store.CertificateOrderCreate(context.Background(), order); err != nil {
@@ -468,15 +491,27 @@ func TestStudentPickup(t *testing.T) {
 }
 
 func TestElectronicOrderRequiresSignature(t *testing.T) {
-	s, store := newService()
-	req := &pb.CertificateOrderRequest{UserId: studentID, Type: enrollment, Copies: 1, DeliveryMethod: "electronic"}
+	s, store := newService(t)
+	req := &pb.CertificateOrderRequest{UserId: studentID, ServiceId: serviceID, Copies: 1, DeliveryMethod: "electronic"}
 	if _, err := s.CertificateOrder(as("u-meddean", post), req); code(err) != connect.CodeFailedPrecondition || len(store.rows) != 0 {
 		t.Fatalf("unsigned direct issue: %v", err)
 	}
-	mustOrder(t, s, "u-student")
+	req.UserId = 0
+	if _, err := s.CertificateOrder(as("u-student"), req); err != nil {
+		t.Fatal(err)
+	}
 	order := store.rows[0]
-	order.DeliveryMethod = "electronic"
-	order.Status = pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY
+	if _, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); err != nil || order.RegistryNumber == "" {
+		t.Fatal("electronic preparation", err)
+	}
+	s.documents = nil
+	if pdf, err := s.CertificatePrint(as("u-meddean", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); err != nil ||
+		string(pdf.Content) != "%PDF-1.7" || pdf.Order.Status != statusReady {
+		t.Fatalf("lost original PDF awaiting signature: %v %v", pdf, err)
+	}
+	if _, err := s.CertificatePrint(as("u-student", post), &pb.CertificatePrintRequest{Id: 1, VersionId: versionID}); code(err) != connect.CodePermissionDenied {
+		t.Fatalf("unsigned PDF accessible to owner: %v", err)
+	}
 	if _, err := s.CertificateIssue(as("u-meddean", post), &pb.CertificateIssueRequest{Id: 1}); code(err) != connect.CodeFailedPrecondition || order.Status != pb.CertificateOrderStatus_CERTIFICATE_ORDER_STATUS_READY {
 		t.Fatalf("unsigned issue: %v, status %v", err, order.Status)
 	}

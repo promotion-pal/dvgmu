@@ -47,7 +47,9 @@ func TestTaskInbox(t *testing.T) {
  FROM generate_series(1,3) n;
  UPDATE tasks SET direction_id=(SELECT min(id) FROM directions) WHERE id=1;
  INSERT INTO direction_access(direction_id,role,user_uuid) SELECT direction_id,'executor',assignee_uuid FROM tasks WHERE id=1;
- UPDATE tasks SET service_id=(SELECT service_id FROM certificate_services LIMIT 1) WHERE id=3;
+ UPDATE tasks SET service_id=b.service_id,certificate_version_id=v.id,certificate_delivery_method='paper'
+ FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
+ JOIN services s ON s.id=b.service_id WHERE tasks.id=3 AND b.published AND s.certificate_journal;
  INSERT INTO task_events(task_id,kind,created_at,data)
  SELECT id,'assigned',now(),jsonb_build_object('assignee_uuid',assignee_uuid) FROM tasks ORDER BY id;`)
 	var count int

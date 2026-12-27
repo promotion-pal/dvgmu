@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/service"
 	"dvgmu/tasks/internal/storage"
@@ -115,17 +116,27 @@ func TestCatalogCategories(t *testing.T) {
 func TestRequestCatalogIdentifiesCertificateOrders(t *testing.T) {
 	db := taskAccessDB(t)
 	catalog := storage.NewServiceStorage(db)
-	entries, err := catalog.ListRequestServices(t.Context(), "", 0, 100)
+	ctx := access.WithApplicant(t.Context(), access.Applicant{ID: uuid.NewString(), IsStudent: true})
+	entries, err := catalog.ListRequestServices(ctx, "", 0, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := map[int32]bool{}
+	found := map[string]bool{}
 	for _, entry := range entries {
-		if entry.CertificateType != nil {
-			found[*entry.CertificateType] = true
+		if entry.CertificateJournal && entry.PublishedVersionID > 0 && entry.Paper && entry.Electronic {
+			found[entry.Code] = true
 		}
 	}
-	if !found[6] || !found[7] {
-		t.Fatalf("missing certificate types: %v", found)
+	if !found["study-certificate"] || !found["enrollment-certificate"] {
+		t.Fatalf("missing published certificates: %v", found)
+	}
+	entries, err = catalog.ListRequestServices(t.Context(), "", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.CertificateJournal {
+			t.Fatalf("student-only service visible without applicant: %v", entry)
+		}
 	}
 }
