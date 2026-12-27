@@ -23,7 +23,7 @@ func New(
 ) *App {
 	manager := utils.NewManager(log)
 
-	if cfg.SMTP.Host != "" {
+	if cfg.DSN == "" && cfg.SMTP.Host != "" {
 		manager.Register(utils.ChannelEmail, utils.NewEmailProvider(
 			cfg.SMTP.Host,
 			cfg.SMTP.Port,
@@ -31,7 +31,7 @@ func New(
 			cfg.SMTP.Password,
 			cfg.SMTP.TLSSkipVerify,
 		))
-	} else {
+	} else if cfg.DSN == "" {
 		log.Warn("smtp host is empty, email channel is disabled")
 	}
 
@@ -53,6 +53,7 @@ func New(
 		feed = &inbox.Server{DB: db, Reader: cfg.Reader, Publishers: map[string]string{
 			"halls": cfg.Halls, "certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
 		}}
+		feed.StartDelivery(cfg.SMTP)
 	}
 	grpcApp := grpcapp.New(
 		log,

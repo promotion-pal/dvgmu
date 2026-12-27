@@ -1,0 +1,5 @@
+# Optional additional trusted CA for outbound HTTPS and SMTP (PEM).
+services:
+  dvgmu_apps_notification_api:
+    volumes:
+      - "${NOTIFICATION_CA_FILE:?set NOTIFICATION_CA_FILE}:/etc/ssl/certs/notification-extra.pem:ro"

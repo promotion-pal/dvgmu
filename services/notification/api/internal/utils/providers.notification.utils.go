@@ -1,10 +1,12 @@
 package utils
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
 	"mime"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
@@ -15,6 +17,7 @@ import (
 const smtpTimeout = 30 * time.Second
 
 type EmailProvider struct {
+	Username, Name, Mode string
 	host          string
 	port          string
 	from          string
@@ -43,14 +46,24 @@ func (p *EmailProvider) Send(ctx context.Context, msg Message) error {
 		contentType = "text/html"
 	}
 
+	var encoded bytes.Buffer
+	writer := quotedprintable.NewWriter(&encoded)
+	if _, err := writer.Write([]byte(msg.Body)); err != nil {
+		return err
+	}
+	if err := writer.Close(); err != nil {
+		return err
+	}
+	from := (&mail.Address{Name: p.Name, Address: p.from}).String()
 	raw := fmt.Sprintf("From: %s\r\n"+
 		"To: %s\r\n"+
 		"Subject: %s\r\n"+
 		"MIME-Version: 1.0\r\n"+
+		"Content-Transfer-Encoding: quoted-printable\r\n"+
 		"Content-Type: %s; charset=UTF-8\r\n"+
 		"\r\n"+
 		"%s\r\n",
-		p.from, rcpt.Address, mime.QEncoding.Encode("utf-8", stripCRLF(msg.Subject)), contentType, msg.Body)
+		from, rcpt.Address, mime.QEncoding.Encode("utf-8", stripCRLF(msg.Subject)), contentType, encoded.String())
 
 	if err := p.deliver(ctx, rcpt.Address, []byte(raw)); err != nil {
 		return fmt.Errorf("%w: %w", ErrSendEmail, err)
@@ -67,6 +80,10 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 	}
 	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
 
+	tlsConfig := &tls.Config{ServerName: p.host, MinVersion: tls.VersionTLS12, InsecureSkipVerify: p.tlsSkipVerify}
+	if p.Mode == "tls" {
+		conn = tls.Client(conn, tlsConfig)
+	}
 	c, err := smtp.NewClient(conn, p.host)
 	if err != nil {
 		_ = conn.Close()
@@ -74,14 +91,21 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 	}
 	defer c.Close()
 
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: p.host, InsecureSkipVerify: p.tlsSkipVerify}); err != nil {
-			return err
+	if p.Mode != "tls" {
+		if ok, _ := c.Extension("STARTTLS"); ok {
+			if err := c.StartTLS(tlsConfig); err != nil {
+				return err
+			}
+		} else if p.Mode != "local" {
+			return fmt.Errorf("SMTP requires STARTTLS")
 		}
 	}
-
-	if ok, _ := c.Extension("AUTH"); ok {
-		if err := c.Auth(smtp.PlainAuth("", p.from, p.password, p.host)); err != nil {
+	if p.password != "" {
+		username := p.Username
+		if username == "" {
+			username = p.from
+		}
+		if err := c.Auth(smtp.PlainAuth("", username, p.password, p.host)); err != nil {
 			return err
 		}
 	}
@@ -104,7 +128,8 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 		return err
 	}
 
-	return c.Quit()
+	_ = c.Quit() // DATA was already accepted.
+	return nil
 }
 
 func stripCRLF(s string) string {
