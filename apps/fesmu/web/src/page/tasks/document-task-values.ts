@@ -6,6 +6,7 @@ import { asJson } from "../../shared/components/document/document-values.ts";
 export type TaskForms = ReadonlyMap<string, FormField[] | null>;
 
 export function documentServiceName(service: Pick<Service, "id" | "name" | "code">) {
+  if (/^service-[a-f0-9]+$/i.test(service.code)) return service.name;
   return `${service.name} · ${service.code} (№ ${service.id})`;
 }
 
@@ -39,6 +40,7 @@ export function detachDocumentService(draft: DocumentDraft, serviceId: bigint) {
   draft.preparationServiceIds = (draft.preparationServiceIds ?? []).filter(id => id !== serviceId);
   draft.autoPdfServiceIds = draft.autoPdfServiceIds.filter(id => id !== serviceId);
   const id = String(serviceId);
+  delete draft.certificateTypes[id];
   for (const field of draft.fields) {
     delete field.taskFields[id];
     delete field.serviceValues[id];
@@ -71,7 +73,11 @@ export function pdfWarnings(draft: DocumentDraft, forms: TaskForms, names: Map<s
         if (draft.autoPdfServiceIds.some(id => !draft.preparationServiceIds.includes(id))) warnings.push("«" + label + "» требует подготовки документа исполнителем.");
       } else if (!key && !field.mdmKey) {
         warnings.push("«" + label + "» заполняется вручную. Задайте значение по умолчанию или выберите источник данных.");
-      } else if (key === "employee.department" || key.startsWith("registry.") ||
+      } else if (key.startsWith("registry.")) {
+        if (!warnings.some(w => w.includes("из журнала деканата"))) {
+          warnings.push("Поле «" + label + "» заполняется из журнала деканата. Для студенческой услуги выберите вид справки. Для обычной заявки смените источник данных.");
+        }
+      } else if (key === "employee.department" ||
         (key.startsWith("order.") && key !== "order.task_number" && key !== "order.date")) {
         warnings.push("«" + label + "» недоступно для заявок. Выберите другой источник или задайте значение по умолчанию.");
       }
@@ -79,6 +85,7 @@ export function pdfWarnings(draft: DocumentDraft, forms: TaskForms, names: Map<s
     if (field.sourceKey !== "task.field") continue;
     for (const serviceId of draft.autoPdfServiceIds) {
       const id = String(serviceId);
+  delete draft.certificateTypes[id];
       const code = field.taskFields[id];
       const fields = forms.get(id);
       if (code && !code.startsWith("@") && fields == null) continue;

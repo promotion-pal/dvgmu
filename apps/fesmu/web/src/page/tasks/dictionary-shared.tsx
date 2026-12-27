@@ -280,15 +280,17 @@ export const dictionaryFilterClass =
 export function ActivityFilter({
   value,
   onChange,
+  label = "Состояние",
   allLabel = "Все записи",
 }: {
   value: boolean | undefined;
   onChange: (active: boolean | undefined) => void;
+  label?: string;
   allLabel?: string;
 }) {
   return (
     <label className={dictionaryFilterClass}>
-      Состояние
+      {label}
       <select
         className={selectClass}
         value={value === undefined ? "" : String(value)}

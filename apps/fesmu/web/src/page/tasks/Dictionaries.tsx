@@ -1,3 +1,5 @@
+import { useUserProvider } from "@/features/provider/user.provider";
+import { listServiceDrafts, steps } from "./service-draft";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { ArrowLeftIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { Tabs } from "radix-ui";
@@ -191,7 +193,7 @@ export default function TaskDictionaries() {
   );
 }
 
-type Row = { id: bigint; cells: ReactNode[] };
+type Row = { id: bigint | string; cells: ReactNode[] };
 
 function DictionaryTable({ headings, rows, empty }: { headings: string[]; rows: Row[]; empty: string }) {
   if (rows.length === 0) {
@@ -224,10 +226,21 @@ function DictionaryTable({ headings, rows, empty }: { headings: string[]; rows: 
   );
 }
 
-async function readServices(signal: AbortSignal, directionId?: bigint) {
+async function readServiceDirectories(signal: AbortSignal) {
+  const [directions, queues] = await Promise.all([listTaskDirections(signal), listTaskQueues(signal)]);
+  return { directions, queueNames: new Map(queues.map(q => [q.code, q.name])) };
+}
+
+function queueSummary(names: Map<string, string>, codes: string[], staged: boolean) {
+  const ordered = staged ? codes : [...new Set(codes.filter(Boolean))];
+  return ordered.map(code => code ? names.get(code) || "Очередь недоступна" : "Очередь не выбрана")
+    .join(staged ? " → " : ", ");
+}
+
+async function readServices(signal: AbortSignal, queueNames: Map<string, string>, directionId?: bigint) {
   const services = await listTaskServices(signal, directionId);
 
-  const queues = new Map<bigint, string[]>();
+  const queues = new Map<bigint, string>();
   for (let start = 0; start < services.length; start += 12) {
     await Promise.all(
       services.slice(start, start + 12).map(async ({ id }) => {
@@ -236,42 +249,72 @@ async function readServices(signal: AbortSignal, directionId?: bigint) {
           { ...taskCallOptions, signal },
         );
         const codes = rules.filter((rule) => rule.active !== false).map((rule) => rule.queueId);
-        if (!codes.length) {
+        const staged = !codes.length;
+        if (staged) {
           const { stages } = await taskServiceRoutes.getServiceWorkflow(
             { serviceId: id },
             { ...taskCallOptions, signal },
           );
           codes.push(...stages.map((stage) => stage.queueCode));
         }
-        queues.set(id, [...new Set(codes)]);
+        queues.set(id, queueSummary(queueNames, codes, staged));
       }),
     );
   }
 
   return services.map((service) => ({
     ...service,
-    queues: queues.get(service.id)?.join(", ") || "Без активного маршрута",
+    queues: queues.get(service.id) || "Без активного маршрута",
   }));
 }
 
 function Services() {
+  const user = useUserProvider(state => state.user?.uuid);
   return (
-    <DictionaryData load={listTaskDirections}>
-      {(directions) => <ServiceList directions={directions} />}
+    <DictionaryData load={readServiceDirectories}>
+      {(data) => <ServiceList key={user} user={user} {...data} />}
     </DictionaryData>
   );
 }
 
-function ServiceList({ directions }: { directions: { id: bigint; name: string }[] }) {
+function ServiceList({ user, directions, queueNames }: Awaited<ReturnType<typeof readServiceDirectories>> & { user?: string }) {
   const [search, setSearch] = useState("");
-  const [active, setActive] = useState<boolean>();
+  const [state, setState] = useState("");
+  const [drafts, setDrafts] = useState(() => user ? listServiceDrafts(user) : []);
   const [directionId, setDirectionId] = useState("");
   const [version, setVersion] = useState(0);
   const load = useCallback(
-    (signal: AbortSignal) => readServices(signal, directionId ? BigInt(directionId) : undefined),
-    [directionId],
+    (signal: AbortSignal) => readServices(signal, queueNames, directionId ? BigInt(directionId) : undefined),
+    [directionId, queueNames],
   );
   const names = new Map(directions.map(({ id, name }) => [id, name]));
+
+  const matches = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
+  const draftRows: Row[] = drafts
+    .filter(d => (!state || state === "draft") && (!directionId || String(d.directionId) === directionId) && matches(d.name))
+    .map(d => ({
+      id: d.key,
+      cells: [
+        <div>
+          <span className="font-semibold">{d.name}</span>
+          <p className="text-sm text-muted-foreground">Шаг {d.step + 1} из {steps.length}</p>
+        </div>,
+        names.get(d.directionId) ?? "—",
+        queueSummary(queueNames, d.queues, d.stages) || "—",
+        <Badge variant="outline" className="min-w-max whitespace-nowrap">Черновик</Badge>,
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to={ROUTE.TASK_SERVICE_NEW + "?" + d.query}>Продолжить</Link>
+          </Button>
+          <DeleteDictionaryEntry
+            name={d.name}
+            description="Все настройки этого черновика будут удалены."
+            remove={async () => sessionStorage.removeItem(d.key)}
+            onDeleted={() => setDrafts(items => items.filter(item => item.key !== d.key))}
+          />
+        </div>,
+      ],
+    }));
 
   return (
     <div className={dictionaryListClass}>
@@ -292,24 +335,34 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
             ))}
           </select>
         </label>
-        <ActivityFilter value={active} onChange={setActive} />
+        <label className={dictionaryFilterClass}>
+          Состояние
+          <select className={selectClass} value={state} onChange={event => setState(event.target.value)}>
+            <option value="">Все записи</option>
+            <option value="true">Активные</option>
+            <option value="false">Неактивные</option>
+            <option value="draft">Черновики</option>
+          </select>
+        </label>
       </div>
+      {draftRows.length > 0 && (
+        <p className="text-sm text-muted-foreground">Черновики хранятся только в этой вкладке. После её закрытия они удалятся.</p>
+      )}
       <DictionaryData key={`${directionId}:${version}`} load={load}>
         {(services) => (
           <DictionaryTable
             headings={["Услуга", "Направление", "Очереди", "Состояние", "Действия"]}
             empty={
-              search || active !== undefined
+              search || state
                 ? "Ничего не найдено."
                 : directionId
                   ? "В этом направлении пока нет услуг."
                   : "Услуг пока нет."
             }
-            rows={services
+            rows={[...draftRows, ...services
               .filter(
                 (v) =>
-                  (active === undefined || v.active === active) &&
-                  v.name.toLowerCase().includes(search.trim().toLowerCase()),
+                  (!state || String(!!v.active) === state) && matches(v.name),
               )
               .map((service) => ({
                 id: service.id,
@@ -317,7 +370,7 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
                   <span className="font-semibold">{service.name}</span>,
                   names.get(service.directionId) ?? "—",
                   service.queues,
-                  <Badge variant="secondary" className={service.active ? "bg-muted text-success" : undefined}>
+                  <Badge variant="secondary" className={`min-w-max whitespace-nowrap ${service.active ? "bg-muted text-success" : ""}`}>
                     {service.active ? "Активна" : "Отключена"}
                   </Badge>,
                   <div className="flex flex-wrap justify-end gap-2">
@@ -338,7 +391,7 @@ function ServiceList({ directions }: { directions: { id: bigint; name: string }[
                     />
                   </div>,
                 ],
-              }))}
+              }))]}
           />
         )}
       </DictionaryData>

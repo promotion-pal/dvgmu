@@ -1,3 +1,4 @@
+import { StageExecutors } from "./stage-executors";
 import { newCode } from "./service-code";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create } from "@bufbuild/protobuf";
@@ -9,7 +10,7 @@ import {
   WorkflowStageSchema, WorkflowActionSchema, WorkflowFieldTransitionSchema,
   type WorkflowStage, type WorkflowAction,
 } from "@fesmu/contract/tasks/service/service_routes_service_pb";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { taskCallOptions, taskServiceRoutes } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
@@ -18,7 +19,7 @@ import { DictionaryData, dictionaryCard, selectClass } from "./dictionary-shared
 import { availableStatuses } from "./service-transition-settings";
 
 import { useGroupDirectory } from "./use-group-directory";
-import { useAccessDirectory } from "./use-access-directory";
+import { executorName, useAccessDirectory } from "./use-access-directory";
 
 type Props = { directions: {id: bigint; name:string; active?:boolean}[]; directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
@@ -42,7 +43,7 @@ function StageQueue({ directions, queues, directionId, stage, change }: Pick<Pro
         {directions.filter(d => d.active).map(d => <option key={String(d.id)} value={String(d.id)}>{d.name}</option>)}
       </select>
       {restricted && enabled && !!current?.directionId && <span className="block text-sm text-muted-foreground">
-        Чтобы сменить направление, сначала уберите ограничения в разделе «Исполнители этапа».
+        Чтобы сменить направление, в разделе «Исполнители этапа» разрешите назначать всех исполнителей направления.
       </span>}
     </label>
     <label>Очередь
@@ -90,12 +91,8 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
   const entry = stages[0]?.entryByField;
   const entryField = choices.find(f => f.required && f.code === entry?.fieldCode);
   const options = entryField?.settings.case === "choice" ? entryField.settings.value.options : [];
-  const { groups, details, loadError } = useGroupDirectory();
-  const { users, directoryError } = useAccessDirectory();
-  function employeeName(id: string) {
-    const user = users.get(id);
-    return user ? [user.lastName, user.firstName, user.patronymic].filter(Boolean).join(" ") : id;
-  }
+  const access = useGroupDirectory();
+  const directory = useAccessDirectory();
   function edit(change: (draft: WorkflowStage[]) => void) {
     const draft = stages.map(stage => clone(WorkflowStageSchema, stage));
     const first = draft[0];
@@ -155,8 +152,36 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
       </select>
     </label>;
   }
+  const stageList = useRef<HTMLFieldSetElement>(null);
+  useLayoutEffect(() => {
+    const header = document.querySelector<HTMLElement>(".portal-header");
+    const list = stageList.current;
+    if (!header || !list) return;
+    const measure = () => {
+      const offset = getComputedStyle(header).position === "sticky" ? header.offsetHeight : 0;
+      list.style.setProperty("--stage-top", offset + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  function toggleAll(open: boolean) {
+    stageList.current?.querySelectorAll<HTMLDetailsElement>("details[data-stage]").forEach(panel => {
+      panel.open = open;
+    });
+  }
+  function showMissingActions() {
+    stageList.current?.querySelectorAll<HTMLDetailsElement>("details[data-missing-action]").forEach(panel => {
+      panel.open = true;
+    });
+  }
   const content = <>
-    <fieldset disabled={busy || conflict} className="grid min-w-0 gap-3">
+    <fieldset ref={stageList} disabled={busy || conflict} className="grid min-w-0 gap-3">
       {!stages.length && <p>{onDraft ? "Добавьте этапы, выберите очередь для каждого и укажите, что происходит после каждого действия." : "Без этапов используются обычные правила услуги."}</p>}
       {stages.length > 0 && (entry || choices.some(f => f.required)) && <div className={grid}>
         <label>Начальный этап при подаче
@@ -170,19 +195,41 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
         {entry && options.map(o => destination(o.name, entry.nextStageByValue[o.code] ?? "",
           code => edit(d => d[0].entryByField!.nextStageByValue[o.code] = code)))}
       </div>}
+      {stages.length > 1 && (
+        <div className="flex flex-wrap justify-end gap-1">
+          <Button type="button" size="sm" variant="ghost" onClick={() => toggleAll(false)}>Свернуть все</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => toggleAll(true)}>Развернуть все</Button>
+        </div>
+      )}
       {stages.map((stage, i) => {
         const owner = queues.find(q => q.code === stage.queueCode)?.directionId;
-        const eligible = (row: { scope: string; role: string }) =>
-          row.scope === String(owner) && row.role === "executor";
-        const employees = new Set(details?.effective.filter(eligible).map(row => row.userUuid));
-        const teams = details?.groups.filter(g => eligible(g) && !g.expired && g.groupId).map(g => g.groupId!) ?? [];
         const update = (fn: (s: WorkflowStage) => void) => edit(d => fn(d[i]));
-        return <section key={i} className="grid min-w-0 gap-3 rounded-lg border bg-muted/30 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="mr-auto font-semibold">Этап {i + 1}{!i && !entry && " · Начальный"}</h3>
-            {!entry && i > 0 && <Button type="button" size="sm" variant="outline" onClick={() => edit(d => d.unshift(...d.splice(i, 1)))}>Сделать начальным</Button>}
-            <Button type="button" size="sm" variant="ghost" onClick={() => edit(d => d.splice(i, 1))}>Удалить этап</Button>
-          </div>
+        const assigned = [...stage.executorUuids, ...stage.executorGroupIds.map(id => "group:" + id)];
+        const summary = assigned.length
+          ? assigned.map(key => executorName(key, directory.users, access.groups)).join(", ")
+          : owner ? "Все исполнители направления" : "Очередь не выбрана";
+        return <section key={onDraft ? stage.code : i} className="min-w-0">
+          <details data-stage="" data-missing-action={!stage.actions.length || undefined} open className="group/stage min-w-0 rounded-2xl border bg-muted/30"
+            onInvalidCapture={event => { event.currentTarget.open = true; }}>
+            <summary
+              className="portal-action-row cursor-pointer rounded-2xl py-3 ps-4 group-open/stage:sticky! group-open/stage:top-[var(--stage-top,0px)] group-open/stage:z-[5] group-open/stage:rounded-b-none group-open/stage:bg-background group-open/stage:shadow-sm"
+              onClick={event => {
+                const summary = event.currentTarget;
+                const panel = summary.closest("details");
+                if (!panel?.open || panel.getBoundingClientRect().top >= summary.getBoundingClientRect().top - 1) return;
+                // Keep the collapsed stage in view when its long body disappears.
+                requestAnimationFrame(() => {
+                  if (panel.isConnected && !panel.open) panel.scrollIntoView({ block: "start", behavior: "instant" });
+                });
+              }}
+            >
+              <h3 className="min-w-0 wrap-anywhere">
+                <span className="block text-sm font-medium text-muted-foreground">Этап {i + 1}{!i && !entry && " · Начальный"}</span>
+                <span className="block text-base font-semibold group-open/stage:line-clamp-2">{stage.name.trim() || "Новый этап"}</span>
+                <span className="block text-sm font-normal text-muted-foreground group-open/stage:hidden">{summary}</span>
+              </h3>
+            </summary>
+            <div className="grid min-w-0 gap-3 border-t p-3">
           <div className={grid}>
             <label className={onDraft ? "@min-[45rem]/page:col-span-2" : undefined}>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
             {!onDraft && <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>}
@@ -196,33 +243,11 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
             <input type="checkbox" checked={stage.reportRequired} onChange={e => update(s => s.reportRequired = e.target.checked)} />
             {" "}Ждать обязательный отчёт от автора
           </TaskToggleRow>
-          <details>
-            <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
-            <p className="my-2 text-muted-foreground">{owner ? "Назначить можно только исполнителей выбранного направления. Укажите сотрудников или группы, чтобы ограничить список." : "Сначала выберите очередь этапа."}</p>
-            {(loadError || directoryError) && <p role="alert">Не удалось загрузить справочник прав. Сохранённые ограничения остаются в силе.</p>}
-            <div className={grid}>
-              <label>Сотрудник
-                <select className={selectClass} value="" onChange={e => update(s => s.executorUuids.push(e.target.value))}>
-                  <option value="" disabled>Добавить сотрудника</option>
-                  {[...employees].filter(id => !stage.executorUuids.includes(id)).map(id =>
-                    <option key={id} value={id}>{employeeName(id)}</option>)}
-                </select>
-              </label>
-              <label>Группа
-                <select className={selectClass} value="" onChange={e => update(s => s.executorGroupIds.push(BigInt(e.target.value)))}>
-                  <option value="" disabled>Добавить группу</option>
-                  {teams.filter(id => !stage.executorGroupIds.includes(BigInt(id))).map(id =>
-                    <option key={id} value={id}>{groups.get(id) ?? id}</option>)}
-                </select>
-              </label>
-            </div>
-            {stage.executorUuids.map(id => <div key={id} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 wrap-anywhere">{employeeName(id)}
-              <Button type="button" variant="ghost" onClick={() => update(s => s.executorUuids = s.executorUuids.filter(v => v !== id))}>Убрать</Button>
-            </div>)}
-            {stage.executorGroupIds.map(id => <div key={String(id)} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 wrap-anywhere">Группа · {groups.get(String(id)) ?? String(id)}
-              <Button type="button" variant="ghost" onClick={() => update(s => s.executorGroupIds = s.executorGroupIds.filter(v => v !== id))}>Убрать</Button>
-            </div>)}
-          </details>
+          <StageExecutors stage={stage} owner={owner} access={access} directory={directory}
+            onChange={(users, groups) => update(s => {
+              s.executorUuids = users;
+              s.executorGroupIds = groups;
+            })} />
           {stage.actions.map((action, j) => {
             const change = (fn: (a: WorkflowAction) => void) => update(s => fn(s.actions[j]));
             const t = action.transition;
@@ -301,7 +326,12 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
               </div>
             </div>;
           })}
-          <Button type="button" variant="outline" className="w-fit" onClick={() => update(s => s.actions.push(create(WorkflowActionSchema, {code:onDraft ? newCode("action-") : ""})))}>Добавить действие</Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button type="button" variant="outline" className="w-fit" onClick={() => update(s => s.actions.push(create(WorkflowActionSchema, {code:onDraft ? newCode("action-") : ""})))}>Добавить действие</Button>
+            <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => edit(d => d.splice(i, 1))}>Удалить этап</Button>
+          </div>
+            </div>
+          </details>
         </section>;
       })}
       {!onDraft && <p className="text-muted-foreground">Коды — до 64 символов, строчные латинские буквы и цифры, после первого символа допустимы «-» и «_».</p>}
@@ -314,5 +344,5 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {conflict && <Button type="button" onClick={reload}>Сбросить правки и загрузить свежую версию</Button>}
   </>;
-  return onDraft ? <div className="min-w-0 text-sm">{content}</div> : <form onSubmit={save} className="space-y-3 text-sm">{content}</form>;
+  return onDraft ? <div className="min-w-0 text-sm">{content}</div> : <form onSubmitCapture={showMissingActions} onSubmit={save} className="space-y-3 text-sm">{content}</form>;
 }

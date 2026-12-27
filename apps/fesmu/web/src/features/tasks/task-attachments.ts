@@ -35,3 +35,21 @@ export function downloadTaskAttachment({ name, content }: Attachment) {
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export const attachmentFormats = [
+  { type: "image/*", label: "Изображения" },
+  { type: "application/pdf", label: "PDF" },
+  { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", label: "Word (DOCX)" },
+  { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", label: "Excel (XLSX)" },
+  { type: "application/zip", label: "Архивы ZIP" },
+];
+
+const formatLabels = new Map<string, string>([
+  ...attachmentFormats.map(({ type, label }) => [type, label] as const),
+  ["image/jpeg", "JPG"], ["image/png", "PNG"], ["image/webp", "WebP"],
+  ["image/gif", "GIF"], ["text/plain", "TXT"], ["text/csv", "CSV"],
+] as const);
+
+export function attachmentFormatLabel(type: string) {
+  return formatLabels.get(type) ?? type;
+}

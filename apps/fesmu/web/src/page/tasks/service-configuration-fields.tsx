@@ -1,3 +1,4 @@
+import { attachmentFormats, attachmentFormatLabel, maxTaskAttachmentBytes } from "@/features/tasks/task-attachments";
 import { newCode } from "./service-code";
 import { ServiceRoomMode, type GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
@@ -8,6 +9,7 @@ import {
   FormChoiceSettingsSchema,
   FormFieldSchema,
   FormFieldType,
+  FormFieldWidth,
   FormNumberSettingsSchema,
   FormTextSettingsSchema,
   type FormAttachmentSettings,
@@ -120,7 +122,7 @@ function FieldEditor({
     } else if (type === FormFieldType.ATTACHMENT) {
       nextSettings = {
         case: "attachment",
-        value: create(FormAttachmentSettingsSchema, { maxFiles: 1 }),
+        value: create(FormAttachmentSettingsSchema, { maxFiles: 1, maxFileSizeBytes: BigInt(maxTaskAttachmentBytes) }),
       };
     }
     const name = type === FormFieldType.ROOM && !field.name.trim() ? "Помещение" : field.name;
@@ -233,6 +235,15 @@ function FieldEditor({
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="grid gap-1 text-sm font-medium">
+          Ширина поля
+          <select className={selectClass} value={field.width}
+            onChange={event => onChange({ ...field, width: Number(event.target.value) })}>
+            <option value={FormFieldWidth.AUTO}>Авто</option>
+            <option value={FormFieldWidth.FULL}>Вся строка</option>
+            <option value={FormFieldWidth.HALF}>Половина строки</option>
+          </select>
+        </label>
         <TaskToggleRow>
           <input
             type="checkbox"
@@ -257,27 +268,36 @@ function AttachmentEditor({
   settings: FormAttachmentSettings;
   onChange: (settings: FormAttachmentSettings) => void;
 }) {
-  const [mimeTypes, setMimeTypes] = useState(() => settings.allowedMimeTypes.join(", "));
-  const [fileSize, setFileSize] = useState(() => settings.maxFileSizeBytes.toString().replace(/^0$/, ""));
+  const [formats] = useState(() => [
+    ...attachmentFormats,
+    ...settings.allowedMimeTypes
+      .filter(type => !attachmentFormats.some(format => format.type === type))
+      .map(type => ({ type, label: attachmentFormatLabel(type) })),
+  ]);
 
   return (
     <div className="grid gap-3">
-      <label className={labelClass}>
-        Допустимые MIME-типы через запятую
-        <Input
-          value={mimeTypes}
-          placeholder="application/pdf, image/*"
-          required
-          onChange={({ target }) => {
-            setMimeTypes(target.value);
-            onChange({
-              ...settings,
-              allowedMimeTypes: target.value.toLowerCase().split(",").map((type) => type.trim()).filter(Boolean),
-            });
-          }}
-        />
-      </label>
-      <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
+      <fieldset className="grid min-w-0 gap-2">
+        <legend className="mb-1 text-sm font-medium">Какие файлы можно прикрепить?</legend>
+        <div className="grid gap-1 @min-[30rem]/page:grid-cols-2">
+          {formats.map(({ type, label }) => (
+            <TaskToggleRow key={type} className="has-checked:bg-muted">
+              <input
+                type="checkbox"
+                checked={settings.allowedMimeTypes.includes(type)}
+                onChange={event => {
+                  const types = event.target.checked
+                    ? [...settings.allowedMimeTypes, type]
+                    : settings.allowedMimeTypes.filter(value => value !== type);
+                  onChange({ ...settings, allowedMimeTypes: types });
+                }}
+              />
+              {label}
+            </TaskToggleRow>
+          ))}
+        </div>
+      </fieldset>
+      <div className="max-w-xs">
         <label className={labelClass}>
           Максимум файлов
           <Input
@@ -290,24 +310,9 @@ function AttachmentEditor({
             onChange={({ target }) => onChange({ ...settings, maxFiles: target.valueAsNumber || 0 })}
           />
         </label>
-        <label className={labelClass}>
-          Максимальный размер файла, байт
-          <Input
-            inputMode="numeric"
-            pattern="[0-9]+"
-            maxLength={19}
-            required
-            value={fileSize}
-            onChange={({ target }) => {
-              setFileSize(target.value);
-              const maxFileSizeBytes = /^\d{1,19}$/.test(target.value) ? BigInt(target.value) : 0n;
-              onChange({ ...settings, maxFileSizeBytes });
-            }}
-          />
-        </label>
       </div>
       <p className="text-sm text-muted-foreground">
-        Общий размер вложений в одной заявке ограничен 5 МБ.
+        Все файлы в заявке вместе могут занимать до 5 МБ.
       </p>
     </div>
   );

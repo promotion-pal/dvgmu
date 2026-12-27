@@ -1,3 +1,4 @@
+import { fieldWidths } from "@/features/tasks/request-layout";
 import type { GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import type { EditorData } from "./ServiceEditor";
 import {
@@ -49,6 +50,7 @@ export function Preview({
   descriptionRequired,
   fields,
 }: PreviewProps) {
+  const half = fieldWidths(fields);
   return (
     <div className="grid min-w-0 gap-4 wrap-anywhere">
       <div>
@@ -56,15 +58,18 @@ export function Preview({
         {description && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{description}</p>}
       </div>
       <TaskBasicInputs basic={basic} confidential={confidential} descriptionRequired={descriptionRequired} />
-      {fields.map((field) => (
-        <TaskRequestField
-          onRoomChange={(name) => onRoomChange?.(field.code, name)}
-          roomPolicy={roomPolicy}
-          key={field.code}
-          field={field}
-          name={"preview-" + field.code}
-        />
-      ))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {fields.map((field, index) => (
+          <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
+            <TaskRequestField
+              onRoomChange={(name) => onRoomChange?.(field.code, name)}
+              roomPolicy={roomPolicy}
+              field={field}
+              name={"preview-" + field.code}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -78,7 +83,7 @@ export function PreviewDialog(props: PreviewProps) {
           Как видит заявитель
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[720px]">
         <DialogHeader>
           <DialogTitle>Форма заявителя</DialogTitle>
           <DialogDescription>Можно заполнить поля для примера. Заявка не отправится.</DialogDescription>
@@ -170,7 +175,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
       "result",
       FileCheck2Icon,
       (c.certificateJournal
-        ? "Сотрудник оформляет справку в журнале."
+        ? "Сотрудник проверяет справку и формирует PDF."
         : c.pdfTemplate
           ? `Заявитель получит PDF по шаблону «${c.pdfTemplate}».`
           : "Заявитель увидит ответ в своей заявке. Если нужен PDF, выберите шаблон документа.") +

@@ -1,4 +1,7 @@
-import { DocumentTemplates } from "./document-templates";
+import { useUserProvider } from "@/features/provider/user.provider";
+import { newCode } from "./service-code";
+import { readServiceDraft, serviceDraftKey, steps, useSaveServiceDraft } from "./service-draft";
+import { DocumentTemplates, JournalSummary, LinkServicePdf, PdfTemplatePicker, type PdfChoice } from "./document-templates";
 import { create } from "@bufbuild/protobuf";
 import { Input } from "@/shared/ui/input";
 import { toast } from "sonner";
@@ -14,8 +17,8 @@ import { WorkflowStageSchema, type WorkflowStage } from "@fesmu/contract/tasks/s
 import { WorkflowDraft, WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, PencilIcon } from "lucide-react";
-import { useCallback, useReducer, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useCallback, useMemo, useReducer, useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   listTaskDirections,
   listTaskPriorities,
@@ -60,27 +63,30 @@ async function loadConfiguration(id: bigint | undefined, signal: AbortSignal) {
 
 export type EditorData = Awaited<ReturnType<typeof loadConfiguration>>;
 
-const steps = [
-  ["info", "Название услуги и доступ"],
-  ["form", "Что нужно заполнить заявителю?"],
-  ["process", "Как обрабатывать заявки?"],
-  ["routes", "Куда направлять заявки?"],
-  ["result", "Сроки и результат"],
-  ["check", "Всё готово к запуску?"],
-] as const;
 const fieldLabel = "grid min-w-0 gap-1.5 text-sm font-medium";
 
 export default function TaskServiceEditor() {
+  const user = useUserProvider(state => state.user?.uuid);
   const { serviceId } = useParams();
   const [params] = useSearchParams();
   const creating = serviceId === undefined;
+  const [freshId] = useState(() => newCode("draft-"));
+  const draftId = params.get("draft");
   const source = serviceId ?? params.get("copy");
   const id = source && /^[1-9]\d{0,18}$/.test(source) ? BigInt(source) : undefined;
   const invalid = source != null && (!id || id > 9223372036854775807n);
   const edit = params.get("edit");
+  const template = params.get("template") ?? "";
+  const templateId = /^[1-9]\d{0,18}$/.test(template) && BigInt(template) <= 9223372036854775807n
+    ? BigInt(template) : undefined;
   const section = edit && Object.hasOwn(sections, edit) ? (edit as Section) : undefined;
   const load = useCallback((signal: AbortSignal) => loadConfiguration(id, signal), [id]);
   const [revision, reload] = useReducer((x) => x + 1, 0);
+  if (creating && !invalid && !/^(legacy|draft-[a-f0-9]{24})$/.test(draftId ?? "")) {
+    const query = new URLSearchParams(params);
+    query.set("draft", freshId);
+    return <Navigate replace to={"?" + query} />;
+  }
   return (
     <div className={dictionaryPage}>
       <div className="mx-auto max-w-[60rem]">
@@ -101,7 +107,10 @@ export default function TaskServiceEditor() {
                     </Button>
                   </div>
                 );
-              if (creating) return <EditorForm data={data} reload={reload} />;
+              if (creating) {
+                const draftKey = user && draftId ? serviceDraftKey(user, source, draftId) : undefined;
+                return <EditorForm key={draftKey} data={data} reload={reload} draftKey={draftKey} />;
+              }
               if (!service || !section) return <ServiceOverview data={data} />;
               const path = ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(id));
               return (
@@ -144,28 +153,22 @@ export default function TaskServiceEditor() {
                   ) : section === "review" ? (
                     <ServiceWorkflowSettings serviceId={service.id} statuses={data.statuses} />
                   ) : section === "templates" ? (
-                    <DocumentTemplates serviceId={service.id} />
+                    <DocumentTemplates serviceId={service.id} templateId={templateId} />
                   ) : section === "result" ? (
                     <div className={dictionaryCard + " grid justify-items-start gap-4 wrap-anywhere"}>
                       <h2 className="text-lg font-semibold">
                         {c?.certificateJournal
-                          ? "Выдача справки через журнал"
+                          ? "Справка в PDF"
                           : c?.pdfTemplate
                             ? "PDF · " + c.pdfTemplate
                             : "Ответ в карточке заявки"}
                       </h2>
                       {c?.certificateJournal ? (
-                        <p>
-                          Справку оформляют через журнал. Автоматическая выдача PDF при завершении заявки для этой
-                          услуги недоступна.
-                        </p>
+                        <JournalSummary config={c} />
                       ) : (
-                        <p>
-                          Для выдачи PDF выберите услугу в шаблоне и включите «Выдавать PDF при завершении».
-                          Изменения вступят в силу после публикации шаблона.
-                        </p>
+                        <LinkServicePdf config={c} />
                       )}
-                      <Button asChild>
+                      <Button asChild variant="outline">
                         <Link to="?edit=templates">Открыть шаблоны документов</Link>
                       </Button>
                       <p className="mt-2 w-full border-t pt-4">
@@ -188,14 +191,17 @@ export default function TaskServiceEditor() {
   );
 }
 
-function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; reload: () => void }) {
+function EditorForm({ data, edit, reload, draftKey }: {
+  data: EditorData; edit?: Section; reload: () => void; draftKey?: string;
+}) {
+  const [draft] = useState(() => readServiceDraft(draftKey, steps.length));
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(draft?.step ?? 0);
   const current = edit ?? steps[step][0];
   const { directions, statuses, priorities, configuration } = data;
   const service = configuration?.service;
   const path = edit ? ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service?.id)) : ROUTE.TASK_DICTIONARIES;
-  const [info, setInfo] = useState(() => ({
+  const [info, setInfo] = useState(() => draft?.info ?? ({
     name: edit ? (service?.name ?? "") : service ? "Копия · " + service.name.slice(0, 141) : "",
     directionId: service?.directionId ?? 0n,
     code: edit ? (service?.code ?? "") : "service-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16),
@@ -205,9 +211,10 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
     active: edit ? !!service?.active : !service,
   }));
   const patch = (change: Partial<typeof info>) => setInfo({ ...info, ...change });
-  const [next, setNext] = useState<"card" | "pdf">(!edit && configuration?.pdfTemplate ? "pdf" : "card");
-  const [stages, setStages] = useState(!edit && !!configuration?.stageNames.length);
-  const [workflow, setWorkflow] = useState<WorkflowStage[]>(() => [
+  const [pdfTemplate, setPdfTemplate] = useState<PdfChoice | undefined>(draft?.pdfTemplate);
+  const [next, setNext] = useState<"card" | "pdf">(draft?.next ?? (!edit && configuration?.pdfTemplate ? "pdf" : "card"));
+  const [stages, setStages] = useState(draft?.stages ?? (!edit && !!configuration?.stageNames.length));
+  const [workflow, setWorkflow] = useState<WorkflowStage[]>(() => draft?.workflow ?? [
     create(WorkflowStageSchema, {
       code: "stage-1",
       actions: [
@@ -219,7 +226,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
       actions: [{ code: "finish", name: "Завершить", transition: { case: "closeStatusId", value: 0n } }],
     }),
   ]);
-  const [returned, setReturned] = useState(false);
+  const [returned, setReturned] = useState(draft?.returned ?? false);
   const heading = useRef<HTMLHeadingElement>(null);
   function move(index: number) {
     setError("");
@@ -230,18 +237,18 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
       heading.current?.scrollIntoView({ block: "start" });
     });
   }
-  const [confidential, setConfidential] = useState(service?.confidential ?? false);
+  const [confidential, setConfidential] = useState(draft?.confidential ?? service?.confidential ?? false);
   const requiredRoute = service?.requiredRoute ?? false;
   const defaults = configuration?.settings;
-  const [basic, setBasic] = useState(() => configuration?.form?.basic ?? create(TaskBasicFieldsSchema));
-  const [descriptionRequired, setDescriptionRequired] = useState(service?.descriptionRequired ?? false);
+  const [basic, setBasic] = useState(() => draft?.basic ?? configuration?.form?.basic ?? create(TaskBasicFieldsSchema));
+  const [descriptionRequired, setDescriptionRequired] = useState(draft?.descriptionRequired ?? service?.descriptionRequired ?? false);
   const effective = confidential
     ? { ...basic, titleMode: TaskTitleMode.MANUAL, titleLabel: "", titleHint: "" }
     : basic;
-  const [fields, setFields] = useState(configuration?.form?.fields ?? []);
+  const [fields, setFields] = useState(draft?.fields ?? configuration?.form?.fields ?? []);
   const titleError = titleProblem(effective, fields);
   const [queues, setQueues] = useState(data.queues);
-  const [routes, setRoutes] = useState(() =>
+  const [routes, setRoutes] = useState(() => draft?.routes ??
     (configuration?.routes ?? []).map(({ applicantDepartmentId, queueId, active }, index) => ({
       key: String(index),
       applicantDepartmentId,
@@ -252,10 +259,10 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
   const [pending, setPending] = useState(false);
-  const [selectedInitialStatusId, setSelectedInitialStatusId] = useState(defaults?.initialStatusId ?? 0n);
-  const [priority, setPriority] = useState(defaults?.defaultPriorityId ?? 0n);
+  const [selectedInitialStatusId, setSelectedInitialStatusId] = useState(draft?.selectedInitialStatusId ?? defaults?.initialStatusId ?? 0n);
+  const [priority, setPriority] = useState(draft?.priority ?? defaults?.defaultPriorityId ?? 0n);
   const processing = configuration?.processing;
-  const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>({
+  const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>(draft?.transitionDrafts ?? {
     start: processing?.start && {
       fromStatusId:
         processing.start.fromStatusId === defaults?.initialStatusId ? undefined : processing.start.fromStatusId,
@@ -271,6 +278,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
   });
   const transitionValues = resolveNewTransitions(transitionDrafts, selectedInitialStatusId);
   const [deadline, setDeadline] = useState(() => {
+    if (draft) return draft.deadline;
     const minutes = processing?.completionMinutes ?? 0;
     const unit = minutes === 0 ? 60 : minutes % 1440 === 0 ? 1440 : minutes % 60 === 0 ? 60 : 1;
     return {
@@ -333,12 +341,28 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
     !hasWorkflow && !transitionValues.complete.toStatusId && "Не выбран статус завершения",
     needsQueue && "Для включения услуги выберите одну активную очередь по умолчанию",
   ].filter(Boolean);
-  const afterCreation = !edit && (stagePDF || next === "pdf");
-  const [activationChoice, setActivationChoice] = useState<boolean>();
+  const wantsPDF = !edit && (stagePDF || next === "pdf");
+  const student = info.applicantRole === "student" && !stages;
+  const journal = wantsPDF && student && !!pdfTemplate?.certificateType;
+  const afterCreation = wantsPDF && !journal;
+  const [activationChoice, setActivationChoice] = useState<boolean | undefined>(draft?.activationChoice);
+  const snapshot = useMemo(() => ({
+    step, returned, info, confidential, descriptionRequired, basic, fields, stages, workflow, routes,
+    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, activationChoice,
+  }), [
+    step, returned, info, confidential, descriptionRequired, basic, fields, stages, workflow, routes,
+    priority, selectedInitialStatusId, transitionDrafts, deadline, next, pdfTemplate, activationChoice,
+  ]);
+  const clearDraft = useSaveServiceDraft(draftKey, snapshot);
   const active =
     !afterCreation &&
     (edit ? info.active : !needsQueue && (activationChoice ?? (info.active && !warnings.length)));
   function problem() {
+    if ((current === "result" || current === "check") && wantsPDF && pdfTemplate) {
+      if (pdfTemplate.needsSetup) return "Сначала настройте регистрацию в шаблоне документа.";
+      if (pdfTemplate.certificateType && !student) return "Для этой справки выберите студентов и один этап обработки.";
+      if (journal && (fields.length || descriptionRequired)) return "Для заказа справки уберите дополнительные поля и обязательное описание на шаге 2.";
+    }
     if (current === "info" && (!name.trim() || !directionId)) return "Укажите название и направление.";
     if (current === "process") {
       if (stages && !priority) return "Выберите приоритет для новых заявок.";
@@ -375,16 +399,13 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
           }
         }
         if (settings.case === "attachment") {
-          const { allowedMimeTypes, maxFileSizeBytes } = settings.value;
+          const { allowedMimeTypes } = settings.value;
+          if (!allowedMimeTypes.length) return `Выберите хотя бы один формат файла для поля «${name}».`;
           if (
-            allowedMimeTypes.length === 0 ||
             new Set(allowedMimeTypes).size !== allowedMimeTypes.length ||
             allowedMimeTypes.some((type) => !attachmentMimeType.test(type))
           ) {
-            return `Укажите допустимые MIME-типы без повторов для поля «${name}».`;
-          }
-          if (maxFileSizeBytes <= 0n || maxFileSizeBytes > 9223372036854775807n) {
-            return `Укажите допустимый положительный размер файла в поле «${name}».`;
+            return `Проверьте выбранные форматы файлов для поля «${name}».`;
           }
         }
       }
@@ -420,6 +441,11 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || conflict) return;
+    if (current === "routes" && stages) {
+      event.currentTarget.querySelectorAll<HTMLDetailsElement>("details[data-missing-action]").forEach(panel => {
+        panel.open = true;
+      });
+    }
     const message = problem();
     if (message) return setError(message);
     if (!edit && current !== "check") {
@@ -466,20 +492,30 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
             queueId,
             active,
           })),
+      initialPdfTemplate: wantsPDF && pdfTemplate
+        ? { id: pdfTemplate.id, revision: pdfTemplate.revision,
+            certificateType: journal ? pdfTemplate.certificateType : undefined,
+            publishedVersionId: journal ? pdfTemplate.publishedVersionId : undefined } : undefined,
       expectedVersion: edit ? configuration?.version : "",
     };
     setPending(true);
     setError("");
     try {
       const { serviceId } = await taskCatalog.saveServiceConfiguration(input, taskCallOptions);
+      clearDraft();
       toast.success(edit ? "Изменения сохранены" : active ? "Услуга создана" : "Услуга создана и отключена");
+      const destination = pdfTemplate ? "?edit=templates&template=" + pdfTemplate.id : "?edit=result";
       navigate(
-        ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(serviceId)) + (afterCreation ? "?edit=result" : ""),
+        ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(serviceId)) + (afterCreation ? destination : ""),
         { replace: true },
       );
     } catch (cause) {
       const code = ConnectError.from(cause).code;
-      if (code === Code.Aborted) {
+      if (code === Code.Aborted && input.initialPdfTemplate) {
+        setPdfTemplate(undefined);
+        move(steps.findIndex(([key]) => key === "result"));
+        setError("Шаблон изменился или больше недоступен. Выберите его заново.");
+      } else if (code === Code.Aborted) {
         setConflict(true);
       } else if (code === Code.FailedPrecondition) {
         try {
@@ -497,7 +533,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
           setError("Не удалось обновить список очередей. Повторите сохранение, чтобы загрузить список ещё раз.");
         }
       } else {
-        setError(saveError(cause));
+        setError(journal && code === Code.InvalidArgument ? ConnectError.from(cause).rawMessage : saveError(cause));
       }
     } finally {
       setPending(false);
@@ -533,7 +569,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
           )
           .join(" / ")
       : activeQueues.map((q) => q?.name).join(", ") || "Очередь не выбрана",
-    [duration(completionMinutes), afterCreation ? "Подключить PDF после создания" : "Ответ в карточке заявки"]
+    [duration(completionMinutes), journal ? "PDF · " + pdfTemplate.title : afterCreation ? (pdfTemplate ? "PDF · " + pdfTemplate.title : "Подключить PDF после создания") : "Ответ в карточке заявки"]
       .filter(Boolean)
       .join(" · "),
   ];
@@ -554,7 +590,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
         ? "К проверке"
         : "Далее"
       : afterCreation
-        ? "Создать и настроить"
+        ? pdfTemplate ? "Создать и открыть шаблон" : "Создать и настроить"
         : active
           ? "Создать и включить"
           : "Создать отключённой";
@@ -850,7 +886,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                 <h2 className="font-semibold">Что получит заявитель?</h2>
                 {stagePDF && (
                   <p className="text-sm">
-                    В действиях этапов включена выдача PDF. Подключите шаблон после создания услуги.
+                    В действиях этапов включена выдача PDF.
                   </p>
                 )}
                 {(["card", "pdf"] as const).map((key) => (
@@ -870,11 +906,12 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                       <span className="text-sm text-muted-foreground">
                         {key === "card"
                           ? "Заявитель увидит результат в своей заявке."
-                          : "Услуга останется отключённой. После создания нужно привязать и опубликовать шаблон документа."}
+                          : "Заявитель сможет скачать документ из карточки заявки."}
                       </span>
                     </span>
                   </label>
                 ))}
+                {wantsPDF && <PdfTemplatePicker student={student} value={pdfTemplate} onChange={setPdfTemplate} />}
               </div>
             )}
             {current === "check" && (
@@ -917,8 +954,9 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                 )}
                 {afterCreation ? (
                   <p>
-                    Создадим отключённую услугу. Подключите PDF в разделе «Результат и документы». Затем включите
-                    услугу в разделе «Название и доступ».
+                    {pdfTemplate
+                      ? "Услуга сохранится отключённой. Проверьте и опубликуйте шаблон, затем включите услугу в разделе «Название и доступ»."
+                      : "Услуга сохранится отключённой. Подключите PDF в разделе «Результат и документы», затем включите услугу в разделе «Название и доступ»."}
                   </p>
                 ) : (
                   activation
@@ -978,7 +1016,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
             </Button>
           ) : (
             <Button variant="ghost" asChild>
-              <Link to={path}>Отмена</Link>
+              <Link to={path}>{edit ? "Отмена" : "Закрыть"}</Link>
             </Button>
           )}
           {current === "check" && <PreviewDialog {...preview} />}

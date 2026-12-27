@@ -1,4 +1,7 @@
-import { useSearchParams } from "react-router-dom";
+import type { GetServiceConfigurationResponse } from "@fesmu/contract/tasks/service/catalog_service_pb";
+import { useCatalog } from "@/features/certificate/use-catalog";
+import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import { Link, useSearchParams } from "react-router-dom";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create, equals } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -13,7 +16,7 @@ import {
 import { ArrowLeftIcon, PencilIcon, PlusIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { documentTemplates as api, listTaskServices, taskCallOptions } from "@/features/tasks/api";
+import { documentTemplates as api, taskCatalog, listTaskServices, taskCallOptions } from "@/features/tasks/api";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -39,6 +42,146 @@ import { TaskTime } from "./task-time";
 const label = "grid min-w-0 gap-1.5 text-sm font-medium";
 const card = dictionaryCard + " grid gap-3";
 const list = (signal: AbortSignal) => api.listDocumentTemplates({}, { ...taskCallOptions, signal });
+
+export type PdfChoice = { id: bigint; revision: bigint; title: string; publishedVersionId?: bigint; certificateType?: number; needsSetup?: boolean };
+
+function pdfChoice(item: DocumentTemplate): PdfChoice {
+  return { id: item.id, revision: item.revision, title: item.publishedTitle || item.draft!.title,
+    publishedVersionId: item.versions[0]?.id, certificateType: item.publishedJournalType,
+    needsSetup: item.needsRegistrationSetup };
+}
+
+export function JournalSummary({ config }: { config: GetServiceConfigurationResponse }) {
+  return <>
+    <p className="text-sm text-muted-foreground">Сотрудник проверяет справку и формирует PDF. Номер и дату система присваивает автоматически.</p>
+    {config.publishedCertificate && <PublishedPreview choice={config.publishedCertificate} />}
+  </>;
+}
+
+function PublishedPreview({ choice }: { choice: Pick<PdfChoice, "id" | "publishedVersionId"> }) {
+  const load = useCallback((signal: AbortSignal) =>
+    api.getDocumentTemplate({ id: choice.id }, { ...taskCallOptions, signal }), [choice.id]);
+  return <DictionaryData load={load}>{doc => {
+    const snapshot = doc.versions.find(v => v.id === choice.publishedVersionId)?.snapshot;
+    return snapshot ? <div className="flex flex-wrap items-center gap-3">
+      <DocumentTrial draft={snapshot} />
+      <span className="text-sm text-muted-foreground">Опубликованная версия · {snapshot.title}</span>
+    </div> : <p role="alert">Выберите шаблон заново.</p>;
+  }}</DictionaryData>;
+}
+
+export function LinkServicePdf({ config }: { config: GetServiceConfigurationResponse }) {
+  const serviceId = config.service!.id;
+  const student = config.service?.applicantRole === "student" && !config.stageNames.length;
+  const [, navigate] = useSearchParams();
+  const [choice, choose] = useState<PdfChoice>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  async function link() {
+    if (!choice || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { id, revision } = choice;
+      if (choice.certificateType) {
+        await taskCatalog.saveServiceConfiguration({
+          service: config.service, form: config.form, routes: config.routes, expectedVersion: config.version,
+          initialPdfTemplate: { id, revision, certificateType: choice.certificateType, publishedVersionId: choice.publishedVersionId },
+        }, taskCallOptions);
+        toast.success("Шаблон справки подключён");
+        navigate({});
+        return;
+      }
+      const template = await api.getDocumentTemplate({ id }, taskCallOptions);
+      if (template.revision !== revision || !template.draft) throw new ConnectError("", Code.Aborted);
+      const serviceIds = [...new Set([...(template.services?.serviceIds ?? []), serviceId])];
+      const draft = template.draft;
+      if (!draft.autoPdfServiceIds.includes(serviceId)) draft.autoPdfServiceIds.push(serviceId);
+      await api.saveDocumentTemplate({ id, revision, draft, services: { serviceIds } }, taskCallOptions);
+      navigate({ edit: "templates", template: String(id) });
+    } catch (cause) {
+      if (ConnectError.from(cause).code === Code.InvalidArgument) {
+        setError(ConnectError.from(cause).rawMessage);
+        return;
+      }
+      choose(undefined);
+      retry(n => n + 1);
+      setError(ConnectError.from(cause).code === Code.Aborted
+        ? "Шаблон изменился. Выберите его заново."
+        : "Не удалось подключить шаблон. Проверьте привязки услуги и повторите попытку.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <fieldset disabled={busy} className="grid w-full min-w-0 justify-items-start gap-3">
+      <PdfTemplatePicker key={attempt} student={student && !config.pdfTemplate} serviceId={serviceId} value={choice} onChange={choose} />
+      {choice?.certificateType && config.service?.active ? <p role="alert">Сначала отключите услугу в разделе «Название и доступ».</p> : null}
+      {choice && <Button type="button" disabled={choice.needsSetup || (!!choice.certificateType && (!student || config.service?.active))} onClick={link}>{busy ? "Подключаем…" : choice.certificateType ? "Сохранить" : "Подключить и открыть шаблон"}</Button>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    </fieldset>
+  );
+}
+
+export function PdfTemplatePicker({ value, onChange, serviceId, student }: {
+  student?: boolean;
+  serviceId?: bigint;
+  value?: PdfChoice;
+  onChange: (choice?: PdfChoice) => void;
+}) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const data = await list(signal);
+    const current = student && serviceId && data.templates.find(t => t.services?.serviceIds.includes(serviceId));
+    if (current && !signal.aborted && current.versions.length) {
+      onChange(pdfChoice(current));
+    }
+    return data;
+  }, [student, serviceId, onChange]);
+  return (
+    <DictionaryData load={load}>
+      {({ templates }) => {
+        const linked = serviceId && templates.find(t => t.services?.serviceIds.includes(serviceId));
+        if (linked && !(student && linked.versions.length)) return (
+          <Button asChild>
+            <Link to={"?edit=templates&template=" + linked.id}>Открыть шаблон «{linked.draft?.title}»</Link>
+          </Button>
+        );
+        const selected = templates.find(t => t.id === value?.id && t.revision === value.revision);
+        return (
+          <div className="grid w-full min-w-0 gap-2 border-t pt-4">
+            <label className={label}>
+              Шаблон документа
+              <select className={selectClass} disabled={!!linked} value={String(selected?.id ?? "")}
+                onChange={event => {
+                  const item = templates.find(t => String(t.id) === event.target.value);
+                  onChange(item ? pdfChoice(item) : undefined);
+                }}>
+                <option value="">{serviceId ? "Выберите шаблон" : "Выбрать после создания услуги"}</option>
+                {templates.map(t => (
+                  <option key={String(t.id)} value={String(t.id)}>{t.publishedTitle || t.draft?.title}</option>
+                ))}
+              </select>
+            </label>
+            {value && !selected && <p role="alert">Шаблон изменился. Выберите его заново.</p>}
+            {selected?.needsRegistrationSetup && <p role="alert" className="text-sm text-destructive">
+              В шаблоне есть поля журнала. Выберите вид справки в разделе «Шаблоны документов» и опубликуйте шаблон.
+            </p>}
+            {selected?.publishedJournalType ? <p className="text-sm text-muted-foreground">
+              {student ? "Сотрудник проверит справку перед выдачей. Номер и дата появятся автоматически." : "Для этой справки выберите студентов и один этап обработки."}
+            </p> : null}
+            {selected && value?.publishedVersionId && <PublishedPreview key={String(value.id)} choice={value} />}
+            {selected && !selected.needsRegistrationSetup && !selected.publishedJournalType &&
+              <p className="text-sm text-muted-foreground">
+                {selected.versions.length ? "Проверьте настройки выдачи в редакторе шаблона." : "У шаблона пока нет опубликованной версии. Сначала сохраните услугу, затем опубликуйте шаблон."}
+              </p>}
+            {linked && <Link className="text-sm text-primary underline" to={"?edit=templates&template=" + linked.id}>Изменить шаблон «{linked.draft?.title}»</Link>}
+          </div>
+        );
+      }}
+    </DictionaryData>
+  );
+}
 
 export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigint; templateId?: bigint }) {
   const [, navigate] = useSearchParams();
@@ -76,13 +219,18 @@ export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigin
         <Button
           variant="ghost"
           className="w-fit"
-          onClick={() => (serviceId ? open(undefined) : navigate({ tab: "templates" }))}
+          onClick={() => {
+              if (!serviceId) navigate({ tab: "templates" });
+              else if (templateId) navigate({ edit: "templates" });
+              else open(undefined);
+            }}
         >
           <ArrowLeftIcon />К шаблонам
         </Button>
         <DictionaryData key={String(id)} load={load}>
           {({ template, services, metadata }) => (
             <Editor
+              serviceId={serviceId}
               onCreated={
                 serviceId
                   ? undefined
@@ -174,7 +322,8 @@ export function DocumentTemplates({ serviceId, templateId }: { serviceId?: bigin
   );
 }
 
-function Editor({ initial, services, sources, certificateServiceIds, onCreated }: {
+function Editor({ initial, services, sources, certificateServiceIds, onCreated, serviceId }: {
+  serviceId?: bigint;
   onCreated?: (id: bigint) => void;
   initial: DocumentTemplate;
   services: Service[];
@@ -194,6 +343,14 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated }
   const latest = saved.versions[0];
   const publication = selected ?? latest;
   const published = latest?.snapshot;
+  const registry = draft.fields.some(field => field.sourceKey.startsWith("registry."));
+  const catalog = useCatalog();
+  const kinds = catalog.active.filter(item => item.type === FileGenerateType.WORD_GEN_STUDY_CERTIFICATE ||
+    item.type === FileGenerateType.WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT);
+  const legacyKinds = [...new Set(Object.values(view.certificateTypes))];
+  const journalType = view.journalType || (legacyKinds.length === 1 ? legacyKinds[0] : 0);
+  const missingKind = registry && !journalType && !Object.keys(draft.certificateTypes).length &&
+    !serviceIds.some(id => certificateServiceIds.includes(id));
   const assigned = saved.services?.serviceIds ?? [];
   const dirty = !saved.id || !equals(DocumentDraftSchema, draft, saved.draft!) ||
     assigned.length !== serviceIds.length || !assigned.every(id => serviceIds.includes(id));
@@ -303,6 +460,35 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated }
           <label className={label}>Название
             <Input value={view.title} required onChange={e => edit(d => { d.title = e.target.value; })} />
           </label>
+          <label className={label}>Регистрация документа
+            <select className={selectClass} value={journalType} disabled={!!snapshot || legacyKinds.length > 1 || serviceIds.some(id =>
+                certificateServiceIds.includes(id) || !!published?.certificateTypes[String(id)])}
+              onChange={event => {
+                const kind = Number(event.target.value);
+                if (kind && (serviceIds.length > 1 || serviceIds.some(id => !services.some(s => s.id === id && s.active === false)))) {
+                  setError("Для регистрации выберите одну отключённую услугу для студентов или снимите привязки к услугам.");
+                  return;
+                }
+                edit(d => {
+                  d.journalType = kind;
+                  for (const id of serviceIds) {
+                    if (!kind) delete d.certificateTypes[String(id)];
+                    else {
+                      d.certificateTypes[String(id)] = kind;
+                      d.autoPdfServiceIds = d.autoPdfServiceIds.filter(value => value !== id);
+                      d.preparationServiceIds = d.preparationServiceIds.filter(value => value !== id);
+                    }
+                  }
+                });
+              }}>
+              <option value="0">{legacyKinds.length > 1 ? "По настройкам услуг" : "Без регистрации"}</option>
+              {kinds.map(k => <option key={k.type} value={k.type}>Журнал справок · {k.label}</option>)}
+              {!!journalType && !kinds.some(k => k.type === journalType) && <option value={journalType}>Сохранённый вид справки</option>}
+            </select>
+          </label>
+          {catalog.error && <p role="alert">Не удалось загрузить виды справок. Обновите страницу.</p>}
+          {missingKind && <p role="alert">Для номера и даты из журнала выберите вид справки.</p>}
+          {!!journalType && <p className="text-sm text-muted-foreground">При первом оформлении PDF журнал присвоит справке номер и дату. При повторной печати они сохранятся.</p>}
           <p className="text-sm text-muted-foreground">Укажите поля в тексте HTML в двойных фигурных скобках, например {"{{full_name}}"}. Скрипты и внешние ресурсы запрещены.</p>
           <div className="grid min-w-0 items-start gap-3 @min-[45rem]/page:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
             {(["html", "css"] as const).map(key => (
@@ -316,26 +502,32 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated }
           services={services} serviceIds={snapshot ? undefined : serviceIds} />
         {(!snapshot || view.fields.some(field => field.sourceKey === "task.field")) && (
           <fieldset disabled={busy} className={card}>
-            <legend className="font-semibold">Услуги</legend>
-            {!snapshot && <p className="text-sm text-muted-foreground">Привязки услуг и настройки выдачи PDF вступят в силу после публикации.</p>}
+            <legend className="font-semibold">{serviceId ? "Выдача документа" : "Услуги"}</legend>
+            {!snapshot && <p className="text-sm text-muted-foreground">Настройки начнут действовать после публикации шаблона.</p>}
             {!snapshot && services.length === 0 && <p className="text-sm text-muted-foreground">Услуг пока нет.</p>}
             {!snapshot && services.length > 0 && (
-              <div className="grid max-h-56 gap-2 overflow-auto p-1 @min-[45rem]/page:grid-cols-2">
-                {services.map(service => (
-                  <div key={String(service.id)} className="grid min-w-0 content-start gap-2 text-sm">
+              <div className="grid gap-3">
+                {services.filter(service => !serviceId || service.id === serviceId).map(service => {
+                  const key = String(service.id);
+                  const linked = certificateServiceIds.includes(service.id) || !!published?.certificateTypes[key];
+                  const journal = !!draft.certificateTypes[key] || !!journalType;
+                  return <div key={key} className="grid min-w-0 gap-3 rounded-xl bg-muted/50 p-4 text-sm">
+                    {serviceId && serviceIds.includes(service.id) ? <strong>{service.name}</strong> : (
                     <TaskToggleRow>
-                      <Checkbox checked={serviceIds.includes(service.id)} disabled={busy}
+                      <Checkbox checked={serviceIds.includes(service.id)} disabled={busy ||
+                        (!!journalType && !serviceIds.includes(service.id) && (serviceIds.length > 0 || (service.active && !linked)))}
                         onCheckedChange={checked => {
                           const ids = checked === true ? [...serviceIds, service.id] : serviceIds.filter(id => id !== service.id);
                           const next = clone(DocumentDraftSchema, draft);
+                          if (checked === true && journalType && !linked) next.certificateTypes[key] = journalType;
                           if (checked !== true) detachDocumentService(next, service.id);
                           setHistory(recordEdit(history, { draft: next, serviceIds: ids }));
                           setError("");
                         }} />
                       <span className="wrap-anywhere">{documentServiceName(service)}{service.active === false && " (неактивна)"}</span>
-                    </TaskToggleRow>
+                    </TaskToggleRow>)}
                     {serviceIds.includes(service.id) && (
-                      <ServicePDF service={service} certificate={certificateServiceIds.includes(service.id)}
+                      <ServicePDF service={service} certificate={linked || journal}
                         busy={busy} checked={draft.autoPdfServiceIds.includes(service.id)}
                         change={checked => edit(d => {
                           if (checked) d.autoPdfServiceIds.push(service.id);
@@ -345,7 +537,7 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated }
                           }
                         })} />
                     )}
-                    {draft.autoPdfServiceIds.includes(service.id) && !certificateServiceIds.includes(service.id) && (
+                    {draft.autoPdfServiceIds.includes(service.id) && !linked && !journal && (
                       <TaskToggleRow className="ml-6">
                         <Checkbox disabled={busy} checked={draft.preparationServiceIds.includes(service.id)}
                           onCheckedChange={checked => edit(d => {
@@ -355,21 +547,29 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated }
                         <span>Разрешить исполнителю подготовить документ и проверить данные перед выдачей</span>
                       </TaskToggleRow>
                     )}
-                  </div>
-                ))}
+                  </div>;
+                })}
               </div>
             )}
-            <DocumentTaskBindings draft={view} services={services} serviceIds={snapshot ? undefined : serviceIds} edit={edit} />
+            {!missingKind && <DocumentTaskBindings draft={view} services={services} serviceIds={snapshot ? undefined : serviceIds} edit={edit} />}
           </fieldset>
         )}
       </div>
       {!snapshot && <>
-        <p className="text-sm text-muted-foreground">Публикация сохранит неизменяемую версию в справочнике.</p>
+        <p className="text-sm text-muted-foreground">
+          {serviceIds.length > 1 || (published?.autoPdfServiceIds.length ?? 0) > 1
+            ? "Публикация применит все изменения черновика ко всем связанным услугам."
+            : "Публикация сохранит неизменяемую версию в справочнике."}
+        </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <SaveButton saving={busy && dirty} disabled={busy || !dirty} label="Сохранить" />
-          <Button type="button" variant="outline" disabled={busy || dirty || (!saved.hasUnpublishedServiceChanges && published && equals(DocumentDraftSchema, draft, published))}
+          <Button type="button" variant="outline" disabled={busy || dirty || missingKind || (!saved.hasUnpublishedServiceChanges && published && equals(DocumentDraftSchema, draft, published))}
             onClick={() => void save(true)}>Опубликовать версию</Button>
+          {serviceId && (published?.autoPdfServiceIds.includes(serviceId) || !!published?.certificateTypes[String(serviceId)]) &&
+            services.some(s => s.id === serviceId && s.active === false) && (
+              <Button asChild><Link to="?edit=info">Перейти к включению услуги</Link></Button>
+            )}
         </div>
       </>}
     </form>
