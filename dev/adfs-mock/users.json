@@ -16,6 +16,30 @@
     "last_name": "Сотрудников"
   },
   {
+    "login": "chair",
+    "password": "chair123",
+    "object_guid": "ac6935b0-768c-4174-8222-7c5e19a34111",
+    "email": "chair@fesmu.local",
+    "first_name": "Анна",
+    "last_name": "Кафедрова"
+  },
+  {
+    "login": "dean",
+    "password": "dean123",
+    "object_guid": "ac6935b0-768c-4174-8222-7c5e19a34222",
+    "email": "dean@fesmu.local",
+    "first_name": "Ольга",
+    "last_name": "Деканова"
+  },
+  {
+    "login": "finance",
+    "password": "finance123",
+    "object_guid": "ac6935b0-768c-4174-8222-7c5e19a34333",
+    "email": "finance@fesmu.local",
+    "first_name": "Мария",
+    "last_name": "Бухгалтерова"
+  },
+  {
     "login": "nolink",
     "password": "nolink123",
     "object_guid": "33333333-3333-3333-3333-333333333333",
