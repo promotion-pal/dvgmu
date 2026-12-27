@@ -55,7 +55,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
         <dl className="portal-kpis">
           <Detail label="Услуга">{serviceName}</Detail>
           {task.roomId && (
-            <Detail label="Помещение">{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
+            <Detail label={formSchema?.fields.find(f => f.type === FormFieldType.ROOM)?.name || "Помещение"}>{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
           )}
           <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
           <Detail label="Приоритет">{priorityName}</Detail>

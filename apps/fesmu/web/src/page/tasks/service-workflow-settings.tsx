@@ -23,13 +23,12 @@ export function ServiceWorkflowSettings({ serviceId, statuses }: { serviceId: bi
   const load = useCallback(async (signal: AbortSignal) => {
     const options = { ...taskCallOptions, signal };
     const request = { serviceId };
-    const [clarification, review, dispute, sla] = await Promise.all([
+    const [clarification, review, dispute] = await Promise.all([
       api.getClarificationTransition(request, options),
       api.getResultReviewSettings(request, options),
       api.getResultDisputeSettings(request, options),
-      api.getServiceSla(request, options),
     ]);
-    return { clarification: clarification.transition, review: review.settings, dispute: dispute.settings, sla };
+    return { clarification: clarification.transition, review: review.settings, dispute: dispute.settings };
   }, [serviceId]);
 
   return (
@@ -43,16 +42,13 @@ type WorkflowSettings = {
   clarification?: { fromStatusId: bigint; waitingStatusId: bigint };
   review?: { waitingStatusId: bigint; reviewTimeoutMinutes: number; reviewerUuid: string };
   dispute?: { returnStatusId: bigint; disputeTimeoutMinutes: number };
-  sla: { completionMinutes: number; warningHours?: number; notifyOverdue: boolean };
 };
 
 function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; serviceId: bigint; statuses: Status[] }) {
   const [clarification, setClarification] = useState(data.clarification);
   const [review, setReview] = useState(data.review);
   const [dispute, setDispute] = useState(data.dispute);
-  const [sla, setSla] = useState(data.sla);
   const request = { serviceId };
-  const [inherit,setInherit] = useState((sla.warningHours ?? -1)<0);
 
   return (
     <>
@@ -121,30 +117,6 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
           <DurationFields label="Срок оспаривания" minutes={dispute?.disputeTimeoutMinutes} />
         </SettingsForm>
       )}
-      <div id="task-service-deadline">
-      <SettingsForm
-        title="Срок выполнения заявки (SLA)"
-        onSave={async (form) => {
-          const completionMinutes = readMinutes(form, 0);
-          const warningHours = inherit ? -1 : Number(form.get("hours"));
-          setSla(await api.updateServiceSla({ ...request, completionMinutes,warningHours,notifyOverdue:form.has("overdue") }, taskCallOptions));
-        }}
-      >
-        <DurationFields label="Срок выполнения" minutes={sla.completionMinutes} min={0} />
-        <p className="text-sm text-muted-foreground">0 отключает срок для новых заявок.</p>
-        <section id="task-service-alerts" className="grid gap-3 border-t pt-3">
-          <h3 className="font-semibold">Уведомления исполнителю</h3>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={inherit} onChange={e=>setInherit(e.target.checked)} />Использовать общие настройки портала</label>
-          {!inherit && <>
-            <label className={labelClass}>Предупредить за сколько часов до срока (0 — отключить)
-              <Input type="number" min={0} max={8760} required name="hours" defaultValue={Math.max(0,sla.warningHours ?? 0)} />
-            </label>
-            <label className="flex items-center gap-2"><input type="checkbox" name="overdue" defaultChecked={sla.notifyOverdue} />Уведомить о просрочке</label>
-          </>}
-          <p className="text-sm text-muted-foreground">Применяется при новых событиях для назначенных заявок со сроком, кроме конфиденциальных обращений и справок с отдельным порядком выдачи. Обязательные уведомления не меняются.</p>
-        </section>
-      </SettingsForm>
-      </div>
     </>
   );
 }

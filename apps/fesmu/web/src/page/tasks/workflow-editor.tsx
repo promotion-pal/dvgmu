@@ -1,3 +1,4 @@
+import { newCode } from "./service-code";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { clone, create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
@@ -39,8 +40,15 @@ export function WorkflowEditor(props: Props) {
   </section>;
 }
 
-function Editor({ directionId, serviceId, queues, statuses, fields, initial, reload }: Props & { initial: Config; reload: () => void }) {
-  const [config, setConfig] = useState<Config>(initial);
+type DraftProps = Omit<Props, "serviceId"> & { stages: WorkflowStage[]; onChange: (stages: WorkflowStage[]) => void };
+
+export function WorkflowDraft({stages,onChange,...props}:DraftProps){
+  return <Editor {...props} serviceId={0n} initial={{version:0n,stages}} onDraft={onChange}/>;
+}
+
+function Editor({ directionId, serviceId, queues, statuses, fields, initial, reload, onDraft }: Props & { initial: Config; reload?: () => void; onDraft?: DraftProps["onChange"] }) {
+  const [stored, setConfig] = useState<Config>(initial);
+  const config = onDraft ? initial : stored;
   const { stages, version } = config;
   const [saved, setSaved] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -68,7 +76,8 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
       draft[0].entryByField = first.entryByField;
       first.entryByField = undefined;
     }
-    setConfig({ version, stages: draft });
+    if (onDraft) onDraft(draft);
+    else setConfig({ version, stages: draft });
     if (!conflict) setError("");
   }
   async function save(event: FormEvent) {
@@ -114,14 +123,14 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
     return <label key={label}>{label}
       <select className={selectClass} required={!optional} value={value} onChange={e => change(e.target.value)}>
         <option value="">{optional ? "Без перехода" : "Выберите этап"}</option>
-        {stages.map((s, i) => s.code && <option key={i} value={s.code}>{s.name} ({s.code})</option>)}
+        {stages.map((s, i) => s.code && <option key={i} value={s.code}>{onDraft ? s.name || "Этап " + (i + 1) : s.name + " (" + s.code + ")"}</option>)}
       </select>
     </label>;
   }
-  return <form onSubmit={save} className="space-y-3 text-sm">
+  const content = <>
     <fieldset disabled={busy || conflict} className="grid min-w-0 gap-3">
-      {!stages.length && <p>Без этапов используются обычные правила услуги.</p>}
-      {stages.length > 0 && <div className={grid}>
+      {!stages.length && <p>{onDraft ? "Добавьте этапы, выберите очередь для каждого и укажите, что происходит после каждого действия." : "Без этапов используются обычные правила услуги."}</p>}
+      {stages.length > 0 && (entry || choices.some(f => f.required)) && <div className={grid}>
         <label>Начальный этап при подаче
           <select className={selectClass} value={entry?.fieldCode ?? ""} onChange={e => edit(d => {
             d[0].entryByField = e.target.value ? create(WorkflowFieldTransitionSchema, { fieldCode: e.target.value }) : undefined;
@@ -142,11 +151,11 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
             <Button type="button" size="sm" variant="ghost" onClick={() => edit(d => d.splice(i, 1))}>Удалить этап</Button>
           </div>
           <div className={grid}>
-            <label>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
-            <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>
+            <label className={onDraft ? "@min-[45rem]/page:col-span-2" : undefined}>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
+            {!onDraft && <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>}
             <label>Очередь<select required className={selectClass} value={stage.queueCode} onChange={e => update(s => s.queueCode = e.target.value)}>
               <option value="">Выберите очередь</option>
-              {queues.filter(q => q.active).map(q => <option key={q.code} value={q.code}>{q.name} ({q.code})</option>)}
+              {queues.filter(q => q.active).map(q => <option key={q.code} value={q.code}>{q.name}{!onDraft && " (" + q.code + ")"}</option>)}
             </select></label>
             <label>Статус этапа<select required className={selectClass} value={String(stage.statusId)} onChange={e => update(s => s.statusId = BigInt(e.target.value))}>
               <option value="">Выберите статус</option>{statusOptions(false)}
@@ -202,7 +211,7 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
             return <div key={j} className="grid min-w-0 gap-3 rounded-lg border bg-background p-3">
               <div className={grid}>
                 <label>Название действия<Input required pattern=".*\S.*" value={action.name} onChange={e => change(a => a.name = e.target.value)} /></label>
-                <label>Код действия<Input required pattern={codePattern} placeholder="approve" value={action.code} onChange={e => change(a => a.code = e.target.value)} /></label>
+                {!onDraft && <label>Код действия<Input required pattern={codePattern} placeholder="approve" value={action.code} onChange={e => change(a => a.code = e.target.value)} /></label>}
                 <label>Результат действия<select className={selectClass} required value={t.case ?? ""} onChange={e => {
                   switch (e.target.value) {
                     case "nextStageCode": return transition({ case: "nextStageCode", value: "" });
@@ -261,17 +270,18 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
               </div>
             </div>;
           })}
-          <Button type="button" variant="outline" className="w-fit" onClick={() => update(s => s.actions.push(create(WorkflowActionSchema)))}>Добавить действие</Button>
+          <Button type="button" variant="outline" className="w-fit" onClick={() => update(s => s.actions.push(create(WorkflowActionSchema, {code:onDraft ? newCode("action-") : ""})))}>Добавить действие</Button>
         </section>;
       })}
-      <p className="text-muted-foreground">Коды — до 64 символов, строчные латинские буквы и цифры, после первого символа допустимы «-» и «_».</p>
+      {!onDraft && <p className="text-muted-foreground">Коды — до 64 символов, строчные латинские буквы и цифры, после первого символа допустимы «-» и «_».</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={() => edit(d => d.push(create(WorkflowStageSchema)))}>Добавить этап</Button>
-        <Button type="submit" disabled={config === saved}>{busy ? "Сохраняем…" : "Сохранить маршрут"}</Button>
-        <span>Версия {String(version)}</span>
+        <Button type="button" variant="outline" onClick={() => edit(d => d.push(create(WorkflowStageSchema, {code:onDraft ? newCode("stage-") : ""})))}>Добавить этап</Button>
+        {!onDraft && <Button type="submit" disabled={config === saved}>{busy ? "Сохраняем…" : "Сохранить маршрут"}</Button>}
+        {!onDraft && <span>Версия {String(version)}</span>}
       </div>
     </fieldset>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {conflict && <Button type="button" onClick={reload}>Сбросить правки и загрузить свежую версию</Button>}
-  </form>;
+  </>;
+  return onDraft ? <div className="min-w-0 text-sm">{content}</div> : <form onSubmit={save} className="space-y-3 text-sm">{content}</form>;
 }

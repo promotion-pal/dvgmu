@@ -1,3 +1,4 @@
+import { ServiceRoomMode } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "./task-toggle-row";
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
@@ -117,6 +118,8 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
 
   const basic = form.current?.schema?.basic;
   const fields = form.current?.schema?.fields ?? emptyFields;
+  const roomField = fields.find(f => f.type === FormFieldType.ROOM);
+  const policy = form.current?.roomPolicy;
   const restoredFields =
     restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
   const choices = useMemo(() => {
@@ -202,6 +205,11 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
       setSubmission({ status: "error", fieldName: "description", message: `Заполните поле «${basic?.descriptionLabel || defaultDescriptionLabel}».` });
       return;
     }
+    const roomId = roomField ? String(data.get(fieldName(roomField)) ?? "") : room?.id ?? "";
+    if (roomField && !roomId && (roomField.required || policy?.mode === ServiceRoomMode.ANY || policy?.mode === ServiceRoomMode.SELECTED)) {
+      setSubmission({ status: "error", fieldName: fieldName(roomField), message: "Выберите помещение из справочника." });
+      return;
+    }
     let intake: TaskSubmission["intake"];
     if (delegated && intakeAccess === "allowed") {
       const applicantUuid = String(data.get("applicantUuid") ?? "");
@@ -238,7 +246,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
     void send({
       task: create(CreateTaskRequestSchema, {
         serviceId,
-        roomId: room?.id ?? "",
+        roomId,
         title,
         description,
         expectedQueueCode: recipient.code,
@@ -264,7 +272,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
         <DialogTitle className="text-lg">
           {submission.status === "success" ? "Заявка создана" : "Новая заявка"}
         </DialogTitle>
-        <DialogDescription className="wrap-anywhere">{service.name}{room && ` · ${room.name}`}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">{service.name}{room && !roomField && ` · ${room.name}`}</DialogDescription>
       </DialogHeader>
 
       {submission.status === "success" ? (
@@ -363,6 +371,10 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                       key={field.code}
                       field={field}
                       name={name}
+                      roomPolicy={policy}
+                      initialRoom={restored?.task.roomId && restored.task.roomId !== room?.id
+                        ? { id: restored.task.roomId, name: "Помещение из предыдущей отправки" } : room}
+                      onRoomChange={() => { if (fieldError?.fieldName === name) setSubmission({ status: "idle" }); }}
                       defaultValue={
                         restoredFields && Object.hasOwn(restoredFields, field.code)
                           ? restoredFields[field.code]
@@ -449,6 +461,7 @@ async function readExtraFields(form: HTMLFormElement, data: FormData, fields: Fo
   const extra: JsonObject = {};
   let attachmentBytes = 0;
   for (const field of fields) {
+    if (field.type === FormFieldType.ROOM) continue; // Sent once in roomId.
     const name = fieldName(field);
     const error = (message: string): FieldError => ({ fieldName: name, message });
     const control = form.elements.namedItem(name);

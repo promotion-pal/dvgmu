@@ -40,11 +40,11 @@ const lists = [
   },
 ];
 
-export function DirectionAccess({ directionId }: { directionId: bigint }) {
+export function DirectionAccess({ directionId, initialRole = "assigner" }: { directionId: bigint; initialRole?: "assigner" | "executor" }) {
   const directoryState = useAccessDirectory();
 
   return (
-    <Accordion type="single" collapsible defaultValue="assigner">
+    <Accordion type="single" collapsible defaultValue={initialRole}>
       {lists.map(({ role, title, description }) => (
         <AccordionItem key={role} value={role} className="min-w-0">
           <AccordionTrigger className="items-center gap-3 rounded-xl px-3 text-lg font-semibold wrap-anywhere hover:bg-muted hover:no-underline aria-expanded:bg-muted">

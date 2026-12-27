@@ -18,7 +18,14 @@ func NewServiceStorage(db *gorm.DB) *ServiceStorage {
 }
 
 func (s *ServiceStorage) Create(ctx context.Context, service *models.Service) error {
-	return s.db.WithContext(ctx).Create(service).Error
+	// The short CreateService request has no routing fields. Keep it a draft
+	// even though GORM substitutes the column default (true) for false.
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(service).Error; err != nil {
+			return err
+		}
+		return tx.Model(service).Update("active", false).Error
+	})
 }
 
 func (s *ServiceStorage) Get(ctx context.Context, id int64) (models.Service, error) {
@@ -40,15 +47,28 @@ func (s *ServiceStorage) List(ctx context.Context, directionID *int64, afterID i
 
 func (s *ServiceStorage) Update(ctx context.Context, id int64, changes map[string]any) (models.Service, error) {
 	var service models.Service
-	result := s.db.WithContext(ctx).Model(&service).Clauses(clause.Returning{}).
-		Where("id = ?", id).Updates(changes)
-	if result.Error != nil {
-		return service, result.Error
-	}
-	if result.RowsAffected == 0 {
-		return service, gorm.ErrRecordNotFound
-	}
-	return service, nil
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if changes["active"] == true {
+			var current models.Service
+			if err := tx.Select("id", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&current, id).Error; err != nil {
+				return err
+			}
+			if !current.Active {
+				if err := checkActivationRoute(tx, id); err != nil {
+					return err
+				}
+			}
+		}
+		result := tx.Model(&service).Clauses(clause.Returning{}).Where("id = ?", id).Updates(changes)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
+	return service, err
 }
 
 func (s *ServiceStorage) Delete(ctx context.Context, id int64) (models.Service, error) {
@@ -69,12 +89,17 @@ func (s *ServiceStorage) ListRequestServices(ctx context.Context, roomID string,
 		Joins("JOIN directions ON directions.id = services.direction_id AND directions.active").
 		Where("services.id > ? AND services.active", afterID)
 	query = visibleServices(ctx, query, true)
+	// Inspect only the current version. An older, removed room field must not
+	// make a service appear in the room-specific catalog.
+	const inlineRoom = `COALESCE((SELECT schema->'fields' FROM service_form_versions
+        WHERE service_id=services.id ORDER BY version DESC LIMIT 1)
+        @> '[{"type":"FORM_FIELD_TYPE_ROOM"}]'::jsonb, false)`
 	if roomID == "" {
-		query = query.Where("services.room_mode = ?", models.ServiceRoomNone)
+		query = query.Where("services.room_mode = ? OR "+inlineRoom, models.ServiceRoomNone)
 	} else {
 		query = query.Where(`services.room_mode = ? OR (services.room_mode = ? AND EXISTS (
-			SELECT 1 FROM service_rooms WHERE service_id = services.id AND room_id = ?
-		))`, models.ServiceRoomAny, models.ServiceRoomSelected, roomID)
+            SELECT 1 FROM service_rooms WHERE service_id = services.id AND room_id = ?
+        )) OR (services.room_mode = ? AND `+inlineRoom+")", models.ServiceRoomAny, models.ServiceRoomSelected, roomID, models.ServiceRoomNone)
 	}
 	err := query.Select(`services.*, COALESCE((
  SELECT (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(services.id::text)

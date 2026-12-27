@@ -34,21 +34,24 @@ const (
 	FormFieldType_FORM_FIELD_TYPE_MULTIPLE_CHOICE FormFieldType = 7
 	FormFieldType_FORM_FIELD_TYPE_ATTACHMENT      FormFieldType = 8
 	FormFieldType_FORM_FIELD_TYPE_TIME            FormFieldType = 9
+	// At most one per form. The answer travels in CreateTaskRequest.room_id.
+	FormFieldType_FORM_FIELD_TYPE_ROOM FormFieldType = 10
 )
 
 // Enum value maps for FormFieldType.
 var (
 	FormFieldType_name = map[int32]string{
-		0: "FORM_FIELD_TYPE_UNSPECIFIED",
-		1: "FORM_FIELD_TYPE_SHORT_TEXT",
-		2: "FORM_FIELD_TYPE_LONG_TEXT",
-		3: "FORM_FIELD_TYPE_NUMBER",
-		4: "FORM_FIELD_TYPE_DATE",
-		5: "FORM_FIELD_TYPE_BOOLEAN",
-		6: "FORM_FIELD_TYPE_SINGLE_CHOICE",
-		7: "FORM_FIELD_TYPE_MULTIPLE_CHOICE",
-		8: "FORM_FIELD_TYPE_ATTACHMENT",
-		9: "FORM_FIELD_TYPE_TIME",
+		0:  "FORM_FIELD_TYPE_UNSPECIFIED",
+		1:  "FORM_FIELD_TYPE_SHORT_TEXT",
+		2:  "FORM_FIELD_TYPE_LONG_TEXT",
+		3:  "FORM_FIELD_TYPE_NUMBER",
+		4:  "FORM_FIELD_TYPE_DATE",
+		5:  "FORM_FIELD_TYPE_BOOLEAN",
+		6:  "FORM_FIELD_TYPE_SINGLE_CHOICE",
+		7:  "FORM_FIELD_TYPE_MULTIPLE_CHOICE",
+		8:  "FORM_FIELD_TYPE_ATTACHMENT",
+		9:  "FORM_FIELD_TYPE_TIME",
+		10: "FORM_FIELD_TYPE_ROOM",
 	}
 	FormFieldType_value = map[string]int32{
 		"FORM_FIELD_TYPE_UNSPECIFIED":     0,
@@ -61,6 +64,7 @@ var (
 		"FORM_FIELD_TYPE_MULTIPLE_CHOICE": 7,
 		"FORM_FIELD_TYPE_ATTACHMENT":      8,
 		"FORM_FIELD_TYPE_TIME":            9,
+		"FORM_FIELD_TYPE_ROOM":            10,
 	}
 )
 
@@ -810,7 +814,7 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"titleParts\x12-\n" +
 	"\x12description_hidden\x18\x05 \x01(\bR\x11descriptionHidden\x12+\n" +
 	"\x11description_label\x18\x06 \x01(\tR\x10descriptionLabel\x12)\n" +
-	"\x10description_hint\x18\a \x01(\tR\x0fdescriptionHint*\xc4\x02\n" +
+	"\x10description_hint\x18\a \x01(\tR\x0fdescriptionHint*\xde\x02\n" +
 	"\rFormFieldType\x12\x1f\n" +
 	"\x1bFORM_FIELD_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aFORM_FIELD_TYPE_SHORT_TEXT\x10\x01\x12\x1d\n" +
@@ -821,7 +825,9 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x1dFORM_FIELD_TYPE_SINGLE_CHOICE\x10\x06\x12#\n" +
 	"\x1fFORM_FIELD_TYPE_MULTIPLE_CHOICE\x10\a\x12\x1e\n" +
 	"\x1aFORM_FIELD_TYPE_ATTACHMENT\x10\b\x12\x18\n" +
-	"\x14FORM_FIELD_TYPE_TIME\x10\t*f\n" +
+	"\x14FORM_FIELD_TYPE_TIME\x10\t\x12\x18\n" +
+	"\x14FORM_FIELD_TYPE_ROOM\x10\n" +
+	"*f\n" +
 	"\rTaskTitleMode\x12\x1a\n" +
 	"\x16TASK_TITLE_MODE_MANUAL\x10\x00\x12\x1b\n" +
 	"\x17TASK_TITLE_MODE_SERVICE\x10\x01\x12\x1c\n" +

@@ -1,3 +1,5 @@
+import { TaskRoomField } from "./task-room-field";
+import { ServiceRoomMode, type GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "./task-toggle-row";
 import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
@@ -11,7 +13,13 @@ export function TaskRequestField({
   name,
   error,
   defaultValue,
+  roomPolicy,
+  initialRoom,
+  onRoomChange,
 }: {
+  roomPolicy?: GetServiceRoomsResponse;
+  initialRoom?: { id: string; name: string };
+  onRoomChange?: (name?: string) => void;
   field: FormField;
   name: string;
   error?: string;
@@ -25,6 +33,12 @@ export function TaskRequestField({
   const errorMessage = error && (
     <p id={errorId} role="alert" className="text-sm text-destructive">{error}</p>
   );
+
+  if (type === FormFieldType.ROOM) {
+    return <TaskRoomField name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
+      required={!!required || roomPolicy?.mode === ServiceRoomMode.SELECTED || roomPolicy?.mode === ServiceRoomMode.ANY}
+      onChange={onRoomChange} error={error} />;
+  }
 
   if (type === FormFieldType.MULTIPLE_CHOICE) {
     return (

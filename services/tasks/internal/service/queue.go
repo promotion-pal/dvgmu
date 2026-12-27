@@ -125,3 +125,11 @@ func (s *QueueService) UpdateReviewQueue(ctx context.Context, queueCode *string)
 	}
 	return queueCode, nil
 }
+
+func (s *QueueService) RecoverReviewTask(ctx context.Context, actor, number, expected string) error {
+	number = strings.TrimSpace(number)
+	if number == "" || !validQueueLookupCode(expected) {
+		return ErrInvalidQueue
+	}
+	return s.storage.RecoverReviewTask(ctx, actor, number, expected)
+}

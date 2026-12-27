@@ -26,16 +26,17 @@ const label = "grid min-w-0 gap-1.5 text-sm font-medium";
 const card = dictionaryCard + " grid gap-3";
 const list = (signal: AbortSignal) => api.listDocumentTemplates({}, { ...taskCallOptions, signal });
 
-export function DocumentTemplates() {
+export function DocumentTemplates({ serviceId }: { serviceId?: bigint }) {
   const [selection, open] = useState<{ id: bigint; sources: DocumentMdmSource[]; certificateServiceIds: bigint[] }>();
   const id = selection?.id;
   const load = useCallback(async (signal: AbortSignal) => {
     const [template, services] = await Promise.all([
-      id ? api.getDocumentTemplate({ id }, { ...taskCallOptions, signal }) : create(DocumentTemplateSchema, { draft: {} }),
+      id ? api.getDocumentTemplate({ id }, { ...taskCallOptions, signal }) : create(DocumentTemplateSchema, { draft: {}, services: serviceId ? { serviceIds: [serviceId] } : undefined }),
       listTaskServices(signal),
     ]);
-    return { template, services };
-  }, [id]);
+    const ordered = serviceId ? [...services.filter(s => s.id === serviceId), ...services.filter(s => s.id !== serviceId)] : services;
+    return { template, services: ordered };
+  }, [id, serviceId]);
 
   if (selection) return (
     <div className="grid min-w-0 gap-3">
@@ -47,19 +48,29 @@ export function DocumentTemplates() {
   );
 
   return <DictionaryData load={list}>
-    {({ templates, sources, certificateServiceIds }) => (
-      <div className="grid gap-3">
-        <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}><PlusIcon />Создать шаблон</Button>
-        {!templates.length && <p className={dictionaryCard}>Шаблонов пока нет.</p>}
-        {templates.map(({ id, draft, versions: [latest] }) => (
-          <button key={String(id)} type="button" className={dictionaryCard + " portal-action-card flex flex-wrap items-center justify-between gap-2 text-left transition-colors"}
-            onClick={() => open({ id, sources, certificateServiceIds })}>
-            <span className="wrap-anywhere font-semibold">{draft?.title}</span>
-            <Badge variant="secondary">{latest ? "Опубликована версия " + latest.version : "Черновик"}</Badge>
-          </button>
-        ))}
-      </div>
-    )}
+    {({ templates, sources, certificateServiceIds }) => {
+      const row = ({ id, draft, versions: [latest] }: DocumentTemplate) => (
+        <button key={String(id)} type="button" className={dictionaryCard + " portal-action-card flex flex-wrap items-center justify-between gap-2 text-left transition-colors"}
+          onClick={() => open({ id, sources, certificateServiceIds })}>
+          <span className="wrap-anywhere font-semibold">{draft?.title}</span>
+          <Badge variant="secondary">{latest ? "Опубликована версия " + latest.version : "Черновик"}</Badge>
+        </button>
+      );
+      const linked = (t: DocumentTemplate) => !serviceId || t.services?.serviceIds.includes(serviceId);
+      const current = templates.filter(linked);
+      const others = templates.filter(t => !linked(t));
+      return (
+        <div className="grid gap-3">
+          <Button className="w-fit" onClick={() => open({ id: 0n, sources, certificateServiceIds })}><PlusIcon />Создать шаблон</Button>
+          {!current.length && <p className={dictionaryCard}>{serviceId ? "В настройках шаблонов эта услуга пока не выбрана." : "Шаблонов пока нет."}</p>}
+          {current.map(row)}
+          {!!others.length && <details>
+            <summary className="cursor-pointer py-3 font-medium">Выбрать другой шаблон</summary>
+            <div className="grid gap-3">{others.map(row)}</div>
+          </details>}
+        </div>
+      );
+    }}
   </DictionaryData>;
 }
 

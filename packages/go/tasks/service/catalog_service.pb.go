@@ -611,16 +611,22 @@ func (x *GetServiceConfigurationRequest) GetServiceId() int64 {
 }
 
 type GetServiceConfigurationResponse struct {
-	state             protoimpl.MessageState    `protogen:"open.v1"`
-	Service           *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
-	Form              *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
-	Settings          *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
-	Routes            []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
-	Version           string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
-	ReadinessWarnings []string                  `protobuf:"bytes,6,rep,name=readiness_warnings,json=readinessWarnings,proto3" json:"readiness_warnings,omitempty"`
-	StageNames        []string                  `protobuf:"bytes,7,rep,name=stage_names,json=stageNames,proto3" json:"stage_names,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state              protoimpl.MessageState    `protogen:"open.v1"`
+	Service            *entity.Service           `protobuf:"bytes,1,opt,name=service,proto3" json:"service,omitempty"`
+	Form               *entity.ServiceFormSchema `protobuf:"bytes,2,opt,name=form,proto3" json:"form,omitempty"`
+	Settings           *ServiceSettings          `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
+	Routes             []*ServiceRouteRule       `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
+	Version            string                    `protobuf:"bytes,5,opt,name=version,proto3" json:"version,omitempty"`
+	ReadinessWarnings  []string                  `protobuf:"bytes,6,rep,name=readiness_warnings,json=readinessWarnings,proto3" json:"readiness_warnings,omitempty"`
+	StageNames         []string                  `protobuf:"bytes,7,rep,name=stage_names,json=stageNames,proto3" json:"stage_names,omitempty"`
+	Processing         *ServiceProcessing        `protobuf:"bytes,8,opt,name=processing,proto3" json:"processing,omitempty"`
+	ExecutorCount      int32                     `protobuf:"varint,9,opt,name=executor_count,json=executorCount,proto3" json:"executor_count,omitempty"`
+	PdfTemplate        string                    `protobuf:"bytes,10,opt,name=pdf_template,json=pdfTemplate,proto3" json:"pdf_template,omitempty"`
+	ReviewEnabled      bool                      `protobuf:"varint,11,opt,name=review_enabled,json=reviewEnabled,proto3" json:"review_enabled,omitempty"`
+	CertificateJournal bool                      `protobuf:"varint,12,opt,name=certificate_journal,json=certificateJournal,proto3" json:"certificate_journal,omitempty"`
+	RoomPolicy         *GetServiceRoomsResponse  `protobuf:"bytes,13,opt,name=room_policy,json=roomPolicy,proto3" json:"room_policy,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetServiceConfigurationResponse) Reset() {
@@ -702,6 +708,125 @@ func (x *GetServiceConfigurationResponse) GetStageNames() []string {
 	return nil
 }
 
+func (x *GetServiceConfigurationResponse) GetProcessing() *ServiceProcessing {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
+}
+
+func (x *GetServiceConfigurationResponse) GetExecutorCount() int32 {
+	if x != nil {
+		return x.ExecutorCount
+	}
+	return 0
+}
+
+func (x *GetServiceConfigurationResponse) GetPdfTemplate() string {
+	if x != nil {
+		return x.PdfTemplate
+	}
+	return ""
+}
+
+func (x *GetServiceConfigurationResponse) GetReviewEnabled() bool {
+	if x != nil {
+		return x.ReviewEnabled
+	}
+	return false
+}
+
+func (x *GetServiceConfigurationResponse) GetCertificateJournal() bool {
+	if x != nil {
+		return x.CertificateJournal
+	}
+	return false
+}
+
+func (x *GetServiceConfigurationResponse) GetRoomPolicy() *GetServiceRoomsResponse {
+	if x != nil {
+		return x.RoomPolicy
+	}
+	return nil
+}
+
+type ServiceProcessing struct {
+	state             protoimpl.MessageState  `protogen:"open.v1"`
+	Start             *StartTaskTransition    `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	Complete          *CompleteTaskTransition `protobuf:"bytes,2,opt,name=complete,proto3" json:"complete,omitempty"`
+	CompletionMinutes int32                   `protobuf:"varint,3,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
+	// -1 inherits the portal settings.
+	WarningHours  int32 `protobuf:"varint,4,opt,name=warning_hours,json=warningHours,proto3" json:"warning_hours,omitempty"`
+	NotifyOverdue bool  `protobuf:"varint,5,opt,name=notify_overdue,json=notifyOverdue,proto3" json:"notify_overdue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceProcessing) Reset() {
+	*x = ServiceProcessing{}
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceProcessing) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceProcessing) ProtoMessage() {}
+
+func (x *ServiceProcessing) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceProcessing.ProtoReflect.Descriptor instead.
+func (*ServiceProcessing) Descriptor() ([]byte, []int) {
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ServiceProcessing) GetStart() *StartTaskTransition {
+	if x != nil {
+		return x.Start
+	}
+	return nil
+}
+
+func (x *ServiceProcessing) GetComplete() *CompleteTaskTransition {
+	if x != nil {
+		return x.Complete
+	}
+	return nil
+}
+
+func (x *ServiceProcessing) GetCompletionMinutes() int32 {
+	if x != nil {
+		return x.CompletionMinutes
+	}
+	return 0
+}
+
+func (x *ServiceProcessing) GetWarningHours() int32 {
+	if x != nil {
+		return x.WarningHours
+	}
+	return 0
+}
+
+func (x *ServiceProcessing) GetNotifyOverdue() bool {
+	if x != nil {
+		return x.NotifyOverdue
+	}
+	return false
+}
+
 type SaveServiceConfigurationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Use id 0 and an empty expected_version to create a service.
@@ -711,13 +836,17 @@ type SaveServiceConfigurationRequest struct {
 	Settings        *ServiceSettings    `protobuf:"bytes,3,opt,name=settings,proto3" json:"settings,omitempty"`
 	Routes          []*ServiceRouteRule `protobuf:"bytes,4,rep,name=routes,proto3" json:"routes,omitempty"`
 	ExpectedVersion string              `protobuf:"bytes,5,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// When present, save these settings atomically with the service.
+	Processing *ServiceProcessing `protobuf:"bytes,6,opt,name=processing,proto3" json:"processing,omitempty"`
+	// Only for creation. Existing workflows have their own optimistic version.
+	InitialStages []*WorkflowStage `protobuf:"bytes,7,rep,name=initial_stages,json=initialStages,proto3" json:"initial_stages,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SaveServiceConfigurationRequest) Reset() {
 	*x = SaveServiceConfigurationRequest{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[12]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +858,7 @@ func (x *SaveServiceConfigurationRequest) String() string {
 func (*SaveServiceConfigurationRequest) ProtoMessage() {}
 
 func (x *SaveServiceConfigurationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[12]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +871,7 @@ func (x *SaveServiceConfigurationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveServiceConfigurationRequest.ProtoReflect.Descriptor instead.
 func (*SaveServiceConfigurationRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{12}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SaveServiceConfigurationRequest) GetService() *entity.Service {
@@ -780,6 +909,20 @@ func (x *SaveServiceConfigurationRequest) GetExpectedVersion() string {
 	return ""
 }
 
+func (x *SaveServiceConfigurationRequest) GetProcessing() *ServiceProcessing {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
+}
+
+func (x *SaveServiceConfigurationRequest) GetInitialStages() []*WorkflowStage {
+	if x != nil {
+		return x.InitialStages
+	}
+	return nil
+}
+
 type SaveServiceConfigurationResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ServiceId     int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
@@ -789,7 +932,7 @@ type SaveServiceConfigurationResponse struct {
 
 func (x *SaveServiceConfigurationResponse) Reset() {
 	*x = SaveServiceConfigurationResponse{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[13]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -801,7 +944,7 @@ func (x *SaveServiceConfigurationResponse) String() string {
 func (*SaveServiceConfigurationResponse) ProtoMessage() {}
 
 func (x *SaveServiceConfigurationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[13]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -814,7 +957,7 @@ func (x *SaveServiceConfigurationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveServiceConfigurationResponse.ProtoReflect.Descriptor instead.
 func (*SaveServiceConfigurationResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{13}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SaveServiceConfigurationResponse) GetServiceId() int64 {
@@ -836,7 +979,7 @@ type ListRequestServicesRequest struct {
 
 func (x *ListRequestServicesRequest) Reset() {
 	*x = ListRequestServicesRequest{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -848,7 +991,7 @@ func (x *ListRequestServicesRequest) String() string {
 func (*ListRequestServicesRequest) ProtoMessage() {}
 
 func (x *ListRequestServicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[14]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -861,7 +1004,7 @@ func (x *ListRequestServicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequestServicesRequest.ProtoReflect.Descriptor instead.
 func (*ListRequestServicesRequest) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{14}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListRequestServicesRequest) GetPageSize() int32 {
@@ -896,7 +1039,7 @@ type ListRequestServicesResponse struct {
 
 func (x *ListRequestServicesResponse) Reset() {
 	*x = ListRequestServicesResponse{}
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1051,7 @@ func (x *ListRequestServicesResponse) String() string {
 func (*ListRequestServicesResponse) ProtoMessage() {}
 
 func (x *ListRequestServicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_service_catalog_service_proto_msgTypes[15]
+	mi := &file_tasks_service_catalog_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1064,7 @@ func (x *ListRequestServicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequestServicesResponse.ProtoReflect.Descriptor instead.
 func (*ListRequestServicesResponse) Descriptor() ([]byte, []int) {
-	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{15}
+	return file_tasks_service_catalog_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListRequestServicesResponse) GetServices() []*entity.Service {
@@ -994,7 +1137,7 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\"?\n" +
 	"\x1eGetServiceConfigurationRequest\x12\x1d\n" +
 	"\n" +
-	"service_id\x18\x01 \x01(\x03R\tserviceId\"\xe6\x02\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x93\x05\n" +
 	"\x1fGetServiceConfigurationResponse\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
@@ -1003,13 +1146,33 @@ const file_tasks_service_catalog_service_proto_rawDesc = "" +
 	"\aversion\x18\x05 \x01(\tR\aversion\x12-\n" +
 	"\x12readiness_warnings\x18\x06 \x03(\tR\x11readinessWarnings\x12\x1f\n" +
 	"\vstage_names\x18\a \x03(\tR\n" +
-	"stageNames\"\xa7\x02\n" +
+	"stageNames\x12@\n" +
+	"\n" +
+	"processing\x18\b \x01(\v2 .tasks.service.ServiceProcessingR\n" +
+	"processing\x12%\n" +
+	"\x0eexecutor_count\x18\t \x01(\x05R\rexecutorCount\x12!\n" +
+	"\fpdf_template\x18\n" +
+	" \x01(\tR\vpdfTemplate\x12%\n" +
+	"\x0ereview_enabled\x18\v \x01(\bR\rreviewEnabled\x12/\n" +
+	"\x13certificate_journal\x18\f \x01(\bR\x12certificateJournal\x12G\n" +
+	"\vroom_policy\x18\r \x01(\v2&.tasks.service.GetServiceRoomsResponseR\n" +
+	"roomPolicy\"\x8b\x02\n" +
+	"\x11ServiceProcessing\x128\n" +
+	"\x05start\x18\x01 \x01(\v2\".tasks.service.StartTaskTransitionR\x05start\x12A\n" +
+	"\bcomplete\x18\x02 \x01(\v2%.tasks.service.CompleteTaskTransitionR\bcomplete\x12-\n" +
+	"\x12completion_minutes\x18\x03 \x01(\x05R\x11completionMinutes\x12#\n" +
+	"\rwarning_hours\x18\x04 \x01(\x05R\fwarningHours\x12%\n" +
+	"\x0enotify_overdue\x18\x05 \x01(\bR\rnotifyOverdue\"\xae\x03\n" +
 	"\x1fSaveServiceConfigurationRequest\x12/\n" +
 	"\aservice\x18\x01 \x01(\v2\x15.tasks.entity.ServiceR\aservice\x123\n" +
 	"\x04form\x18\x02 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x04form\x12:\n" +
 	"\bsettings\x18\x03 \x01(\v2\x1e.tasks.service.ServiceSettingsR\bsettings\x127\n" +
 	"\x06routes\x18\x04 \x03(\v2\x1f.tasks.service.ServiceRouteRuleR\x06routes\x12)\n" +
-	"\x10expected_version\x18\x05 \x01(\tR\x0fexpectedVersion\"A\n" +
+	"\x10expected_version\x18\x05 \x01(\tR\x0fexpectedVersion\x12@\n" +
+	"\n" +
+	"processing\x18\x06 \x01(\v2 .tasks.service.ServiceProcessingR\n" +
+	"processing\x12C\n" +
+	"\x0einitial_stages\x18\a \x03(\v2\x1c.tasks.service.WorkflowStageR\rinitialStages\"A\n" +
 	" SaveServiceConfigurationResponse\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"m\n" +
@@ -1045,7 +1208,7 @@ func file_tasks_service_catalog_service_proto_rawDescGZIP() []byte {
 	return file_tasks_service_catalog_service_proto_rawDescData
 }
 
-var file_tasks_service_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_tasks_service_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_tasks_service_catalog_service_proto_goTypes = []any{
 	(*CreateServiceRequest)(nil),             // 0: tasks.service.CreateServiceRequest
 	(*CreateServiceResponse)(nil),            // 1: tasks.service.CreateServiceResponse
@@ -1059,53 +1222,64 @@ var file_tasks_service_catalog_service_proto_goTypes = []any{
 	(*DeleteServiceResponse)(nil),            // 9: tasks.service.DeleteServiceResponse
 	(*GetServiceConfigurationRequest)(nil),   // 10: tasks.service.GetServiceConfigurationRequest
 	(*GetServiceConfigurationResponse)(nil),  // 11: tasks.service.GetServiceConfigurationResponse
-	(*SaveServiceConfigurationRequest)(nil),  // 12: tasks.service.SaveServiceConfigurationRequest
-	(*SaveServiceConfigurationResponse)(nil), // 13: tasks.service.SaveServiceConfigurationResponse
-	(*ListRequestServicesRequest)(nil),       // 14: tasks.service.ListRequestServicesRequest
-	(*ListRequestServicesResponse)(nil),      // 15: tasks.service.ListRequestServicesResponse
-	(*entity.Service)(nil),                   // 16: tasks.entity.Service
-	(*entity.ServiceFormSchema)(nil),         // 17: tasks.entity.ServiceFormSchema
-	(*ServiceSettings)(nil),                  // 18: tasks.service.ServiceSettings
-	(*ServiceRouteRule)(nil),                 // 19: tasks.service.ServiceRouteRule
-	(*ServiceRoom)(nil),                      // 20: tasks.service.ServiceRoom
+	(*ServiceProcessing)(nil),                // 12: tasks.service.ServiceProcessing
+	(*SaveServiceConfigurationRequest)(nil),  // 13: tasks.service.SaveServiceConfigurationRequest
+	(*SaveServiceConfigurationResponse)(nil), // 14: tasks.service.SaveServiceConfigurationResponse
+	(*ListRequestServicesRequest)(nil),       // 15: tasks.service.ListRequestServicesRequest
+	(*ListRequestServicesResponse)(nil),      // 16: tasks.service.ListRequestServicesResponse
+	(*entity.Service)(nil),                   // 17: tasks.entity.Service
+	(*entity.ServiceFormSchema)(nil),         // 18: tasks.entity.ServiceFormSchema
+	(*ServiceSettings)(nil),                  // 19: tasks.service.ServiceSettings
+	(*ServiceRouteRule)(nil),                 // 20: tasks.service.ServiceRouteRule
+	(*GetServiceRoomsResponse)(nil),          // 21: tasks.service.GetServiceRoomsResponse
+	(*StartTaskTransition)(nil),              // 22: tasks.service.StartTaskTransition
+	(*CompleteTaskTransition)(nil),           // 23: tasks.service.CompleteTaskTransition
+	(*WorkflowStage)(nil),                    // 24: tasks.service.WorkflowStage
+	(*ServiceRoom)(nil),                      // 25: tasks.service.ServiceRoom
 }
 var file_tasks_service_catalog_service_proto_depIdxs = []int32{
-	16, // 0: tasks.service.CreateServiceResponse.service:type_name -> tasks.entity.Service
-	16, // 1: tasks.service.GetServiceResponse.service:type_name -> tasks.entity.Service
-	16, // 2: tasks.service.ListServicesResponse.services:type_name -> tasks.entity.Service
-	16, // 3: tasks.service.UpdateServiceResponse.service:type_name -> tasks.entity.Service
-	16, // 4: tasks.service.DeleteServiceResponse.service:type_name -> tasks.entity.Service
-	16, // 5: tasks.service.GetServiceConfigurationResponse.service:type_name -> tasks.entity.Service
-	17, // 6: tasks.service.GetServiceConfigurationResponse.form:type_name -> tasks.entity.ServiceFormSchema
-	18, // 7: tasks.service.GetServiceConfigurationResponse.settings:type_name -> tasks.service.ServiceSettings
-	19, // 8: tasks.service.GetServiceConfigurationResponse.routes:type_name -> tasks.service.ServiceRouteRule
-	16, // 9: tasks.service.SaveServiceConfigurationRequest.service:type_name -> tasks.entity.Service
-	17, // 10: tasks.service.SaveServiceConfigurationRequest.form:type_name -> tasks.entity.ServiceFormSchema
-	18, // 11: tasks.service.SaveServiceConfigurationRequest.settings:type_name -> tasks.service.ServiceSettings
-	19, // 12: tasks.service.SaveServiceConfigurationRequest.routes:type_name -> tasks.service.ServiceRouteRule
-	16, // 13: tasks.service.ListRequestServicesResponse.services:type_name -> tasks.entity.Service
-	20, // 14: tasks.service.ListRequestServicesResponse.room:type_name -> tasks.service.ServiceRoom
-	0,  // 15: tasks.service.CatalogService.CreateService:input_type -> tasks.service.CreateServiceRequest
-	2,  // 16: tasks.service.CatalogService.GetService:input_type -> tasks.service.GetServiceRequest
-	4,  // 17: tasks.service.CatalogService.ListServices:input_type -> tasks.service.ListServicesRequest
-	14, // 18: tasks.service.CatalogService.ListRequestServices:input_type -> tasks.service.ListRequestServicesRequest
-	6,  // 19: tasks.service.CatalogService.UpdateService:input_type -> tasks.service.UpdateServiceRequest
-	8,  // 20: tasks.service.CatalogService.DeleteService:input_type -> tasks.service.DeleteServiceRequest
-	10, // 21: tasks.service.CatalogService.GetServiceConfiguration:input_type -> tasks.service.GetServiceConfigurationRequest
-	12, // 22: tasks.service.CatalogService.SaveServiceConfiguration:input_type -> tasks.service.SaveServiceConfigurationRequest
-	1,  // 23: tasks.service.CatalogService.CreateService:output_type -> tasks.service.CreateServiceResponse
-	3,  // 24: tasks.service.CatalogService.GetService:output_type -> tasks.service.GetServiceResponse
-	5,  // 25: tasks.service.CatalogService.ListServices:output_type -> tasks.service.ListServicesResponse
-	15, // 26: tasks.service.CatalogService.ListRequestServices:output_type -> tasks.service.ListRequestServicesResponse
-	7,  // 27: tasks.service.CatalogService.UpdateService:output_type -> tasks.service.UpdateServiceResponse
-	9,  // 28: tasks.service.CatalogService.DeleteService:output_type -> tasks.service.DeleteServiceResponse
-	11, // 29: tasks.service.CatalogService.GetServiceConfiguration:output_type -> tasks.service.GetServiceConfigurationResponse
-	13, // 30: tasks.service.CatalogService.SaveServiceConfiguration:output_type -> tasks.service.SaveServiceConfigurationResponse
-	23, // [23:31] is the sub-list for method output_type
-	15, // [15:23] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	17, // 0: tasks.service.CreateServiceResponse.service:type_name -> tasks.entity.Service
+	17, // 1: tasks.service.GetServiceResponse.service:type_name -> tasks.entity.Service
+	17, // 2: tasks.service.ListServicesResponse.services:type_name -> tasks.entity.Service
+	17, // 3: tasks.service.UpdateServiceResponse.service:type_name -> tasks.entity.Service
+	17, // 4: tasks.service.DeleteServiceResponse.service:type_name -> tasks.entity.Service
+	17, // 5: tasks.service.GetServiceConfigurationResponse.service:type_name -> tasks.entity.Service
+	18, // 6: tasks.service.GetServiceConfigurationResponse.form:type_name -> tasks.entity.ServiceFormSchema
+	19, // 7: tasks.service.GetServiceConfigurationResponse.settings:type_name -> tasks.service.ServiceSettings
+	20, // 8: tasks.service.GetServiceConfigurationResponse.routes:type_name -> tasks.service.ServiceRouteRule
+	12, // 9: tasks.service.GetServiceConfigurationResponse.processing:type_name -> tasks.service.ServiceProcessing
+	21, // 10: tasks.service.GetServiceConfigurationResponse.room_policy:type_name -> tasks.service.GetServiceRoomsResponse
+	22, // 11: tasks.service.ServiceProcessing.start:type_name -> tasks.service.StartTaskTransition
+	23, // 12: tasks.service.ServiceProcessing.complete:type_name -> tasks.service.CompleteTaskTransition
+	17, // 13: tasks.service.SaveServiceConfigurationRequest.service:type_name -> tasks.entity.Service
+	18, // 14: tasks.service.SaveServiceConfigurationRequest.form:type_name -> tasks.entity.ServiceFormSchema
+	19, // 15: tasks.service.SaveServiceConfigurationRequest.settings:type_name -> tasks.service.ServiceSettings
+	20, // 16: tasks.service.SaveServiceConfigurationRequest.routes:type_name -> tasks.service.ServiceRouteRule
+	12, // 17: tasks.service.SaveServiceConfigurationRequest.processing:type_name -> tasks.service.ServiceProcessing
+	24, // 18: tasks.service.SaveServiceConfigurationRequest.initial_stages:type_name -> tasks.service.WorkflowStage
+	17, // 19: tasks.service.ListRequestServicesResponse.services:type_name -> tasks.entity.Service
+	25, // 20: tasks.service.ListRequestServicesResponse.room:type_name -> tasks.service.ServiceRoom
+	0,  // 21: tasks.service.CatalogService.CreateService:input_type -> tasks.service.CreateServiceRequest
+	2,  // 22: tasks.service.CatalogService.GetService:input_type -> tasks.service.GetServiceRequest
+	4,  // 23: tasks.service.CatalogService.ListServices:input_type -> tasks.service.ListServicesRequest
+	15, // 24: tasks.service.CatalogService.ListRequestServices:input_type -> tasks.service.ListRequestServicesRequest
+	6,  // 25: tasks.service.CatalogService.UpdateService:input_type -> tasks.service.UpdateServiceRequest
+	8,  // 26: tasks.service.CatalogService.DeleteService:input_type -> tasks.service.DeleteServiceRequest
+	10, // 27: tasks.service.CatalogService.GetServiceConfiguration:input_type -> tasks.service.GetServiceConfigurationRequest
+	13, // 28: tasks.service.CatalogService.SaveServiceConfiguration:input_type -> tasks.service.SaveServiceConfigurationRequest
+	1,  // 29: tasks.service.CatalogService.CreateService:output_type -> tasks.service.CreateServiceResponse
+	3,  // 30: tasks.service.CatalogService.GetService:output_type -> tasks.service.GetServiceResponse
+	5,  // 31: tasks.service.CatalogService.ListServices:output_type -> tasks.service.ListServicesResponse
+	16, // 32: tasks.service.CatalogService.ListRequestServices:output_type -> tasks.service.ListRequestServicesResponse
+	7,  // 33: tasks.service.CatalogService.UpdateService:output_type -> tasks.service.UpdateServiceResponse
+	9,  // 34: tasks.service.CatalogService.DeleteService:output_type -> tasks.service.DeleteServiceResponse
+	11, // 35: tasks.service.CatalogService.GetServiceConfiguration:output_type -> tasks.service.GetServiceConfigurationResponse
+	14, // 36: tasks.service.CatalogService.SaveServiceConfiguration:output_type -> tasks.service.SaveServiceConfigurationResponse
+	29, // [29:37] is the sub-list for method output_type
+	21, // [21:29] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_catalog_service_proto_init() }
@@ -1123,7 +1297,7 @@ func file_tasks_service_catalog_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_service_catalog_service_proto_rawDesc), len(file_tasks_service_catalog_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

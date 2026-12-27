@@ -1796,6 +1796,7 @@ type ServiceRoom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Location      string                 `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1840,6 +1841,13 @@ func (x *ServiceRoom) GetId() string {
 func (x *ServiceRoom) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *ServiceRoom) GetLocation() string {
+	if x != nil {
+		return x.Location
 	}
 	return ""
 }
@@ -2522,10 +2530,11 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12@\n" +
 	"\bsettings\x18\x02 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"g\n" +
 	"#UpdateResultDisputeSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"1\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"M\n" +
 	"\vServiceRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"6\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\blocation\x18\x03 \x01(\tR\blocation\"6\n" +
 	"\x19ListAvailableRoomsRequest\x12\x19\n" +
 	"\bafter_id\x18\x01 \x01(\tR\aafterId\"r\n" +
 	"\x1aListAvailableRoomsResponse\x120\n" +

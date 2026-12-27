@@ -23,7 +23,7 @@ import { CommonFilterSelect } from "@/shared/components/filter";
 import { dictionaryPage, DictionaryHeading } from "./tasks/dictionary-shared";
 
 type CatalogGroup = { direction: Direction; services: Service[] };
-type CatalogState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; groups: CatalogGroup[]; room?: { id: string; name: string } };
+type CatalogState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; groups: CatalogGroup[]; room?: { id: string; name: string; location?:string } };
 
 function byCatalogOrder(a: Direction | Service, b: Direction | Service) {
   return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "ru");
@@ -116,20 +116,21 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
     setAttempt((previous) => previous + 1);
   }
 
+  // Key retries by the catalog entry point. Inline room selection lives in the saved payload.
   function getPendingRequest(serviceId: bigint) {
     const storageKey = pendingTaskKey(applicantId, serviceId, roomId);
     return pendingRequests.get(storageKey ?? String(serviceId)) ?? readPendingTask(storageKey, serviceId);
   }
 
   function rememberRequest(request: TaskSubmission) {
-    const storageKey = pendingTaskKey(applicantId, request.task.serviceId, request.task.roomId);
+    const storageKey = pendingTaskKey(applicantId, request.task.serviceId, roomId);
     const key = storageKey ?? String(request.task.serviceId);
     setPendingRequests((previous) => new Map(previous).set(key, request));
     savePendingTask(storageKey, request);
   }
 
   function forgetRequest(request: TaskSubmission) {
-    const storageKey = pendingTaskKey(applicantId, request.task.serviceId, request.task.roomId);
+    const storageKey = pendingTaskKey(applicantId, request.task.serviceId, roomId);
     const key = storageKey ?? String(request.task.serviceId);
     setPendingRequests((previous) => {
       if (previous.get(key)?.task.idempotencyKey !== request.task.idempotencyKey) return previous;
@@ -161,7 +162,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
         aria-labelledby="tasks-catalog-title"
       >
         <h2 id="tasks-catalog-title" className="text-xl font-semibold tracking-tight">
-          {state.status === "ready" && state.room ? state.room.name : "Каталог услуг"}
+          {state.status === "ready" && state.room ? [state.room.name,state.room.location].filter(Boolean).join(" · ") : "Каталог услуг"}
         </h2>
         <CommonControlState
           isLoading={state.status === "loading"}

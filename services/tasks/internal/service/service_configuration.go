@@ -29,6 +29,26 @@ func (s *CatalogService) GetConfiguration(ctx context.Context, id int64) (storag
 func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion string,
 	form *entity.ServiceFormSchema, settings *models.ServiceSettings, routes []models.ServiceRouteRule,
 ) (int64, error) {
+	return s.SaveWithProcessing(ctx, entry, expectedVersion, form, settings, routes, nil, nil)
+}
+
+func (s *CatalogService) SaveWithProcessing(ctx context.Context, entry models.Service, expectedVersion string,
+	form *entity.ServiceFormSchema, settings *models.ServiceSettings, routes []models.ServiceRouteRule, processing *storage.Processing, stages []models.WorkflowStage,
+) (int64, error) {
+	if len(stages) > 0 {
+		if entry.ID != 0 || len(routes) > 0 || (processing != nil && (processing.StartTo != 0 || processing.CompleteTo != 0)) {
+			return 0, ErrInvalidServiceWorkflow
+		}
+		if err := validateWorkflowStages(stages); err != nil {
+			return 0, err
+		}
+		stages = normalizeWorkflow(stages)
+	}
+	if p := processing; p != nil {
+		if p.CompletionMinutes < 0 || p.WarningHours < -1 || p.WarningHours > 8760 {
+			return 0, ErrInvalidServiceSettings
+		}
+	}
 	switch entry.ApplicantRole {
 	case "", "all", "staff", "student", "teacher":
 	default:
@@ -58,5 +78,5 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 		}
 		defaults = *settings
 	}
-	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized))
+	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized), processing, stages)
 }

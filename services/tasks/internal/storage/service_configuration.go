@@ -14,12 +14,23 @@ import (
 
 var ErrServiceConfigurationVersionConflict = errors.New("service configuration version changed")
 
+type Processing struct {
+	StartFrom, StartTo, CompleteFrom, CompleteTo int64
+	CompletionMinutes, WarningHours              int32
+	NotifyOverdue                                bool
+}
+
 type ServiceConfiguration struct {
-	Warnings, StageNames []string
-	Entry                models.Service
-	Form                 models.ServiceFormVersion
-	Settings             models.ServiceSettings
-	Routes               models.ServiceRoutes
+	Rooms                             []models.ServiceRoom
+	Processing                        Processing
+	ExecutorCount                     int32
+	PDFTemplate                       string
+	ReviewEnabled, CertificateJournal bool
+	Warnings, StageNames              []string
+	Entry                             models.Service
+	Form                              models.ServiceFormVersion
+	Settings                          models.ServiceSettings
+	Routes                            models.ServiceRoutes
 }
 
 func (c ServiceConfiguration) Version() string {
@@ -29,6 +40,7 @@ func (c ServiceConfiguration) Version() string {
 	data := fmt.Sprintf("%d/%d/%q/%q/%q/%d/%t/%t/%t/%t/%q/%d/%d/%d/%d",
 		entry.ID, entry.DirectionID, entry.Code, entry.Name, entry.Description, entry.SortOrder, entry.Active, entry.Confidential, entry.RequiredRoute, entry.DescriptionRequired, entry.ApplicantRole,
 		c.Form.Version, c.Routes.Version, c.Settings.InitialStatusID, c.Settings.DefaultPriorityID)
+	data += fmt.Sprintf("/%v", c.Processing)
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(data)))
 }
 
@@ -57,16 +69,24 @@ func readServiceConfiguration(tx *gorm.DB, id int64, lock string) (ServiceConfig
 	if config.Settings, err = readServiceSettings(tx, id); err != nil {
 		return config, err
 	}
+	if err := tx.Raw(`SELECT a.from_status_id AS start_from,a.to_status_id AS start_to,
+ c.from_status_id AS complete_from,c.to_status_id AS complete_to,
+ s.sla_completion_minutes AS completion_minutes,s.warning_hours,s.notify_overdue
+ FROM services s LEFT JOIN service_start_transitions a ON a.service_id=s.id
+ LEFT JOIN service_complete_transitions c ON c.service_id=s.id WHERE s.id=?`, id).Scan(&config.Processing).Error; err != nil {
+		return config, err
+	}
 	config.Routes, err = readServiceRoutes(tx, id)
 	return config, err
 }
 
 func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion, schema string,
-	settings models.ServiceSettings, rules []models.ServiceRouteRule, checkPDF FormPDFCheck,
+	settings models.ServiceSettings, rules []models.ServiceRouteRule, checkPDF FormPDFCheck, processing *Processing, stages []models.WorkflowStage,
 ) (int64, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		current := ServiceConfiguration{Form: models.ServiceFormVersion{Schema: "{}"}}
-		if entry.ID == 0 {
+		current := ServiceConfiguration{Processing: Processing{WarningHours: -1}, Form: models.ServiceFormVersion{Schema: "{}"}}
+		creating := entry.ID == 0
+		if creating {
 			if entry.ApplicantRole == "" {
 				entry.ApplicantRole = "all"
 			}
@@ -118,16 +138,69 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 				return err
 			}
 		}
+		if processing != nil {
+			if err := processing.save(tx, entry.ID, current.Processing); err != nil {
+				return err
+			}
+		}
 		if !slices.Equal(current.Routes.Rules, rules) {
 			routes := models.ServiceRoutes{ServiceID: entry.ID, Version: current.Routes.Version + 1, Rules: rules}
-			return writeServiceRoutes(tx, routes)
+			if err := writeServiceRoutes(tx, routes); err != nil {
+				return err
+			}
+		}
+		if len(stages) > 0 {
+			workflow := models.ServiceWorkflow{ServiceID: entry.ID, Version: 1, Stages: stages}
+			if err := checkWorkflowFormReferences(tx, workflow); err != nil {
+				return err
+			}
+			if err := checkWorkflowReferences(tx, stages); err != nil {
+				return err
+			}
+			return tx.Create(&workflow).Error
+		}
+		if entry.Active && (creating || !current.Entry.Active) {
+			return checkActivationRoute(tx, entry.ID)
 		}
 		return nil
 	})
 	return entry.ID, err
 }
 
+var ErrActivationRoute = errors.New("Для включения услуги выберите одну активную очередь по умолчанию или настройте этапы.")
+
+func checkActivationRoute(tx *gorm.DB, id int64) error {
+	workflow, err := readServiceWorkflow(tx, id)
+	if err != nil {
+		return err
+	}
+	if len(workflow.Stages) > 0 {
+		return checkWorkflowReferences(tx, workflow.Stages)
+	}
+	routes, err := readServiceRoutes(tx, id)
+	if err != nil {
+		return err
+	}
+	primary := routes.Resolve("")
+	if primary.Outcome != models.RouteMatched {
+		return ErrActivationRoute
+	}
+	active, err := lockRouteQueues(tx, []string{primary.QueueID})
+	if err != nil {
+		return err
+	}
+	if !active[primary.QueueID] {
+		return ErrActivationRoute
+	}
+	return nil
+}
+
 func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
+	if c.Entry.RoomMode == models.ServiceRoomSelected {
+		if err := tx.Where("service_id = ?", c.Entry.ID).Order("room_id").Find(&c.Rooms).Error; err != nil {
+			return err
+		}
+	}
 	var rows []struct {
 		Name                             string
 		HasExecutor, HasQueue, HasAction bool
@@ -155,26 +228,61 @@ func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
 			c.Warnings = append(c.Warnings, r.Name+" — нет действий")
 		}
 	}
-	var state struct{ HasExecutor, HasCompletion, MissingPDF bool }
-	if err := tx.Raw(`SELECT EXISTS(SELECT FROM effective_direction_access WHERE direction_id=? AND role='executor') AS has_executor,
- EXISTS(SELECT FROM service_complete_transitions WHERE service_id=?) AS has_completion,
+	var state struct {
+		ExecutorCount                               int32
+		PDFTemplate                                 string
+		ReviewEnabled, NeedsPDF, CertificateJournal bool
+	}
+	if err := tx.Raw(`SELECT
+ (SELECT count(DISTINCT user_uuid) FROM effective_direction_access WHERE direction_id=? AND role='executor') AS executor_count,
+ EXISTS(SELECT FROM service_result_review_settings WHERE service_id=?) AS review_enabled,
+ EXISTS(SELECT FROM certificate_services WHERE service_id=?) AS certificate_journal,
  EXISTS(SELECT FROM service_workflows w,jsonb_array_elements(w.stages) st,jsonb_array_elements(st->'actions') act
- WHERE w.service_id=? AND act->>'issue_result_pdf'='true') AND NOT COALESCE((
- SELECT (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(b.service_id::text)
- FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
- WHERE b.service_id=? AND b.published ORDER BY v.version DESC LIMIT 1),false) AS missing_pdf`, c.Entry.DirectionID, c.Entry.ID, c.Entry.ID, c.Entry.ID).Scan(&state).Error; err != nil {
+ WHERE w.service_id=? AND act->>'issue_result_pdf'='true') AS needs_pdf,
+ (SELECT CASE WHEN (v.snapshot->'autoPdfServiceIds') @> jsonb_build_array(b.service_id::text)
+ THEN v.snapshot->>'title' END FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
+ WHERE b.service_id=? AND b.published ORDER BY v.version DESC LIMIT 1) AS pdf_template`, c.Entry.DirectionID, c.Entry.ID, c.Entry.ID, c.Entry.ID, c.Entry.ID).Scan(&state).Error; err != nil {
 		return err
 	}
+	c.CertificateJournal = state.CertificateJournal
+	c.ExecutorCount, c.PDFTemplate, c.ReviewEnabled = state.ExecutorCount, state.PDFTemplate, state.ReviewEnabled
 	if len(rows) == 0 {
-		if !state.HasExecutor {
+		if c.ExecutorCount == 0 {
 			c.Warnings = append(c.Warnings, "Нет исполнителей направления")
 		}
-		if !state.HasCompletion {
+		if c.Processing.CompleteTo == 0 {
 			c.Warnings = append(c.Warnings, "Нет перехода завершения")
 		}
 	}
-	if state.MissingPDF {
+	if state.NeedsPDF && c.PDFTemplate == "" {
 		c.Warnings = append(c.Warnings, "Для выдачи PDF нужен опубликованный шаблон с включённой выдачей")
+	}
+	return nil
+}
+
+func (p Processing) save(tx *gorm.DB, id int64, old Processing) error {
+	settings := NewServiceSettingsStorage(tx)
+	ctx := tx.Statement.Context
+	if p.StartFrom != old.StartFrom || p.StartTo != old.StartTo {
+		var start *models.ServiceStartTransition
+		if p.StartTo != 0 {
+			start = &models.ServiceStartTransition{ServiceID: id, FromStatusID: p.StartFrom, ToStatusID: p.StartTo}
+		}
+		if err := settings.UpdateStartTransition(ctx, id, start); err != nil {
+			return err
+		}
+	}
+	if p.CompleteFrom != old.CompleteFrom || p.CompleteTo != old.CompleteTo {
+		var complete *models.ServiceCompleteTransition
+		if p.CompleteTo != 0 {
+			complete = &models.ServiceCompleteTransition{ServiceID: id, FromStatusID: p.CompleteFrom, ToStatusID: p.CompleteTo}
+		}
+		if err := settings.UpdateCompleteTransition(ctx, id, complete); err != nil {
+			return err
+		}
+	}
+	if p.CompletionMinutes != old.CompletionMinutes || p.WarningHours != old.WarningHours || p.NotifyOverdue != old.NotifyOverdue {
+		return settings.UpdateSLA(ctx, id, p.CompletionMinutes, &p.WarningHours, p.NotifyOverdue)
 	}
 	return nil
 }

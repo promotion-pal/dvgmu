@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
@@ -42,6 +43,10 @@ func (s *ServiceFormService) Get(ctx context.Context, serviceID int64) (*entity.
 		return nil, 0, fmt.Errorf("decode stored form schema: %w", err)
 	}
 	return &schema, form.Version, nil
+}
+
+func (s *ServiceFormService) RoomPolicy(ctx context.Context, id int64) (models.ServiceRoomMode, []models.ServiceRoom, error) {
+	return s.storage.RoomPolicy(ctx, id)
 }
 
 func (s *ServiceFormService) Update(ctx context.Context, serviceID, expectedVersion int64, input *entity.ServiceFormSchema) (*entity.ServiceFormSchema, int64, error) {
@@ -97,6 +102,7 @@ func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormS
 
 func validateFormFields(fields []*entity.FormField) error {
 	codes := make(map[string]struct{}, len(fields))
+	hasRoom := false
 	for i, field := range fields {
 		if field == nil {
 			return fmt.Errorf("field %d is required", i+1)
@@ -110,6 +116,12 @@ func validateFormFields(fields []*entity.FormField) error {
 			return fmt.Errorf("duplicate field code %q", field.Code)
 		}
 		codes[field.Code] = struct{}{}
+		if field.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+			if hasRoom {
+				return errors.New("only one room field is allowed")
+			}
+			hasRoom = true
+		}
 		field.Required = proto.Bool(field.GetRequired())
 		if err := validateFieldSettings(field); err != nil {
 			return fmt.Errorf("field %q: %w", field.Code, err)
@@ -154,7 +166,7 @@ func validateFieldSettings(field *entity.FormField) error {
 				return errors.New("number bounds must be finite and min must not exceed max")
 			}
 		}
-	case entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
+	case entity.FormFieldType_FORM_FIELD_TYPE_ROOM, entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
 		if field.Settings != nil {
 			return errors.New("this field type has no settings")
 		}

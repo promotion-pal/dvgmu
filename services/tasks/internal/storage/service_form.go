@@ -24,6 +24,23 @@ func (s *ServiceFormStorage) Get(ctx context.Context, serviceID int64) (models.S
 	return readServiceForm(visibleServices(ctx, s.db.WithContext(ctx), false), serviceID)
 }
 
+// Only expose the IDs for a visible service. The picker reads current
+// names and locations from the active facilities directory.
+func (s *ServiceFormStorage) RoomPolicy(ctx context.Context, id int64) (models.ServiceRoomMode, []models.ServiceRoom, error) {
+	var entry models.Service
+	var rooms []models.ServiceRoom
+	db := s.db.WithContext(ctx)
+	if err := visibleServices(ctx, db, false).Select("room_mode").Take(&entry, id).Error; err != nil {
+		return "", nil, err
+	}
+	if entry.RoomMode == models.ServiceRoomSelected {
+		if err := db.Select("room_id").Where("service_id = ?", id).Order("room_id").Find(&rooms).Error; err != nil {
+			return "", nil, err
+		}
+	}
+	return entry.RoomMode, rooms, nil
+}
+
 func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, error) {
 	var form models.ServiceFormVersion
 	err := db.Table("services").

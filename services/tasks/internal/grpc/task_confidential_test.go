@@ -58,8 +58,10 @@ func TestConfidentialDispatch(t *testing.T) {
 			must(db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: user}).Error)
 		}
 		entry := models.Service{Code: code, Name: code, DirectionID: dir.ID, Active: true, Confidential: true}
-		id, err := catalog.SaveConfiguration(ctx, entry, "", form, &settings, nil)
+		id, err := catalog.SaveConfiguration(ctx, entry, "", form, &settings, []models.ServiceRouteRule{{QueueID: code, Active: true}})
 		must(err)
+		// Simulate a queue being disabled after the service went live.
+		must(db.Model(&models.Queue{}).Where("code=?", code).Update("active", false).Error)
 		config, _, err := catalog.GetConfiguration(ctx, id)
 		must(err)
 		if !config.Entry.Confidential {
@@ -71,6 +73,7 @@ func TestConfidentialDispatch(t *testing.T) {
 		if _, err := submit(); !errors.Is(err, storage.ErrRequiredRouteUnavailable) {
 			t.Fatalf("triage fallback: %v", err)
 		}
+		must(db.Model(&models.Queue{}).Where("code=?", code).Update("active", true).Error)
 		version := config.Version()
 
 		_, err = catalog.SaveConfiguration(ctx, config.Entry, version, form, &settings, []models.ServiceRouteRule{{QueueID: code, Active: true}})

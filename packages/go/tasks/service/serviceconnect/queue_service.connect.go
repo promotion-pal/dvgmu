@@ -46,6 +46,9 @@ const (
 	// QueueServiceListMyQueuesProcedure is the fully-qualified name of the QueueService's ListMyQueues
 	// RPC.
 	QueueServiceListMyQueuesProcedure = "/tasks.service.QueueService/ListMyQueues"
+	// QueueServiceRecoverReviewTaskProcedure is the fully-qualified name of the QueueService's
+	// RecoverReviewTask RPC.
+	QueueServiceRecoverReviewTaskProcedure = "/tasks.service.QueueService/RecoverReviewTask"
 	// QueueServiceGetReviewQueueProcedure is the fully-qualified name of the QueueService's
 	// GetReviewQueue RPC.
 	QueueServiceGetReviewQueueProcedure = "/tasks.service.QueueService/GetReviewQueue"
@@ -62,6 +65,8 @@ type QueueServiceClient interface {
 	UpdateQueue(context.Context, *connect.Request[service.UpdateQueueRequest]) (*connect.Response[service.UpdateQueueResponse], error)
 	// Lists queues with a personal view grant for the signed-in user.
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
+	// Explicit recovery for an open, unassigned request registered without a queue.
+	RecoverReviewTask(context.Context, *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error)
 	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
 	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
@@ -107,6 +112,12 @@ func NewQueueServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(queueServiceMethods.ByName("ListMyQueues")),
 			connect.WithClientOptions(opts...),
 		),
+		recoverReviewTask: connect.NewClient[service.RecoverReviewTaskRequest, service.RecoverReviewTaskResponse](
+			httpClient,
+			baseURL+QueueServiceRecoverReviewTaskProcedure,
+			connect.WithSchema(queueServiceMethods.ByName("RecoverReviewTask")),
+			connect.WithClientOptions(opts...),
+		),
 		getReviewQueue: connect.NewClient[service.GetReviewQueueRequest, service.GetReviewQueueResponse](
 			httpClient,
 			baseURL+QueueServiceGetReviewQueueProcedure,
@@ -129,6 +140,7 @@ type queueServiceClient struct {
 	listQueues        *connect.Client[service.ListQueuesRequest, service.ListQueuesResponse]
 	updateQueue       *connect.Client[service.UpdateQueueRequest, service.UpdateQueueResponse]
 	listMyQueues      *connect.Client[service.ListMyQueuesRequest, service.ListMyQueuesResponse]
+	recoverReviewTask *connect.Client[service.RecoverReviewTaskRequest, service.RecoverReviewTaskResponse]
 	getReviewQueue    *connect.Client[service.GetReviewQueueRequest, service.GetReviewQueueResponse]
 	updateReviewQueue *connect.Client[service.UpdateReviewQueueRequest, service.UpdateReviewQueueResponse]
 }
@@ -158,6 +170,11 @@ func (c *queueServiceClient) ListMyQueues(ctx context.Context, req *connect.Requ
 	return c.listMyQueues.CallUnary(ctx, req)
 }
 
+// RecoverReviewTask calls tasks.service.QueueService.RecoverReviewTask.
+func (c *queueServiceClient) RecoverReviewTask(ctx context.Context, req *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error) {
+	return c.recoverReviewTask.CallUnary(ctx, req)
+}
+
 // GetReviewQueue calls tasks.service.QueueService.GetReviewQueue.
 func (c *queueServiceClient) GetReviewQueue(ctx context.Context, req *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error) {
 	return c.getReviewQueue.CallUnary(ctx, req)
@@ -176,6 +193,8 @@ type QueueServiceHandler interface {
 	UpdateQueue(context.Context, *connect.Request[service.UpdateQueueRequest]) (*connect.Response[service.UpdateQueueResponse], error)
 	// Lists queues with a personal view grant for the signed-in user.
 	ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error)
+	// Explicit recovery for an open, unassigned request registered without a queue.
+	RecoverReviewTask(context.Context, *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error)
 	GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error)
 	UpdateReviewQueue(context.Context, *connect.Request[service.UpdateReviewQueueRequest]) (*connect.Response[service.UpdateReviewQueueResponse], error)
 }
@@ -217,6 +236,12 @@ func NewQueueServiceHandler(svc QueueServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(queueServiceMethods.ByName("ListMyQueues")),
 		connect.WithHandlerOptions(opts...),
 	)
+	queueServiceRecoverReviewTaskHandler := connect.NewUnaryHandler(
+		QueueServiceRecoverReviewTaskProcedure,
+		svc.RecoverReviewTask,
+		connect.WithSchema(queueServiceMethods.ByName("RecoverReviewTask")),
+		connect.WithHandlerOptions(opts...),
+	)
 	queueServiceGetReviewQueueHandler := connect.NewUnaryHandler(
 		QueueServiceGetReviewQueueProcedure,
 		svc.GetReviewQueue,
@@ -241,6 +266,8 @@ func NewQueueServiceHandler(svc QueueServiceHandler, opts ...connect.HandlerOpti
 			queueServiceUpdateQueueHandler.ServeHTTP(w, r)
 		case QueueServiceListMyQueuesProcedure:
 			queueServiceListMyQueuesHandler.ServeHTTP(w, r)
+		case QueueServiceRecoverReviewTaskProcedure:
+			queueServiceRecoverReviewTaskHandler.ServeHTTP(w, r)
 		case QueueServiceGetReviewQueueProcedure:
 			queueServiceGetReviewQueueHandler.ServeHTTP(w, r)
 		case QueueServiceUpdateReviewQueueProcedure:
@@ -272,6 +299,10 @@ func (UnimplementedQueueServiceHandler) UpdateQueue(context.Context, *connect.Re
 
 func (UnimplementedQueueServiceHandler) ListMyQueues(context.Context, *connect.Request[service.ListMyQueuesRequest]) (*connect.Response[service.ListMyQueuesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueService.ListMyQueues is not implemented"))
+}
+
+func (UnimplementedQueueServiceHandler) RecoverReviewTask(context.Context, *connect.Request[service.RecoverReviewTaskRequest]) (*connect.Response[service.RecoverReviewTaskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.QueueService.RecoverReviewTask is not implemented"))
 }
 
 func (UnimplementedQueueServiceHandler) GetReviewQueue(context.Context, *connect.Request[service.GetReviewQueueRequest]) (*connect.Response[service.GetReviewQueueResponse], error) {

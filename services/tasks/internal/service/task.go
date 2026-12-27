@@ -252,18 +252,14 @@ func (s *TaskService) create(ctx context.Context, input TaskRegistration, applic
 		UpdatedAt:                    now,
 	}
 	// Validation and persistence use the same form snapshot under the storage transaction.
-	validate := func(encoded string, service models.Service) (string, error) {
-		var schema entity.ServiceFormSchema
-		if err := protojson.Unmarshal([]byte(encoded), &schema); err != nil {
-			return "", fmt.Errorf("decode stored form schema: %w", err)
-		}
-		if err := validateTaskFields(&schema, extra.Fields); err != nil {
+	validate := func(schema *entity.ServiceFormSchema, service models.Service, resolved models.Task) (string, error) {
+		if err := validateTaskFields(schema, extra.Fields); err != nil {
 			return "", err
 		}
 		if expectedVersion != nil && schema.GetBasic().GetDescriptionHidden() && task.Description != "" {
 			return "", fmt.Errorf("%w: description is hidden", ErrInvalidTask)
 		}
-		return registrationTitle(task, service, &schema)
+		return registrationTitle(resolved, service, schema)
 	}
 	encoded, err := protojson.Marshal(extra)
 	if err != nil {

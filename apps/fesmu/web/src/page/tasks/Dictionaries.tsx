@@ -178,9 +178,14 @@ async function readServices(signal: AbortSignal, directionId?: bigint) {
           { serviceId: id },
           { ...taskCallOptions, signal },
         );
-        queues.set(id, [
-          ...new Set(rules.filter((rule) => rule.active !== false).map((rule) => rule.queueId)),
-        ]);
+        const codes = rules.filter((rule) => rule.active !== false).map((rule) => rule.queueId);
+        if (!codes.length) {
+          const { stages } = await taskServiceRoutes.getServiceWorkflow(
+            { serviceId: id }, { ...taskCallOptions, signal },
+          );
+          codes.push(...stages.map(stage => stage.queueCode));
+        }
+        queues.set(id, [...new Set(codes)]);
       }),
     );
   }

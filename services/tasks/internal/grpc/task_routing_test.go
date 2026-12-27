@@ -171,6 +171,9 @@ func TestRequiredRoute(t *testing.T) {
 	if initial.Service.GetRequiredRoute() {
 		t.Fatal("unexpected default")
 	}
+	must(db.Exec("UPDATE queues SET active=false WHERE code='triage'").Error)
+	blocked()
+	must(db.Exec("UPDATE queues SET active=true WHERE code='triage'").Error)
 	save(&on)
 	if initial.Version == config().Version {
 		t.Fatal("version unchanged")
@@ -220,5 +223,39 @@ func TestRequiredRoute(t *testing.T) {
 	}
 	req.Msg.IdempotencyKey = uuid.NewString()
 	req.Msg.ExpectedQueueCode = nil
-	submit("triage")
+	registered := submit("triage")
+	// Simulate an old registration without any destination.
+	var old models.Task
+	must(db.Where("uuid=?", registered).Take(&old).Error)
+	must(db.Model(&old).Update("queue_id", nil).Error)
+	store := storage.NewQueueStorage(db)
+	actor := uuid.NewString()
+	recoverOne := func() error { return store.RecoverReviewTask(ctx, actor, old.Number, "triage") }
+	if recoverOne() == nil {
+		t.Fatal("recovered without permissions")
+	}
+	must(db.Create(&models.QueueViewAccess{QueueCode: "triage", UserUUID: actor}).Error)
+	must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionAssigner, UserUUID: actor}).Error)
+	must(db.Model(&old).Update("confidential", true).Error)
+	if recoverOne() == nil {
+		t.Fatal("confidential task recovered into shared queue")
+	}
+	must(db.Model(&old).Update("confidential", false).Error)
+	if store.RecoverReviewTask(ctx, actor, old.Number, "one") == nil {
+		t.Fatal("unexpected destination")
+	}
+	must(recoverOne())
+	if recoverOne() == nil {
+		t.Fatal("duplicate recovery")
+	}
+	var restored models.Task
+	must(db.Where("uuid=?", registered).Take(&restored).Error)
+	if restored.QueueID == nil || *restored.QueueID != "triage" || restored.Version != old.Version+1 {
+		t.Fatal("missing recovery")
+	}
+	var count int64
+	must(db.Model(&models.TaskEvent{}).Where("task_id=? AND actor_id=? AND internal AND data->>'reason'='manual_recovery'", old.ID, actor).Count(&count).Error)
+	if count != 1 {
+		t.Fatal("missing recovery audit")
+	}
 }

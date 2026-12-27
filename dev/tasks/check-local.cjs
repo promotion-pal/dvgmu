@@ -52,13 +52,49 @@ const users = require("../adfs-mock/users.json");
       if(username==="admin"){
         await page.goto("http://localhost:18300/lk/tasks/admin");
         await page.getByRole("link",{name:"Изменить услугу"}).first().click();
-        await page.getByRole("navigation",{name:"Шаги настройки услуги"}).waitFor();
-        await page.locator("#task-service-alerts").waitFor();
-        await page.locator("#task-service-check").waitFor();
-        for(const viewport of [1280,360,320]){
-          await page.setViewportSize({width:viewport,height:850});
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),"admin overflow "+viewport);
+        const settings = page.getByRole("navigation", { name: "Настройки услуги" });
+        await settings.waitFor();
+        for (const viewport of [1280, 360, 320]) {
+          await page.setViewportSize({ width: viewport, height: 850 });
+          const fits = async () => assert(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            "admin overflow " + viewport + " " + page.url(),
+          );
+          await fits();
+          await page.getByRole("button", { name: "Как видит заявитель" }).click();
+          await page.getByRole("dialog").waitFor();
+          await fits();
+          await page.keyboard.press("Escape");
+          for (const [label, target] of [
+            ["Форма заявки", "#task-service-check"],
+            ["Кто обрабатывает заявки", "#task-service-routing"],
+            ["Срок и уведомления", "#task-service-alerts"],
+            ["Как проходит заявка", "select[name=initialStatusId]"],
+          ]) {
+            await settings.getByText(label, { exact: true }).click();
+            if (target === "#task-service-check" && viewport < 1024) {
+              await page.getByRole("button", { name: "Показать предпросмотр" }).click();
+            }
+            await page.locator(target).waitFor();
+            await fits();
+            await page.getByRole("link", { name: "К услуге", exact: true }).click();
+            await settings.waitFor();
+          }
         }
+        await settings.getByText("Форма заявки", { exact: true }).click();
+        const fields = page.getByLabel("Дополнительные поля", { exact: true });
+        await fields.waitFor();
+        if (!(await fields.locator("select option:checked").allTextContents()).includes("Помещение из справочника")) {
+          await page.getByRole("button", { name: "Добавить поле", exact: true }).click();
+          const field = fields.getByRole("group", { name: /^Поле [0-9]+$/ }).last();
+          await field.getByLabel("Тип поля").selectOption({ label: "Помещение из справочника" });
+        }
+        await page.getByRole("button", { name: "Показать предпросмотр" }).click();
+        await page.locator("#task-service-check").getByText("Выбрать помещение", {exact:true}).click();
+        const roomPicker = page.getByRole("dialog", { name: "Выберите помещение" });
+        await roomPicker.getByRole("searchbox", { name: "Поиск помещения" }).waitFor();
+        assert(await roomPicker.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "room picker overflow");
+        await page.keyboard.press("Escape");
         console.log("admin service, SLA and preview OK");
       }
       assert.deepEqual(errors, []);

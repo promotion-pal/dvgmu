@@ -1,3 +1,5 @@
+import { newCode } from "./service-code";
+import { ServiceRoomMode, type GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -12,11 +14,9 @@ import {
   type FormChoiceOption,
   type FormField,
 } from "@fesmu/contract/tasks/entity/service_form_pb";
-import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { Switch } from "@/shared/ui/switch";
 import { Input } from "@/shared/ui/input";
 import { dictionaryCard, selectClass } from "./dictionary-shared";
 
@@ -26,6 +26,7 @@ const fieldTypes = [
   [FormFieldType.SHORT_TEXT, "Строка"],
   [FormFieldType.LONG_TEXT, "Текст"],
   [FormFieldType.NUMBER, "Число"],
+  [FormFieldType.ROOM, "Помещение из справочника"],
   [FormFieldType.DATE, "Дата"],
   [FormFieldType.TIME, "Время"],
   [FormFieldType.BOOLEAN, "Да / нет"],
@@ -34,15 +35,12 @@ const fieldTypes = [
   [FormFieldType.ATTACHMENT, "Вложение"],
 ] as const;
 
-function newCode(prefix: string) {
-  const bytes = crypto.getRandomValues(new Uint8Array(12));
-  return prefix + Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export function ServiceFormFields({
+  roomPolicy,
   fields,
   onChange,
 }: {
+  roomPolicy?: GetServiceRoomsResponse;
   fields: FormField[];
   onChange: (fields: FormField[]) => void;
 }) {
@@ -66,7 +64,7 @@ export function ServiceFormFields({
         <p className="text-sm text-muted-foreground">Дополнительных полей пока нет.</p>
       )}
       {fields.map((field, index) => (
-        <FieldEditor fields={fields}
+        <FieldEditor fields={fields} roomPolicy={roomPolicy}
           key={field.code}
           field={field}
           index={index}
@@ -85,12 +83,14 @@ export function ServiceFormFields({
 }
 
 function FieldEditor({
+  roomPolicy,
   fields,
   field,
   index,
   onChange,
   onRemove,
 }: {
+  roomPolicy?: GetServiceRoomsResponse;
   fields: FormField[];
   field: FormField;
   index: number;
@@ -98,6 +98,9 @@ function FieldEditor({
   onRemove: () => void;
 }) {
   const { settings } = field;
+  const isRoom = field.type === FormFieldType.ROOM;
+  const forcedRoom = isRoom && (roomPolicy?.mode === ServiceRoomMode.ANY || roomPolicy?.mode === ServiceRoomMode.SELECTED);
+  const otherRoom = fields.some(f => f !== field && f.type === FormFieldType.ROOM);
   const isText = field.type === FormFieldType.SHORT_TEXT || field.type === FormFieldType.LONG_TEXT;
 
   function changeType(type: FormFieldType) {
@@ -120,7 +123,8 @@ function FieldEditor({
         value: create(FormAttachmentSettingsSchema, { maxFiles: 1 }),
       };
     }
-    onChange({ ...field, type, afterTimeField: "", settings: nextSettings });
+    const name = type === FormFieldType.ROOM && !field.name.trim() ? "Помещение" : field.name;
+    onChange({ ...field, name, type, afterTimeField: "", settings: nextSettings });
   }
 
   return (
@@ -143,13 +147,20 @@ function FieldEditor({
             onChange={(event) => changeType(Number(event.target.value))}
           >
             {fieldTypes.map(([type, label]) => (
-              <option key={type} value={type}>
-                {label}
+              <option key={type} value={type} disabled={type === FormFieldType.ROOM && otherRoom}>
+                {label}{type === FormFieldType.ROOM && otherRoom ? " (уже добавлено)" : ""}
               </option>
             ))}
           </select>
         </label>
       </div>
+      {isRoom && (
+        <p className="text-sm text-muted-foreground">
+          Заявитель сможет выбрать одно помещение по номеру, названию или корпусу.
+          {forcedRoom && " Выбор обязателен по настройкам услуги."}
+          {roomPolicy?.mode === ServiceRoomMode.SELECTED && " Доступны только помещения из списка услуги."}
+        </p>
+      )}
       {field.type === FormFieldType.TIME && (
         <label className={labelClass}>Начало интервала
           <select className={selectClass} value={field.afterTimeField}
@@ -224,7 +235,8 @@ function FieldEditor({
         <TaskToggleRow>
           <input
             type="checkbox"
-            checked={field.required ?? false}
+            disabled={forcedRoom}
+            checked={forcedRoom || !!field.required}
             onChange={(event) => onChange({ ...field, required: event.target.checked })}
           />
           Обязательное поле
@@ -350,126 +362,5 @@ function ChoiceEditor({
         Добавить вариант
       </Button>
     </div>
-  );
-}
-
-type RouteDraft = { key: string; applicantDepartmentId: string; queueId: string; active: boolean };
-
-export function ServiceRouteFields({
-  routes,
-  queues,
-  onChange,
-  confidential,
-  requiredRoute,
-  onRequiredRouteChange,
-}: {
-  confidential: boolean;
-  requiredRoute: boolean;
-  onRequiredRouteChange: (value: boolean) => void;
-  routes: RouteDraft[];
-  queues: Queue[];
-  onChange: (routes: RouteDraft[]) => void;
-}) {
-  function updateRoute(key: string, change: Partial<RouteDraft>) {
-    onChange(routes.map((route) => (route.key === key ? { ...route, ...change } : route)));
-  }
-
-  return (
-    <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-routing">
-      <h2 id="task-service-routing" className="text-lg font-semibold">
-        Маршрутизация
-      </h2>
-      <TaskToggleRow className="font-medium">
-        <Switch checked={confidential || requiredRoute} disabled={confidential} onCheckedChange={onRequiredRouteChange} />
-        Обязательный маршрут
-      </TaskToggleRow>
-      <p className="text-sm text-muted-foreground">
-        {confidential && "Для конфиденциальных обращений маршрут всегда обязателен. "}
-        {confidential || requiredRoute
-          ? "Если не удастся определить одну активную очередь, заявка не будет зарегистрирована."
-          : "Если получатель не определён, заявка поступит в очередь разбора, если она настроена."}
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Оставьте ID подразделения пустым для маршрута по умолчанию.
-        Для ручной передачи доступны только другие активные очереди из включённых маршрутов услуги.
-      </p>
-      {routes.map((route, index) => {
-        const selected = queues.find(({ code }) => code === route.queueId);
-        const invalid = route.active && !!route.queueId && !selected?.active;
-        const errorId = `route-queue-error-${route.key}`;
-        return (
-          <div key={route.key} className={itemClass} role="group" aria-label={`Маршрут ${index + 1}`}>
-            <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
-              <label className={labelClass}>
-                ID подразделения заявителя
-                <Input
-                  value={route.applicantDepartmentId}
-                  placeholder="Любое подразделение"
-                  onChange={(event) =>
-                    updateRoute(route.key, { applicantDepartmentId: event.target.value })
-                  }
-                />
-              </label>
-              <label className={labelClass}>
-                Очередь
-                <select
-                  className={`${selectClass} aria-invalid:border-destructive`}
-                  value={route.queueId}
-                  required
-                  aria-invalid={invalid || undefined}
-                  aria-describedby={invalid ? errorId : undefined}
-                  onChange={(event) => updateRoute(route.key, { queueId: event.target.value })}
-                >
-                  <option value="" disabled>Выберите очередь</option>
-                  {route.queueId && !selected && <option value={route.queueId}>{route.queueId} (нет в справочнике)</option>}
-                  {queues.filter(({ active, code }) => active || !route.active || code === route.queueId)
-                    .map(({ code, name, active }) => (
-                      <option key={code} value={code} disabled={route.active && !active}>
-                        {name}{active ? "" : " (неактивна)"}
-                      </option>
-                    ))}
-                </select>
-                {invalid && (
-                  <span id={errorId} className="text-xs text-destructive">
-                    {selected ? "Очередь деактивирована." : "Очередь отсутствует в справочнике."}
-                  </span>
-                )}
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <TaskToggleRow>
-                <Switch
-                  checked={route.active}
-                  onCheckedChange={(active) => updateRoute(route.key, { active })}
-                />
-                Маршрут активен
-              </TaskToggleRow>
-              <Button
-                variant="ghost"
-                type="button"
-                className="text-destructive"
-                onClick={() => onChange(routes.filter(({ key }) => key !== route.key))}
-              >
-                Удалить маршрут
-              </Button>
-            </div>
-          </div>
-        );
-      })}
-      <Button
-        variant="outline"
-        type="button"
-        className="w-fit"
-        onClick={() =>
-          onChange([
-            ...routes,
-            { key: newCode("route-"), applicantDepartmentId: "", queueId: "", active: true },
-          ])
-        }
-      >
-        <PlusIcon />
-        Добавить маршрут
-      </Button>
-    </section>
   );
 }

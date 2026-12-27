@@ -1,16 +1,21 @@
+import { DocumentTemplates } from "./document-templates";
 import { create } from "@bufbuild/protobuf";
-import { TaskBasicInputs } from "@/features/tasks/task-basic-fields";
+import { Input } from "@/shared/ui/input";
+import { toast } from "sonner";
+import { ServiceOverview, BackLink, Preview, PreviewDialog } from "./service-overview";
+import { duration, fieldsList, audiences, sections, type Section } from "./service-summary";
 import { ServiceBasicFields } from "./service-basic-fields";
 import { previewTitle, titleProblem } from "./service-title";
-import { TaskRequestField } from "@/features/tasks/task-request-fields";
+
 import { DirectionAccess } from "./direction-access";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
 import { FormFieldType, TaskBasicFieldsSchema, TaskTitleMode } from "@fesmu/contract/tasks/entity/service_form_pb";
-import { WorkflowEditor } from "./workflow-editor";
+import { WorkflowStageSchema, type WorkflowStage } from "@fesmu/contract/tasks/service/service_routes_service_pb";
+import { WorkflowDraft, WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { ArrowLeftIcon } from "lucide-react";
-import { useCallback, useId, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeftIcon, EyeIcon, EyeOffIcon, PencilIcon } from "lucide-react";
+import { useCallback, useReducer, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   listTaskDirections,
   listTaskPriorities,
@@ -23,24 +28,12 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
-import {
-  DictionaryData,
-  DictionaryFields,
-  DictionaryHeading,
-  SaveButton,
-  dictionaryCard,
-  dictionaryPage,
-  selectClass,
-} from "./dictionary-shared";
-import { ServiceFormFields, ServiceRouteFields } from "./service-configuration-fields";
-import {
-  prepareNewTransitions,
-  resolveNewTransitions,
-  type NewTransitionUpdate,
-  type TransitionDrafts,
-  type TransitionKind,
-} from "./service-transition-settings";
-import { NewServiceTransitions, ServiceTransitions } from "./service-transitions";
+import { DictionaryData, SaveButton, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
+import { ServiceRouteFields } from "./service-routing";
+import { useIsMobile } from "@/shared/hooks/use-mobile";
+import { ServiceFormFields } from "./service-configuration-fields";
+import { transitionProblem, resolveNewTransitions, type TransitionDrafts } from "./service-transition-settings";
+import { DeadlineFields, ServiceTransitions } from "./service-transitions";
 import { AutoPrioritySettings } from "./auto-priority-settings";
 import { ServiceRoomsSettings } from "./service-rooms-settings";
 import { ServiceWorkflowSettings } from "./service-workflow-settings";
@@ -65,27 +58,128 @@ async function loadConfiguration(id: bigint | undefined, signal: AbortSignal) {
   return { directions, statuses, priorities, queues, configuration };
 }
 
-type EditorData = Awaited<ReturnType<typeof loadConfiguration>>;
+export type EditorData = Awaited<ReturnType<typeof loadConfiguration>>;
+
+const steps = [
+  ["info", "Какую услугу смогут заказать?"],
+  ["form", "Что нужно заполнить заявителю?"],
+  ["process", "Как обрабатывать заявки?"],
+  ["routes", "Куда направлять заявки?"],
+  ["result", "Сроки и результат"],
+  ["check", "Всё готово к запуску?"],
+] as const;
+const fieldLabel = "grid min-w-0 gap-1.5 text-sm font-medium";
 
 export default function TaskServiceEditor() {
   const { serviceId } = useParams();
-  const id = serviceId && /^[1-9]\d{0,18}$/.test(serviceId) ? BigInt(serviceId) : undefined;
-  const invalid = serviceId !== undefined && (id === undefined || id > 9223372036854775807n);
+  const [params] = useSearchParams();
+  const creating = serviceId === undefined;
+  const source = serviceId ?? params.get("copy");
+  const id = source && /^[1-9]\d{0,18}$/.test(source) ? BigInt(source) : undefined;
+  const invalid = source != null && (!id || id > 9223372036854775807n);
+  const edit = params.get("edit");
+  const section = edit && Object.hasOwn(sections, edit) ? (edit as Section) : undefined;
   const load = useCallback((signal: AbortSignal) => loadConfiguration(id, signal), [id]);
-
+  const [revision, reload] = useReducer((x) => x + 1, 0);
   return (
     <div className={dictionaryPage}>
-      <div className="mx-auto max-w-[52rem]">
-        <Button asChild variant="ghost" className="mb-4">
-          <Link to={ROUTE.TASK_DICTIONARIES}>
-            <ArrowLeftIcon />К справочникам
-          </Link>
-        </Button>
+      <div className="mx-auto max-w-[60rem]">
         {invalid ? (
           <p className={dictionaryCard}>Услуга не найдена.</p>
         ) : (
-          <DictionaryData key={serviceId ?? "new"} load={load}>
-            {(data) => <LoadedEditor initialData={data} id={id} load={load} />}
+          <DictionaryData key={[source, creating, section, revision].join(":")} load={load}>
+            {(data) => {
+              const c = data.configuration;
+              const service = c?.service;
+              if (id && !service) return <p className={dictionaryCard}>Услуга не найдена.</p>;
+              if (creating && !data.directions.length)
+                return (
+                  <div className={dictionaryCard}>
+                    <p className="mb-3">Сначала добавьте направление.</p>
+                    <Button asChild variant="outline">
+                      <Link to={ROUTE.TASK_DICTIONARIES + "?tab=directions"}>К направлениям</Link>
+                    </Button>
+                  </div>
+                );
+              if (creating) return <EditorForm data={data} reload={reload} />;
+              if (!service || !section) return <ServiceOverview data={data} />;
+              const path = ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(id));
+              return (
+                <div className="grid gap-5">
+                  <header className="flex items-start gap-3">
+                    <BackLink to={path} label="К услуге" />
+                    <div className="min-w-0 wrap-anywhere">
+                      <p className="text-sm text-muted-foreground">{service.name}</p>
+                      <h1 className="text-2xl font-semibold">{sections[section]}</h1>
+                    </div>
+                  </header>
+                  {section === "access" ? (
+                    <section className={dictionaryCard}>
+                      <p className="mb-4 text-sm">
+                        Права действуют для всех услуг направления «
+                        {data.directions.find((d) => d.id === service.directionId)?.name}».
+                      </p>
+                      <DirectionAccess directionId={service.directionId} initialRole="executor" />
+                    </section>
+                  ) : section === "stages" ? (
+                    <WorkflowEditor
+                      directionId={service.directionId}
+                      serviceId={service.id}
+                      statuses={data.statuses}
+                      queues={data.queues}
+                      fields={c?.form?.fields ?? []}
+                    />
+                  ) : section === "priority" ? (
+                    <AutoPrioritySettings
+                      serviceId={service.id}
+                      fields={c?.form?.fields ?? []}
+                      priorities={data.priorities}
+                    />
+                  ) : section === "rooms" ? (
+                    <ServiceRoomsSettings
+                      serviceId={service.id}
+                      inline={!!c?.form?.fields.some((f) => f.type === FormFieldType.ROOM)}
+                    />
+                  ) : section === "review" ? (
+                    <ServiceWorkflowSettings serviceId={service.id} statuses={data.statuses} />
+                  ) : section === "templates" ? (
+                    <DocumentTemplates serviceId={service.id} />
+                  ) : section === "result" ? (
+                    <div className={dictionaryCard + " grid justify-items-start gap-4 wrap-anywhere"}>
+                      <h2 className="text-lg font-semibold">
+                        {c?.certificateJournal
+                          ? "Выдача справки через журнал"
+                          : c?.pdfTemplate
+                            ? "PDF · " + c.pdfTemplate
+                            : "Результат в карточке заявки"}
+                      </h2>
+                      {c?.certificateJournal ? (
+                        <p>
+                          Справку оформляют через журнал. Автоматическая выдача PDF при завершении заявки для этой
+                          услуги недоступна.
+                        </p>
+                      ) : (
+                        <p>
+                          Для выдачи PDF выберите услугу в шаблоне и включите «Выдавать PDF при завершении».
+                          Изменения вступят в силу после публикации шаблона.
+                        </p>
+                      )}
+                      <Button asChild>
+                        <Link to="?edit=templates">Открыть шаблоны документов</Link>
+                      </Button>
+                      <p className="mt-2 w-full border-t pt-4">
+                        {c?.reviewEnabled ? "Результат проходит проверку." : "Проверка результата отключена."}
+                      </p>
+                      <Link className="text-primary underline" to="?edit=review">
+                        Настроить проверку и оспаривание
+                      </Link>
+                    </div>
+                  ) : (
+                    <EditorForm data={data} edit={section} reload={reload} />
+                  )}
+                </div>
+              );
+            }}
           </DictionaryData>
         )}
       </div>
@@ -93,58 +187,56 @@ export default function TaskServiceEditor() {
   );
 }
 
-function LoadedEditor({
-  initialData,
-  id,
-  load,
-}: {
-  initialData: EditorData;
-  id?: bigint;
-  load: (signal: AbortSignal) => Promise<EditorData>;
-}) {
-  const [snapshot, setSnapshot] = useState({ data: initialData, revision: 0 });
-  const { data } = snapshot;
-  const service = data.configuration?.service;
-  if (id !== undefined && !service) {
-    return <p className={dictionaryCard}>Услуга не найдена.</p>;
-  }
-
-  async function reload() {
-    const data = await load(AbortSignal.timeout(15000));
-    setSnapshot((previous) => ({ data, revision: previous.revision + 1 }));
-  }
-
-  return (
-    <>
-      <DictionaryHeading
-        title={service?.name ?? "Создать услугу"}
-        description="Конструктор услуг"
-      />
-      {data.directions.length === 0 ? (
-        <div className={dictionaryCard}>
-          <p className="mb-3">Сначала добавьте направление.</p>
-          <Button asChild variant="outline">
-            <Link to={`${ROUTE.TASK_DICTIONARIES}?tab=directions`}>К направлениям</Link>
-          </Button>
-        </div>
-      ) : (
-        <EditorForm key={snapshot.revision} data={data} reload={reload} />
-      )}
-    </>
-  );
-}
-
-function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<void> }) {
+function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; reload: () => void }) {
   const navigate = useNavigate();
-  const formId = useId();
+  const [step, setStep] = useState(0);
+  const current = edit ?? steps[step][0];
   const { directions, statuses, priorities, configuration } = data;
   const service = configuration?.service;
+  const path = edit ? ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(service?.id)) : ROUTE.TASK_DICTIONARIES;
+  const [info, setInfo] = useState(() => ({
+    name: edit ? (service?.name ?? "") : service ? "Копия · " + service.name.slice(0, 141) : "",
+    directionId: service?.directionId ?? 0n,
+    code: edit ? (service?.code ?? "") : "service-" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16),
+    description: service?.description ?? "",
+    sortOrder: String(service?.sortOrder ?? 0),
+    applicantRole: service?.applicantRole || "all",
+    active: edit ? !!service?.active : !service,
+  }));
+  const patch = (change: Partial<typeof info>) => setInfo({ ...info, ...change });
+  const [next, setNext] = useState<"card" | "pdf">(!edit && configuration?.pdfTemplate ? "pdf" : "card");
+  const [stages, setStages] = useState(!edit && !!configuration?.stageNames.length);
+  const [workflow, setWorkflow] = useState<WorkflowStage[]>(() => [
+    create(WorkflowStageSchema, {
+      code: "stage-1",
+      actions: [
+        { code: "transfer", name: "Передать дальше", transition: { case: "nextStageCode", value: "stage-2" } },
+      ],
+    }),
+    create(WorkflowStageSchema, {
+      code: "stage-2",
+      actions: [{ code: "finish", name: "Завершить", transition: { case: "closeStatusId", value: 0n } }],
+    }),
+  ]);
+  const [returned, setReturned] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function move(index: number) {
+    setError("");
+    setPreviewRoom(undefined);
+    setStep(index);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "start" });
+    });
+  }
   const [confidential, setConfidential] = useState(service?.confidential ?? false);
-  const [requiredRoute, setRequiredRoute] = useState(service?.requiredRoute ?? false);
+  const requiredRoute = service?.requiredRoute ?? false;
   const defaults = configuration?.settings;
   const [basic, setBasic] = useState(() => configuration?.form?.basic ?? create(TaskBasicFieldsSchema));
   const [descriptionRequired, setDescriptionRequired] = useState(service?.descriptionRequired ?? false);
-  const effective = confidential ? { ...basic, titleMode: TaskTitleMode.MANUAL, titleLabel: "", titleHint: "" } : basic;
+  const effective = confidential
+    ? { ...basic, titleMode: TaskTitleMode.MANUAL, titleLabel: "", titleHint: "" }
+    : basic;
   const [fields, setFields] = useState(configuration?.form?.fields ?? []);
   const titleError = titleProblem(effective, fields);
   const [queues, setQueues] = useState(data.queues);
@@ -158,145 +250,227 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   );
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
-  const [pending, setPending] = useState<"save" | "reload" | null>(null);
+  const [pending, setPending] = useState(false);
   const [selectedInitialStatusId, setSelectedInitialStatusId] = useState(defaults?.initialStatusId ?? 0n);
-  const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>({});
-  const [createdServiceId, setCreatedServiceId] = useState<bigint>();
-  const [savedTransitions, setSavedTransitions] = useState<TransitionKind[]>([]);
-  const [preview,setPreview] = useState({title:service?.name ?? "",description:service?.description ?? "",direction:String(service?.directionId ?? ""),priority:String(defaults?.defaultPriorityId ?? "")});
-  const activeQueues = routes.filter(r=>r.active).map(r=>queues.find(q=>q.code===r.queueId && q.active));
-  const warnings = [
-    titleError,
-    !preview.title.trim() && "Укажите название",
-    !directions.some(d=>d.active && String(d.id)===preview.direction) && "Выберите активное направление",
-    (!selectedInitialStatusId || !BigInt(preview.priority)) && "Задайте начальный статус и приоритет",
-    (confidential || requiredRoute) && !activeQueues.some(Boolean) && "Добавьте маршрут в активную очередь",
-    activeQueues.some(q=>!q) && "Проверьте отключённые очереди",
-    fields.some(field=>!field.name.trim()) && "Заполните названия полей",
-  ].filter(Boolean);
+  const [priority, setPriority] = useState(defaults?.defaultPriorityId ?? 0n);
+  const processing = configuration?.processing;
+  const [transitionDrafts, setTransitionDrafts] = useState<TransitionDrafts>({
+    start: processing?.start && {
+      fromStatusId:
+        processing.start.fromStatusId === defaults?.initialStatusId ? undefined : processing.start.fromStatusId,
+      toStatusId: processing.start.toStatusId,
+    },
+    complete: processing?.complete && {
+      fromStatusId:
+        processing.complete.fromStatusId === (processing.start?.toStatusId ?? defaults?.initialStatusId)
+          ? undefined
+          : processing.complete.fromStatusId,
+      toStatusId: processing.complete.toStatusId,
+    },
+  });
   const transitionValues = resolveNewTransitions(transitionDrafts, selectedInitialStatusId);
-
-  async function finishCreation(serviceId: bigint, updates: NewTransitionUpdate[]) {
-    for (const { config, transition } of updates) {
-      try {
-        await config.update({ serviceId, transition }, taskCallOptions);
-        setSavedTransitions((saved) => [...saved, config.kind]);
-      } catch (cause) {
-        const detail = ConnectError.from(cause).code === Code.FailedPrecondition
-          ? "Откройте созданную услугу, чтобы выбрать доступные статусы."
-          : "Повторите сохранение переходов.";
-        setError(`Услуга создана. Не удалось сохранить переход «${config.title}». ${detail}`);
-        return;
+  const [deadline, setDeadline] = useState(() => {
+    const minutes = processing?.completionMinutes ?? 0;
+    const unit = minutes === 0 ? 60 : minutes % 1440 === 0 ? 1440 : minutes % 60 === 0 ? 60 : 1;
+    return {
+      amount: String(minutes / unit),
+      unit,
+      inherit: (processing?.warningHours ?? -1) < 0,
+      warning: String(Math.max(0, processing?.warningHours ?? 0)),
+      overdue: !!processing?.notifyOverdue,
+    };
+  });
+  const completionMinutes = Number(deadline.amount) * deadline.unit;
+  const activeQueues = routes
+    .filter((r) => r.active)
+    .map((r) => queues.find((q) => q.code === r.queueId && q.active));
+  const { name, directionId, description } = info;
+  const mobile = useIsMobile();
+  const [previewVisible, setPreviewVisible] = useState(!mobile);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const toggleLabel = previewVisible ? "Скрыть предпросмотр" : "Показать предпросмотр";
+  const previewToggle = (
+    <Button
+      ref={previewButton}
+      type="button"
+      variant={previewVisible ? "ghost" : "outline"}
+      aria-expanded={previewVisible}
+      aria-controls="task-service-check"
+      title={toggleLabel}
+      aria-label={toggleLabel}
+      className="shrink-0 scroll-mt-24 px-3 text-primary"
+      onClick={() => {
+        setPreviewVisible(!previewVisible);
+        requestAnimationFrame(() => previewButton.current?.focus());
+      }}
+    >
+      {previewVisible ? <EyeOffIcon /> : <EyeIcon />}
+      {!previewVisible && <span className="hidden @min-[28rem]/page:inline">Предпросмотр</span>}
+    </Button>
+  );
+  const [previewRoom, setPreviewRoom] = useState<{ code: string; name?: string }>();
+  const preview = {
+    name,
+    description,
+    confidential,
+    basic,
+    fields,
+    descriptionRequired,
+    roomPolicy: edit ? configuration?.roomPolicy : undefined,
+  };
+  const hasWorkflow = edit ? !!configuration?.stageNames.length : stages;
+  const defaultsActive = routes.filter((r) => r.active && !r.applicantDepartmentId);
+  const hasDefault =
+    defaultsActive.length === 1 && queues.some((q) => q.active && q.code === defaultsActive[0].queueId);
+  const needsQueue = !hasWorkflow && !hasDefault;
+  const initialStatus = stages ? workflow[0]?.statusId : selectedInitialStatusId;
+  const stagePDF = stages && workflow.some((stage) => stage.actions.some((action) => action.issueResultPdf));
+  const warnings = [
+    !directions.some((d) => d.active && d.id === directionId) && "Выберите активное направление",
+    (!initialStatus || !priority) && "Без начального статуса и приоритета заявки подать нельзя",
+    !hasWorkflow && !transitionValues.complete.toStatusId && "Не выбран статус завершения",
+    needsQueue && "Для включения услуги выберите одну активную очередь по умолчанию",
+  ].filter(Boolean);
+  const afterCreation = !edit && (stagePDF || next === "pdf");
+  const [activationChoice, setActivationChoice] = useState<boolean>();
+  const active =
+    !afterCreation &&
+    (edit ? info.active : !needsQueue && (activationChoice ?? (info.active && !warnings.length)));
+  function problem() {
+    if (current === "info" && (!name.trim() || !directionId)) return "Укажите название и направление.";
+    if (current === "process") {
+      if (stages && !priority) return "Выберите приоритет для новых заявок.";
+      if (!stages && !!selectedInitialStatusId !== !!priority) return "Выберите начальный статус и приоритет.";
+      const issue = !stages && transitionProblem(transitionValues, statuses);
+      if (issue) return issue;
+    }
+    if (current === "form") {
+      if (titleError) return titleError;
+      if (fields.some((field) => !field.name.trim())) return "Заполните названия полей.";
+      if (
+        fields.some(
+          ({ settings }) =>
+            settings.case === "choice" &&
+            (!settings.value.options.length || settings.value.options.some(({ name }) => !name.trim())),
+        )
+      ) {
+        return "Добавьте и заполните варианты для каждого списка значений.";
+      }
+      for (const field of fields) {
+        if (
+          field.afterTimeField &&
+          !fields.some(
+            (f) => f.code === field.afterTimeField && f.type === FormFieldType.TIME && !f.afterTimeField,
+          )
+        )
+          return "Заново выберите начало интервала для поля «" + field.name + "».";
+      }
+      for (const { name, settings } of fields) {
+        if (settings.case === "number") {
+          const { min, max } = settings.value;
+          if (min !== undefined && max !== undefined && min > max) {
+            return `В поле «${name}» минимум должен быть не больше максимума.`;
+          }
+        }
+        if (settings.case === "attachment") {
+          const { allowedMimeTypes, maxFileSizeBytes } = settings.value;
+          if (
+            allowedMimeTypes.length === 0 ||
+            new Set(allowedMimeTypes).size !== allowedMimeTypes.length ||
+            allowedMimeTypes.some((type) => !attachmentMimeType.test(type))
+          ) {
+            return `Укажите допустимые MIME-типы без повторов для поля «${name}».`;
+          }
+          if (maxFileSizeBytes <= 0n || maxFileSizeBytes > 9223372036854775807n) {
+            return `Укажите допустимый положительный размер файла в поле «${name}».`;
+          }
+        }
       }
     }
-    navigate(ROUTE.TASK_DICTIONARIES);
+    if (current === "routes" && stages) {
+      if (workflow.length < 2) return "Для нескольких этапов добавьте как минимум два этапа.";
+      if (
+        workflow.some(
+          (stage) => !stage.name.trim() || !stage.statusId || !stage.queueCode || !stage.actions.length,
+        )
+      )
+        return "Укажите название, очередь, статус и хотя бы одно действие для каждого этапа.";
+      if (
+        !workflow.some((stage) =>
+          stage.actions.some((a) => a.transition.case === "closeStatusId" && a.transition.value),
+        )
+      )
+        return "Добавьте действие, которое завершает заявку, и выберите итоговый статус.";
+    } else if (current === "routes") {
+      if (activeQueues.some((q) => !q)) return "Выберите активные очереди.";
+      if (routes.some(({ queueId }) => !queueId.trim())) return "Выберите очередь для каждого правила.";
+      const routeKeys = routes.map(({ queueId, applicantDepartmentId }) =>
+        JSON.stringify([applicantDepartmentId.trim(), queueId.trim()]),
+      );
+      if (new Set(routeKeys).size !== routes.length) return "Удалите повторяющиеся правила.";
+    }
+    return "";
   }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || conflict) return;
-
-    const { updates, error: transitionError } = prepareNewTransitions(transitionValues, statuses, savedTransitions);
-    if (!updates) return setError(transitionError);
-    if (createdServiceId !== undefined) {
-      setPending("save");
-      setError("");
-      try {
-        await finishCreation(createdServiceId, updates);
-      } finally {
-        setPending(null);
-      }
+    const message = problem();
+    if (message) return setError(message);
+    if (!edit && current !== "check") {
+      move(returned && current !== "process" && current !== "form" ? steps.length - 1 : step + 1);
+      setReturned(false);
       return;
     }
-
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get("name")).trim();
-    const initialStatusId = BigInt(String(form.get("initialStatusId") ?? ""));
-    const defaultPriorityId = BigInt(String(form.get("defaultPriorityId") ?? ""));
-    if (titleError) return setError(titleError);
-    if (!name) return setError("Укажите название услуги.");
-    if ((initialStatusId === 0n) !== (defaultPriorityId === 0n)) {
-      return setError("Выберите начальный статус и приоритет по умолчанию.");
-    }
-    if (fields.some((field) => !field.name.trim())) return setError("Заполните названия полей.");
-    if (
-      fields.some(
-        ({ settings }) =>
-          settings.case === "choice" &&
-          (!settings.value.options.length ||
-            settings.value.options.some(({ name }) => !name.trim())),
-      )
-    ) {
-      return setError("Добавьте и заполните варианты для каждого списка значений.");
-    }
-    for (const field of fields) {
-      if (field.afterTimeField && !fields.some(f =>
-        f.code === field.afterTimeField && f.type === FormFieldType.TIME && !f.afterTimeField
-      )) return setError("Заново выберите начало интервала для поля «" + field.name + "».");
-    }
-    for (const { name, settings } of fields) {
-      if (settings.case === "number") {
-        const { min, max } = settings.value;
-        if (min !== undefined && max !== undefined && min > max) {
-          return setError(`В поле «${name}» минимум должен быть не больше максимума.`);
-        }
-      }
-      if (settings.case === "attachment") {
-        const { allowedMimeTypes, maxFileSizeBytes } = settings.value;
-        if (
-          allowedMimeTypes.length === 0 ||
-          new Set(allowedMimeTypes).size !== allowedMimeTypes.length ||
-          allowedMimeTypes.some((type) => !attachmentMimeType.test(type))
-        ) {
-          return setError(`Укажите допустимые MIME-типы без повторов для поля «${name}».`);
-        }
-        if (maxFileSizeBytes <= 0n || maxFileSizeBytes > 9223372036854775807n) {
-          return setError(`Укажите допустимый положительный размер файла в поле «${name}».`);
-        }
-      }
-    }
-    if (routes.some(({ queueId }) => !queueId.trim()))
-      return setError("Выберите очередь для каждого маршрута.");
-    const routeKeys = routes.map(({ queueId, applicantDepartmentId }) =>
-      JSON.stringify([applicantDepartmentId.trim(), queueId.trim()]),
-    );
-    if (new Set(routeKeys).size !== routes.length)
-      return setError("Удалите повторяющиеся маршруты.");
-
-    // Submit one snapshot so a conflict or validation error cannot partially save the service.
+    const { start, complete } = transitionValues;
     const input = {
       service: {
-        id: service?.id ?? 0n,
-        name,
-        code: String(form.get("code")),
-        directionId: BigInt(String(form.get("directionId"))),
-        description: String(form.get("description")).trim(),
-        sortOrder: Number(form.get("sortOrder")),
-        active: form.has("active"),
-        applicantRole: String(form.get("applicantRole")),
+        ...info,
+        id: edit ? service?.id : 0n,
+        name: name.trim(),
+        description: description.trim(),
+        sortOrder: Number(info.sortOrder),
         confidential,
         requiredRoute,
         descriptionRequired,
-      },
-      form: { fields, basic: { ...effective, titleParts: effective.titleMode === TaskTitleMode.TEMPLATE ? effective.titleParts : [] } },
-      settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
-      routes: routes.map(({ applicantDepartmentId, queueId, active }) => ({
-        applicantDepartmentId,
-        queueId,
         active,
-      })),
-      expectedVersion: configuration?.version ?? "",
+      },
+      form: {
+        fields,
+        basic: {
+          ...effective,
+          titleParts: effective.titleMode === TaskTitleMode.TEMPLATE ? effective.titleParts : [],
+        },
+      },
+      settings: initialStatus ? { initialStatusId: initialStatus, defaultPriorityId: priority } : undefined,
+      processing:
+        !edit || edit === "process" || edit === "deadline"
+          ? {
+              start: !stages && start.toStatusId ? start : undefined,
+              complete: !stages && complete.toStatusId ? complete : undefined,
+              completionMinutes,
+              warningHours: deadline.inherit ? -1 : Number(deadline.warning),
+              notifyOverdue: deadline.overdue,
+            }
+          : undefined,
+      initialStages: stages ? workflow : [],
+      routes: stages
+        ? []
+        : routes.map(({ applicantDepartmentId, queueId, active }) => ({
+            applicantDepartmentId,
+            queueId,
+            active,
+          })),
+      expectedVersion: edit ? configuration?.version : "",
     };
-    setPending("save");
+    setPending(true);
     setError("");
     try {
       const { serviceId } = await taskCatalog.saveServiceConfiguration(input, taskCallOptions);
-      if (!service && updates.length > 0) {
-        setCreatedServiceId(serviceId);
-        await finishCreation(serviceId, updates);
-      } else {
-        navigate(ROUTE.TASK_DICTIONARIES);
-      }
+      toast.success(edit ? "Изменения сохранены" : active ? "Услуга создана" : "Услуга создана и отключена");
+      navigate(
+        ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(serviceId)) + (afterCreation ? "?edit=result" : ""),
+        { replace: true },
+      );
     } catch (cause) {
       const code = ConnectError.from(cause).code;
       if (code === Code.Aborted) {
@@ -305,12 +479,14 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         try {
           const updatedQueues = await listTaskQueues(AbortSignal.timeout(15000));
           setQueues(updatedQueues);
-          const invalidRoute = routes.some((route) =>
-            route.active && !updatedQueues.some(({ code, active }) => active && code === route.queueId),
+          const invalidRoute = routes.some(
+            (route) => route.active && !updatedQueues.some(({ code, active }) => active && code === route.queueId),
           );
-          setError(invalidRoute
-            ? "Выберите активную очередь для отмеченных маршрутов."
-            : "Проверьте доступность направления, начального статуса и приоритета, затем повторите сохранение.");
+          setError(
+            invalidRoute
+              ? "Выберите активную очередь для каждого включённого правила."
+              : "Проверьте доступность направления, начального статуса и приоритета, затем повторите сохранение.",
+          );
         } catch {
           setError("Не удалось обновить список очередей. Повторите сохранение, чтобы загрузить список ещё раз.");
         }
@@ -318,233 +494,486 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         setError(saveError(cause));
       }
     } finally {
-      setPending(null);
+      setPending(false);
     }
   }
 
-  async function refresh() {
-    setPending("reload");
-    setError("");
-    try {
-      await reload();
-    } catch {
-      setError("Не удалось загрузить актуальные настройки. Попробуйте ещё раз.");
-      setPending(null);
-    }
-  }
-
+  const status = (id: bigint) => statuses.find((s) => s.id === id)?.name;
+  const review = [
+    [
+      name,
+      directions.find((d) => d.id === directionId)?.name,
+      audiences[info.applicantRole as keyof typeof audiences],
+      confidential && "Конфиденциально",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    fieldsList(basic, confidential, fields),
+    stages
+      ? "Несколько этапов"
+      : [
+          "Один этап",
+          status(selectedInitialStatusId),
+          status(transitionValues.start.toStatusId),
+          status(transitionValues.complete.toStatusId),
+        ]
+          .filter(Boolean)
+          .join(" → "),
+    stages
+      ? workflow
+          .map(
+            (stage) =>
+              stage.name + " · " + (queues.find((q) => q.code === stage.queueCode)?.name ?? "Очередь недоступна"),
+          )
+          .join(" / ")
+      : activeQueues.map((q) => q?.name).join(", ") || "Очередь не выбрана",
+    [duration(completionMinutes), afterCreation ? "Подключить PDF после создания" : "Результат в карточке"]
+      .filter(Boolean)
+      .join(" · "),
+  ];
+  const activation = (
+    <TaskToggleRow>
+      <Switch
+        checked={active}
+        disabled={needsQueue && !active}
+        onCheckedChange={(checked) => (edit ? patch({ active: checked }) : setActivationChoice(checked))}
+      />
+      {edit ? "Услуга активна" : "Включить услугу сразу после создания"}
+    </TaskToggleRow>
+  );
+  const action = edit
+    ? "Сохранить"
+    : current !== "check"
+      ? returned && current !== "process" && current !== "form"
+        ? "К проверке"
+        : "Далее"
+      : afterCreation
+        ? "Создать и настроить"
+        : active
+          ? "Создать и включить"
+          : "Создать отключённой";
   return (
-    <div className="grid min-w-0 gap-3">
-      <nav aria-label="Шаги настройки услуги" className={dictionaryCard}>
-        <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["main","Основное"],["audience","Заявители"],["fields","Форма заявки"],
-            ["routing","Маршрут"],["executors","Исполнители"],["deadline","Срок исполнения"],
-            ["result","Результат и документы"],["alerts","Уведомления"],["check","Проверка и сохранение"],
-          ].map(([id,title],i) => (
-            <li key={id}><Button type="button" className="min-h-11 w-full justify-start whitespace-normal text-left" variant="ghost"
-              disabled={!service && i>=4 && i<8} onClick={()=>{
-                const target=document.getElementById("task-service-"+id);
-                if (target) {target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:"center"});}
-              }}>{i+1}. {title}</Button></li>
-          ))}
-        </ol>
-        <p className="mt-2 text-sm text-muted-foreground">{service ? "Права, переходы, сроки и дополнительные настройки сохраняются в своих разделах." : "Дополнительные настройки откроются после создания услуги."}</p>
-      </nav>
-      <form id={formId} onSubmit={submit} onChange={event=>{
-        const values=new FormData(event.currentTarget);
-        setPreview({title:String(values.get("name")??""),description:String(values.get("description")??""),direction:String(values.get("directionId")??""),priority:String(values.get("defaultPriorityId")??"")});
-      }}>
-        <fieldset className="grid min-w-0 gap-3" disabled={pending !== null}>
-          <fieldset className="grid min-w-0 gap-3" disabled={createdServiceId !== undefined}>
-            <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-main">
-              <h2 id="task-service-main" className="text-lg font-semibold">
-                Основное
-              </h2>
-              <DictionaryFields entry={service} label="Название услуги">
-                <label className="grid min-w-0 gap-1.5 text-sm font-medium">
-                  Направление
-                  <select
-                    name="directionId"
-                    className={selectClass}
-                    defaultValue={String(service?.directionId ?? "")}
-                    required
-                  >
-                    <option value="" disabled>
-                      Выберите направление
-                    </option>
-                    {directions.map((direction) => (
-                      <option key={String(direction.id)} value={String(direction.id)}>
-                        {direction.name}
-                        {direction.active ? "" : " (отключено)"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </DictionaryFields>
-              <label id="task-service-audience" className="grid gap-1.5 text-sm font-medium">
-                Кто может подать заявку
-                <select name="applicantRole" className={selectClass} defaultValue={service?.applicantRole ?? "all"}>
-                  <option value="all">Все пользователи портала</option>
-                  <option value="student">Студенты</option>
-                  <option value="staff">Сотрудники</option>
-                  <option value="teacher">Преподаватели</option>
-                </select>
-                <span className="text-sm font-normal text-muted-foreground">
-                  При регистрации за другого человека проверяется роль заявителя.
-                </span>
-              </label>
-              <div className="grid gap-1.5 text-sm">
-                <TaskToggleRow className="font-medium">
-                  <Switch name="confidential" checked={confidential} onCheckedChange={setConfidential} />
-                  Конфиденциальные обращения
-                </TaskToggleRow>
-                <p className="text-muted-foreground">
-                  Содержание доступно автору и назначенному специалисту. Диспетчер может назначить
-                  другого специалиста без просмотра обращения. Подача за другого человека отключена.
-                  Изменение действует только на новые заявки. Ранее поданные сохраняют прежний режим доступа.
-                </p>
-              </div>
-              <label className="grid gap-1.5 text-sm font-medium">
-                Описание
-                <Textarea name="description" defaultValue={service?.description} />
-              </label>
-              <TaskToggleRow>
-                <Switch name="active" defaultChecked={service?.active ?? true} />
-                Услуга активна
-              </TaskToggleRow>
-            </section>
-            <ServiceBasicFields value={basic} onChange={setBasic} fields={fields} confidential={confidential}
-              required={descriptionRequired} onRequired={setDescriptionRequired} />
-            <ServiceFormFields fields={fields} onChange={setFields} />
-            <ServiceRouteFields
-              routes={routes}
-              queues={queues}
-              onChange={setRoutes}
-              confidential={confidential}
-              requiredRoute={requiredRoute}
-              onRequiredRouteChange={setRequiredRoute}
-            />
-            <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-service-defaults">
-              <h2 id="task-service-defaults" className="text-lg font-semibold">
-                Настройки новой заявки
-              </h2>
-              <div className="grid gap-3 @min-[45rem]/page:grid-cols-2">
-                <DefaultSelect
-                  name="initialStatusId"
-                  label="Начальный статус"
-                  options={statuses}
-                  selected={defaults?.initialStatusId}
-                  onChange={setSelectedInitialStatusId}
-                />
-                <DefaultSelect
-                  name="defaultPriorityId"
-                  label="Приоритет по умолчанию"
-                  options={priorities}
-                  selected={defaults?.defaultPriorityId}
-                />
-              </div>
-              {!defaults && (
-                <p className="text-sm text-muted-foreground">
-                  Чтобы по услуге можно было подавать заявки, задайте начальный статус и приоритет.
-                </p>
-              )}
-            </section>
-          </fieldset>
-          {!service && (
-            <fieldset className="min-w-0" disabled={createdServiceId !== undefined}>
-              <NewServiceTransitions
-                statuses={statuses}
-                drafts={transitionDrafts}
-                values={transitionValues}
-                saved={savedTransitions}
-                onChange={(kind, value) => setTransitionDrafts((drafts) => ({ ...drafts, [kind]: value }))}
-              />
-            </fieldset>
-          )}
-          {conflict && (
-            <div className="grid gap-3 rounded-lg border border-warning bg-muted text-warning p-4">
-              <p role="alert" className="text-sm">
-                Настройки услуги уже изменились. Загрузите актуальную версию, чтобы продолжить. При
-                обновлении несохранённые изменения будут сброшены.
-              </p>
-              <Button className="w-fit" type="button" variant="outline" onClick={refresh}>
-                {pending === "reload" ? "Обновляем…" : "Обновить настройки"}
-              </Button>
-            </div>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </fieldset>
-      </form>
-      {service && (
-        <>
-          <section className={dictionaryCard} id="task-service-executors">
-            <h2 className="text-lg font-semibold">Исполнители и права направления</h2>
-            <p className="mb-3 text-sm text-muted-foreground">Изменения затронут все услуги сохранённого направления. При смене направления сначала сохраните услугу.</p>
-            <DirectionAccess key={String(service.directionId)} directionId={service.directionId} />
-          </section>
-          <WorkflowEditor directionId={service.directionId} serviceId={service.id} statuses={statuses} queues={queues} fields={fields} />
-          <section className={dictionaryCard} id="task-service-result">
-            <h2 className="text-lg font-semibold">Результат и документы</h2>
-            <p className="my-2 text-sm">Выберите переход завершения ниже. Настройте поля и выдачу PDF в шаблоне услуги.</p>
-            <Button asChild variant="outline"><Link target="_blank" rel="noopener" to={ROUTE.TASK_DICTIONARIES+"?tab=templates"}>Открыть шаблоны документов</Link></Button>
-          </section>
-          <ServiceTransitions serviceId={service.id} statuses={statuses} />
-          <ServiceRoomsSettings key={String(service.id)} serviceId={service.id} />
-          <AutoPrioritySettings serviceId={service.id} fields={configuration?.form?.fields ?? []} priorities={priorities} />
-          <ServiceWorkflowSettings serviceId={service.id} statuses={statuses} />
-        </>
+    <div className="grid gap-4">
+      {!edit && (
+        <header className="grid gap-3">
+          <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+            <Link className="flex items-center gap-2 hover:underline" to={path}>
+              <ArrowLeftIcon className="size-4" />К услугам
+            </Link>
+            <span>
+              Новая услуга · Шаг {step + 1} из {steps.length}
+            </span>
+          </div>
+          <div className="flex gap-1">
+            {steps.map(([key], i) => (
+              <span key={key} className={"h-1 flex-1 rounded-full " + (i <= step ? "bg-primary" : "bg-muted")} />
+            ))}
+          </div>
+          <h1 ref={heading} tabIndex={-1} className="scroll-mt-32 text-2xl font-semibold outline-none">
+            {current === "routes" && stages ? "Этапы и действия" : steps[step][1]}
+          </h1>
+        </header>
       )}
-      <section id="task-service-check" className={dictionaryCard+" space-y-3"}>
-        <h2 className="text-lg font-semibold">Проверка перед сохранением</h2>
-        {warnings.length ? <ul className="list-disc pl-5">{warnings.map(w=><li key={String(w)}>{w}</li>)}</ul> : <p>Основные параметры заполнены.</p>}
-        {configuration && <div>
-          <h3 className="font-medium">Сохранённая конфигурация на момент открытия</h3>
-          {configuration.readinessWarnings.map((w,i)=><p key={i} className="text-destructive">{w}</p>)}
-          {!!configuration.stageNames.length && <p className="wrap-anywhere">{configuration.stageNames.join(" → ")}</p>}
-        </div>}
-        <details><summary className="cursor-pointer py-2 font-medium">Форма заявителя</summary>
-          <div className="grid gap-3 wrap-anywhere"><h3>{preview.title}</h3><p>{preview.description}</p>
-            <TaskBasicInputs basic={basic} confidential={confidential} descriptionRequired={descriptionRequired} />
-            {fields.map(field=><TaskRequestField key={field.code} field={field} name={"preview-"+field.code} />)}
+      <div
+        className={
+          current === "form" && previewVisible
+            ? "grid min-w-0 items-start gap-4 @min-[54rem]/page:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+            : ""
+        }
+      >
+        <form className="min-w-0" id="service-edit" onSubmit={submit}>
+          <fieldset className="grid min-w-0 gap-4" disabled={pending || conflict}>
+            {current === "info" && (
+              <>
+                {!edit && service && (
+                  <p className="rounded-xl bg-muted p-3 text-sm wrap-anywhere">
+                    Из «{service.name}» перенесены основные сведения, форма, очереди, статусы и срок с
+                    напоминаниями. Права определяет направление. Этапы, ограничения помещений, шаблоны и
+                    дополнительные правила нужно настроить заново.
+                  </p>
+                )}
+                <section className={dictionaryCard + " grid gap-4"}>
+                  <label className={fieldLabel}>
+                    Название услуги
+                    <Input
+                      value={name}
+                      onChange={(e) => patch({ name: e.target.value })}
+                      required
+                      maxLength={150}
+                      placeholder="Как в каталоге заявителя"
+                    />
+                  </label>
+                  <label className={fieldLabel}>
+                    Описание для заявителя
+                    <Textarea
+                      value={description}
+                      onChange={(e) => patch({ description: e.target.value })}
+                      placeholder="В каких случаях обращаться и что подготовить"
+                    />
+                  </label>
+                  <div className="grid gap-4 @min-[40rem]/page:grid-cols-2">
+                    <DefaultSelect
+                      name="directionId"
+                      label="Направление"
+                      options={directions}
+                      selected={directionId}
+                      onChange={(directionId) => patch({ directionId })}
+                    />
+                    <label className={fieldLabel}>
+                      Кто может подать заявку
+                      <select
+                        className={selectClass}
+                        value={info.applicantRole}
+                        onChange={(e) => patch({ applicantRole: e.target.value })}
+                      >
+                        {Object.entries(audiences).map(([v, label]) => (
+                          <option key={v} value={v}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div>
+                    <TaskToggleRow>
+                      <Switch checked={confidential} onCheckedChange={setConfidential} />
+                      Конфиденциальные обращения
+                    </TaskToggleRow>
+                    {confidential && (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        Содержание доступно автору и назначенному специалисту. Диспетчер назначает исполнителя без
+                        просмотра обращения. Подача за другого человека отключена. Нужна активная очередь.
+                        Действует только для новых заявок.
+                      </p>
+                    )}
+                  </div>
+                  {edit && activation}
+                  {edit && needsQueue && !active && (
+                    <p className="text-sm">Для включения услуги сначала выберите очередь или настройте этапы.</p>
+                  )}
+                  <details
+                    className="border-t pt-3"
+                    onInvalidCapture={(event) => {
+                      event.currentTarget.open = true;
+                    }}
+                  >
+                    <summary className="cursor-pointer text-sm font-medium">Код и порядок в каталоге</summary>
+                    <div className="mt-3 grid gap-3 @min-[40rem]/page:grid-cols-2">
+                      <label className={fieldLabel}>
+                        Код
+                        <Input
+                          value={info.code}
+                          onChange={(e) => patch({ code: e.target.value })}
+                          required
+                          maxLength={64}
+                          pattern="[a-z0-9][a-z0-9_\-]{0,63}"
+                          title="Строчные латинские буквы, цифры, дефис или подчёркивание"
+                        />
+                      </label>
+                      <label className={fieldLabel}>
+                        Порядок сортировки
+                        <Input
+                          type="number"
+                          value={info.sortOrder}
+                          onChange={(e) => patch({ sortOrder: e.target.value })}
+                          min={-2147483648}
+                          max={2147483647}
+                          required
+                        />
+                      </label>
+                    </div>
+                  </details>
+                </section>
+              </>
+            )}
+            {current === "form" && (
+              <>
+                <ServiceBasicFields
+                  action={!previewVisible && previewToggle}
+                  value={basic}
+                  onChange={setBasic}
+                  fields={fields}
+                  confidential={confidential}
+                  required={descriptionRequired}
+                  onRequired={setDescriptionRequired}
+                />
+                <ServiceFormFields
+                  fields={fields}
+                  onChange={(updated) => {
+                    if (!updated.some((f) => f.type === FormFieldType.ROOM)) setPreviewRoom(undefined);
+                    setFields(updated);
+                  }}
+                  roomPolicy={preview.roomPolicy}
+                />
+              </>
+            )}
+            {current === "routes" && stages && (
+              <WorkflowDraft
+                directionId={directionId}
+                queues={queues}
+                statuses={statuses}
+                fields={fields}
+                stages={workflow}
+                onChange={setWorkflow}
+              />
+            )}
+            {current === "routes" && !stages && (
+              <>
+                {hasWorkflow && (
+                  <Link className="font-medium text-primary underline" to="?edit=stages">
+                    Настроить очереди этапов
+                  </Link>
+                )}
+                <ServiceRouteFields
+                  hasStages={!!edit && !!configuration?.stageNames.length}
+                  routes={routes}
+                  queues={queues}
+                  onChange={setRoutes}
+                  confidential={confidential}
+                  requiredRoute={requiredRoute}
+                />
+                {edit ? (
+                  <div className={dictionaryCard + " grid gap-2"}>
+                    <h2 className="font-semibold">Исполнителей в направлении — {configuration?.executorCount}</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Права действуют для всего направления. Сохраните изменения очередей перед переходом.
+                    </p>
+                    <Link className="w-fit text-primary underline" to="?edit=access">
+                      Настроить исполнителей и права
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Исполнители определяются правами направления. Проверить состав можно после создания услуги.
+                  </p>
+                )}
+              </>
+            )}
+            {current === "process" && (
+              <>
+                {!edit ? (
+                  <fieldset className="grid gap-3 @min-[40rem]/page:grid-cols-2">
+                    <legend className="sr-only">Порядок работы</legend>
+                    {[false, true].map((multiple) => (
+                      <label
+                        key={String(multiple)}
+                        className={
+                          dictionaryCard +
+                          " flex cursor-pointer items-start gap-3 has-checked:border-primary has-checked:bg-primary/5"
+                        }
+                      >
+                        <input
+                          className="mt-1 size-4 shrink-0 accent-primary"
+                          type="radio"
+                          name="mode"
+                          checked={stages === multiple}
+                          onChange={() => setStages(multiple)}
+                        />
+                        <span className="grid gap-1">
+                          <strong>{multiple ? "Несколько этапов" : "Один этап"}</strong>
+                          <span className="text-sm text-muted-foreground">
+                            {multiple
+                              ? "На следующем шаге укажите очереди, действия и переходы между этапами."
+                              : "Исполнитель берёт заявку в работу и завершает её. На следующем шаге выберите очередь."}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <div className="rounded-xl bg-muted p-4 text-sm">
+                    {configuration?.stageNames.length ? (
+                      <p className="mb-2 wrap-anywhere">
+                        Действуют этапы обработки · {configuration.stageNames.join(", ")}. Их действия
+                        настраиваются отдельно.
+                      </p>
+                    ) : null}
+                    <Link className="font-medium text-primary underline" to="?edit=stages">
+                      Настроить этапы и действия
+                    </Link>
+                  </div>
+                )}
+                <section className={dictionaryCard + " grid gap-3"}>
+                  <h2 className="font-semibold">При подаче заявки</h2>
+                  <div className="grid gap-3 @min-[40rem]/page:grid-cols-2">
+                    {!stages && (
+                      <DefaultSelect
+                        name="initialStatusId"
+                        label="Начальный статус"
+                        options={statuses.filter((s) => !s.terminal || s.id === selectedInitialStatusId)}
+                        selected={selectedInitialStatusId}
+                        onChange={setSelectedInitialStatusId}
+                      />
+                    )}
+                    <DefaultSelect
+                      name="defaultPriorityId"
+                      label="Приоритет по умолчанию"
+                      options={priorities}
+                      selected={priority}
+                      onChange={setPriority}
+                    />
+                  </div>
+                </section>
+                {stages ? (
+                  <p className="text-sm text-muted-foreground">
+                    Начальный статус и очередь определяет первый этап.
+                  </p>
+                ) : (
+                  <ServiceTransitions
+                    statuses={statuses}
+                    drafts={transitionDrafts}
+                    values={transitionValues}
+                    onChange={setTransitionDrafts}
+                  />
+                )}
+              </>
+            )}
+            {(current === "deadline" || current === "result") && (
+              <DeadlineFields value={deadline} onChange={setDeadline} />
+            )}
+            {current === "result" && (
+              <div className={dictionaryCard + " grid gap-4"}>
+                <h2 className="font-semibold">Что получит заявитель?</h2>
+                {stagePDF && (
+                  <p className="text-sm">
+                    В действиях этапов включена выдача PDF. Подключите шаблон после создания услуги.
+                  </p>
+                )}
+                {(["card", "pdf"] as const).map((key) => (
+                  <label key={key} className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="radio"
+                      name="result"
+                      className="mt-1 size-4 shrink-0 accent-primary"
+                      disabled={stagePDF}
+                      checked={key === (stagePDF ? "pdf" : next)}
+                      onChange={() => setNext(key)}
+                    />
+                    <span>
+                      <span className="block font-medium">
+                        {key === "card" ? "Результат в карточке" : "Документ PDF"}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {key === "card"
+                          ? "Заявитель увидит результат в своей заявке."
+                          : "Услуга останется отключённой. После создания нужно привязать и опубликовать шаблон документа."}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {current === "check" && (
+              <>
+                <div className={dictionaryCard + " divide-y py-0"}>
+                  {review.map((value, i) => {
+                    const key = steps[i][0];
+                    if (key === "check") return null;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 py-3 text-left"
+                        onClick={() => {
+                          setReturned(true);
+                          move(i);
+                        }}
+                      >
+                        <span className="min-w-0 wrap-anywhere">
+                          <span className="block font-medium">
+                            {key === "routes" && stages
+                              ? "Этапы и действия"
+                              : key === "result"
+                                ? "Сроки и результат"
+                                : sections[key]}
+                          </span>
+                          <span className="text-sm text-muted-foreground">{value}</span>
+                        </span>
+                        <PencilIcon className="size-4 shrink-0 text-primary" />
+                      </button>
+                    );
+                  })}
+                </div>
+                {!!warnings.length && (
+                  <ul className="list-disc rounded-xl bg-muted p-4 pl-8 text-sm">
+                    {warnings.map((w) => (
+                      <li key={String(w)}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+                {afterCreation ? (
+                  <p>
+                    Создадим отключённую услугу. Подключите PDF в разделе «Результат и документы». Затем включите
+                    услугу в разделе «Название и доступ».
+                  </p>
+                ) : (
+                  activation
+                )}
+              </>
+            )}
+          </fieldset>
+        </form>
+        {current === "form" && (
+          <aside
+            id="task-service-check"
+            aria-label="Как видит заявитель"
+            className={
+              previewVisible
+                ? "order-first grid min-w-0 gap-4 rounded-2xl bg-muted/60 p-4 @min-[54rem]/page:order-last @min-[54rem]/page:sticky @min-[54rem]/page:top-24"
+                : "hidden"
+            }
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Как видит заявитель</h2>
+              {previewVisible && previewToggle}
+            </div>
+            <Preview {...preview} onRoomChange={(code, name) => setPreviewRoom({ code, name })} />
+            <div className="border-t pt-3 text-sm wrap-anywhere">
+              <p className="text-muted-foreground">Тема у исполнителя</p>
+              {previewTitle(basic, fields, name, confidential, previewRoom)}
+            </div>
+          </aside>
+        )}
+      </div>
+      <div className="sticky bottom-0 z-10 grid gap-3 border-t bg-background py-3">
+        {conflict && (
+          <div role="alert" className="grid justify-items-start gap-2 text-sm">
+            <p>Услугу уже изменили. При обновлении несохранённые изменения будут сброшены.</p>
+            <Button variant="outline" type="button" onClick={reload}>
+              Обновить настройки
+            </Button>
           </div>
-        </details>
-        <details><summary className="cursor-pointer py-2 font-medium">Карточка исполнителя и маршрут</summary>
-          <div className="space-y-2 wrap-anywhere"><h3>{previewTitle(basic, fields, preview.title, confidential)}</h3>
-            <p>{statuses.find(s=>s.id===selectedInitialStatusId)?.name ?? "Без статуса"} · {priorities.find(p=>String(p.id)===preview.priority)?.name ?? "Без приоритета"}</p>
-            <p>Очереди · {activeQueues.map(q=>q?.name ?? "Недоступна").join(", ") || "Не указаны"}</p>
-            {fields.map(f=><p key={f.code}>{f.name} — ответ заявителя</p>)}
-          </div>
-        </details>
-      </section>
-      <div className="flex flex-wrap justify-between gap-2">
-        <Button asChild variant="ghost">
-          <Link to={ROUTE.TASK_DICTIONARIES}>К справочникам</Link>
-        </Button>
-        <div className="flex flex-wrap gap-2">
-          {createdServiceId !== undefined && pending === null && (
-            <Button asChild variant="outline">
-              <Link to={ROUTE.TASK_SERVICE_EDIT.replace(":serviceId", String(createdServiceId))}>
-                Открыть созданную услугу
-              </Link>
+        )}
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!edit && step > 0 ? (
+            <Button
+              variant="ghost"
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                move(step - 1);
+                setReturned(false);
+              }}
+            >
+              Назад
+            </Button>
+          ) : (
+            <Button variant="ghost" asChild>
+              <Link to={path}>Отмена</Link>
             </Button>
           )}
-          <SaveButton
-            form={formId}
-            saving={pending === "save"}
-            label={createdServiceId === undefined ? "Сохранить услугу" : "Повторить сохранение переходов"}
-            disabled={conflict || pending !== null}
-          />
+          {current === "check" && <PreviewDialog {...preview} />}
+          <SaveButton form="service-edit" label={action} saving={pending} disabled={conflict || pending} />
         </div>
       </div>
     </div>
   );
 }
-
 function DefaultSelect({
   name,
   label,
@@ -565,10 +994,10 @@ function DefaultSelect({
       <select
         name={name}
         className={selectClass}
-        defaultValue={selected?.toString() ?? ""}
+        value={selected?.toString() ?? ""}
         onChange={({ target }) => onChange?.(BigInt(target.value))}
       >
-        <option value="" disabled={selected !== undefined}>
+        <option value="0" disabled={!!selected}>
           {available.length ? "Не выбрано" : "Нет активных записей в справочнике"}
         </option>
         {available.map(({ id, name, active }) => (
@@ -587,7 +1016,12 @@ function saveError(error: unknown) {
     case Code.AlreadyExists:
       return "В этом направлении уже есть услуга с таким кодом.";
     case Code.InvalidArgument:
-      if (ConnectError.from(error).rawMessage.startsWith("Поле или вариант используется")) return ConnectError.from(error).rawMessage;
+      if (
+        /^(Для включения услуги|Проверьте этапы|Поле или вариант используется|Проверьте статусы начала)/.test(
+          ConnectError.from(error).rawMessage,
+        )
+      )
+        return ConnectError.from(error).rawMessage;
       return "Проверьте основные сведения, поля формы и маршруты.";
     case Code.NotFound:
       return "Услуга больше недоступна. Обновите страницу.";

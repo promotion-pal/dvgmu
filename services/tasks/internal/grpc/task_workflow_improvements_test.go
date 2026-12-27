@@ -57,7 +57,7 @@ func TestVisitorWorkflow(t *testing.T) {
 	}
 	must(db.Exec("INSERT INTO task_group_grants(group_id,scope,role) VALUES(7,?::bigint::text,'executor')", dir.ID).Error)
 	must(db.Exec("INSERT INTO task_group_members VALUES(7,?,now()+interval '1 hour')", guard).Error)
-	id, e := catalog.SaveConfiguration(ctx, models.Service{DirectionID: dir.ID, Code: "visit", Name: "Визит", Active: true, DescriptionRequired: true, RequiredRoute: true}, "", form, &models.ServiceSettings{InitialStatusID: first, DefaultPriorityID: priority.ID}, nil)
+	id, e := catalog.SaveConfiguration(ctx, models.Service{DirectionID: dir.ID, Code: "visit", Name: "Визит", Active: false, DescriptionRequired: true, RequiredRoute: true}, "", form, &models.ServiceSettings{InitialStatusID: first, DefaultPriorityID: priority.ID}, nil)
 	must(e)
 	cfg, _, e := catalog.GetConfiguration(ctx, id)
 	must(e)
@@ -67,6 +67,9 @@ func TestVisitorWorkflow(t *testing.T) {
 		{Code: "alternate", Name: "Другой отдел", QueueCode: "alternate", StatusID: first, Actions: []models.WorkflowAction{{Code: "confirm", Name: "Подтвердить", NextStageCode: "security"}, reject}},
 		{Code: "security", ExecutorGroupIDs: []int64{7}, Name: "Безопасность", QueueCode: "security", StatusID: second, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", ResultText: "Пропуск согласован", CloseStatusID: approved}, reject}},
 	})))
+	must(e)
+	enabled := true
+	_, e = catalog.Update(ctx, id, service.ServiceUpdate{Active: &enabled})
 	must(e)
 	_, _, e = service.NewServiceFormService(storage.NewServiceFormStorage(db)).Update(ctx, id, cfg.Form.Version, &entity.ServiceFormSchema{})
 	if !errors.Is(e, storage.ErrServiceWorkflowFormReference) {

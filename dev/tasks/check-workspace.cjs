@@ -10,7 +10,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       page.setDefaultTimeout(5000);
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      let role, access, assigned = false;
+      let role, access, assigned = false, reviewWrites = 0;
       await page.route(/\/(contract\.|tasks\.service\.)/, async route => {
         const method = route.request().url().split("/").pop();
         if (method === "AssignTask") {
@@ -19,8 +19,26 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert(!body.replaceExisting);
           assigned = true;
         }
+        if (method === "UpdateReviewQueue") {
+          reviewWrites++;
+          return route.fulfill({ json: route.request().postDataJSON() });
+        }
         const data = {
           GetServiceConfiguration: {service:{id:"1",directionId:"1",name:"Тестовая услуга",active:true}},
+          ListStatuses: {statuses:[
+            {id:"1",name:"Новая",active:true},
+            {id:"2",name:"Завершена",active:true,terminal:true},
+          ]},
+          ListPriorities: {priorities:[{id:"1",name:"Обычная",active:true}]},
+          ListQueues: { queues: [
+            {code:"common",name:"Общая",active:true},
+            {code:"special",name:"Отдельная",active:true},
+          ]},
+          ListAvailableRooms: { rooms: [
+            { id: "a1", name: "Аудитория 101", location: "Главный корпус · этаж 1" },
+            { id: "a2", name: "Аудитория 101", location: "Второй корпус · этаж 1" },
+          ] },
+          SaveServiceConfiguration: {serviceId: "2"},
           ListDirections: { directions:[{id:"1",name:"Учёба",active:true}] },
           ListRequestServices: {services:[{id:"1",directionId:"1",name:"Выписка",description:"Итоги сессии",completionMinutes:120,pdfAvailable:true,active:true}]},
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
@@ -146,9 +164,37 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert.equal(matrix[1][0], "REQ-2");
           await nav.getByText("В работе").click();
           await page.waitForURL("**/lk/tasks/assigned");
+          await page.goto(origin+"/lk/tasks/admin?tab=queues");
+          const reserve = page.locator("section[aria-labelledby=review-queue-heading]");
+          const choose = reserve.getByRole("button", {name:"Выбрать резервную очередь"});
+          const editReserve = reserve.getByRole("button", {name:"Изменить резервную очередь"});
+          const modal = page.getByRole("dialog");
+          const selectReserve = modal.getByRole("combobox");
+          const setReserve = modal.getByRole("button", {name:"Назначить резервной"});
+          await choose.click();
+          assert(await setReserve.isDisabled());
+          await selectReserve.selectOption("common");
+          await modal.getByText(/новые заявки поступят в «Общая»/).waitFor();
+          assert(await modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          await modal.getByText("Отмена").click();
+          assert.equal(reviewWrites,0);
+          await choose.click();
+          await selectReserve.selectOption("special");
+          await setReserve.click();
+          await reserve.getByText("Отдельная",{exact:true}).waitFor();
+          await editReserve.click();
+          await selectReserve.selectOption("common");
+          await setReserve.click();
+          await reserve.getByText("Общая",{exact:true}).waitFor();
+          await editReserve.click();
+          await selectReserve.selectOption("");
+          await modal.getByRole("button", {name:"Отключить резервную очередь"}).click();
+          await choose.waitFor();
+          assert.equal(reviewWrites,3);
           await page.goto(origin+"/lk/tasks/admin/services/1");
-          const steps=page.getByRole("navigation",{name:"Шаги настройки услуги"});
-          await steps.getByText("3. Форма заявки").click();
+          const settings = page.getByRole("navigation", {name: "Настройки услуги"});
+          await page.getByText("Задайте начальный статус и приоритет", {exact:true}).waitFor();
+          await settings.getByText("Форма заявки", {exact:true}).click();
           const basics = page.getByLabel("Основные поля", { exact: true });
           const titleMode = basics.getByRole("combobox", { name: "Тема заявки" });
           const description = basics.getByRole("combobox", { name: "Описание заявки" });
@@ -156,8 +202,14 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await basics.getByLabel("Название поля темы").fill("Тема обращения");
           await basics.getByLabel("Подсказка для описания").fill("Расскажите подробнее");
           await description.selectOption("required");
-          await preview.getByText("Форма заявителя", { exact: true }).click();
-          await preview.getByLabel("Тема обращения *").waitFor();
+          const showPreview = page.getByRole("button", {name: "Показать предпросмотр"});
+          const hidePreview = page.getByRole("button", {name: "Скрыть предпросмотр"});
+          if (width < 1024) await showPreview.click();
+          const sampleTitle = preview.getByLabel("Тема обращения *");
+          await sampleTitle.fill("Установить принтер");
+          await hidePreview.click();
+          await showPreview.click();
+          assert.equal(await sampleTitle.inputValue(), "Установить принтер");
           assert(await preview.getByPlaceholder("Расскажите подробнее").evaluate(el => el.required));
           await titleMode.selectOption({ label: "Название услуги" });
           await description.selectOption("hidden");
@@ -166,22 +218,136 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert(await basics.getByText("Вставить поле").isDisabled());
           await page.getByRole("button", { name: "Добавить поле", exact: true }).click();
           await page.getByRole("group", { name: "Поле 1", exact: true }).getByLabel("Название поля", { exact: true }).fill("Аудитория");
+          const roomField = page.getByRole("group", { name: "Поле 1", exact: true });
+          await roomField.getByLabel("Тип поля").selectOption({ label: "Помещение из справочника" });
+          await roomField.getByLabel("Обязательное поле").check();
+          await preview.getByRole("button", { name: "Аудитория *" }).click();
+          const picker = page.getByRole("dialog", { name: "Выберите помещение" });
+          const search = picker.getByRole("searchbox", { name: "Поиск помещения" });
+          assert(await search.evaluate(el => getComputedStyle(el).backgroundImage !== "none" &&
+            !el.parentElement.querySelector("svg")), "one search icon from the portal stylesheet");
+          await search.fill("второй 101");
+          assert.equal(await picker.locator("[data-option]").count(), 1);
+          await search.press("Enter");
+          await preview.getByText("Второй корпус · этаж 1", {exact:true}).waitFor();
+          assert(await preview.getByRole("button", {name: "Скрыть предпросмотр"}).isVisible());
+          const panelBox = await preview.boundingBox();
+          const hideBox = await hidePreview.boundingBox();
+          assert(panelBox.x + panelBox.width - hideBox.x - hideBox.width < 24 && hideBox.y - panelBox.y < 24);
+          const formWidth = (await basics.boundingBox()).width;
+          await hidePreview.click();
+          assert(await preview.isHidden());
+          assert(await basics.getByRole("button", {name: "Показать предпросмотр"}).isVisible());
+          const showBox = await showPreview.boundingBox();
+          assert(Math.abs(showBox.x + showBox.width - hideBox.x - hideBox.width) < 2);
+          if (width === 1280) assert((await basics.boundingBox()).width > formWidth);
+          await showPreview.click();
+          await preview.getByText("Второй корпус · этаж 1", {exact:true}).waitFor();
           await basics.getByText("Добавить текст").click();
           await basics.getByLabel("Текст темы 1").fill("Ремонт в");
           await basics.getByText("Вставить поле").click();
           await basics.getByText("Ремонт в {Аудитория}", { exact: true }).waitFor();
-          await preview.getByText("Форма заявителя", { exact: true }).click();
-          await steps.getByText("5. Исполнители").click();
-          await page.getByText("Исполнители и права направления").waitFor();
-          await steps.getByText("8. Уведомления").click();
+          await preview.getByText(/Тема у исполнителя\s*Ремонт в Аудитория 101/).waitFor();
+          await page.getByRole("link", { name: "Отмена" }).click();
+          await settings.getByText("Кто обрабатывает заявки").click();
+          await page.getByRole("link", { name: "Настроить исполнителей и права" }).click();
+          await page.getByRole("heading", { name: "Исполнители и права направления" }).waitFor();
+          await page.getByRole("link", { name: "К услуге" }).click();
+          await settings.getByText("Срок и уведомления").click();
           await page.locator("#task-service-alerts").waitFor();
-          await page.getByLabel("Использовать общие настройки портала").uncheck();
+          await page.getByRole("switch", {name: "Использовать общие настройки портала"}).click();
           await page.getByLabel(/Предупредить за сколько часов/).fill("12");
-          await page.getByLabel("Уведомить о просрочке").check();
-          await steps.getByText("9. Проверка и сохранение").click();
-          await page.getByText("Задайте начальный статус и приоритет",{exact:true}).waitFor();
-          await page.getByText("Форма заявителя",{exact:true}).click();
-          await page.locator("#task-service-check details h3").first().waitFor();
+          await page.getByRole("switch", {name: "Уведомить о просрочке"}).click();
+          await page.getByRole("link", { name: "Отмена" }).click();
+          await page.getByRole("link", {name:"Создать похожую"}).click();
+          await page.getByLabel("Название услуги").fill("Копия услуги");
+          const next = page.getByRole("button", {name:"Далее"});
+          await next.click();
+          await page.getByLabel("Название поля темы").fill("Кратко о проблеме");
+          if (width < 1024) await showPreview.click();
+          await preview.getByLabel("Кратко о проблеме *").waitFor();
+          await hidePreview.click();
+          assert(await preview.isHidden());
+          await next.click();
+          await page.getByRole("button", {name:"Назад"}).click();
+          assert.equal(await page.getByLabel("Название поля темы").inputValue(), "Кратко о проблеме");
+          await next.click();
+          await page.getByRole("radio", {name:/Один этап/}).waitFor();
+          assert.equal(await page.getByLabel("Кто получит заявку").count(),0);
+          await next.click();
+          const advanced = page.getByText("Дополнительные настройки", {exact:true});
+          const fallback = page.getByText(/Если получатель недоступен/);
+          const departments = page.getByRole("button", {name:"Выберите подразделение"});
+          assert(await fallback.isHidden() && await departments.isHidden());
+          await page.getByLabel("Кто получит заявку").selectOption("common");
+          assert(await fallback.isHidden() && await departments.isHidden());
+          await advanced.click();
+          await fallback.waitFor();
+          await departments.click();
+          await page.getByLabel("Поиск подразделения").fill("ИТ-отдел");
+          await page.getByRole("button", {name:"ИТ-отдел", exact:true}).click();
+          await page.getByLabel("Направлять в очередь").selectOption("special");
+          const useDefault = page.getByRole("switch", {name:/Использовать общую очередь/});
+          await useDefault.click();
+          await page.getByText(/Общая очередь выключена/).waitFor();
+          await useDefault.click();
+          assert.equal(await page.getByRole("radio",{name:/Не принимать заявку/}).count(),0);
+          const exception = page.getByRole("switch", {name:"Применять это исключение"});
+          await exception.click();
+          await advanced.click();
+          assert(await fallback.isHidden());
+          await advanced.click();
+          assert(await fallback.isVisible());
+          assert(!(await exception.isChecked()));
+          await exception.click();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          for (let i=0; i<2; i++) await next.click();
+          await page.getByRole("button", {name:"Создать отключённой"}).waitFor();
+          await page.getByRole("button", {name:"Как видит заявитель"}).click();
+          await page.getByRole("dialog").getByLabel("Кратко о проблеме *").waitFor();
+          await page.keyboard.press("Escape");
+          const request = page.waitForRequest(r => r.url().endsWith("/SaveServiceConfiguration") && r.method() === "POST");
+          await page.getByRole("button", {name:"Создать отключённой"}).click();
+          const copy = (await request).postDataJSON();
+          assert.equal(BigInt(copy.service.id || 0), 0n);
+          assert(!copy.expectedVersion);
+          assert.equal(copy.service.active, false);
+          assert.equal(copy.service.name, "Копия услуги");
+          assert.equal(copy.form.basic.titleLabel, "Кратко о проблеме");
+          assert.equal(copy.processing.warningHours, -1);
+          assert(!copy.service.requiredRoute);
+          assert.equal(copy.routes.length, 2);
+          assert.equal(copy.routes[0].queueId, "common");
+          assert(!copy.routes[0].applicantDepartmentId);
+          assert.equal(copy.routes[1].applicantDepartmentId, "USER_EMPLOYEE_DEPARTMENT_IT");
+          assert.equal(copy.routes[1].queueId, "special");
+          await page.waitForURL("**/lk/tasks/admin/services/2");
+          await settings.waitFor();
+          await page.goto(origin+"/lk/tasks/admin/services/new");
+          await page.getByLabel("Название услуги").fill("Два этапа");
+          await page.locator("select[name=directionId]").selectOption("1");
+          await next.click();
+          await next.click();
+          await page.getByRole("radio",{name:/Несколько этапов/}).check();
+          await page.getByLabel("Приоритет по умолчанию").selectOption("1");
+          await next.click();
+          assert.equal(await page.getByLabel("Кто получит заявку").count(),0);
+          for (const [index, code] of ["common","special"].entries()) {
+            await page.getByLabel("Название этапа").nth(index).fill(index?"Решение":"Проверка");
+            await page.getByRole("combobox",{name:"Очередь",exact:true}).nth(index).selectOption(code);
+            await page.getByLabel("Статус этапа").nth(index).selectOption("1");
+          }
+          await page.getByLabel("Итоговый статус").selectOption("2");
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await next.click();
+          await next.click();
+          const multiRequest = page.waitForRequest(r => r.url().endsWith("/SaveServiceConfiguration") && r.method() === "POST");
+          await page.getByRole("button",{name:"Создать и включить"}).click();
+          const multi = (await multiRequest).postDataJSON();
+          assert.deepEqual(multi.initialStages.map(s=>s.queueCode),["common","special"]);
+          assert.equal(multi.initialStages[0].actions[0].nextStageCode,multi.initialStages[1].code);
+          assert(!multi.routes?.length);
+          await settings.waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
       }

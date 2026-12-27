@@ -204,6 +204,7 @@ message UpdateResultDisputeSettingsResponse {
 message ServiceRoom {
   string id = 1;
   string name = 2;
+  string location = 3;
 }
 
 message ListAvailableRoomsRequest {

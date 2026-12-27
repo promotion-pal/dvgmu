@@ -10,6 +10,8 @@ import (
 
 	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
+	entity "fesmu/contract/tasks/entity"
+	"google.golang.org/protobuf/encoding/protojson"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -256,7 +258,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(string, models.Service) (string, error), resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(*entity.ServiceFormSchema, models.Service, models.Task) (string, error), resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if intake != nil {
 			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
@@ -314,12 +316,11 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if expectedVersion != nil && form.Version != *expectedVersion {
 			return ErrTaskFormChanged
 		}
-		task.Title, err = resolveTitle(form.Schema, service)
-		if err != nil {
-			return err
+		var schema entity.ServiceFormSchema
+		if err := protojson.Unmarshal([]byte(form.Schema), &schema); err != nil {
+			return fmt.Errorf("decode stored form schema: %w", err)
 		}
-
-		if err := validateRegistrationRoom(tx, service, task.RoomID); err != nil {
+		if err := validateRegistrationRoom(tx, service, task.RoomID, &schema); err != nil {
 			return err
 		}
 		if task.RoomID != "" {
@@ -329,6 +330,10 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 		}
 
+		task.Title, err = resolveTitle(&schema, service, task)
+		if err != nil {
+			return err
+		}
 		task.Confidential = service.Confidential
 		if task.Confidential {
 			task.Title = confidentialTitle
@@ -442,6 +447,9 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool
 		return 0, ErrRequiredRouteUnavailable
 	} else {
 		task.QueueID, err = activeReviewQueue(tx)
+		if err == nil && task.QueueID == nil {
+			return 0, ErrRequiredRouteUnavailable
+		}
 	}
 	return routes.Version, err
 }
@@ -497,8 +505,18 @@ func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, i
 	return tx.Create(&events).Error
 }
 
-func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string) error {
+func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string, schema *entity.ServiceFormSchema) error {
+	// A room field allows selection within the form. Existing catalog restrictions
+	// still require a room and apply the same allowed-room list as before.
 	if service.RoomMode == models.ServiceRoomNone {
+		for _, field := range schema.Fields {
+			if field.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+				if field.GetRequired() && roomID == "" {
+					return ErrTaskRoomRequired
+				}
+				return nil
+			}
+		}
 		if roomID != "" {
 			return ErrTaskRoomNotAllowed
 		}

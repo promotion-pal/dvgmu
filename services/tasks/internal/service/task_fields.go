@@ -25,6 +25,11 @@ func validateTaskFields(schema *entity.ServiceFormSchema, fields map[string]*str
 	known := make(map[string]struct{}, len(schema.Fields))
 	attachmentBytes := 0
 	for _, definition := range schema.Fields {
+		// Room identity is supplied separately and resolved by the server.
+		// Leave the code out of known so clients cannot supply a second answer.
+		if definition.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+			continue
+		}
 		known[definition.Code] = struct{}{}
 		value := fields[definition.Code]
 		var err error
@@ -64,7 +69,7 @@ func validateTaskField(field *entity.FormField, value *structpb.Value) error {
 	}
 
 	switch field.Type {
-	case entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT:
+	case entity.FormFieldType_FORM_FIELD_TYPE_ROOM, entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT:
 		text, ok := value.Kind.(*structpb.Value_StringValue)
 		if !ok || strings.ContainsRune(text.StringValue, 0) {
 			return errors.New("expected text")

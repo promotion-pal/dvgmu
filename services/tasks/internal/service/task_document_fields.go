@@ -113,7 +113,7 @@ func taskFieldSource(f *api.DocumentField, code string, schema *entity.ServiceFo
 			return nil, "", nil
 		}
 		switch field.Type {
-		case entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_TIME:
+		case entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_ROOM:
 		case entity.FormFieldType_FORM_FIELD_TYPE_NUMBER:
 			kind = "number"
 		case entity.FormFieldType_FORM_FIELD_TYPE_DATE:
@@ -168,6 +168,10 @@ func taskFieldResolver(task models.Task, schema *entity.ServiceFormSchema) func(
 			}
 			value = structpb.NewStringValue(task.CreatedAt.In(zone).Format(time.DateOnly))
 		default:
+			if field.GetType() == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+				value = structpb.NewStringValue(task.RoomName)
+				break
+			}
 			if extra == nil {
 				var answers structpb.Struct
 				if task.ExtraFields != "" && protojson.Unmarshal([]byte(task.ExtraFields), &answers) != nil {

@@ -53,14 +53,11 @@ func (c *CatalogController) ListServices(ctx context.Context, req *connect.Reque
 }
 
 func (c *CatalogController) ListRequestServices(ctx context.Context, req *connect.Request[api.ListRequestServicesRequest]) (*connect.Response[api.ListRequestServicesResponse], error) {
-	entries, roomName, next, err := c.service.ListRequestServices(ctx, req.Msg.RoomId, req.Msg.AfterId, req.Msg.PageSize)
+	entries, room, next, err := c.service.ListRequestServices(ctx, req.Msg.RoomId, req.Msg.AfterId, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	response := &api.ListRequestServicesResponse{NextAfterId: next}
-	if req.Msg.RoomId != "" {
-		response.Room = &api.ServiceRoom{Id: req.Msg.RoomId, Name: roomName}
-	}
+	response := &api.ListRequestServicesResponse{NextAfterId: next, Room: room}
 	actor := access.CurrentApplicant(ctx)
 	for _, entry := range entries {
 		msg := entryMessage(entry)
@@ -95,11 +92,24 @@ func (c *CatalogController) GetServiceConfiguration(ctx context.Context, req *co
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
+	p := config.Processing
 	response := &api.GetServiceConfigurationResponse{
-		ReadinessWarnings: config.Warnings, StageNames: config.StageNames, Service: entryMessage(config.Entry),
+		ExecutorCount:      config.ExecutorCount,
+		PdfTemplate:        config.PDFTemplate,
+		ReviewEnabled:      config.ReviewEnabled,
+		CertificateJournal: config.CertificateJournal,
+		RoomPolicy:         serviceRoomsResponse(config.Entry.RoomMode, config.Rooms),
+		Processing:         &api.ServiceProcessing{CompletionMinutes: p.CompletionMinutes, WarningHours: p.WarningHours, NotifyOverdue: p.NotifyOverdue},
+		ReadinessWarnings:  config.Warnings, StageNames: config.StageNames, Service: entryMessage(config.Entry),
 		Form:    form,
 		Routes:  routeMessages(config.Routes.Rules),
 		Version: config.Version(),
+	}
+	if p.StartTo != 0 {
+		response.Processing.Start = &api.StartTaskTransition{FromStatusId: p.StartFrom, ToStatusId: p.StartTo}
+	}
+	if p.CompleteTo != 0 {
+		response.Processing.Complete = &api.CompleteTaskTransition{FromStatusId: p.CompleteFrom, ToStatusId: p.CompleteTo}
 	}
 	if config.Settings.InitialStatusID != 0 {
 		response.Settings = &api.ServiceSettings{
@@ -152,7 +162,18 @@ func (c *CatalogController) SaveServiceConfiguration(ctx context.Context, req *c
 			DefaultPriorityID: input.DefaultPriorityId,
 		}
 	}
-	id, err := c.service.SaveConfiguration(ctx, entry, req.Msg.ExpectedVersion, req.Msg.Form, settings, routeModels(req.Msg.Routes))
+	var processing *storage.Processing
+	if p := req.Msg.Processing; p != nil {
+		if p.Start != nil && (p.Start.FromStatusId <= 0 || p.Start.ToStatusId <= 0) || p.Complete != nil && (p.Complete.FromStatusId <= 0 || p.Complete.ToStatusId <= 0) {
+			return nil, c.rpcError(service.ErrInvalidServiceSettings)
+		}
+		processing = &storage.Processing{
+			StartFrom: p.Start.GetFromStatusId(), StartTo: p.Start.GetToStatusId(),
+			CompleteFrom: p.Complete.GetFromStatusId(), CompleteTo: p.Complete.GetToStatusId(),
+			CompletionMinutes: p.CompletionMinutes, WarningHours: p.WarningHours, NotifyOverdue: p.NotifyOverdue,
+		}
+	}
+	id, err := c.service.SaveWithProcessing(ctx, entry, req.Msg.ExpectedVersion, req.Msg.Form, settings, routeModels(req.Msg.Routes), processing, workflowStageModels(req.Msg.InitialStages))
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
@@ -175,9 +196,15 @@ func (c *CatalogController) rpcError(err error) error {
 		return connect.NewError(connect.CodeUnavailable, service.ErrFacilitiesUnavailable)
 	case errors.Is(err, storage.ErrServiceWorkflowFormReference):
 		return connect.NewError(connect.CodeInvalidArgument, errors.New("Поле или вариант используется в маршруте. Сначала измените переходы в настройках этапов."))
+	case errors.Is(err, service.ErrInvalidServiceWorkflow), errors.Is(err, storage.ErrServiceWorkflowReference), errors.Is(err, storage.ErrServiceWorkflowFormReference):
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("Проверьте этапы, очереди, статусы и переходы до завершения заявки."))
+	case errors.Is(err, storage.ErrActivationRoute):
+		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, service.ErrInvalidService), errors.Is(err, service.ErrInvalidServiceForm),
 		errors.Is(err, service.ErrInvalidServiceRoutes), errors.Is(err, service.ErrInvalidServiceSettings):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, storage.ErrStartStatusesUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("Проверьте статусы начала и завершения работы."))
 	case errors.Is(err, storage.ErrServiceConfigurationVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)
 	case errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable),

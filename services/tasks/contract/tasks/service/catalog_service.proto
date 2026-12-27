@@ -83,6 +83,21 @@ message GetServiceConfigurationResponse {
   string version = 5;
   repeated string readiness_warnings = 6;
   repeated string stage_names = 7;
+  ServiceProcessing processing = 8;
+  int32 executor_count = 9;
+  string pdf_template = 10;
+  bool review_enabled = 11;
+  bool certificate_journal = 12;
+  GetServiceRoomsResponse room_policy = 13;
+}
+
+message ServiceProcessing {
+  StartTaskTransition start = 1;
+  CompleteTaskTransition complete = 2;
+  int32 completion_minutes = 3;
+  // -1 inherits the portal settings.
+  int32 warning_hours = 4;
+  bool notify_overdue = 5;
 }
 
 message SaveServiceConfigurationRequest {
@@ -93,6 +108,10 @@ message SaveServiceConfigurationRequest {
   ServiceSettings settings = 3;
   repeated ServiceRouteRule routes = 4;
   string expected_version = 5;
+  // When present, save these settings atomically with the service.
+  ServiceProcessing processing = 6;
+  // Only for creation. Existing workflows have their own optimistic version.
+  repeated WorkflowStage initial_stages = 7;
 }
 
 message SaveServiceConfigurationResponse {

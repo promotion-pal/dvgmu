@@ -13,6 +13,8 @@ enum FormFieldType {
   FORM_FIELD_TYPE_MULTIPLE_CHOICE = 7;
   FORM_FIELD_TYPE_ATTACHMENT = 8;
   FORM_FIELD_TYPE_TIME = 9;
+  // At most one per form. The answer travels in CreateTaskRequest.room_id.
+  FORM_FIELD_TYPE_ROOM = 10;
 }
 
 message FormField {

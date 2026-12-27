@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { previewTitle, titleProblem } from "./service-title";
 import { create } from "@bufbuild/protobuf";
 import {
@@ -14,6 +15,7 @@ const labelClass = "grid min-w-0 gap-1.5 text-sm font-medium";
 const hintClass = "text-sm text-muted-foreground";
 
 type Props = {
+  action?: ReactNode;
   value: TaskBasicFields;
   onChange: (value: TaskBasicFields) => void;
   fields: FormField[];
@@ -22,7 +24,7 @@ type Props = {
   onRequired: (required: boolean) => void;
 };
 
-export function ServiceBasicFields({ value, onChange, fields, confidential, required, onRequired }: Props) {
+export function ServiceBasicFields({ action, value, onChange, fields, confidential, required, onRequired }: Props) {
   const update = (patch: Partial<TaskBasicFields>) => onChange({ ...value, ...patch });
   const available = fields.filter(f => f.type !== FormFieldType.ATTACHMENT);
   const parts = value.titleParts;
@@ -39,7 +41,7 @@ export function ServiceBasicFields({ value, onChange, fields, confidential, requ
             onChange={e => update({ [label]: e.target.value })} />
         </label>
         <label className={labelClass}>{title ? "Подсказка для темы" : "Подсказка для описания"}
-          <Input maxLength={150} value={value[hint]} placeholder="Использовать стандартную подсказку"
+          <Input maxLength={150} value={value[hint]} placeholder="Стандартная подсказка"
             onChange={e => update({ [hint]: e.target.value })} />
         </label>
       </div>
@@ -47,7 +49,10 @@ export function ServiceBasicFields({ value, onChange, fields, confidential, requ
   }
   return (
     <section className={dictionaryCard + " grid gap-4"} aria-labelledby="task-service-fields">
-      <h2 className="text-lg font-semibold" id="task-service-fields">Основные поля</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold" id="task-service-fields">Основные поля</h2>
+        {action}
+      </div>
       {confidential ? <p className={hintClass}>Для конфиденциальных обращений тема всегда «Конфиденциальное обращение».</p> : <>
         <label className={labelClass}>Тема заявки
           <select className={selectClass} value={value.titleMode} onChange={e => update({ titleMode: Number(e.target.value) })}>
