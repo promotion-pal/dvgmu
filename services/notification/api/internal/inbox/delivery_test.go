@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/textproto"
 	"os"
 	"regexp"
 	"strings"
@@ -151,13 +152,33 @@ func TestDeliveryPostgres(t *testing.T) {
 	}
 }
 
-func TestPersonalSMTP(t *testing.T) {
+func TestEmailRecipients(t *testing.T) {
 	box := &testMailbox{}
-	s := &Server{email: box, selfOnly: "me@example.org"}
-	if err := s.sendMail(t.Context(), "other@example.org", "test", "test"); err == nil || len(box.messages) != 0 {
-		t.Fatal("sent outside personal mailbox")
+	s := &Server{email: box}
+	for _, address := range []string{"me@example.org", "other@example.net"} {
+		if err := s.sendMail(t.Context(), address, "test", "test"); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := s.sendMail(t.Context(), s.selfOnly, "test", "test"); err != nil || len(box.messages) != 1 {
-		t.Fatal("personal mailbox unavailable", err)
+	if len(box.messages) != 2 || box.messages[1].Recipient != "other@example.net" {
+		t.Fatal("wrong recipient")
+	}
+	if err := s.sendMail(t.Context(), "invalid", "test", "test"); err == nil || len(box.messages) != 2 {
+		t.Fatal("accepted invalid recipient")
+	}
+}
+
+func TestMailFailureRedactsProviderReply(t *testing.T) {
+	reply := &textproto.Error{Code: 535, Msg: "private@example.org"}
+	err := mailFailure(fmt.Errorf("%w: %w", utils.ErrSendEmail, reply))
+	if !strings.Contains(err.Error(), "авторизацию") || strings.Contains(err.Error(), reply.Msg) {
+		t.Fatal("expected a safe SMTP authentication error")
+	}
+}
+
+func TestSMTPAccessDenied(t *testing.T) {
+	err := mailFailure(&textproto.Error{Code: 535, Msg: "This user does not have access rights to this service"})
+	if !strings.Contains(err.Error(), "запретил доступ") {
+		t.Fatal("expected a service access error")
 	}
 }

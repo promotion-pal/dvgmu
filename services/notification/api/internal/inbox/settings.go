@@ -5,15 +5,20 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
+	"net"
 	"net/mail"
+	"net/textproto"
 	"strings"
 
 	"connectrpc.com/connect"
+	"dvgmu/notification/internal/utils"
 	rpc "fesmu/contract/notification/service/serviceconnect"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -49,6 +54,7 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 	switch action {
 	case "get":
 	case "start":
+		slog.Info("ChannelSettings link requested", "email", channel == "email")
 		var token, name string
 		if channel == "max" {
 			if s.bot == nil {
@@ -86,7 +92,15 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 		if errors.As(err, &ce) {
 			return nil, ce
 		}
-		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось изменить настройки"))
+		var dbErr interface{ SQLState() string }
+		if errors.As(err, &dbErr) {
+			slog.Warn("channel settings database error", "sqlstate", dbErr.SQLState())
+			if action == "start" && dbErr.SQLState() == "23505" {
+				return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("Для этого адреса уже запрошен код. Повторите через 10 минут."))
+			}
+		}
+		slog.Warn("ChannelSettings storage failure", "type", fmt.Sprintf("%T", err))
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("Не удалось сохранить настройки уведомлений."))
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT channel,address,coalesce(source,''),false FROM notification_channels
  LEFT JOIN notification_preferences USING(recipient,channel) WHERE recipient=$1
@@ -122,7 +136,7 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 }
 
 func (s *Server) startLink(ctx context.Context, user, channel, address string) (string, error) {
-	if channel == "email" && (s.email == nil || !s.allowsEmail(address)) || channel == "max" && s.bot == nil {
+	if channel == "email" && (s.email == nil || !validEmail(address)) || channel == "max" && s.bot == nil {
 		return "", invalid()
 	}
 	var raw [24]byte
@@ -144,7 +158,7 @@ func (s *Server) startLink(ctx context.Context, user, channel, address string) (
 		return "", err
 	}
 	result, err := s.DB.ExecContext(ctx, `INSERT INTO notification_link_tokens(recipient,channel,digest,address)
- SELECT $1::uuid,$2::text,$3,$4 WHERE NOT EXISTS (SELECT 1 FROM notification_channels WHERE recipient=$1 AND channel=$2)
+ SELECT $1::uuid,$2::text,$3::bytea,$4::text WHERE NOT EXISTS (SELECT 1 FROM notification_channels WHERE recipient=$1 AND channel=$2)
  ON CONFLICT(recipient,channel) DO UPDATE SET challenge=NULL,digest=$3,address=$4,created_at=now(),attempts=0
  WHERE notification_link_tokens.created_at < now()-interval '1 minute'`, user, channel, hash, addressForToken)
 	if err != nil {
@@ -154,12 +168,17 @@ func (s *Server) startLink(ctx context.Context, user, channel, address string) (
 		return "", connect.NewError(connect.CodeResourceExhausted, errors.New("повторите через минуту"))
 	}
 	if channel == "email" {
+		slog.Info("ChannelSettings SMTP started")
 		err = s.sendMail(ctx, address, "Код подтверждения", "Код для подключения уведомлений: "+token+". Действует 10 минут. Никому его не сообщайте.")
 	}
 	if err != nil {
 		_, _ = s.DB.ExecContext(ctx, "UPDATE notification_link_tokens SET attempts=5 WHERE recipient=$1 AND channel=$2 AND digest=$3", user, channel, hash)
+		return "", mailFailure(err)
 	}
-	return token, err
+	if channel == "email" {
+		slog.Info("ChannelSettings SMTP accepted")
+	}
+	return token, nil
 }
 
 func (s *Server) confirm(ctx context.Context, user, channel, code string) error {
@@ -198,4 +217,46 @@ func (s *Server) confirm(ctx context.Context, user, channel, code string) error 
 		return err
 	}
 	return tx.Commit()
+}
+
+// Only expose classified failures. Provider replies can contain mailbox details.
+func mailFailure(err error) error {
+	var reply *textproto.Error
+	var cert *tls.CertificateVerificationError
+	var network net.Error
+	message := "Не удалось отправить письмо с кодом. Проверьте настройки SMTP."
+	status := 0
+	switch {
+	case errors.As(err, &reply):
+		status = reply.Code
+		switch status {
+		case 530, 534, 535:
+			// Match only known reasons. Never log the raw SMTP reply.
+			reason := strings.ToLower(reply.Msg)
+			switch {
+			case strings.Contains(reason, "access rights"), strings.Contains(reason, "access denied"), strings.Contains(reason, "not permitted"):
+				message = "SMTP отклонил авторизацию. Сервер запретил доступ к почтовому сервису для этого аккаунта."
+			case strings.Contains(reason, "application password"), strings.Contains(reason, "app password"):
+				message = "SMTP отклонил авторизацию. Сервер требует пароль приложения."
+			case strings.Contains(reason, "invalid user or password"), strings.Contains(reason, "invalid credentials"):
+				message = "SMTP отклонил авторизацию. Сервер не принял сочетание логина и пароля."
+			case strings.Contains(reason, "blocked"), strings.Contains(reason, "captcha"), strings.Contains(reason, "suspicious"):
+				message = "SMTP отклонил авторизацию. Проверьте ограничения входа в аккаунте отправителя."
+			default:
+				message = fmt.Sprintf("SMTP отклонил авторизацию отправителя (%d). Точная причина неизвестна.", status)
+			}
+		case 550, 551, 553, 554:
+			message = "Почтовый сервер отклонил письмо. Проверьте отправителя и получателя."
+		default:
+			message = fmt.Sprintf("Почтовый сервер вернул ошибку SMTP %d.", status)
+		}
+	case errors.As(err, &cert):
+		message = "Не удалось проверить сертификат почтового сервера."
+	case errors.As(err, &network):
+		message = "Не удалось подключиться к почтовому серверу. Проверьте доступность SMTP из Docker."
+	case errors.Is(err, utils.ErrInvalidRecipient):
+		return invalid()
+	}
+	slog.Warn("email confirmation failed", "smtp_code", status, "reason", message)
+	return connect.NewError(connect.CodeFailedPrecondition, errors.New(message))
 }

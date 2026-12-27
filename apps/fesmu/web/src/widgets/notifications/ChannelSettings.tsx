@@ -22,13 +22,16 @@ async function request(params: Params): Promise<Settings> {
   let response = await post();
   if (response.status === 401 && await refreshSession()) response = await post();
   if (!response.ok) {
-    const { code } = await response.json().catch(() => ({}));
+    const { code, message } = await response.json().catch(() => ({}));
+    if (code === "failed_precondition" && typeof message === "string") throw new Error(message);
     if (code === "resource_exhausted") throw new Error("Повторите запрос через минуту.");
     if (code === "already_exists") throw new Error("Этот аккаунт уже подключён.");
     if (code === "invalid_argument") throw new Error(params.action === "confirm"
       ? "Код неверный или устарел. После пяти попыток потребуется новый код."
       : "Проверьте адрес и доступность канала.");
-    throw new Error("Настройки временно недоступны. Повторите попытку.");
+    if (response.status === 401) throw new Error("Сессия истекла. Войдите в личный кабинет заново.");
+    const reason = typeof code === "string" && /^[a-z_]{1,40}$/.test(code) ? " · " + code : "";
+    throw new Error(`Не удалось выполнить запрос (HTTP ${response.status}${reason}).`);
   }
   return response.json();
 }

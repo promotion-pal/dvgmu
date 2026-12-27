@@ -3,6 +3,7 @@ package inbox
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -40,6 +41,7 @@ func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []stri
 	settings := connect.NewUnaryHandler(settingsPath, m.channelSettings, options...)
 	mux.Handle(settingsPath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
+		slog.Info("ChannelSettings received")
 		settings.ServeHTTP(w, r)
 	}))
 	path, h := rpc.NewInboxServiceHandler(m, opts...)
@@ -87,7 +89,14 @@ func (m *Module) MarkAllRead(ctx context.Context, in *connect.Request[pb.MarkAll
 }
 
 func (m *Module) channelSettings(ctx context.Context, in *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
-	return forward(ctx, m, in, func(_ rpc.InboxServiceClient, ctx context.Context, req *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
+	started := time.Now()
+	res, err := forward(ctx, m, in, func(_ rpc.InboxServiceClient, ctx context.Context, req *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
 		return m.settings.CallUnary(ctx, req)
 	})
+	status := "ok"
+	if err != nil {
+		status = connect.CodeOf(err).String()
+	}
+	slog.Info("ChannelSettings upstream", "status", status, "ms", time.Since(started).Milliseconds())
+	return res, err
 }

@@ -22,8 +22,7 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 	env := os.Getenv
 	s.portal = strings.TrimRight(env("PORTAL_PUBLIC_URL"), "/")
 	website, err := url.Parse(s.portal)
-	selfOnly := env("SMTP_SELF_ONLY") == "true"
-	localPreview := (selfOnly || env("SMTP_TLS_MODE") == "local") && s.portal == "http://localhost:18300" && env("MAX_ENABLED") != "true"
+	localPreview := s.portal == "http://localhost:18300" && env("MAX_ENABLED") != "true"
 	if err != nil || (website.Scheme != "https" && !localPreview) || website.Hostname() == "" || website.User != nil || website.RawQuery != "" || website.Fragment != "" {
 		if env("EMAIL_ENABLED") == "true" || env("MAX_ENABLED") == "true" {
 			slog.Error("external delivery disabled: invalid PORTAL_PUBLIC_URL")
@@ -40,9 +39,6 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 		if cfg.Host != "" && validEmail(cfg.From) && (mode == "" || mode == "starttls" || mode == "tls" || local) {
 			p := utils.NewEmailProvider(cfg.Host, cfg.Port, cfg.From, cfg.Password, false)
 			p.Username, p.Name, p.Mode = env("SMTP_USERNAME"), env("SMTP_FROM_NAME"), mode
-			if selfOnly {
-				s.selfOnly = cfg.From
-			}
 			if p.Username == "" && cfg.Host == "smtp.yandex.ru" && strings.HasSuffix(strings.ToLower(cfg.From), "@yandex.ru") {
 				p.Username, _, _ = strings.Cut(cfg.From, "@")
 			}
@@ -71,12 +67,8 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 	}
 }
 
-func (s *Server) allowsEmail(address string) bool {
-	return validEmail(address) && (s.selfOnly == "" || strings.EqualFold(address, s.selfOnly))
-}
-
 func (s *Server) sendMail(ctx context.Context, address, title, body string) error {
-	if !s.allowsEmail(address) {
+	if !validEmail(address) {
 		return fmt.Errorf("recipient not permitted")
 	}
 	template := `<html lang="ru"><body style="background:#f2f5fa;padding:24px;font:16px Arial;color:#192f50">
@@ -134,7 +126,7 @@ SELECT d.inbox_id,d.attempts,i.source,i.body,
 	}
 	status, reason := "sent", ""
 	switch {
-	case address == "" || (channel == "email" && !s.allowsEmail(address)):
+	case address == "" || (channel == "email" && !validEmail(address)):
 		status = "cancelled"
 	case attempt > s.limit:
 		status, reason = "failed", "lease_expired"
