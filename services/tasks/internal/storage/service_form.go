@@ -33,12 +33,15 @@ func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, e
 	return form, err
 }
 
-func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string, checkPDF FormPDFCheck) (int64, error) {
+func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string, descriptionHidden bool, checkPDF FormPDFCheck) (int64, error) {
 	nextVersion := expectedVersion + 1
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
+		if err := tx.Select("id", "description_required").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
 			return err
+		}
+		if descriptionHidden && service.DescriptionRequired {
+			return ErrDescriptionRequired
 		}
 		var current int64
 		if err := tx.Model(&models.ServiceFormVersion{}).

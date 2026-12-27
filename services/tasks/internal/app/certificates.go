@@ -91,12 +91,12 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 			}
 			ctx = access.WithApplicant(ctx, applicant)
 		}
-		task, err := tasks.Create(ctx, service.TaskRegistration{
+		task, err := tasks.CreateFromOrder(ctx, service.TaskRegistration{
 			ServiceID: entry.ServiceID, Title: order.Label,
 			Description:      fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
 			IdempotencyKey:   fmt.Sprintf("fesmu-certificate:%d", order.ID),
 			CertificateRoute: route,
-		}, order.Author, "")
+		}, order.Author)
 		if err != nil {
 			log.Error("certificate registration", "order", order.ID, "error", err)
 			w.WriteHeader(503)

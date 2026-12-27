@@ -10,7 +10,7 @@ export function documentServiceName(service: Pick<Service, "id" | "name" | "code
 }
 
 const taskProperties = [
-  { code: "@title", name: "Заголовок заявки", type: FormFieldType.SHORT_TEXT },
+  { code: "@title", name: "Тема заявки", type: FormFieldType.SHORT_TEXT },
   { code: "@description", name: "Описание заявки", type: FormFieldType.LONG_TEXT },
   { code: "@number", name: "Номер заявки", type: FormFieldType.SHORT_TEXT },
   { code: "@date", name: "Дата регистрации", type: FormFieldType.DATE },

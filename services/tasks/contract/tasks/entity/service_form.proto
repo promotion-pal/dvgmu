@@ -57,4 +57,27 @@ message FormAttachmentSettings {
 
 message ServiceFormSchema {
   repeated FormField fields = 1;
+  TaskBasicFields basic = 2;
+}
+
+enum TaskTitleMode {
+  TASK_TITLE_MODE_MANUAL = 0;
+  TASK_TITLE_MODE_SERVICE = 1;
+  TASK_TITLE_MODE_TEMPLATE = 2;
+}
+
+message TaskTitlePart {
+  // Exactly one of these values is set. Field references survive renaming.
+  string text = 1;
+  string field_code = 2;
+}
+
+message TaskBasicFields {
+  TaskTitleMode title_mode = 1;
+  string title_label = 2;
+  string title_hint = 3;
+  repeated TaskTitlePart title_parts = 4;
+  bool description_hidden = 5;
+  string description_label = 6;
+  string description_hint = 7;
 }

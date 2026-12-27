@@ -52,7 +52,7 @@ func (s *ServiceFormService) Update(ctx context.Context, serviceID, expectedVers
 	if err != nil {
 		return nil, 0, err
 	}
-	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded, checkPublishedPDF(schema))
+	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded, schema.GetBasic().GetDescriptionHidden(), checkPublishedPDF(schema))
 	return schema, version, err
 }
 
@@ -78,6 +78,9 @@ func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormS
 	schema := proto.CloneOf(input)
 	if err := validateFormFields(schema.Fields); err != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrInvalidServiceForm, err)
+	}
+	if err := normalizeBasicFields(schema); err != nil {
+		return nil, "", err
 	}
 	slices.SortFunc(schema.Fields, func(a, b *entity.FormField) int {
 		if a.SortOrder != b.SortOrder {

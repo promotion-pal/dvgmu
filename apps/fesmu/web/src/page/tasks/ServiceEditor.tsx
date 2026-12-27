@@ -1,7 +1,11 @@
+import { create } from "@bufbuild/protobuf";
+import { TaskBasicInputs } from "@/features/tasks/task-basic-fields";
+import { ServiceBasicFields } from "./service-basic-fields";
+import { previewTitle, titleProblem } from "./service-title";
 import { TaskRequestField } from "@/features/tasks/task-request-fields";
 import { DirectionAccess } from "./direction-access";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
-import { FormFieldType } from "@fesmu/contract/tasks/entity/service_form_pb";
+import { FormFieldType, TaskBasicFieldsSchema, TaskTitleMode } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { WorkflowEditor } from "./workflow-editor";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeftIcon } from "lucide-react";
@@ -138,7 +142,11 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const [confidential, setConfidential] = useState(service?.confidential ?? false);
   const [requiredRoute, setRequiredRoute] = useState(service?.requiredRoute ?? false);
   const defaults = configuration?.settings;
+  const [basic, setBasic] = useState(() => configuration?.form?.basic ?? create(TaskBasicFieldsSchema));
+  const [descriptionRequired, setDescriptionRequired] = useState(service?.descriptionRequired ?? false);
+  const effective = confidential ? { ...basic, titleMode: TaskTitleMode.MANUAL, titleLabel: "", titleHint: "" } : basic;
   const [fields, setFields] = useState(configuration?.form?.fields ?? []);
+  const titleError = titleProblem(effective, fields);
   const [queues, setQueues] = useState(data.queues);
   const [routes, setRoutes] = useState(() =>
     (configuration?.routes ?? []).map(({ applicantDepartmentId, queueId, active }, index) => ({
@@ -158,6 +166,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
   const [preview,setPreview] = useState({title:service?.name ?? "",description:service?.description ?? "",direction:String(service?.directionId ?? ""),priority:String(defaults?.defaultPriorityId ?? "")});
   const activeQueues = routes.filter(r=>r.active).map(r=>queues.find(q=>q.code===r.queueId && q.active));
   const warnings = [
+    titleError,
     !preview.title.trim() && "Укажите название",
     !directions.some(d=>d.active && String(d.id)===preview.direction) && "Выберите активное направление",
     (!selectedInitialStatusId || !BigInt(preview.priority)) && "Задайте начальный статус и приоритет",
@@ -204,6 +213,7 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
     const name = String(form.get("name")).trim();
     const initialStatusId = BigInt(String(form.get("initialStatusId") ?? ""));
     const defaultPriorityId = BigInt(String(form.get("defaultPriorityId") ?? ""));
+    if (titleError) return setError(titleError);
     if (!name) return setError("Укажите название услуги.");
     if ((initialStatusId === 0n) !== (defaultPriorityId === 0n)) {
       return setError("Выберите начальный статус и приоритет по умолчанию.");
@@ -266,9 +276,9 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         applicantRole: String(form.get("applicantRole")),
         confidential,
         requiredRoute,
-        descriptionRequired: form.has("descriptionRequired"),
+        descriptionRequired,
       },
-      form: { fields },
+      form: { fields, basic: { ...effective, titleParts: effective.titleMode === TaskTitleMode.TEMPLATE ? effective.titleParts : [] } },
       settings: initialStatusId ? { initialStatusId, defaultPriorityId } : undefined,
       routes: routes.map(({ applicantDepartmentId, queueId, active }) => ({
         applicantDepartmentId,
@@ -404,11 +414,9 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
                 Услуга активна
               </TaskToggleRow>
             </section>
+            <ServiceBasicFields value={basic} onChange={setBasic} fields={fields} confidential={confidential}
+              required={descriptionRequired} onRequired={setDescriptionRequired} />
             <ServiceFormFields fields={fields} onChange={setFields} />
-            <TaskToggleRow className="font-medium">
-              <Switch name="descriptionRequired" defaultChecked={service?.descriptionRequired ?? false} />
-              Обязательное описание заявки
-            </TaskToggleRow>
             <ServiceRouteFields
               routes={routes}
               queues={queues}
@@ -501,11 +509,12 @@ function EditorForm({ data, reload }: { data: EditorData; reload: () => Promise<
         </div>}
         <details><summary className="cursor-pointer py-2 font-medium">Форма заявителя</summary>
           <div className="grid gap-3 wrap-anywhere"><h3>{preview.title}</h3><p>{preview.description}</p>
+            <TaskBasicInputs basic={basic} confidential={confidential} descriptionRequired={descriptionRequired} />
             {fields.map(field=><TaskRequestField key={field.code} field={field} name={"preview-"+field.code} />)}
           </div>
         </details>
         <details><summary className="cursor-pointer py-2 font-medium">Карточка исполнителя и маршрут</summary>
-          <div className="space-y-2 wrap-anywhere"><h3>{preview.title}</h3>
+          <div className="space-y-2 wrap-anywhere"><h3>{previewTitle(basic, fields, preview.title, confidential)}</h3>
             <p>{statuses.find(s=>s.id===selectedInitialStatusId)?.name ?? "Без статуса"} · {priorities.find(p=>String(p.id)===preview.priority)?.name ?? "Без приоритета"}</p>
             <p>Очереди · {activeQueues.map(q=>q?.name ?? "Недоступна").join(", ") || "Не указаны"}</p>
             {fields.map(f=><p key={f.code}>{f.name} — ответ заявителя</p>)}

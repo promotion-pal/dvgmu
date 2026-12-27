@@ -12,6 +12,7 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
+	entity "fesmu/contract/tasks/entity"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -197,6 +198,16 @@ func taskListPage(tasks []models.TaskListItem, limit int) ([]models.TaskListItem
 }
 
 func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applicantID, departmentID string) (models.Task, error) {
+	return s.create(ctx, input, applicantID, departmentID, &input.FormVersion)
+}
+
+// CreateFromOrder is for trusted internal orders. They have no applicant form
+// snapshot and provide their own delivery details even if the input is hidden.
+func (s *TaskService) CreateFromOrder(ctx context.Context, input TaskRegistration, applicantID string) (models.Task, error) {
+	return s.create(ctx, input, applicantID, "", nil)
+}
+
+func (s *TaskService) create(ctx context.Context, input TaskRegistration, applicantID, departmentID string, expectedVersion *int64) (models.Task, error) {
 	if strings.TrimSpace(applicantID) == "" {
 		return models.Task{}, ErrTaskApplicantRequired
 	}
@@ -207,7 +218,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 	if !validRoomID(input.RoomID) {
 		return models.Task{}, fmt.Errorf("%w: invalid room_id", ErrInvalidTask)
 	}
-	if !validCatalogName(title) {
+	if title != "" && !validCatalogName(title) {
 		return models.Task{}, fmt.Errorf("%w: title must contain 1 to 150 characters", ErrInvalidTask)
 	}
 	key := strings.TrimSpace(input.IdempotencyKey)
@@ -241,8 +252,18 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		UpdatedAt:                    now,
 	}
 	// Validation and persistence use the same form snapshot under the storage transaction.
-	validate := func(schema string) error {
-		return validateTaskFields(schema, extra.Fields)
+	validate := func(encoded string, service models.Service) (string, error) {
+		var schema entity.ServiceFormSchema
+		if err := protojson.Unmarshal([]byte(encoded), &schema); err != nil {
+			return "", fmt.Errorf("decode stored form schema: %w", err)
+		}
+		if err := validateTaskFields(&schema, extra.Fields); err != nil {
+			return "", err
+		}
+		if expectedVersion != nil && schema.GetBasic().GetDescriptionHidden() && task.Description != "" {
+			return "", fmt.Errorf("%w: description is hidden", ErrInvalidTask)
+		}
+		return registrationTitle(task, service, &schema)
 	}
 	encoded, err := protojson.Marshal(extra)
 	if err != nil {
@@ -270,7 +291,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		fingerprint = hex.EncodeToString(digest[:])
 	}
 	registration := models.TaskRegistrationKey{AuthorID: applicantID, Key: key, Fingerprint: fingerprint}
-	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
+	return s.storage.Create(ctx, task, registration, input.ServiceID, expectedVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
 		room, err := findActiveRoom(ctx, s.rooms, roomID)
 		if err != nil {
 			return "", "", err

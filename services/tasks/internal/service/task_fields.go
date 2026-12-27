@@ -15,17 +15,13 @@ import (
 	"unicode/utf8"
 
 	entity "fesmu/contract/tasks/entity"
-	"google.golang.org/protobuf/encoding/protojson"
+
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const maxTaskAttachmentBytes = 5 * 1024 * 1024
 
-func validateTaskFields(encoded string, fields map[string]*structpb.Value) error {
-	var schema entity.ServiceFormSchema
-	if err := protojson.Unmarshal([]byte(encoded), &schema); err != nil {
-		return fmt.Errorf("decode stored form schema: %w", err)
-	}
+func validateTaskFields(schema *entity.ServiceFormSchema, fields map[string]*structpb.Value) error {
 	known := make(map[string]struct{}, len(schema.Fields))
 	attachmentBytes := 0
 	for _, definition := range schema.Fields {

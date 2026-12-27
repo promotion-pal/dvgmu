@@ -256,7 +256,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, intake *models.TaskIntake, validateForm func(string) error, resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(string, models.Service) (string, error), resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if intake != nil {
 			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
@@ -273,7 +273,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "name", "direction_id", "active", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -311,10 +311,11 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err != nil {
 			return err
 		}
-		if form.Version != formVersion {
+		if expectedVersion != nil && form.Version != *expectedVersion {
 			return ErrTaskFormChanged
 		}
-		if err := validateForm(form.Schema); err != nil {
+		task.Title, err = resolveTitle(form.Schema, service)
+		if err != nil {
 			return err
 		}
 
@@ -340,8 +341,8 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		task.PriorityID = &priorityID
-		if formVersion != 0 {
-			task.FormVersion = &formVersion
+		if form.Version != 0 {
+			task.FormVersion = &form.Version
 		}
 		config, err := readServiceWorkflow(tx, serviceID)
 		if err != nil {

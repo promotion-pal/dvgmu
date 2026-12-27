@@ -91,6 +91,55 @@ func (FormFieldType) EnumDescriptor() ([]byte, []int) {
 	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{0}
 }
 
+type TaskTitleMode int32
+
+const (
+	TaskTitleMode_TASK_TITLE_MODE_MANUAL   TaskTitleMode = 0
+	TaskTitleMode_TASK_TITLE_MODE_SERVICE  TaskTitleMode = 1
+	TaskTitleMode_TASK_TITLE_MODE_TEMPLATE TaskTitleMode = 2
+)
+
+// Enum value maps for TaskTitleMode.
+var (
+	TaskTitleMode_name = map[int32]string{
+		0: "TASK_TITLE_MODE_MANUAL",
+		1: "TASK_TITLE_MODE_SERVICE",
+		2: "TASK_TITLE_MODE_TEMPLATE",
+	}
+	TaskTitleMode_value = map[string]int32{
+		"TASK_TITLE_MODE_MANUAL":   0,
+		"TASK_TITLE_MODE_SERVICE":  1,
+		"TASK_TITLE_MODE_TEMPLATE": 2,
+	}
+)
+
+func (x TaskTitleMode) Enum() *TaskTitleMode {
+	p := new(TaskTitleMode)
+	*p = x
+	return p
+}
+
+func (x TaskTitleMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TaskTitleMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_tasks_entity_service_form_proto_enumTypes[1].Descriptor()
+}
+
+func (TaskTitleMode) Type() protoreflect.EnumType {
+	return &file_tasks_entity_service_form_proto_enumTypes[1]
+}
+
+func (x TaskTitleMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TaskTitleMode.Descriptor instead.
+func (TaskTitleMode) EnumDescriptor() ([]byte, []int) {
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{1}
+}
+
 type FormField struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
@@ -509,6 +558,7 @@ func (x *FormAttachmentSettings) GetMaxFileSizeBytes() int64 {
 type ServiceFormSchema struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Fields        []*FormField           `protobuf:"bytes,1,rep,name=fields,proto3" json:"fields,omitempty"`
+	Basic         *TaskBasicFields       `protobuf:"bytes,2,opt,name=basic,proto3" json:"basic,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -550,6 +600,158 @@ func (x *ServiceFormSchema) GetFields() []*FormField {
 	return nil
 }
 
+func (x *ServiceFormSchema) GetBasic() *TaskBasicFields {
+	if x != nil {
+		return x.Basic
+	}
+	return nil
+}
+
+type TaskTitlePart struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Exactly one of these values is set. Field references survive renaming.
+	Text          string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	FieldCode     string `protobuf:"bytes,2,opt,name=field_code,json=fieldCode,proto3" json:"field_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TaskTitlePart) Reset() {
+	*x = TaskTitlePart{}
+	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskTitlePart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskTitlePart) ProtoMessage() {}
+
+func (x *TaskTitlePart) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskTitlePart.ProtoReflect.Descriptor instead.
+func (*TaskTitlePart) Descriptor() ([]byte, []int) {
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *TaskTitlePart) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *TaskTitlePart) GetFieldCode() string {
+	if x != nil {
+		return x.FieldCode
+	}
+	return ""
+}
+
+type TaskBasicFields struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	TitleMode         TaskTitleMode          `protobuf:"varint,1,opt,name=title_mode,json=titleMode,proto3,enum=tasks.entity.TaskTitleMode" json:"title_mode,omitempty"`
+	TitleLabel        string                 `protobuf:"bytes,2,opt,name=title_label,json=titleLabel,proto3" json:"title_label,omitempty"`
+	TitleHint         string                 `protobuf:"bytes,3,opt,name=title_hint,json=titleHint,proto3" json:"title_hint,omitempty"`
+	TitleParts        []*TaskTitlePart       `protobuf:"bytes,4,rep,name=title_parts,json=titleParts,proto3" json:"title_parts,omitempty"`
+	DescriptionHidden bool                   `protobuf:"varint,5,opt,name=description_hidden,json=descriptionHidden,proto3" json:"description_hidden,omitempty"`
+	DescriptionLabel  string                 `protobuf:"bytes,6,opt,name=description_label,json=descriptionLabel,proto3" json:"description_label,omitempty"`
+	DescriptionHint   string                 `protobuf:"bytes,7,opt,name=description_hint,json=descriptionHint,proto3" json:"description_hint,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *TaskBasicFields) Reset() {
+	*x = TaskBasicFields{}
+	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TaskBasicFields) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TaskBasicFields) ProtoMessage() {}
+
+func (x *TaskBasicFields) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TaskBasicFields.ProtoReflect.Descriptor instead.
+func (*TaskBasicFields) Descriptor() ([]byte, []int) {
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TaskBasicFields) GetTitleMode() TaskTitleMode {
+	if x != nil {
+		return x.TitleMode
+	}
+	return TaskTitleMode_TASK_TITLE_MODE_MANUAL
+}
+
+func (x *TaskBasicFields) GetTitleLabel() string {
+	if x != nil {
+		return x.TitleLabel
+	}
+	return ""
+}
+
+func (x *TaskBasicFields) GetTitleHint() string {
+	if x != nil {
+		return x.TitleHint
+	}
+	return ""
+}
+
+func (x *TaskBasicFields) GetTitleParts() []*TaskTitlePart {
+	if x != nil {
+		return x.TitleParts
+	}
+	return nil
+}
+
+func (x *TaskBasicFields) GetDescriptionHidden() bool {
+	if x != nil {
+		return x.DescriptionHidden
+	}
+	return false
+}
+
+func (x *TaskBasicFields) GetDescriptionLabel() string {
+	if x != nil {
+		return x.DescriptionLabel
+	}
+	return ""
+}
+
+func (x *TaskBasicFields) GetDescriptionHint() string {
+	if x != nil {
+		return x.DescriptionHint
+	}
+	return ""
+}
+
 var File_tasks_entity_service_form_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_form_proto_rawDesc = "" +
@@ -589,9 +791,26 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x16FormAttachmentSettings\x12,\n" +
 	"\x12allowed_mime_types\x18\x01 \x03(\tR\x10allowedMimeTypes\x12\x1b\n" +
 	"\tmax_files\x18\x02 \x01(\x05R\bmaxFiles\x12-\n" +
-	"\x13max_file_size_bytes\x18\x03 \x01(\x03R\x10maxFileSizeBytes\"D\n" +
+	"\x13max_file_size_bytes\x18\x03 \x01(\x03R\x10maxFileSizeBytes\"y\n" +
 	"\x11ServiceFormSchema\x12/\n" +
-	"\x06fields\x18\x01 \x03(\v2\x17.tasks.entity.FormFieldR\x06fields*\xc4\x02\n" +
+	"\x06fields\x18\x01 \x03(\v2\x17.tasks.entity.FormFieldR\x06fields\x123\n" +
+	"\x05basic\x18\x02 \x01(\v2\x1d.tasks.entity.TaskBasicFieldsR\x05basic\"B\n" +
+	"\rTaskTitlePart\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1d\n" +
+	"\n" +
+	"field_code\x18\x02 \x01(\tR\tfieldCode\"\xd2\x02\n" +
+	"\x0fTaskBasicFields\x12:\n" +
+	"\n" +
+	"title_mode\x18\x01 \x01(\x0e2\x1b.tasks.entity.TaskTitleModeR\ttitleMode\x12\x1f\n" +
+	"\vtitle_label\x18\x02 \x01(\tR\n" +
+	"titleLabel\x12\x1d\n" +
+	"\n" +
+	"title_hint\x18\x03 \x01(\tR\ttitleHint\x12<\n" +
+	"\vtitle_parts\x18\x04 \x03(\v2\x1b.tasks.entity.TaskTitlePartR\n" +
+	"titleParts\x12-\n" +
+	"\x12description_hidden\x18\x05 \x01(\bR\x11descriptionHidden\x12+\n" +
+	"\x11description_label\x18\x06 \x01(\tR\x10descriptionLabel\x12)\n" +
+	"\x10description_hint\x18\a \x01(\tR\x0fdescriptionHint*\xc4\x02\n" +
 	"\rFormFieldType\x12\x1f\n" +
 	"\x1bFORM_FIELD_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aFORM_FIELD_TYPE_SHORT_TEXT\x10\x01\x12\x1d\n" +
@@ -602,7 +821,11 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x1dFORM_FIELD_TYPE_SINGLE_CHOICE\x10\x06\x12#\n" +
 	"\x1fFORM_FIELD_TYPE_MULTIPLE_CHOICE\x10\a\x12\x1e\n" +
 	"\x1aFORM_FIELD_TYPE_ATTACHMENT\x10\b\x12\x18\n" +
-	"\x14FORM_FIELD_TYPE_TIME\x10\tB\x92\x01\n" +
+	"\x14FORM_FIELD_TYPE_TIME\x10\t*f\n" +
+	"\rTaskTitleMode\x12\x1a\n" +
+	"\x16TASK_TITLE_MODE_MANUAL\x10\x00\x12\x1b\n" +
+	"\x17TASK_TITLE_MODE_SERVICE\x10\x01\x12\x1c\n" +
+	"\x18TASK_TITLE_MODE_TEMPLATE\x10\x02B\x92\x01\n" +
 	"\x10com.tasks.entityB\x10ServiceFormProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (
@@ -617,31 +840,37 @@ func file_tasks_entity_service_form_proto_rawDescGZIP() []byte {
 	return file_tasks_entity_service_form_proto_rawDescData
 }
 
-var file_tasks_entity_service_form_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_tasks_entity_service_form_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_tasks_entity_service_form_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_tasks_entity_service_form_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_tasks_entity_service_form_proto_goTypes = []any{
 	(FormFieldType)(0),             // 0: tasks.entity.FormFieldType
-	(*FormField)(nil),              // 1: tasks.entity.FormField
-	(*FormTextSettings)(nil),       // 2: tasks.entity.FormTextSettings
-	(*FormNumberSettings)(nil),     // 3: tasks.entity.FormNumberSettings
-	(*FormChoiceSettings)(nil),     // 4: tasks.entity.FormChoiceSettings
-	(*FormChoiceOption)(nil),       // 5: tasks.entity.FormChoiceOption
-	(*FormAttachmentSettings)(nil), // 6: tasks.entity.FormAttachmentSettings
-	(*ServiceFormSchema)(nil),      // 7: tasks.entity.ServiceFormSchema
+	(TaskTitleMode)(0),             // 1: tasks.entity.TaskTitleMode
+	(*FormField)(nil),              // 2: tasks.entity.FormField
+	(*FormTextSettings)(nil),       // 3: tasks.entity.FormTextSettings
+	(*FormNumberSettings)(nil),     // 4: tasks.entity.FormNumberSettings
+	(*FormChoiceSettings)(nil),     // 5: tasks.entity.FormChoiceSettings
+	(*FormChoiceOption)(nil),       // 6: tasks.entity.FormChoiceOption
+	(*FormAttachmentSettings)(nil), // 7: tasks.entity.FormAttachmentSettings
+	(*ServiceFormSchema)(nil),      // 8: tasks.entity.ServiceFormSchema
+	(*TaskTitlePart)(nil),          // 9: tasks.entity.TaskTitlePart
+	(*TaskBasicFields)(nil),        // 10: tasks.entity.TaskBasicFields
 }
 var file_tasks_entity_service_form_proto_depIdxs = []int32{
-	0, // 0: tasks.entity.FormField.type:type_name -> tasks.entity.FormFieldType
-	2, // 1: tasks.entity.FormField.text:type_name -> tasks.entity.FormTextSettings
-	3, // 2: tasks.entity.FormField.number:type_name -> tasks.entity.FormNumberSettings
-	4, // 3: tasks.entity.FormField.choice:type_name -> tasks.entity.FormChoiceSettings
-	6, // 4: tasks.entity.FormField.attachment:type_name -> tasks.entity.FormAttachmentSettings
-	5, // 5: tasks.entity.FormChoiceSettings.options:type_name -> tasks.entity.FormChoiceOption
-	1, // 6: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
-	7, // [7:7] is the sub-list for method output_type
-	7, // [7:7] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	0,  // 0: tasks.entity.FormField.type:type_name -> tasks.entity.FormFieldType
+	3,  // 1: tasks.entity.FormField.text:type_name -> tasks.entity.FormTextSettings
+	4,  // 2: tasks.entity.FormField.number:type_name -> tasks.entity.FormNumberSettings
+	5,  // 3: tasks.entity.FormField.choice:type_name -> tasks.entity.FormChoiceSettings
+	7,  // 4: tasks.entity.FormField.attachment:type_name -> tasks.entity.FormAttachmentSettings
+	6,  // 5: tasks.entity.FormChoiceSettings.options:type_name -> tasks.entity.FormChoiceOption
+	2,  // 6: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
+	10, // 7: tasks.entity.ServiceFormSchema.basic:type_name -> tasks.entity.TaskBasicFields
+	1,  // 8: tasks.entity.TaskBasicFields.title_mode:type_name -> tasks.entity.TaskTitleMode
+	9,  // 9: tasks.entity.TaskBasicFields.title_parts:type_name -> tasks.entity.TaskTitlePart
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_service_form_proto_init() }
@@ -661,8 +890,8 @@ func file_tasks_entity_service_form_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_entity_service_form_proto_rawDesc), len(file_tasks_entity_service_form_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   7,
+			NumEnums:      2,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -40,7 +40,7 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 	if !validService(entry) || entry.ID < 0 || (entry.ID == 0) != (expectedVersion == "") {
 		return 0, ErrInvalidService
 	}
-	if form == nil {
+	if form == nil || (form.GetBasic().GetDescriptionHidden() && entry.DescriptionRequired) {
 		return 0, ErrInvalidServiceForm
 	}
 	normalized, schema, err := normalizeServiceForm(form)

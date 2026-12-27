@@ -18,11 +18,17 @@ func TestCertificatePickup(t *testing.T) {
 	if err := db.Raw("SELECT service_id FROM certificate_services WHERE type_id=6").Scan(&id).Error; err != nil {
 		t.Fatal(err)
 	}
-	task, err := service.NewTaskService(store, time.UTC, nil).Create(t.Context(), service.TaskRegistration{
+	if err := db.Exec(`INSERT INTO service_form_versions(service_id,version,schema) VALUES(?,1,'{"basic":{"titleMode":"TASK_TITLE_MODE_SERVICE","descriptionHidden":true}}')`, id).Error; err != nil {
+		t.Fatal(err)
+	}
+	task, err := service.NewTaskService(store, time.UTC, nil).CreateFromOrder(t.Context(), service.TaskRegistration{
 		ServiceID: id, Title: "Об обучении", Description: "Бумажная копия", IdempotencyKey: "fesmu-certificate:42", CertificateRoute: "faculty:10",
-	}, author, "")
+	}, author)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if task.FormVersion == nil || *task.FormVersion != 1 || task.Description != "Бумажная копия" {
+		t.Fatal("order did not retain version and delivery details")
 	}
 	ctx := t.Context()
 	must := func(err error) {
