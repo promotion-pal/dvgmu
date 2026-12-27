@@ -68,6 +68,7 @@ func TestServiceAccess(t *testing.T) {
 		}
 	}
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('source','Source'),('valid','Valid'),('off','Off'),('outside','Outside')").Error)
+	must(db.Exec("UPDATE queues SET direction_id=? WHERE direction_id IS NULL", dir.ID).Error)
 	routes := models.ServiceRoutes{ServiceID: entry.ID, Version: 1, Rules: []models.ServiceRouteRule{
 		{QueueID: "source", Active: true}, {ApplicantDepartmentID: "hr", QueueID: "valid", Active: true}, {ApplicantDepartmentID: "it", QueueID: "off"},
 	}}

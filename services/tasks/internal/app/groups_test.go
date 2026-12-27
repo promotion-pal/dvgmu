@@ -124,6 +124,25 @@ func TestTaskAccessSources(t *testing.T) {
 		check(json.Unmarshal(res.Body.Bytes(), &details))
 		return details
 	}
+	batch := func(queue string, remove bool) string {
+		return fmt.Sprintf(`{"changes":[{"scope":"1","role":"executor","userUuid":%q,"reason":"Тест","remove":%t},{"scope":%q,"role":"view","userUuid":%q,"reason":"Тест","remove":%t}]}`, testUser, remove, queue, testUser, remove)
+	}
+	update(batch("unknown", false), 400)
+	check(tx.Exec("INSERT INTO directions(code,name) VALUES ('another','Другой отдел')").Error)
+	check(tx.Exec("INSERT INTO queues(code,name,direction_id) SELECT 'another','Другая очередь',id FROM directions WHERE code='another'").Error)
+	update(batch("another", false), 400)
+	update(fmt.Sprintf(`{"directionId":"1","changes":[{"scope":"another","role":"view","userUuid":%q,"reason":"Тест"}]}`, testUser), 400)
+	if len(read().Exceptions) != 0 {
+		t.Fatal("partial access after invalid queue")
+	}
+	update(batch("cert-common", false), 204)
+	if len(read().Exceptions) != 2 {
+		t.Fatal("missing batch grants")
+	}
+	update(batch("cert-common", true), 204)
+	if len(read().Exceptions) != 0 {
+		t.Fatal("batch revoke failed")
+	}
 	update(`{"scope":"cert-common","role":"view","groupId":"99"}`, 404)
 	update(`{"scope":"cert-common","role":"view","groupId":"7"}`, 204)
 	for _, role := range []string{"assigner", "executor", "registrar", "priority_editor", "deadline_editor", "registry_reader", "registry_export"} {

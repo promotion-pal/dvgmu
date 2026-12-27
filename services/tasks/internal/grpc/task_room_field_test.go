@@ -29,7 +29,7 @@ func TestRoomFormRegistration(t *testing.T) {
 	dir := models.Direction{Code: "support", Name: "Поддержка"}
 	status := models.Status{Code: "new", Name: "Новая"}
 	priority := models.Priority{Code: "usual", Name: "Обычная"}
-	for _, v := range []any{&dir, &status, &priority, &models.Queue{Code: "support", Name: "Поддержка", Active: true}} {
+	for _, v := range []any{&dir, &status, &priority, &models.Queue{DirectionID: &dir.ID, Code: "support", Name: "Поддержка", Active: true}} {
 		must(db.Create(v).Error)
 	}
 	catalog := service.NewCatalogService(storage.NewServiceStorage(db), catalogRooms{})

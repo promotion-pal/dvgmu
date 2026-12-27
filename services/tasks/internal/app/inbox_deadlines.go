@@ -57,7 +57,7 @@ func (a *App) deadlineAlerts(ctx context.Context, e inboxdelivery.Event) ([]*pb.
  WHEN t.sla_due_at>now() THEN s.warning_hours>0 AND t.sla_due_at<=now()+make_interval(hours=>s.warning_hours)
  ELSE s.notify_overdue END)
  AND t.id=$1 AND `+activeDeadline+`
- AND EXISTS (SELECT 1 FROM effective_direction_access a WHERE a.direction_id=t.direction_id
+ AND EXISTS (SELECT 1 FROM effective_direction_access a WHERE a.direction_id=COALESCE(t.stage_direction_id,t.direction_id)
  AND a.user_uuid=t.assignee_uuid AND a.role='executor' AND task_stage_allows(t.id,a.user_uuid))
  AND $2=`+deadlineKey+`||CASE WHEN t.sla_due_at>now() THEN 'due' ELSE 'overdue' END`, e.Target, e.Key, warningInterval().Seconds()).Scan(&m.TargetId, &m.TaskNumber, &m.RecipientUuid, &due)
 	if errors.Is(err, sql.ErrNoRows) {

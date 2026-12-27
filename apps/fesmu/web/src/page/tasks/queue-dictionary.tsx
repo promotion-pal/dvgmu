@@ -3,7 +3,7 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { PencilIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
-import { listTaskQueues, queueCatalog, queueClient, taskCallOptions } from "@/features/tasks/api";
+import { listTaskDirections, listTaskQueues, queueCatalog, queueClient, taskCallOptions } from "@/features/tasks/api";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
@@ -19,6 +19,7 @@ import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
 import {
+  selectClass,
   ActivityFilter,
   DictionaryData,
   DictionaryForm,
@@ -39,7 +40,10 @@ export function QueueDictionary({ creating, closeCreate }: Creation) {
   const [dialog, setDialog] = useState<QueueDialog>();
   const [revision, setRevision] = useState(0);
   const [active, setActive] = useState<boolean>();
-  const load = useCallback((signal: AbortSignal) => listTaskQueues(signal, active), [active]);
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [items,directions] = await Promise.all([listTaskQueues(signal,active),listTaskDirections(signal)]);
+    return {items,directions};
+  }, [active]);
 
   return (
     <div className={dictionaryListClass}>
@@ -48,13 +52,14 @@ export function QueueDictionary({ creating, closeCreate }: Creation) {
         <ActivityFilter value={active} onChange={setActive} />
       </div>
       <DictionaryData key={`${revision}:${active}`} load={load}>
-        {(items) => {
+        {({items,directions}) => {
           const queues = items.filter((q) => q.name.toLowerCase().includes(search.trim().toLowerCase()));
           return queues.length ? (
             <Table aria-label="Очереди" className="tasks-dictionary-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Название</TableHead>
+                  <TableHead>Направление</TableHead>
                   <TableHead>Состояние</TableHead>
                   <TableHead className="text-right">Действия</TableHead>
                 </TableRow>
@@ -64,6 +69,9 @@ export function QueueDictionary({ creating, closeCreate }: Creation) {
                   <TableRow key={queue.code}>
                     <TableCell data-label="Название" className="font-semibold">
                       {queue.name}
+                    </TableCell>
+                    <TableCell data-label="Направление">
+                      {directions.find(d => d.id === queue.directionId)?.name ?? "Выберите направление"}
                     </TableCell>
                     <TableCell data-label="Состояние">
                       <Badge variant={queue.active ? "secondary" : "outline"}>
@@ -219,14 +227,38 @@ function EditQueue({ queue, onSaved }: { queue?: Queue; onSaved: () => void }) {
       <DictionaryForm
         onSave={({ code, name }, fields) =>
           queue
-            ? queueCatalog.updateQueue({ code: queue.code, name, active: fields.has("active") }, taskCallOptions)
-            : queueCatalog.createQueue({ code, name }, taskCallOptions)
+            ? queueCatalog.updateQueue({
+                code: queue.code,
+                name,
+                directionId: queue.directionId ? undefined : BigInt(String(fields.get("direction"))),
+                active: fields.has("active"),
+              }, taskCallOptions)
+            : queueCatalog.createQueue({ code, name, directionId: BigInt(String(fields.get("direction"))) }, taskCallOptions)
         }
         onSaved={onSaved}
       >
         {(saving) => (
           <>
-            <DictionaryFields entry={queue} label="Название очереди" prefix="queue-" />
+            <DictionaryFields entry={queue} label="Название очереди" prefix="queue-">
+              <DictionaryData load={listTaskDirections}>
+                {(directions) => (
+                  <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                    Направление
+                    <select name="direction" required className={selectClass} disabled={!!queue?.directionId}
+                      defaultValue={queue?.directionId ? String(queue.directionId) : ""}>
+                      <option value="" disabled>Выберите направление</option>
+                      {directions.filter(d => d.active || d.id === queue?.directionId).map(d =>
+                        <option key={String(d.id)} value={String(d.id)}>{d.name}</option>)}
+                    </select>
+                    <span className="font-normal text-muted-foreground">
+                      {!queue?.directionId && !directions.some(d => d.active)
+                        ? "Сначала создайте или включите направление в справочнике «Направления»."
+                        : "После назначения изменить направление очереди нельзя."}
+                    </span>
+                  </label>
+                )}
+              </DictionaryData>
+            </DictionaryFields>
             {queue && (
               <TaskToggleRow>
                 <Switch name="active" defaultChecked={queue.active} />

@@ -29,7 +29,7 @@ func TestTripReportWorkflow(t *testing.T) {
 	direction := models.Direction{Code: "trips", Name: "Командировки"}
 	must(db.Create(&direction).Error)
 	for _, code := range []string{"trip-approval", "trip-reports"} {
-		must(db.Create(&models.Queue{Code: code, Name: code}).Error)
+		must(db.Create(&models.Queue{DirectionID: &direction.ID, Code: code, Name: code}).Error)
 		must(db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: dispatcher}).Error)
 	}
 	must(db.Create(&models.DirectionAccess{DirectionID: direction.ID, Role: models.DirectionAssigner, UserUUID: dispatcher}).Error)

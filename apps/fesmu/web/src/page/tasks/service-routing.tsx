@@ -50,7 +50,7 @@ function QueueSelect({
       </select>
       {invalid && (
         <span className="text-xs text-destructive">
-          {selected ? "Очередь деактивирована." : "Очередь отсутствует в справочнике."}
+          {selected ? "Очередь деактивирована." : "Очередь недоступна для этого направления."}
         </span>
       )}
     </label>
@@ -131,7 +131,7 @@ export function ServiceRouteFields({
       />
       {!queues.some((q) => q.active) && (
         <p className="text-sm text-muted-foreground">
-          Нет активных очередей. Создайте или включите очередь в справочнике «Очереди».
+          В этом направлении нет активных очередей. Создайте или включите очередь в справочнике «Очереди».
         </p>
       )}
       {primary && !primary.active && (

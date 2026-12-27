@@ -1,5 +1,5 @@
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
-import { PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useCallback, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -63,6 +63,36 @@ export default function TaskDictionaries() {
   const [creating, setCreating] = useState(false);
   const creation = { creating, closeCreate: () => setCreating(false) };
   const template = params.get("template");
+  const accessId = params.get("access");
+  if (tab === "directions" && accessId) {
+    return (
+      <div className={dictionaryPage + " space-y-5"}>
+        <DictionaryData load={listTaskDirections}>
+          {(directions) => {
+            const direction = directions.find((item) => String(item.id) === accessId);
+            return (
+              <>
+                <header className="flex items-start gap-3">
+                  <Button asChild size="icon" variant="outline" className="shrink-0">
+                    <Link to="?tab=directions" aria-label="К направлениям">
+                      <ArrowLeftIcon />
+                    </Link>
+                  </Button>
+                  <div className="min-w-0">
+                    <h1 className="h1 wrap-anywhere">{direction?.name ?? "Направление не найдено"}</h1>
+                    {direction && (
+                      <p className="mt-1 text-sm text-muted-foreground">Права на все услуги направления</p>
+                    )}
+                  </div>
+                </header>
+                {direction && <DirectionAccess key={accessId} directionId={direction.id} />}
+              </>
+            );
+          }}
+        </DictionaryData>
+      </div>
+    );
+  }
   if (tab === "templates" && template && /^(new|[1-9][0-9]*)$/.test(template))
     return (
       <div className={dictionaryPage}>
@@ -363,7 +393,7 @@ function EditDialog({
                 label={label}
                 prefix={queues ? "dir-" : showTerminal ? "status-" : "priority-"}
               >
-                {queues && (
+                {queues && entry && (
                   <div className="grid min-w-0 gap-1.5">
                     <label className="grid min-w-0 gap-1.5 text-sm font-medium">
                       Резервная очередь
@@ -451,7 +481,6 @@ function Directions({ creating, closeCreate }: Creation) {
   const [active, setActive] = useState<boolean>();
   const [version, setVersion] = useState(0);
   const [editing, setEditing] = useState<NamedEntry>();
-  const [access, setAccess] = useState<NamedEntry>();
   const refresh = () => setVersion((previous) => previous + 1);
 
   return (
@@ -468,7 +497,7 @@ function Directions({ creating, closeCreate }: Creation) {
                 entry={editing}
                 label="Название направления"
                 title={editing ? "Изменить направление" : "Создать направление"}
-                queues={queues}
+                queues={queues.filter(q => q.directionId === editing?.id)}
                 save={(_, values, data) => {
                   const code = data.get("reserve")?.toString();
                   return editing
@@ -533,8 +562,8 @@ function Directions({ creating, closeCreate }: Creation) {
                     </div>,
                     <Badge variant="secondary">{direction.active ? "Активно" : "Отключено"}</Badge>,
                     <div className="flex flex-wrap justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setAccess(direction)}>
-                        Доступы направления
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`?tab=directions&access=${direction.id}`}>Управление доступом</Link>
                       </Button>
                       <Button
                         variant="outline"
@@ -557,23 +586,6 @@ function Directions({ creating, closeCreate }: Creation) {
           </>
         )}
       </DictionaryData>
-      <Dialog
-        open={access !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setAccess(undefined);
-        }}
-      >
-        {access && (
-          <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
-            <DialogHeader className="pr-9">
-              <DialogTitle className="wrap-anywhere font-normal">
-                Доступы направления <strong className="font-bold">{access.name}</strong>
-              </DialogTitle>
-            </DialogHeader>
-            <DirectionAccess key={String(access.id)} directionId={access.id} />
-          </DialogContent>
-        )}
-      </Dialog>
     </div>
   );
 }

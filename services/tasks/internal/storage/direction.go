@@ -19,15 +19,13 @@ func NewDirectionStorage(db *gorm.DB) *DirectionStorage {
 func (s *DirectionStorage) Create(ctx context.Context, direction *models.Direction) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if direction.ReviewQueueCode != nil {
-			if err := checkReserve(tx, *direction.ReviewQueueCode); err != nil {
-				return err
-			}
+			return ErrReviewQueueInactive
 		}
 		return tx.Create(direction).Error
 	})
 }
-func checkReserve(tx *gorm.DB, code string) error {
-	active, err := lockRouteQueues(tx, []string{code})
+func checkReserve(tx *gorm.DB, code string, id int64) error {
+	active, err := lockRouteQueues(tx, []string{code}, id)
 	if err != nil {
 		return err
 	}
@@ -54,7 +52,7 @@ func (s *DirectionStorage) Update(ctx context.Context, id int64, changes map[str
 	var direction models.Direction
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if code, ok := changes["review_queue_code"].(string); ok {
-			if err := checkReserve(tx, code); err != nil {
+			if err := checkReserve(tx, code, id); err != nil {
 				return err
 			}
 		}

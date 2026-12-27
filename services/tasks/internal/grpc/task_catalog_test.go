@@ -58,7 +58,7 @@ func TestCatalogCategories(t *testing.T) {
 	} {
 		dir := models.Direction{Code: group.code, Name: group.code}
 		must(db.Create(&dir).Error)
-		must(db.Create(&models.Queue{Code: group.code, Name: group.code, Active: true}).Error)
+		must(db.Create(&models.Queue{DirectionID: &dir.ID, Code: group.code, Name: group.code, Active: true}).Error)
 		for i, name := range group.names {
 			t.Run(name, func(t *testing.T) {
 				entry := models.Service{DirectionID: dir.ID, Code: fmt.Sprintf("%s-%d", group.code, i), Name: name, Active: true}

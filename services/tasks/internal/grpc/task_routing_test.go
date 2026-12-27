@@ -1,6 +1,7 @@
 package grpc
 
 import (
+	"errors"
 	"log/slog"
 	"testing"
 	"time"
@@ -38,6 +39,7 @@ func TestTaskDepartmentRouting(t *testing.T) {
  WHERE s.code='certificate-new' AND p.code='certificate-standard'`, entry.ID).Error)
 	must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionRegistrar, UserUUID: first}).Error)
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('one','One'),('two','Two'),('general','General'),('triage','Triage')").Error)
+	must(db.Exec("UPDATE queues SET direction_id=? WHERE direction_id IS NULL", dir.ID).Error)
 	must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
 	rules := []models.ServiceRouteRule{
 		{ApplicantDepartmentID: it.String(), QueueID: "one", Active: true},
@@ -134,6 +136,7 @@ func TestRequiredRoute(t *testing.T) {
  SELECT ?, s.id, p.id FROM statuses s CROSS JOIN priorities p
  WHERE s.code='certificate-new' AND p.code='certificate-standard'`, entry.ID).Error)
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('one','One'),('two','Two'),('triage','Triage')").Error)
+	must(db.Exec("UPDATE queues SET direction_id=? WHERE direction_id IS NULL", dir.ID).Error)
 	must(db.Exec("INSERT INTO review_queue_settings VALUES (1,'triage')").Error)
 	catalog := NewCatalogController(service.NewCatalogService(storage.NewServiceStorage(db), nil), slog.Default())
 	config := func() *api.GetServiceConfigurationResponse {
@@ -173,7 +176,10 @@ func TestRequiredRoute(t *testing.T) {
 	}
 	directions := service.NewDirectionService(storage.NewDirectionStorage(db))
 	otherCode := "triage"
-	other, err := directions.CreateWithReviewQueue(ctx, "other", "Other", 0, &otherCode)
+	if _, err := directions.CreateWithReviewQueue(ctx, "other", "Other", 0, &otherCode); err == nil {
+		t.Fatal("foreign queue on new direction")
+	}
+	other, err := directions.CreateWithReviewQueue(ctx, "other", "Other", 0, nil)
 	must(err)
 	blocked() // A legacy global setting cannot receive this direction’s requests.
 	must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
@@ -183,7 +189,8 @@ func TestRequiredRoute(t *testing.T) {
 		t.Fatal("disabled reserve accepted")
 	}
 	must(db.Exec("UPDATE queues SET active=true WHERE code='triage'").Error)
-	secondReserve := "one"
+	secondReserve := "other-reserve"
+	must(db.Create(&models.Queue{Code: secondReserve, Name: "Reserve", DirectionID: &other.ID, Active: true}).Error)
 	other, err = directions.Update(ctx, other.ID, service.DirectionUpdate{ReviewQueueCode: &secondReserve})
 	must(err)
 	if directionMessage(other, false).ReviewQueueCode != nil || directionMessage(other, true).GetReviewQueueCode() != secondReserve {
@@ -259,7 +266,9 @@ func TestRequiredRoute(t *testing.T) {
 	must(db.Model(&old).Update("confidential", false).Error)
 	must(db.Create(&models.DirectionAccess{DirectionID: other.ID, Role: models.DirectionAssigner, UserUUID: actor}).Error)
 	_, err = directions.Update(ctx, other.ID, service.DirectionUpdate{ReviewQueueCode: &otherCode})
-	must(err)
+	if err == nil {
+		t.Fatal("foreign reserve accepted")
+	}
 	if store.RecoverReviewTask(ctx, actor, old.Number, "triage", other.ID) == nil {
 		t.Fatal("recovered through a different direction sharing this queue")
 	}
@@ -285,5 +294,44 @@ func TestRequiredRoute(t *testing.T) {
 	must(db.Model(&models.TaskEvent{}).Where("task_id=? AND actor_id=? AND internal AND data->>'reason'='manual_recovery'", old.ID, actor).Count(&count).Error)
 	if count != 1 {
 		t.Fatal("missing recovery audit")
+	}
+}
+
+func TestQueueOwnership(t *testing.T) {
+	db := taskAccessDB(t)
+	ctx := t.Context()
+	dirs := []models.Direction{{Code: "first-owner", Name: "Отдел 1"}, {Code: "second-owner", Name: "Отдел 2"}}
+	if err := db.Create(&dirs).Error; err != nil {
+		t.Fatal(err)
+	}
+	queues := service.NewQueueService(storage.NewQueueStorage(db))
+	if _, err := queues.Create(ctx, "missing-owner", "Без направления", 0); err == nil {
+		t.Fatal("missing direction")
+	}
+	q, err := queues.Create(ctx, "owned", "Очередь", dirs[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := queues.Update(ctx, q.Code, nil, nil, &dirs[1].ID); err == nil {
+		t.Fatal("ownership changed")
+	}
+	entry := models.Service{Code: "owned", Name: "Услуга", DirectionID: dirs[1].ID}
+	if err := db.Create(&entry).Error; err != nil {
+		t.Fatal(err)
+	}
+	routes := models.ServiceRoutes{ServiceID: entry.ID, Version: 1, Rules: []models.ServiceRouteRule{{QueueID: q.Code, Active: true}}}
+	store := storage.NewServiceRoutesStorage(db)
+	if err := store.Replace(ctx, routes, 0); !errors.Is(err, storage.ErrServiceRouteQueueUnavailable) {
+		t.Fatalf("foreign queue: %v", err)
+	}
+	if err := db.Exec("INSERT INTO queues(code,name) VALUES ('old-queue','Старая очередь')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := queues.Update(ctx, "old-queue", nil, nil, &dirs[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	routes.Rules[0].QueueID = "old-queue"
+	if err := store.Replace(ctx, routes, 0); err != nil {
+		t.Fatal(err)
 	}
 }

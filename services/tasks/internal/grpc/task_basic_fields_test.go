@@ -25,7 +25,7 @@ func TestBasicFieldsRegistration(t *testing.T) {
 	}
 	dir := models.Direction{Code: "basic", Name: "Услуги"}
 	must(db.Create(&dir).Error)
-	must(db.Create(&models.Queue{Code: "basic", Name: "Очередь", Active: true}).Error)
+	must(db.Create(&models.Queue{DirectionID: &dir.ID, Code: "basic", Name: "Очередь", Active: true}).Error)
 	status := models.Status{Code: "basic", Name: "Новая"}
 	priority := models.Priority{Code: "basic", Name: "Низкий"}
 	must(db.Create(&status).Error)

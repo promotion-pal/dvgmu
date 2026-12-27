@@ -2,7 +2,19 @@ package models
 
 import "time"
 
+// WorkDirection leaves reporting and registry ownership with the original service.
+func (t Task) WorkDirection() int64 {
+	if t.StageDirectionID != nil {
+		return *t.StageDirectionID
+	}
+	if t.DirectionID != nil {
+		return *t.DirectionID
+	}
+	return 0
+}
+
 type Task struct {
+	StageDirectionID       *int64
 	ExpectedQueueCode      *string `gorm:"-"`
 	RegistrationStatusName string  `gorm:"-"`
 	ExpectedConfidential   *bool   `gorm:"-"`

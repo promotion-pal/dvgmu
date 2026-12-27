@@ -31,7 +31,7 @@ func (a *App) taskAlerts(ctx context.Context, event inboxdelivery.Event) ([]*pb.
  AND CASE
  WHEN e.kind IN ('assigned','reassigned','clarification_answered','result_disputed','result_returned') THEN
   (e.kind NOT IN ('assigned','reassigned') OR t.assignee_uuid::text=e.data->>'assignee_uuid')
-  AND EXISTS (SELECT 1 FROM effective_direction_access a WHERE a.direction_id=t.direction_id
+  AND EXISTS (SELECT 1 FROM effective_direction_access a WHERE a.direction_id=COALESCE(t.stage_direction_id,t.direction_id)
               AND a.user_uuid=t.assignee_uuid AND a.role='executor' AND task_stage_allows(t.id,a.user_uuid))
   AND t.completed_at IS NULL AND NOT EXISTS (SELECT 1 FROM task_events n WHERE n.task_id=e.task_id AND n.id>e.id AND n.kind IN ('assigned','reassigned','unassigned'))
   AND (e.kind IN ('assigned','reassigned') OR (t.result_submitted_at IS NULL AND NOT EXISTS

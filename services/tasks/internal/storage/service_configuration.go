@@ -143,7 +143,7 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 				return err
 			}
 		}
-		if !slices.Equal(current.Routes.Rules, rules) {
+		if !slices.Equal(current.Routes.Rules, rules) || (entry.DirectionID != current.Entry.DirectionID && len(rules) > 0) {
 			routes := models.ServiceRoutes{ServiceID: entry.ID, Version: current.Routes.Version + 1, Rules: rules}
 			if err := writeServiceRoutes(tx, routes); err != nil {
 				return err
@@ -185,7 +185,7 @@ func checkActivationRoute(tx *gorm.DB, id int64) error {
 	if primary.Outcome != models.RouteMatched {
 		return ErrActivationRoute
 	}
-	active, err := lockRouteQueues(tx, []string{primary.QueueID})
+	active, err := serviceQueues(tx, id, []string{primary.QueueID})
 	if err != nil {
 		return err
 	}
@@ -206,11 +206,11 @@ func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
 		HasExecutor, HasQueue, HasAction bool
 	}
 	if err := tx.Raw(`SELECT stage->>'name' AS name,
- EXISTS (SELECT FROM task_access_sources a WHERE a.scope=s.direction_id::text AND a.role='executor' AND
+ EXISTS (SELECT FROM task_access_sources a WHERE a.scope=(SELECT direction_id::text FROM queues WHERE code=stage->>'queue_code') AND a.role='executor' AND
  ((stage->'executor_uuids' IS NULL AND stage->'executor_group_ids' IS NULL)
  OR (stage->'executor_uuids') @> jsonb_build_array(a.user_uuid::text)
  OR (a.group_id IS NOT NULL AND stage->'executor_group_ids' @> to_jsonb(a.group_id)))) AS has_executor,
- EXISTS(SELECT FROM queues WHERE code=stage->>'queue_code' AND active) AS has_queue,
+ EXISTS(SELECT FROM queues WHERE code=stage->>'queue_code' AND active AND direction_id IN (SELECT id FROM directions WHERE active)) AS has_queue,
  jsonb_array_length(stage->'actions')>0 AS has_action
  FROM services s JOIN service_workflows w ON w.service_id=s.id CROSS JOIN LATERAL jsonb_array_elements(w.stages) WITH ORDINALITY AS stages(stage,n)
  WHERE s.id=? ORDER BY n`, c.Entry.ID).Scan(&rows).Error; err != nil {

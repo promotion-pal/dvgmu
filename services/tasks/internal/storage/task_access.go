@@ -10,7 +10,7 @@ import (
 // An assignment survives revocation. Check its own direction on every read and change.
 const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
  SELECT 1 FROM effective_direction_access executor
- WHERE executor.direction_id = tasks.direction_id
+ WHERE executor.direction_id = COALESCE(tasks.stage_direction_id,tasks.direction_id)
  AND executor.user_uuid = tasks.assignee_uuid AND executor.role = 'executor' AND task_stage_allows(tasks.id,tasks.assignee_uuid)
 ))`
 
@@ -44,7 +44,7 @@ const confidentialTitle = "Конфиденциальное обращение"
 // through GetMine and GetAssigned, even for users with multiple roles.
 func dispatchable(query *gorm.DB, actor string) *gorm.DB {
 	return query.Where(`(NOT tasks.confidential OR (tasks.completed_at IS NULL AND EXISTS (
- SELECT 1 FROM effective_direction_access d WHERE d.direction_id=tasks.direction_id
+ SELECT 1 FROM effective_direction_access d WHERE d.direction_id=COALESCE(tasks.stage_direction_id,tasks.direction_id)
  AND d.user_uuid=? AND d.role='assigner')))`, actor)
 }
 

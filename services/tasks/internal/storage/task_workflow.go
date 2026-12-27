@@ -193,7 +193,7 @@ func requireWorkflowExecutor(tx *gorm.DB, task models.Task, actor string, lock b
 	} else if !ok {
 		return ErrTaskWorkflowAccess
 	}
-	err := directionGrant(tx, *task.DirectionID, models.DirectionExecutor, actor, lock)
+	err := directionGrant(tx, task.WorkDirection(), models.DirectionExecutor, actor, lock)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrTaskWorkflowAccess
 	}
@@ -244,18 +244,23 @@ func lockWorkflowStatus(tx *gorm.DB, id int64, terminal bool) error {
 	return err
 }
 
-func lockWorkflowStageDestination(tx *gorm.DB, stage models.WorkflowStage) error {
+func lockWorkflowStageDestination(tx *gorm.DB, stage models.WorkflowStage, owner **int64) error {
 	if err := lockWorkflowStatus(tx, stage.StatusID, false); err != nil {
 		return err
 	}
-	queues, err := lockRouteQueues(tx, []string{stage.QueueCode})
-	if err != nil {
-		return err
-	}
-	if !queues[stage.QueueCode] {
+	return lockStageQueue(tx, stage.QueueCode, owner)
+}
+
+func lockStageQueue(tx *gorm.DB, code string, owner **int64) error {
+	var q models.Queue
+	err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Where("code=? AND active AND direction_id IN (SELECT id FROM directions WHERE active)", code).Take(&q).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrServiceWorkflowReference
 	}
-	return nil
+	if err == nil {
+		*owner = q.DirectionID
+	}
+	return err
 }
 
 func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWorkflow, action models.WorkflowAction, actor, comment string) (TaskWorkflowResult, error) {
@@ -289,13 +294,14 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		if !ok {
 			return result, ErrTaskWorkflowUnavailable
 		}
-		if err := lockWorkflowStageDestination(tx, next); err != nil {
+		if err := lockWorkflowStageDestination(tx, next, &task.StageDirectionID); err != nil {
 			return result, err
 		}
 		if err := tx.Model(&workflow).Update("stage_code", next.Code).Error; err != nil {
 			return result, err
 		}
 		result.StageCode, result.StatusID, result.StageName = next.Code, next.StatusID, next.Name
+		changes["stage_direction_id"] = task.StageDirectionID
 		changes["queue_id"], changes["assignee_uuid"] = next.QueueCode, nil
 		data, err := json.Marshal(struct {
 			FromQueueCode        string `json:"from_queue_code"`

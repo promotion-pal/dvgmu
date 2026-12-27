@@ -15,7 +15,7 @@ var ErrReviewQueueInactive = errors.New("review queue must be active")
 func activeReviewQueue(tx *gorm.DB, directionID int64) (*string, error) {
 	var queue models.Queue
 	err := tx.Table("queues AS q").Select("q.code").
-		Joins("JOIN directions AS r ON r.review_queue_code = q.code").
+		Joins("JOIN directions AS r ON r.review_queue_code = q.code AND q.direction_id=r.id").
 		Where("r.id = ? AND r.active AND q.active", directionID).
 		Clauses(clause.Locking{Strength: "SHARE"}).
 		Take(&queue).Error

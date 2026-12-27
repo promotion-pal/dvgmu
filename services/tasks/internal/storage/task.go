@@ -99,11 +99,11 @@ func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskU
 		err := taskDetailsQuery(normal, taskUUID).Select(taskDetailsColumns+`,
 			tasks.completed_at IS NULL AND EXISTS (
 				SELECT 1 FROM effective_direction_access grants
-				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+				WHERE grants.direction_id = COALESCE(tasks.stage_direction_id,tasks.direction_id) AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_priority,
 			tasks.completed_at IS NULL AND EXISTS (
 				SELECT 1 FROM effective_direction_access grants
-				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+				WHERE grants.direction_id = COALESCE(tasks.stage_direction_id,tasks.direction_id) AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_deadline`, viewerID, models.DirectionPriorityEditor, viewerID, models.DirectionDeadlineEditor).
 			Take(&task).Error
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -364,7 +364,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 				return err
 			}
 			entryCode = entry.Code
-			if err := lockWorkflowStageDestination(tx, entry); err != nil {
+			if err := lockWorkflowStageDestination(tx, entry, &task.StageDirectionID); err != nil {
 				return err
 			}
 			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
@@ -430,7 +430,7 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID, directionID int64, 
 	}
 	resolution := routes.Resolve(routeKey)
 	if resolution.Outcome == models.RouteMatched {
-		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
+		active, err := lockRouteQueues(tx, []string{resolution.QueueID}, directionID)
 		if err != nil {
 			return 0, err
 		}
@@ -573,7 +573,7 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 		if task.QueueID == nil {
 			return nil
 		}
-		return tx.Where("code=? AND active", *task.QueueID).Take(&queue).Error
+		return tx.Where("code=? AND active AND direction_id IN (SELECT id FROM directions WHERE active)", *task.QueueID).Take(&queue).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return queue, err
 }

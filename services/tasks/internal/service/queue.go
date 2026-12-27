@@ -21,8 +21,11 @@ func NewQueueService(storage *storage.QueueStorage) *QueueService {
 	return &QueueService{storage: storage}
 }
 
-func (s *QueueService) Create(ctx context.Context, code, name string) (models.Queue, error) {
-	queue := models.Queue{Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), Active: true}
+func (s *QueueService) Create(ctx context.Context, code, name string, directionID int64) (models.Queue, error) {
+	if directionID <= 0 {
+		return models.Queue{}, ErrInvalidQueue
+	}
+	queue := models.Queue{DirectionID: &directionID, Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), Active: true}
 	if !catalogCodePattern.MatchString(queue.Code) || !validCatalogName(queue.Name) {
 		return models.Queue{}, fmt.Errorf("%w: provide a valid code and name", ErrInvalidQueue)
 	}
@@ -81,12 +84,18 @@ func queuePage(queues []models.Queue, limit int) ([]models.Queue, string) {
 	return queues, ""
 }
 
-func (s *QueueService) Update(ctx context.Context, code string, name *string, active *bool) (models.Queue, error) {
+func (s *QueueService) Update(ctx context.Context, code string, name *string, active *bool, directionID *int64) (models.Queue, error) {
 	code = strings.TrimSpace(code)
 	if !validQueueLookupCode(code) {
 		return models.Queue{}, fmt.Errorf("%w: provide a valid code", ErrInvalidQueue)
 	}
 	changes := make(map[string]any)
+	if directionID != nil {
+		if *directionID <= 0 {
+			return models.Queue{}, ErrInvalidQueue
+		}
+		changes["direction_id"] = *directionID
+	}
 	if name != nil {
 		normalizedName := strings.TrimSpace(*name)
 		if !validCatalogName(normalizedName) {

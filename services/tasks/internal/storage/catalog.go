@@ -48,6 +48,21 @@ func (s *ServiceStorage) List(ctx context.Context, directionID *int64, afterID i
 func (s *ServiceStorage) Update(ctx context.Context, id int64, changes map[string]any) (models.Service, error) {
 	var service models.Service
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if newDirection, ok := changes["direction_id"].(int64); ok {
+			var current models.Service
+			if err := tx.Select("id", "direction_id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&current, id).Error; err != nil {
+				return err
+			}
+			if current.DirectionID != newDirection {
+				routes, err := readServiceRoutes(tx, id)
+				if err != nil {
+					return err
+				}
+				if len(routes.Rules) > 0 {
+					return ErrServiceRouteQueueUnavailable
+				}
+			}
+		}
 		if changes["active"] == true {
 			var current models.Service
 			if err := tx.Select("id", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&current, id).Error; err != nil {

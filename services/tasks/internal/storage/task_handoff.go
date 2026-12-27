@@ -39,14 +39,12 @@ func advanceTaskStage(tx *gorm.DB, task *models.Task, actorID, result string, no
 	if err != nil {
 		return false, err
 	}
-	queues, err := lockRouteQueues(tx, []string{next.QueueCode})
-	if err != nil {
+	if err := lockStageQueue(tx, next.QueueCode, &task.StageDirectionID); err != nil {
+		if errors.Is(err, ErrServiceWorkflowReference) {
+			return false, ErrTaskHandoffUnavailable
+		}
 		return false, err
 	}
-	if !queues[next.QueueCode] {
-		return false, ErrTaskHandoffUnavailable
-	}
-
 	data, err := json.Marshal(struct {
 		FromQueueCode        *string `json:"from_queue_code,omitempty"`
 		ToQueueCode          string  `json:"to_queue_code"`
@@ -65,7 +63,7 @@ func advanceTaskStage(tx *gorm.DB, task *models.Task, actorID, result string, no
 	task.Version++
 	task.UpdatedAt = now
 	if err := tx.Model(task).Updates(map[string]any{
-		"queue_id": next.QueueCode, "assignee_uuid": nil, "status_id": next.InitialStatusID,
+		"stage_direction_id": task.StageDirectionID, "queue_id": next.QueueCode, "assignee_uuid": nil, "status_id": next.InitialStatusID,
 		"version": task.Version, "updated_at": now,
 		"first_response_at": gorm.Expr("COALESCE(first_response_at, ?)", now),
 	}).Error; err != nil {

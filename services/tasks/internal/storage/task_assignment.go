@@ -26,7 +26,7 @@ func (s *TaskStorage) ListAssignmentRoster(ctx context.Context, taskUUID, actorI
 		if err != nil {
 			return err
 		}
-		query := tx.Table("effective_direction_access").Where("direction_id = ? AND role = ?", *task.DirectionID, models.DirectionExecutor)
+		query := tx.Table("effective_direction_access").Where("direction_id = ? AND role = ?", task.WorkDirection(), models.DirectionExecutor)
 		query = query.Where("task_stage_allows(?, user_uuid)", task.ID)
 		if task.Confidential {
 			query = query.Where("user_uuid <> ?", actorID)
@@ -65,7 +65,7 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 		} else if current.AssigneeUUID != nil {
 			return ErrTaskAlreadyAssigned
 		}
-		if err := directionGrant(tx, *current.DirectionID, models.DirectionExecutor, assigneeID, true); err != nil {
+		if err := directionGrant(tx, current.WorkDirection(), models.DirectionExecutor, assigneeID, true); err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrAssigneeIneligible
 			}
@@ -113,7 +113,7 @@ func (s *TaskStorage) Assign(ctx context.Context, taskUUID, actorID, assigneeID 
 
 func assignmentTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Task, error) {
 	var task models.Task
-	query := tx.Select("id", "confidential", "service_id", "direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
+	query := tx.Select("id", "confidential", "service_id", "direction_id", "stage_direction_id", "assignee_uuid", "version", "queue_id", "completed_at").
 		Where("uuid = ? AND direction_id IS NOT NULL", taskUUID)
 	if lock {
 		query = query.Clauses(clause.Locking{Strength: "UPDATE"})
@@ -127,7 +127,7 @@ func assignmentTask(tx *gorm.DB, taskUUID, actorID string, lock bool) (models.Ta
 	if err := requireTaskQueueView(tx, *task.QueueID, actorID, lock); err != nil {
 		return task, err
 	}
-	return task, directionGrant(tx, *task.DirectionID, models.DirectionAssigner, actorID, lock)
+	return task, directionGrant(tx, task.WorkDirection(), models.DirectionAssigner, actorID, lock)
 }
 
 func directionGrant(tx *gorm.DB, directionID int64, role models.DirectionAccessRole, userID string, lock bool) error {

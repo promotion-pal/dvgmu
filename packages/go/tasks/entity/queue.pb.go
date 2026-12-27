@@ -27,6 +27,7 @@ type Queue struct {
 	Code          string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Active        *bool  `protobuf:"varint,3,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	DirectionId   int64  `protobuf:"varint,4,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -82,15 +83,23 @@ func (x *Queue) GetActive() bool {
 	return false
 }
 
+func (x *Queue) GetDirectionId() int64 {
+	if x != nil {
+		return x.DirectionId
+	}
+	return 0
+}
+
 var File_tasks_entity_queue_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_queue_proto_rawDesc = "" +
 	"\n" +
-	"\x18tasks/entity/queue.proto\x12\ftasks.entity\"W\n" +
+	"\x18tasks/entity/queue.proto\x12\ftasks.entity\"z\n" +
 	"\x05Queue\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1b\n" +
-	"\x06active\x18\x03 \x01(\bH\x00R\x06active\x88\x01\x01B\t\n" +
+	"\x06active\x18\x03 \x01(\bH\x00R\x06active\x88\x01\x01\x12!\n" +
+	"\fdirection_id\x18\x04 \x01(\x03R\vdirectionIdB\t\n" +
 	"\a_activeB\x8c\x01\n" +
 	"\x10com.tasks.entityB\n" +
 	"QueueProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"

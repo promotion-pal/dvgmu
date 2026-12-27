@@ -43,7 +43,7 @@ func visibleQueues(db *gorm.DB, actor string) *gorm.DB {
 
 func dispatchQuery(db *gorm.DB, actor string) *gorm.DB {
 	return visibleQueues(db, actor).Where("tasks.completed_at IS NULL AND tasks.assignee_uuid IS NULL").
-		Where("EXISTS (SELECT 1 FROM effective_direction_access d WHERE d.direction_id=tasks.direction_id AND d.user_uuid=? AND d.role='assigner')", actor)
+		Where("EXISTS (SELECT 1 FROM effective_direction_access d WHERE d.direction_id=COALESCE(tasks.stage_direction_id,tasks.direction_id) AND d.user_uuid=? AND d.role='assigner')", actor)
 }
 
 const workspaceOverdue = "NOT tasks.confidential AND " + taskOverdue

@@ -119,11 +119,12 @@ export default function TaskServiceEditor() {
                         Права действуют для всех услуг направления «
                         {data.directions.find((d) => d.id === service.directionId)?.name}».
                       </p>
-                      <DirectionAccess directionId={service.directionId} initialRole="executor" />
+                      <DirectionAccess key={String(service.directionId)} directionId={service.directionId} />
                     </section>
                   ) : section === "stages" ? (
                     <WorkflowEditor
                       directionId={service.directionId}
+                      directions={data.directions}
                       serviceId={service.id}
                       statuses={data.statuses}
                       queues={data.queues}
@@ -281,9 +282,10 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
     };
   });
   const completionMinutes = Number(deadline.amount) * deadline.unit;
+  const localQueues = queues.filter(q => q.directionId === info.directionId);
   const activeQueues = routes
     .filter((r) => r.active)
-    .map((r) => queues.find((q) => q.code === r.queueId && q.active));
+    .map((r) => localQueues.find((q) => q.code === r.queueId && q.active));
   const { name, directionId, description } = info;
   const mobile = useIsMobile();
   const [previewVisible, setPreviewVisible] = useState(!mobile);
@@ -321,7 +323,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
   const hasWorkflow = edit ? !!configuration?.stageNames.length : stages;
   const defaultsActive = routes.filter((r) => r.active && !r.applicantDepartmentId);
   const hasDefault =
-    defaultsActive.length === 1 && queues.some((q) => q.active && q.code === defaultsActive[0].queueId);
+    defaultsActive.length === 1 && localQueues.some((q) => q.active && q.code === defaultsActive[0].queueId);
   const needsQueue = !hasWorkflow && !hasDefault;
   const initialStatus = stages ? workflow[0]?.statusId : selectedInitialStatusId;
   const stagePDF = stages && workflow.some((stage) => stage.actions.some((action) => action.issueResultPdf));
@@ -391,7 +393,11 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
       if (workflow.length < 2) return "Для нескольких этапов добавьте как минимум два этапа.";
       if (
         workflow.some(
-          (stage) => !stage.name.trim() || !stage.statusId || !stage.queueCode || !stage.actions.length,
+          (stage) =>
+            !stage.name.trim() ||
+            !stage.statusId ||
+            !queues.some(q => q.code === stage.queueCode && q.active && directions.some(d => d.active && d.id === q.directionId)) ||
+            !stage.actions.length,
         )
       )
         return "Укажите название, очередь, статус и хотя бы одно действие для каждого этапа.";
@@ -617,7 +623,17 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                       label="Направление"
                       options={directions}
                       selected={directionId}
-                      onChange={(directionId) => patch({ directionId })}
+                      onChange={(directionId) => {
+                        if (directionId !== info.directionId && routes.length) {
+                          if (edit) {
+                            setError("Сначала удалите маршруты услуги в разделе «Кто обрабатывает заявки».");
+                            return;
+                          }
+                          if (!window.confirm("При смене направления придётся заново выбрать очереди и настроить правила для подразделений. Продолжить?")) return;
+                          setRoutes([]);
+                        }
+                        patch({ directionId });
+                      }}
                     />
                     <label className={fieldLabel}>
                       Кто может подать заявку
@@ -708,6 +724,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
             {current === "routes" && stages && (
               <WorkflowDraft
                 directionId={directionId}
+                directions={directions}
                 queues={queues}
                 statuses={statuses}
                 fields={fields}
@@ -725,7 +742,7 @@ function EditorForm({ data, edit, reload }: { data: EditorData; edit?: Section; 
                 <ServiceRouteFields
                   hasStages={!!edit && !!configuration?.stageNames.length}
                   routes={routes}
-                  queues={queues}
+                  queues={localQueues}
                   onChange={setRoutes}
                   confidential={confidential}
                   requiredRoute={requiredRoute}

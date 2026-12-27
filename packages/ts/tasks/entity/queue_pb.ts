@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/queue.proto.
  */
 export const file_tasks_entity_queue: GenFile = /*@__PURE__*/
-  fileDesc("Chh0YXNrcy9lbnRpdHkvcXVldWUucHJvdG8SDHRhc2tzLmVudGl0eSJDCgVRdWV1ZRIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQFCCQoHX2FjdGl2ZUKMAQoQY29tLnRhc2tzLmVudGl0eUIKUXVldWVQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
+  fileDesc("Chh0YXNrcy9lbnRpdHkvcXVldWUucHJvdG8SDHRhc2tzLmVudGl0eSJZCgVRdWV1ZRIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkSEwoGYWN0aXZlGAMgASgISACIAQESFAoMZGlyZWN0aW9uX2lkGAQgASgDQgkKB19hY3RpdmVCjAEKEGNvbS50YXNrcy5lbnRpdHlCClF1ZXVlUHJvdG9QAVobZmVzbXUvY29udHJhY3QvdGFza3MvZW50aXR5ogIDVEVYqgIMVGFza3MuRW50aXR5ygIMVGFza3NcRW50aXR54gIYVGFza3NcRW50aXR5XEdQQk1ldGFkYXRh6gINVGFza3M6OkVudGl0eWIGcHJvdG8z");
 
 /**
  * @generated from message tasks.entity.Queue
@@ -32,6 +32,11 @@ export type Queue = Message<"tasks.entity.Queue"> & {
    * @generated from field: optional bool active = 3;
    */
   active?: boolean | undefined;
+
+  /**
+   * @generated from field: int64 direction_id = 4;
+   */
+  directionId: bigint;
 };
 
 /**

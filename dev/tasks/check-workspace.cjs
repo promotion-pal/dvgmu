@@ -32,15 +32,16 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           ]},
           ListPriorities: {priorities:[{id:"1",name:"Обычная",active:true}]},
           ListQueues: { queues: [
-            {code:"common",name:"Общая",active:true},
-            {code:"special",name:"Отдельная",active:true},
+            {directionId:"1",code:"common",name:"Общая",active:true},
+            {directionId:"1",code:"special",name:"Отдельная",active:true},
+            {directionId:"2",code:"finance",name:"Оплата",active:true},
           ]},
           ListAvailableRooms: { rooms: [
             { id: "a1", name: "Аудитория 101", location: "Главный корпус · этаж 1" },
             { id: "a2", name: "Аудитория 101", location: "Второй корпус · этаж 1" },
           ] },
           SaveServiceConfiguration: {serviceId: "2"},
-          ListDirections: { directions:[{id:"1",code:"study",name:"Учёба",active:true,reviewQueueCode}] },
+          ListDirections: { directions:[{id:"1",code:"study",name:"Учёба",active:true,reviewQueueCode},{id:"2",code:"accounting",name:"Бухгалтерия",active:true}] },
           ListRequestServices: {services:[{id:"1",directionId:"1",name:"Выписка",description:"Итоги сессии",completionMinutes:120,pdfAvailable:true,active:true}]},
           UserMe: { user: { uuid: "11111111-1111-4111-8111-111111111111", mdmId: "1", roles: [role] }, firstName: "Анна", lastName: "Тестова" },
           GetMyTaskAccess: { ...access, activeCount: 1, completedCount: 0 },
@@ -188,11 +189,70 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await dictionarySearch.fill("учё");
           for(const [code,label] of [["special","Отдельная"],["common","Общая"],["","Не назначена"]]){
             await page.getByRole("button",{name:"Изменить направление"}).click();
+            assert.equal(await modal.locator('option[value="finance"]').count(),0);
             await modal.getByRole("combobox").selectOption(code);
             await modal.getByRole("button",{name:"Сохранить",exact:true}).click();
             await page.getByRole("row").filter({hasText:label}).waitFor();
           }
           assert.equal(reviewWrites,3);
+          const userUuid = "11111111-1111-4111-8111-111111111113";
+          await page.route("**/UserFetch", r => r.fulfill({ json: {
+            users: [{ uuid:userUuid, firstName:"Иван", lastName:"Тестов", status:1 }]
+          }}));
+          await page.route("**/UserPermissionGroupFetch", r => r.fulfill({ json: {
+            groups: [{id:"7",name:"Тестовая группа"}]
+          }}));
+          let grants = [];
+          await page.route("**/task-group-access*", r => {
+            if (r.request().method() === "POST") {
+              grants = r.request().postDataJSON().changes;
+              return r.fulfill({status:204});
+            }
+            return r.fulfill({json:{
+              groups:[{groupId:"7",role:"registrar",scope:"1",synced:true}], exceptions:grants,
+              effective:[{userUuid,groupId:"7",role:"registrar",scope:"1"}]
+            }});
+          });
+          await page.getByRole("link",{name:"Управление доступом"}).click();
+          await page.getByRole("button",{name:"Добавить сотрудника"}).click();
+          await modal.getByPlaceholder("Фамилия или почта").fill("Тестов");
+          await modal.getByRole("button",{name:/Тестов Иван/}).click();
+          await modal.getByText(/Доступ через группу «Тестовая группа»/).waitFor();
+          await modal.getByLabel("Исполнитель",{exact:true}).check();
+          assert.equal(await modal.getByLabel("Оплата",{exact:true}).count(),0);
+          await modal.getByLabel("Общая",{exact:true}).check();
+          const saveAccess = modal.getByRole("button",{name:"Сохранить",exact:true});
+          assert(await saveAccess.isDisabled());
+          await modal.getByPlaceholder("Почему нужен доступ").fill("Тест");
+          assert(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth));
+          await saveAccess.click();
+          await modal.waitFor({state:"hidden"});
+          assert.deepEqual(grants.map(g=>[g.role,g.scope,g.userUuid]), [
+            ["executor","1",userUuid],["view","common",userUuid]
+          ]);
+          const pencil = page.getByRole("button",{name:/Изменить доступ — Тестов Иван/});
+          const inline = page.getByRole("region",{name:/Права — Тестов Иван/});
+          await page.getByText("Исполнитель",{exact:true}).first().waitFor();
+          await pencil.click();
+          assert.equal(await modal.count(),0);
+          assert(await inline.getByLabel("Исполнитель",{exact:true}).isChecked());
+          await inline.getByLabel("Диспетчер",{exact:true}).check();
+          await inline.getByText("Отмена",{exact:true}).click();
+          await pencil.click();
+          assert(!(await inline.getByLabel("Диспетчер",{exact:true}).isChecked()));
+          await inline.getByLabel("Диспетчер",{exact:true}).check();
+          await inline.getByPlaceholder("Почему нужен доступ").fill("Назначение");
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+          await inline.getByText("Сохранить изменения",{exact:true}).click();
+          await inline.waitFor({state:"hidden"});
+          assert.deepEqual(grants.map(g=>g.role),["assigner"]);
+          await page.getByRole("button",{name:"Группы",exact:true}).click();
+          await page.getByRole("button",{name:/Изменить доступ — Тестовая группа/}).click();
+          assert.equal(await modal.count(),0);
+          const groupPanel = page.getByRole("region",{name:"Права — Тестовая группа"});
+          assert(await groupPanel.getByLabel("Регистратор",{exact:true}).isChecked());
+          await groupPanel.getByText("Отмена",{exact:true}).click();
+          await page.getByRole("link",{name:"К направлениям"}).click();
           await page.goto(origin+"/lk/tasks/admin/services/1");
           const settings = page.getByRole("navigation", {name: "Настройки услуги"});
           await page.getByText("Задайте начальный статус и приоритет", {exact:true}).waitFor();
@@ -334,7 +394,11 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await page.getByLabel("Приоритет по умолчанию").selectOption("1");
           await next.click();
           assert.equal(await page.getByLabel("Кто получит заявку").count(),0);
-          for (const [index, code] of ["common","special"].entries()) {
+          const stageQueues = page.getByRole("combobox",{name:"Очередь",exact:true});
+          assert.equal(await stageQueues.first().locator('option[value="finance"]').count(),0);
+          await page.getByLabel("Направление этапа").nth(1).selectOption("2");
+          assert.equal(await stageQueues.nth(1).locator('option[value="common"]').count(),0);
+          for (const [index, code] of ["common","finance"].entries()) {
             await page.getByLabel("Название этапа").nth(index).fill(index?"Решение":"Проверка");
             await page.getByRole("combobox",{name:"Очередь",exact:true}).nth(index).selectOption(code);
             await page.getByLabel("Статус этапа").nth(index).selectOption("1");
@@ -346,7 +410,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           const multiRequest = page.waitForRequest(r => r.url().endsWith("/SaveServiceConfiguration") && r.method() === "POST");
           await page.getByRole("button",{name:"Создать и включить"}).click();
           const multi = (await multiRequest).postDataJSON();
-          assert.deepEqual(multi.initialStages.map(s=>s.queueCode),["common","special"]);
+          assert.deepEqual(multi.initialStages.map(s=>s.queueCode),["common","finance"]);
           assert.equal(multi.initialStages[0].actions[0].nextStageCode,multi.initialStages[1].code);
           assert(!multi.routes?.length);
           await settings.waitFor();

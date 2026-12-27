@@ -48,7 +48,7 @@ func TestConfidentialDispatch(t *testing.T) {
 		dir := models.Direction{Code: code, Name: code}
 		must(db.Create(&dir).Error)
 		must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
-		must(db.Create(&models.Queue{Code: code, Name: code, Active: true}).Error)
+		must(db.Create(&models.Queue{DirectionID: &dir.ID, Code: code, Name: code, Active: true}).Error)
 		grant := func(user string, role models.DirectionAccessRole) {
 			must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: role, UserUUID: user}).Error)
 		}

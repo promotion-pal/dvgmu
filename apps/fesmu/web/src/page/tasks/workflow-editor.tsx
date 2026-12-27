@@ -20,9 +20,41 @@ import { availableStatuses } from "./service-transition-settings";
 import { useGroupDirectory } from "./use-group-directory";
 import { useAccessDirectory } from "./use-access-directory";
 
-type Props = { directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
+type Props = { directions: {id: bigint; name:string; active?:boolean}[]; directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
 type Transition = WorkflowAction["transition"];
+function StageQueue({ directions, queues, directionId, stage, change }: Pick<Props, "directions" | "queues" | "directionId"> & {
+  stage: WorkflowStage;
+  change: (code: string) => void;
+}) {
+  const [pending, setPending] = useState<bigint>();
+  const current = queues.find(q => q.code === stage.queueCode);
+  const owner = current?.directionId || pending || directionId;
+  const enabled = directions.some(d => d.active && d.id === owner);
+  const available = queues.filter(q => enabled && q.active && q.directionId === owner);
+  const restricted = !!(stage.executorUuids.length || stage.executorGroupIds.length);
+  return <>
+    <label>Направление этапа
+      <select className={selectClass} required value={String(owner)} disabled={restricted && enabled && !!current?.directionId}
+        onChange={e => { setPending(BigInt(e.target.value)); change(""); }}>
+        <option value="">Выберите направление</option>
+        {!enabled && <option disabled value={String(owner)}>Направление недоступно</option>}
+        {directions.filter(d => d.active).map(d => <option key={String(d.id)} value={String(d.id)}>{d.name}</option>)}
+      </select>
+      {restricted && enabled && !!current?.directionId && <span className="block text-sm text-muted-foreground">
+        Чтобы сменить направление, сначала уберите ограничения в разделе «Исполнители этапа».
+      </span>}
+    </label>
+    <label>Очередь
+      <select required className={selectClass} value={available.some(q => q.code === stage.queueCode) ? stage.queueCode : ""}
+        onChange={e => change(e.target.value)}>
+        <option value="">{available.length ? "Выберите очередь" : "Нет активных очередей"}</option>
+        {available.map(q => <option key={q.code} value={q.code}>{q.name}</option>)}
+      </select>
+    </label>
+  </>;
+}
+
 const grid = "grid min-w-0 gap-3 @min-[45rem]/page:grid-cols-2";
 const codePattern = "[a-z0-9][a-z0-9_\\-]{0,63}";
 
@@ -46,7 +78,7 @@ export function WorkflowDraft({stages,onChange,...props}:DraftProps){
   return <Editor {...props} serviceId={0n} initial={{version:0n,stages}} onDraft={onChange}/>;
 }
 
-function Editor({ directionId, serviceId, queues, statuses, fields, initial, reload, onDraft }: Props & { initial: Config; reload?: () => void; onDraft?: DraftProps["onChange"] }) {
+function Editor({ directions, directionId, serviceId, queues, statuses, fields, initial, reload, onDraft }: Props & { initial: Config; reload?: () => void; onDraft?: DraftProps["onChange"] }) {
   const [stored, setConfig] = useState<Config>(initial);
   const config = onDraft ? initial : stored;
   const { stages, version } = config;
@@ -60,10 +92,6 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
   const options = entryField?.settings.case === "choice" ? entryField.settings.value.options : [];
   const { groups, details, loadError } = useGroupDirectory();
   const { users, directoryError } = useAccessDirectory();
-  const eligible = (row: { scope: string; role: string }) =>
-    row.scope === String(directionId) && row.role === "executor";
-  const employees = new Set(details?.effective.filter(eligible).map(row => row.userUuid));
-  const teams = details?.groups.filter(g => eligible(g) && !g.expired && g.groupId).map(g => g.groupId!) ?? [];
   function employeeName(id: string) {
     const user = users.get(id);
     return user ? [user.lastName, user.firstName, user.patronymic].filter(Boolean).join(" ") : id;
@@ -143,6 +171,11 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
           code => edit(d => d[0].entryByField!.nextStageByValue[o.code] = code)))}
       </div>}
       {stages.map((stage, i) => {
+        const owner = queues.find(q => q.code === stage.queueCode)?.directionId;
+        const eligible = (row: { scope: string; role: string }) =>
+          row.scope === String(owner) && row.role === "executor";
+        const employees = new Set(details?.effective.filter(eligible).map(row => row.userUuid));
+        const teams = details?.groups.filter(g => eligible(g) && !g.expired && g.groupId).map(g => g.groupId!) ?? [];
         const update = (fn: (s: WorkflowStage) => void) => edit(d => fn(d[i]));
         return <section key={i} className="grid min-w-0 gap-3 rounded-lg border bg-muted/30 p-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -153,10 +186,8 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
           <div className={grid}>
             <label className={onDraft ? "@min-[45rem]/page:col-span-2" : undefined}>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
             {!onDraft && <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>}
-            <label>Очередь<select required className={selectClass} value={stage.queueCode} onChange={e => update(s => s.queueCode = e.target.value)}>
-              <option value="">Выберите очередь</option>
-              {queues.filter(q => q.active).map(q => <option key={q.code} value={q.code}>{q.name}{!onDraft && " (" + q.code + ")"}</option>)}
-            </select></label>
+            <StageQueue directions={directions} queues={queues} directionId={directionId} stage={stage}
+              change={code => update(s => s.queueCode = code)} />
             <label>Статус этапа<select required className={selectClass} value={String(stage.statusId)} onChange={e => update(s => s.statusId = BigInt(e.target.value))}>
               <option value="">Выберите статус</option>{statusOptions(false)}
             </select></label>
@@ -167,7 +198,7 @@ function Editor({ directionId, serviceId, queues, statuses, fields, initial, rel
           </TaskToggleRow>
           <details>
             <summary className="portal-action-row min-h-11 rounded-xl px-3 py-3">Исполнители этапа · {stage.executorUuids.length + stage.executorGroupIds.length || "все исполнители направления"}</summary>
-            <p className="my-2 text-muted-foreground">Если список заполнен, назначить можно только выбранных сотрудников или участников выбранных групп с правами исполнителя направления.</p>
+            <p className="my-2 text-muted-foreground">{owner ? "Назначить можно только исполнителей выбранного направления. Укажите сотрудников или группы, чтобы ограничить список." : "Сначала выберите очередь этапа."}</p>
             {(loadError || directoryError) && <p role="alert">Не удалось загрузить справочник прав. Сохранённые ограничения остаются в силе.</p>}
             <div className={grid}>
               <label>Сотрудник

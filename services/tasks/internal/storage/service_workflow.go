@@ -147,7 +147,7 @@ func checkWorkflowReferences(tx *gorm.DB, stages []models.WorkflowStage) error {
 	for _, status := range statuses {
 		byID[status.ID] = status
 	}
-	activeQueues, err := lockRouteQueues(tx, queues)
+	activeQueues, err := lockRouteQueues(tx, queues, 0)
 	if err != nil {
 		return err
 	}

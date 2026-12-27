@@ -102,7 +102,7 @@ async function main() {
     if (sql("select to_regprocedure('queue_task_alert()') is not null") === "t") break;
   }
   sql(`INSERT INTO directions(code,name) VALUES ('pilot','Проверка');
- INSERT INTO queues(code,name) VALUES ('pilot','Пилот');
+ INSERT INTO queues(code,name,direction_id) SELECT 'pilot','Пилот',id FROM directions WHERE code='pilot';
  INSERT INTO queue_view_access VALUES('pilot','${admin.uuid}');
  INSERT INTO queue_assign_access VALUES('pilot','${admin.uuid}');
  INSERT INTO direction_access SELECT id,'assigner','${admin.uuid}' FROM directions WHERE code='pilot';

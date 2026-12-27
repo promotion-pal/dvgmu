@@ -97,7 +97,7 @@ func TestServiceWizardAtomicSave(t *testing.T) {
 	if _, err := save(); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("stage with unknown queue: %v", err)
 	}
-	if err := db.Create(&models.Queue{Code: "desk", Name: "Служба"}).Error; err != nil {
+	if err := db.Create(&models.Queue{DirectionID: &dir.ID, Code: "desk", Name: "Служба"}).Error; err != nil {
 		t.Fatal(err)
 	}
 	result, err = save()

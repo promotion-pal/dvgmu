@@ -26,6 +26,7 @@ type CreateQueueRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	DirectionId   int64                  `protobuf:"varint,3,opt,name=direction_id,json=directionId,proto3" json:"direction_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -72,6 +73,13 @@ func (x *CreateQueueRequest) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *CreateQueueRequest) GetDirectionId() int64 {
+	if x != nil {
+		return x.DirectionId
+	}
+	return 0
 }
 
 type CreateQueueResponse struct {
@@ -326,6 +334,7 @@ type UpdateQueueRequest struct {
 	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Active        *bool                  `protobuf:"varint,3,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	DirectionId   *int64                 `protobuf:"varint,4,opt,name=direction_id,json=directionId,proto3,oneof" json:"direction_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -379,6 +388,13 @@ func (x *UpdateQueueRequest) GetActive() bool {
 		return *x.Active
 	}
 	return false
+}
+
+func (x *UpdateQueueRequest) GetDirectionId() int64 {
+	if x != nil && x.DirectionId != nil {
+		return *x.DirectionId
+	}
+	return 0
 }
 
 type UpdateQueueResponse struct {
@@ -810,10 +826,11 @@ var File_tasks_service_queue_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_queue_service_proto_rawDesc = "" +
 	"\n" +
-	"!tasks/service/queue_service.proto\x12\rtasks.service\x1a\x18tasks/entity/queue.proto\"<\n" +
+	"!tasks/service/queue_service.proto\x12\rtasks.service\x1a\x18tasks/entity/queue.proto\"_\n" +
 	"\x12CreateQueueRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"@\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12!\n" +
+	"\fdirection_id\x18\x03 \x01(\x03R\vdirectionId\"@\n" +
 	"\x13CreateQueueResponse\x12)\n" +
 	"\x05queue\x18\x01 \x01(\v2\x13.tasks.entity.QueueR\x05queue\"%\n" +
 	"\x0fGetQueueRequest\x12\x12\n" +
@@ -828,13 +845,15 @@ const file_tasks_service_queue_service_proto_rawDesc = "" +
 	"\a_active\"i\n" +
 	"\x12ListQueuesResponse\x12+\n" +
 	"\x06queues\x18\x01 \x03(\v2\x13.tasks.entity.QueueR\x06queues\x12&\n" +
-	"\x0fnext_after_code\x18\x02 \x01(\tR\rnextAfterCode\"r\n" +
+	"\x0fnext_after_code\x18\x02 \x01(\tR\rnextAfterCode\"\xab\x01\n" +
 	"\x12UpdateQueueRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x17\n" +
 	"\x04name\x18\x02 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x1b\n" +
-	"\x06active\x18\x03 \x01(\bH\x01R\x06active\x88\x01\x01B\a\n" +
+	"\x06active\x18\x03 \x01(\bH\x01R\x06active\x88\x01\x01\x12&\n" +
+	"\fdirection_id\x18\x04 \x01(\x03H\x02R\vdirectionId\x88\x01\x01B\a\n" +
 	"\x05_nameB\t\n" +
-	"\a_active\"@\n" +
+	"\a_activeB\x0f\n" +
+	"\r_direction_id\"@\n" +
 	"\x13UpdateQueueResponse\x12)\n" +
 	"\x05queue\x18\x01 \x01(\v2\x13.tasks.entity.QueueR\x05queue\"y\n" +
 	"\x13ListMyQueuesRequest\x12\x1b\n" +
