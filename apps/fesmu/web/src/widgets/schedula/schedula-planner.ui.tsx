@@ -1,6 +1,6 @@
 import { usePlanningDesktop } from "./schedula.fn";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { CommonServiceError } from "@/shared/components/state";
 import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
@@ -29,6 +29,7 @@ function plannerParams(current: URLSearchParams | string, values: Record<string,
 export function SchedulaPlanner() {
     const planningDesktop = usePlanningDesktop();
     const [params, setParams] = useSearchParams();
+    const { key: locationKey } = useLocation();
     const [version, setVersion] = useState(0);
     const [dismissed, setDismissed] = useState<number[]>([]);
     const access = usePlannerQuery(schedulaClient.scheduleFetch, { personal: true, capabilitiesOnly: true }, version);
@@ -97,7 +98,7 @@ export function SchedulaPlanner() {
             <div className="stage-heading portal-filters"><h1>{department ? "Отправленные заявки" : "Заявки кафедр на перенос"}</h1>
                 {department && allowed.length > 1 && <SchedulaSelect label="Кафедра" value={dep} onChange={department => update({ department: String(department), lesson: "" })}
                     options={departments.filter(d => allowed.includes(d.value))} />}</div>
-            <SchedulaChangeQueue key={department ? dep : 0} departmentId={department ? dep : 0} />
+            <SchedulaChangeQueue key={locationKey} departmentId={department ? dep : 0} />
         </section> : cycles ? <SchedulaCycles params={params} update={update} departmentId={department ? cycleDepartment : undefined}
             allowed={cycleDepartments} canPublish={permissions.canPublish} /> :
             department ? <SchedulaDepartment key={[makeups, params.get("workload"), params.get("semester")].join("/")} departmentId={dep} departments={allowed} params={params} update={update} /> :

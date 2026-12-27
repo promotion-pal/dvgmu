@@ -9,6 +9,7 @@ import { ENV } from "@/shared/config/env";
 import { Button } from "@/shared/ui/button";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/shared/ui/popover";
 import { createInbox, InboxContext, useInbox, type HistoryView } from "./notifications.fn";
+import { schedulePath } from "./notifications.utils";
 
 export function InboxProvider({ children }: { children: ReactNode }) {
   const [session] = useState(createInbox);
@@ -50,12 +51,8 @@ function destination(item: InboxItem) {
       const route = [Kind.TASK_ASSIGNED, Kind.TASK_DUE, Kind.TASK_OVERDUE, Kind.TASK_ANSWERED, Kind.TASK_DISPUTED, Kind.TASK_RETURNED].includes(item.kind) ? ROUTE.ASSIGNED_TASK : ROUTE.MY_TASK;
       return { title: "Заявки", icon: ClipboardList, path: ENV.LOCAL_TASKS && route.replace(":uuid", encodeURIComponent(item.targetId)) };
     }
-    case Kind.SCHEDULE_CHANGE: {
-      const day = item.period;
-      const params = new URLSearchParams({ from: day, to: day, day });
-      const hash = new URLSearchParams({ event: item.targetId });
-      return { title: "Расписание", icon: CalendarDays, path: day ? ROUTE.SCHEDULA + "?" + params + "#" + hash : ROUTE.SCHEDULA };
-    }
+    case Kind.SCHEDULE_CHANGE:
+      return { title: "Расписание", icon: CalendarDays, path: schedulePath(item.targetId, item.period) };
     case Kind.PAYSLIP_CORRECTED: {
       const params = new URLSearchParams({ period: item.period, slip: item.targetId });
       return { title: "Расчётные листки", icon: ReceiptText, path: payrollServer && payslipsDemo && payslipsDemo.path + "?" + params };

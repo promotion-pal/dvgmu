@@ -66,7 +66,7 @@ interface FilterState {
     roomIds?: string[];
     type?: number;
     view?: CalendarView;
-    tab?: "requests" | "slots";
+    tab?: "requests" | "department-requests" | "slots";
     layout?: "grid" | "list";
 }
 
@@ -88,7 +88,7 @@ const filterSchema: UrlStateSchema<FilterState> = {
     roomIds: { key: "rooms", codec: calendarRoomIdsCodec },
     type: { key: "type", codec: urlCodec.integer },
     view: { key: "view", codec: urlCodec.oneOf(calendarViews) },
-    tab: { key: "tab", codec: urlCodec.oneOf(["requests", "slots"]) },
+    tab: { key: "tab", codec: urlCodec.oneOf(["requests", "department-requests", "slots"]) },
     layout: { key: "layout", codec: urlCodec.oneOf(["grid", "list"]) },
 };
 
@@ -194,7 +194,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     const groupView = groupOnly || !!personalRole && filter.view === "groups";
     const upcoming = personalRole && (filter.view === "transfers" || personalRole === "student" && filter.view === "makeups")
         ? filter.view : undefined;
-    const requestsView = !publicView && filter.tab === "requests";
+    const requestsView = !publicView && (filter.tab === "requests" || filter.tab === "department-requests");
     const workspaceView = !publicView && !!filter.tab;
     const personal = !publicView && !groupView && (!!upcoming || (!filter.group && !filter.audiences && !filter.course &&
         (filter.view === "mine" || (filter.view !== "all" && defaultPersonal))));
@@ -330,7 +330,7 @@ export function useSchedula(publicView: boolean, defaultPersonal: boolean, perso
     }, [audienceKey, currentAudiences, dateFrom, dateTo, loadAudiences, state]);
 
     return {
-        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal, managesSchedule, controls, state,
+        filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal, requestsView, managesSchedule, controls, state,
         selectedAudiences: filter.audiences ?? (filter.group ? [{ group: filter.group, subgroup: filter.subgroup }] : []),
         catalog: loadCatalog ? catalog : undefined, catalogError: loadCatalog ? catalogError : undefined,
         groups: publicView ? currentPublicFilters?.groups : currentAudiences?.groups, roomOptions: currentAudiences?.rooms,

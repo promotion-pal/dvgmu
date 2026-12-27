@@ -84,6 +84,9 @@ func TestAutumn2026Seed(t *testing.T) {
 		OR other_instructors IS NOT NULL OR shared_resources IS NOT NULL`).Count(&n).Error; err != nil || n != 0 {
 		t.Fatalf("unexpected resource or publication: %d %v", n, err)
 	}
+	if err := db.Table("inbox_outbox").Count(&n).Error; err != nil || n != 0 {
+		t.Fatalf("seed queued notifications: %d %v", n, err)
+	}
 	if err := db.Table("event_rooms").Count(&n).Error; err != nil || n != 0 {
 		t.Fatalf("unexpected additional rooms: %d %v", n, err)
 	}

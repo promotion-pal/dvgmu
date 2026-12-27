@@ -11,11 +11,18 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         viewport: { width, height: 820 },
         colorScheme: width === 360 ? "dark" : "light",
       });
-      p.setDefaultTimeout(5000);
+      p.setDefaultTimeout(Number(process.env.UI_TIMEOUT_MS) || 5000);
       const errors = [];
       p.on("pageerror", (err) => errors.push(err.message));
       let moderator = false;
       let account = "11111111-1111-4111-8111-111111111111";
+      let profile = { roles: [3, 2], permissions: [] };
+      let queue;
+      let expiring;
+      const lesson = {
+        id: "2", status: 2, subject: { id: "1", name: "Анатомия" },
+        details: { type: 1, date: "2026-12-24", startMinute: 540, durationMinutes: 90 },
+      };
       let items = Array.from({ length: 105 }, (_, i) => ({
         id: String(105 - i),
         kind: i === 1 ? 6 : 1,
@@ -49,10 +56,29 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         let data = {};
         if (method === "UserMe")
           data = {
-            user: { uuid: account, mdmId: "1", roles: [3, 2], permissions: moderator ? ["halls.post"] : [] },
+            user: { uuid: account, mdmId: "1", ...profile },
             firstName: "Анна",
             lastName: "Тестова",
           };
+        if (method === "ScheduleFetch") {
+          const canReviewChanges = profile.permissions.includes("schedule_changes.post");
+          data = {
+            canReviewChanges, canOpenChangeQueue: canReviewChanges || profile.roles.includes(4),
+            assignmentDepartments: profile.permissions.includes("schedule_assignments.post") ? [20, 30] : [],
+          };
+          if (body.filter?.dateFrom <= lesson.details.date && body.filter.dateTo >= lesson.details.date) {
+            data.events = [lesson];
+          }
+        }
+        if (method === "ChangeQueueFetch") {
+          queue = body;
+          const incoming = body.requestingDepartmentId === 0;
+          data = { changes: [{
+            id: "change", type: 1, status: incoming ? 1 : 3, before: lesson,
+            submittedAt: "2026-12-21T02:00:00Z", canDecide: incoming,
+            requestingDepartmentId: body.requestingDepartmentId === undefined ? 0 : 30,
+          }] };
+        }
         if (method === "HallFetch") data = { list: [{ id: "1", name: "Аудитория 1", tone: "sky" }] };
         if (method === "HallBookingMineFetch" || method === "HallBookingFetch") {
           data = { list: [{
@@ -65,6 +91,9 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         if (method === "InboxFetch") {
           if (mode === "error")
             return r.fulfill({ status: 503, json: { code: "unavailable", message: "test" } });
+          if (expiring && !expiring.archiveAt) {
+            expiring.archiveAt = new Date(Date.now() + 1800).toISOString();
+          }
           const rows = items.filter(
             (x) => !!body.archived === !!archived(x) &&
               (!body.unreadOnly || !x.readAt) && (!body.beforeId || +x.id < +body.beforeId),
@@ -162,13 +191,54 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           u.searchParams.get("day") === "2026-12-24" &&
           u.hash === "#event=2",
       );
+      await p.getByRole("dialog", { name: "Анатомия" }).waitFor();
+      const openSchedule = async (targetId, role, path, period = "") => {
+        items = [{ id: "150", kind: 6, text: "Обновление расписания", targetId, period }];
+        queue = undefined;
+        await p.goto(origin + "/lk/notifications");
+        const roleButton = p.getByRole("group", { name: "Роль", exact: true }).getByRole("button", { name: role });
+        await roleButton.click();
+        assert.equal(await roleButton.getAttribute("aria-pressed"), "true");
+        await bell.click();
+        await panel.getByText("Обновление расписания", { exact: true }).click();
+        await p.waitForURL(origin + path);
+        assert.equal(count(), 0);
+      };
+      await openSchedule("day", "Сотрудник", "/lk/schedula?from=2026-12-24&to=2026-12-24&day=2026-12-24", "2026-12-24");
+      await p.getByText("Анатомия", { exact: true }).first().waitFor();
+      assert.equal(await p.getByText("Занятие недоступно").count(), 0);
+      profile = { roles: [4, 2], permissions: [] };
+      await openSchedule("requests", "Преподаватель", "/lk/schedula?tab=requests");
+      if (width >= 1024) {
+        await p.getByText("Отклонено", { exact: true }).waitFor();
+        assert.equal(queue.requestingDepartmentId, undefined);
+        assert.equal(queue.status, undefined);
+        await p.goto(origin + "/lk/schedula?tab=department-requests");
+        await p.getByText("Отклонено", { exact: true }).waitFor();
+        assert.equal(queue.requestingDepartmentId, undefined);
+        assert.equal(await p.getByRole("button", { name: "Заявки кафедр" }).count(), 0);
+        profile = { roles: [2], permissions: ["schedule_changes.post"] };
+        await openSchedule("department-requests", "Сотрудник", "/lk/schedula?tab=department-requests");
+        await p.getByRole("button", { name: "Утвердить" }).waitFor();
+        assert.equal(queue.requestingDepartmentId, 0);
+        profile = { roles: [2], permissions: ["schedule_assignments.post"] };
+        await openSchedule("transfers:30", "Сотрудник", "/lk/schedula/planner?stage=department&tab=transfers&department=30");
+        await p.getByText("Отклонено", { exact: true }).waitFor();
+        assert.equal(queue.requestingDepartmentId, 30);
+        assert.equal(queue.status, undefined);
+      } else {
+        await p.getByText(/откройте этот раздел на компьютере/).waitFor();
+        assert.equal(queue, undefined);
+      }
+      profile = { roles: [3, 2], permissions: [] };
       account = "22222222-2222-4222-8222-222222222222";
       // Expiration of a read notification must refresh the visible feed
       // even though the number of unread messages remains zero.
-      items = [{
+      expiring = {
         id: "200", kind: 6, text: "Последняя пара", targetId: "now",
-        readAt: new Date().toISOString(), archiveAt: new Date(Date.now() + 1800).toISOString(),
-      }];
+        readAt: new Date().toISOString(),
+      };
+      items = [expiring];
       await p.goto(origin + "/lk/notifications");
       await p.getByText("Последняя пара", { exact: true }).waitFor();
       await p.getByText("Уведомлений пока нет").waitFor();
@@ -203,6 +273,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       await p.goto(origin + "/lk/my/hall-bookings?booking=99");
       await p.getByText("Заявка недоступна.").waitFor();
       moderator = true;
+      profile.permissions = ["halls.post"];
       await openHall(15, "Новая заявка на бронирование помещения", "/lk/study/schedule-hall");
       await p.getByRole("button", { name: "Одобрить" }).waitFor();
       await p.goto(origin + "/schedula");

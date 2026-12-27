@@ -80,15 +80,14 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const personalRole = publicView ? undefined : student ? "student" : teacher ? "teacher" : undefined;
     const personalTabs = !!personalRole;
     const groupOnly = !publicView && !personalTabs && !canViewGeneralCalendar;
-    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal: requestedPersonal, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
+    const { filter, setFilter, dateFrom, dateTo, range, page, version, groupView, upcoming, personal: requestedPersonal, requestsView, managesSchedule, controls, state, catalog, catalogError, reload, groups, roomOptions, publicOptions, selectedAudiences, audienceError, loadingAudiences } =
         useSchedula(publicView, personalTabs && !admin, personalRole, groupOnly, filtersOpen, calendarDay, mobile, userId);
     const [editor, setEditor] = useState<EditorState>();
-    const [departmentRequests, setDepartmentRequests] = useState(false);
     const [removing, setRemoving] = useState(false);
     const cardTrigger = useRef<HTMLAnchorElement>(null);
     const internal = state?.kind === "private" ? state.result : undefined;
     const external = state?.kind === "public" ? state.result : undefined;
-    const requestsView = !publicView && filter.tab === "requests";
+    const departmentRequests = !!internal?.canReviewChanges && filter.tab === "department-requests";
     const slotsView = !publicView && filter.tab === "slots";
     const workspaceView = requestsView || slotsView;
     const reader = !publicView && !admin && (student || teacher) && !managesSchedule;
@@ -176,7 +175,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const currentView = upcoming ?? (groupView ? "groups" : personal ? "mine" : "all");
     const general = !publicView && currentView === "all";
     const visibleTransfers = !mobileDayView ? transfers : general ? transfers.filter(event => event.details?.date === activeDay) : [];
-    const changeTab = (tab?: "requests" | "slots") => {
+    const changeTab = (tab?: typeof filter.tab) => {
         const params = new URLSearchParams(search);
         if (tab) params.set("tab", tab);
         else params.delete("tab");
@@ -355,7 +354,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             isEmpty={!!state && !internal?.canSearchSlots}
             empty={<p className="text-sm text-muted-foreground">Подбор слотов недоступен для вашей учётной записи.</p>}>
             {internal?.canSearchSlots && catalog && <SchedulaSlots catalog={catalog} initialDate={filter.day ?? initialDay}
-                initialRoomId={filter.roomId} onSubmitted={() => { setDepartmentRequests(false); changeTab("requests"); }} />}
+                initialRoomId={filter.roomId} onSubmitted={() => changeTab("requests")} />}
         </CommonControlState>
     </div>;
     if (requestsView) return <div data-schedula className="min-w-0 space-y-5">
@@ -367,13 +366,13 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             empty={<p className="text-sm text-muted-foreground">Заявки недоступны для вашей учётной записи.</p>}>
             {internal?.canReviewChanges && <div role="group" aria-label="Источник заявок" className="mb-4 flex flex-wrap gap-2">
                 <SectionButton active={!departmentRequests}
-                    onClick={() => setDepartmentRequests(false)}>Индивидуальные заявки</SectionButton>
+                    onClick={() => { if (departmentRequests) changeTab("requests"); }}>Индивидуальные заявки</SectionButton>
                 <SectionButton active={departmentRequests}
-                    onClick={() => setDepartmentRequests(true)}>Заявки кафедр</SectionButton>
+                    onClick={() => { if (!departmentRequests) changeTab("department-requests"); }}>Заявки кафедр</SectionButton>
             </div>}
-            {internal?.canOpenChangeQueue && (internal.canReviewChanges && departmentRequests ?
-                <SchedulaChangeQueue key="departments" departmentId={0} onCalendarChange={reload} /> :
-                <SchedulaChangeQueue key="individual" canSubmit={teacher && internal.canRequestChange}
+            {internal?.canOpenChangeQueue && (departmentRequests ?
+                <SchedulaChangeQueue key={locationKey} departmentId={0} onCalendarChange={reload} /> :
+                <SchedulaChangeQueue key={locationKey} canSubmit={teacher && internal.canRequestChange}
                     initialDate={filter.day ?? initialDay} onCalendarChange={reload} />)}
         </CommonControlState>
     </div>;

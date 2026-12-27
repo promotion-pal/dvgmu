@@ -16,6 +16,28 @@ import (
 	rpc "fesmu/contract/schedula/service"
 )
 
+type inboxDirectory struct {
+	roster    func(context.Context, string, int32) ([]string, error)
+	reviewers []service.Actor
+	author    service.Actor
+}
+
+func (d inboxDirectory) Roster(ctx context.Context, group string, course int32) ([]string, error) {
+	return d.roster(ctx, group, course)
+}
+
+func (d inboxDirectory) Instructors(_ context.Context, ids []string) ([]string, error) {
+	return ids, nil
+}
+
+func (d inboxDirectory) Reviewers(context.Context, models.ChangeReviewStep) ([]service.Actor, error) {
+	return d.reviewers, nil
+}
+
+func (d inboxDirectory) Author(context.Context, string) (service.Actor, error) {
+	return d.author, nil
+}
+
 func TestScheduleInbox(t *testing.T) {
 	db := testDatabase(t)
 	ctx := t.Context()
@@ -50,27 +72,39 @@ func TestScheduleInbox(t *testing.T) {
 	must(err)
 	change.EventID = &saved[0].Id
 	change.EventRevision = saved[0].Revision
+	change.After.ID, change.After.Revision = saved[0].Id, saved[0].Revision+1
 	must(db.Create(&change).Error)
 	var count int64
-	must(db.Table("inbox_outbox").Count(&count).Error)
-	if count != 0 {
+	must(db.Table("inbox_outbox").Where("event_key = 'review:change:0'").Count(&count).Error)
+	if count != 1 {
+		t.Fatal("missing review job")
+	}
+	resolve := svc.ChangeAlerts(inboxDirectory{})
+	job := inboxdelivery.Event{Key: "change:change", Target: "change"}
+	premature, err := resolve(ctx, job)
+	must(err)
+	if len(premature) != 0 {
 		t.Fatal("sent before approval")
 	}
-	must(db.Exec("UPDATE changes SET status=2,decided_at=now() WHERE id='change'").Error)
-	must(db.Table("inbox_outbox").Count(&count).Error)
+	must(db.Exec("UPDATE events SET status=2, revision=revision+1 WHERE id=?", saved[0].Id).Error)
+	must(db.Exec("UPDATE changes SET status=2,reviewer_id='reviewer',decided_at=now() WHERE id='change'").Error)
+	must(db.Table("inbox_outbox").Where("target = 'change'").Count(&count).Error)
 	if count != 1 {
 		t.Fatal("missing approved change")
 	}
-	alerts, err := svc.ChangeAlerts(func(_ context.Context, group string, course int32) ([]string, error) {
+	alerts, err := svc.ChangeAlerts(inboxDirectory{roster: func(_ context.Context, group string, course int32) ([]string, error) {
 		if group != "101" || course != 1 {
 			t.Fatal("wrong cohort")
 		}
 		return []string{"member", "other", "expired"}, nil
-	})(ctx, inboxdelivery.Event{Target: "change"})
+	}})(ctx, job)
 	must(err)
 	var got []string
 	for _, a := range alerts {
 		got = append(got, a.RecipientUuid)
+		if strings.Contains(a.CurrentSlot, "Заявка согласована") != (a.RecipientUuid == "author") {
+			t.Fatal("only author should see decision", a)
+		}
 		if !a.ArchiveAt.AsTime().Equal(day.Add(645*time.Minute)) || a.TargetId != saved[0].Id || a.Period != "2026-12-01" || strings.Contains(a.CurrentSlot+a.PreviousSlot, "private") || !strings.Contains(a.CurrentSlot, "Замена преподавателя") || !strings.Contains(a.PreviousSlot, "01.12.2026 10:00–10:45 101") {
 			t.Fatal(a)
 		}

@@ -5,6 +5,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { createSchedulaServer } from "./schedula-vite.ts";
 
+test("inbox links distinguish a lesson, a day and the three Schedula queues", async () => {
+    const vite = await createSchedulaServer();
+    const { schedulePath } = await vite.ssrLoadModule("/src/widgets/notifications/notifications.utils.ts");
+    const day = "2026-12-24";
+    const calendar = "/lk/schedula?from=2026-12-24&to=2026-12-24&day=2026-12-24";
+    assert.equal(schedulePath("day", day), calendar);
+    assert.equal(schedulePath("lesson&2", day), calendar + "#event=lesson%262");
+    assert.equal(schedulePath("requests", ""), "/lk/schedula?tab=requests");
+    assert.equal(schedulePath("department-requests", ""), "/lk/schedula?tab=department-requests");
+    assert.equal(schedulePath("transfers:30", ""), "/lk/schedula/planner?stage=department&tab=transfers&department=30");
+    for (const id of ["legacy", "transfers:0", "transfers:30&tab=rooms"]) {
+        assert.equal(schedulePath(id, ""), "/lk/schedula");
+    }
+});
+
 test("the public timetable and collection form remain accessible without signing in", async () => {
     const vite = await createSchedulaServer();
     const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
