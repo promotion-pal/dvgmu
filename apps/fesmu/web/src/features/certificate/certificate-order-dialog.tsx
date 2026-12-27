@@ -85,14 +85,14 @@ export function CertificateOrderDialog({
 }: {
   service: Service;
   onOrdered?: () => void;
-  onClose: () => void;
+  onClose: (refreshCatalog: boolean) => void;
 }) {
   const { step, order, receipt } = useCertificateOrder(onOrdered);
   const [delivery, setDelivery] = useState<Delivery>(service.paper ? "paper" : "electronic");
   const [copies, setCopies] = useState(1);
   const valid = service[delivery] && (delivery === "electronic" || validCopies(copies));
   const handleOpenChange = (open: boolean) => {
-    if (!open && step !== "loading") onClose();
+    if (!open && step !== "loading") onClose(step === "stale");
   };
   const handleSubmit = () => {
     if (valid && step === "idle") void order(service, delivery === "paper" ? copies : 1, delivery);
@@ -113,7 +113,7 @@ export function CertificateOrderDialog({
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="outline" onClick={() => onClose()}>
+              <Button variant="outline" onClick={() => handleOpenChange(false)}>
                 Закрыть
               </Button>
               {ENV.LOCAL_TASKS && (
@@ -121,6 +121,16 @@ export function CertificateOrderDialog({
                   <Link to={ROUTE.MY_TASKS + (receipt ? "?certificate=" + receipt.id : "")}>Открыть заявку</Link>
                 </Button>
               )}
+            </DialogFooter>
+          </>
+        ) : step === "stale" ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Условия заказа изменились</DialogTitle>
+              <DialogDescription>Закройте форму, чтобы обновить каталог, и выберите услугу заново.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button onClick={() => handleOpenChange(false)}>Отмена</Button>
             </DialogFooter>
           </>
         ) : (

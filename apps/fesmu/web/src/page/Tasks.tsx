@@ -255,7 +255,12 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   </Button>
                 )}
               </div>
-              {chosen && <CertificateOrderDialog service={chosen} onClose={() => choose(undefined)} />}
+              {chosen && (
+                <CertificateOrderDialog service={chosen} onClose={(refreshCatalog) => {
+                  choose(undefined);
+                  if (refreshCatalog) retry();
+                }} />
+              )}
               {sections.map(({ direction, services }) => (
                 <div key={String(direction.id)}>
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>

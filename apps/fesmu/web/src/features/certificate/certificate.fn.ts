@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { ConnectError, createClient } from "@connectrpc/connect";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { CertificateOrderStatus, CertificateService } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
@@ -40,7 +40,7 @@ const CERTIFICATE_STATUS: Record<CertificateOrderStatus, { label: string; hint: 
   [CertificateOrderStatus.CANCELLED]: { label: "Отклонена", hint: "Исполнитель отклонил заказ.", tone: "destructive" },
 };
 
-type CertificateOrderStep = "idle" | "loading" | "done";
+type CertificateOrderStep = "idle" | "loading" | "done" | "stale";
 
 /** Самостоятельный заказ возвращает квитанцию без файла. */
 const useCertificateOrder = (onOrdered?: () => void) => {
@@ -64,9 +64,9 @@ const useCertificateOrder = (onOrdered?: () => void) => {
       onOrdered?.();
       return true;
     } catch (error) {
-      console.error("Ошибка при заказе справки:", error);
-      toast.error(ConnectError.from(error).rawMessage || "Произошла ошибка при заказе справки");
-      setStep("idle");
+      const { code, rawMessage } = ConnectError.from(error);
+      toast.error(rawMessage || "Произошла ошибка при заказе справки");
+      setStep(code === Code.FailedPrecondition ? "stale" : "idle");
       return false;
     }
   };

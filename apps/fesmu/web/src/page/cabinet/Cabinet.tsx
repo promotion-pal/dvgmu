@@ -122,7 +122,7 @@ export function StudentCabinet() {
               ))}
               {catalog.error ? (
                 <p role="alert" className="text-destructive">
-                  Каталог услуг недоступен
+                  Каталог услуг недоступен <Button variant="link" onClick={catalog.retry}>Повторить</Button>
                 </p>
               ) : !catalog.items ? (
                 <p role="status">Загружаем услуги…</p>
@@ -213,7 +213,10 @@ export function StudentCabinet() {
         <CertificateOrderDialog
           service={chosen}
           onOrdered={ENV.LOCAL_TASKS ? undefined : () => void mine.fetch()}
-          onClose={() => choose(undefined)}
+          onClose={(refreshCatalog) => {
+            choose(undefined);
+            if (refreshCatalog) catalog.retry();
+          }}
         />
       )}
     </CommonWrapper>

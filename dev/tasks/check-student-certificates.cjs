@@ -41,6 +41,8 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         createdAt: new Date().toISOString(),
       };
       const old = { ...order, id: "701", status: 2 };
+      const attempts = [];
+      let catalogReads = 0;
       let registered = false,
         confirmations = 0,
         submissions = 0,
@@ -56,6 +58,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             json = { directions: [{ id: "1", name: "Справки", active: true }] };
             break;
           case "ListRequestServices":
+            catalogReads++;
             json = {
               services: [
                 service, electronic, paper,
@@ -69,6 +72,18 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           case "CertificateOrder": {
             const body = r.request().postDataJSON();
             assert(!("type" in body));
+            if (body.serviceId === paper.id) {
+              attempts.push([body.versionId, body.deliveryMethod, body.copies]);
+              if (body.versionId !== paper.publishedVersionId) {
+                return r.fulfill({
+                  status: 400,
+                  json: { code: "failed_precondition", message: "Шаблон изменился, откройте форму заново" },
+                });
+              }
+              json = { success: true, order: { ...order, id: "703", serviceId: paper.id, serviceName: paper.name,
+                versionId: body.versionId, deliveryMethod: body.deliveryMethod, copies: body.copies } };
+              break;
+            }
             assert.equal(body.versionId, service.publishedVersionId);
             if (body.serviceId === electronic.id) {
               assert.equal(body.deliveryMethod, "electronic");
@@ -133,6 +148,25 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       await button("Отправить заявку").click();
       await dlg.getByRole("link", { name: "Открыть заявку" }).waitFor();
       assert.equal(electronicSubmissions, 1);
+      await page.keyboard.press("Escape");
+      await dlg.waitFor({ state: "detached" });
+      await button(`Заказать справку «${paper.name}»`).click();
+      await dlg.locator("input[type=number]").fill("3");
+      const previousReads = catalogReads;
+      Object.assign(paper, { publishedVersionId: "102", paper: false, electronic: true });
+      await button("Отправить заявку").click();
+      await dlg.getByText("Условия заказа изменились").waitFor();
+      await button("Отмена").click();
+      await dlg.waitFor({ state: "detached" });
+      await button(`Заказать справку «${paper.name}»`).click();
+      assert(catalogReads > previousReads);
+      assert.equal(await dlg.getByRole("radio").count(), 1);
+      assert(await dlg.getByRole("radio", { name: "Электронная справка" }).isChecked());
+      assert.equal(await dlg.locator("input[type=number]").count(), 0);
+      assert.deepEqual(attempts, [["101", "paper", 3]]);
+      await button("Отправить заявку").click();
+      await dlg.getByRole("link", { name: "Открыть заявку" }).waitFor();
+      assert.deepEqual(attempts, [["101", "paper", 3], ["102", "electronic", 1]]);
       await page.keyboard.press("Escape");
       await dlg.waitFor({ state: "detached" });
       await button(`Заказать справку «${service.name}»`).click();

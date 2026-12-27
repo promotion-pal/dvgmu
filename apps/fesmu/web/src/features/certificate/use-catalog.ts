@@ -10,6 +10,12 @@ export function canOrderCertificate(service: Service) {
 export function useCatalog(enabled: boolean) {
   const [items, setItems] = useState<Service[]>();
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  function retry() {
+    setItems(undefined);
+    setError(false);
+    setAttempt((previous) => previous + 1);
+  }
   useEffect(() => {
     if (!enabled) return;
     let controller = new AbortController();
@@ -34,6 +40,6 @@ export function useCatalog(enabled: boolean) {
       controller.abort();
       window.removeEventListener("focus", load);
     };
-  }, [enabled]);
-  return { items, error };
+  }, [enabled, attempt]);
+  return { items, error, retry };
 }
