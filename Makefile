@@ -100,10 +100,10 @@ fesmu-update:
 up:
 	@for s in $(SERVICES); do \
 		if [ "$$s" = fesmu ]; then \
-			[ -d apps/fesmu/api/db ] || echo "⚠️  нет apps/fesmu/api/db — базы fesmu будут новые, пустые"; \
+			[ -d "apps/fesmu/api/db/$${STAND:-.}" ] || echo "⚠️  нет apps/fesmu/api/db/$${STAND:-.} — базы fesmu будут новые, пустые"; \
 			echo "$(CYAN)== fesmu: базы, api и веб$(NC)"; (cd apps/fesmu && docker compose --env-file "$(ROOT_ENV)" up -d --build) || exit 1; \
 		else \
-			[ "$$s" != mdm ] || [ -d services/mdm/db ] || echo "⚠️  нет services/mdm/db — база mdm будет новая, пустая"; \
+			[ "$$s" != mdm ] || [ -d "services/mdm/db/$${STAND:-.}" ] || echo "⚠️  нет services/mdm/db/$${STAND:-.} — база mdm будет новая, пустая"; \
 			echo "$(CYAN)== $$s$(NC)"; (cd services/$$s && docker compose --env-file "$(ROOT_ENV)" up -d --build) || exit 1; \
 		fi; \
 		docker builder prune -af >/dev/null; \

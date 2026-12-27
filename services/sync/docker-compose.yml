@@ -1,18 +1,18 @@
 # STAND пустой (прод) → проект "sync", контейнер dvgmu_apps_sync_api, mdm прода.
 # STAND=3_0 (стенд)   → проект dvgmu_apps_3_0_sync и mdm стенда. См. docs/stand.md.
-name: ${STAND:+dvgmu_apps_${STAND}_}sync
+name: ${STAND:+dvgmu_${STAND}_}sync
 
 services:
   # Ключ сервиса ≠ имени контейнера: имя сервиса — DNS-алиас в traefik-network.
   sync_api:
-    container_name: "dvgmu_apps${STAND:+_${STAND}}_sync_api"
+    container_name: "${SYNC_API_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND}}_sync_api}"
     build:
       context: "./api"
       dockerfile: "Dockerfile"
     restart: unless-stopped
     environment:
       SYNC_INTERVAL: ${SYNC_INTERVAL:-1h}
-      MDM_SERVICE_URL: ${MDM_SERVICE_URL:-http://dvgmu_apps${STAND:+_${STAND}}_mdm_api:4000}
+      MDM_SERVICE_URL: ${MDM_SERVICE_URL:-http://dvgmu${STAND:+_${STAND}}_mdm_api:4000}
       MDM_INTERNAL_TOKEN: ${MDM_INTERNAL_TOKEN}
       AUTH_LDAP_URL: ${AUTH_LDAP_URL}
       AUTH_LDAP_START_TLS: ${AUTH_LDAP_START_TLS:-false}

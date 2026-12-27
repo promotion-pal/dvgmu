@@ -1,8 +1,8 @@
-name: dvgmu_apps${STAND:+_${STAND:-}}_schedula
+name: ${SCHEDULA_PROJECT_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_schedula}
 
 services:
   schedula_db:
-    container_name: dvgmu_apps${STAND:+_${STAND:-}}_schedula_db
+    container_name: ${SCHEDULA_DB_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_schedula_db}
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${SCHEDULA_DB_USER:-schedula}
@@ -19,7 +19,7 @@ services:
       retries: 10
 
   schedula_api:
-    container_name: dvgmu_apps${STAND:+_${STAND:-}}_schedula_api
+    container_name: ${SCHEDULA_API_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_schedula_api}
     build:
       context: "../.."
       dockerfile: "services/schedula/api/Dockerfile"
@@ -55,3 +55,4 @@ networks:
 
 volumes:
   schedula_pgdata:
+    name: ${SCHEDULA_DB_VOLUME_NAME:-dvgmu_apps_schedula_schedula_pgdata}

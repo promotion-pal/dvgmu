@@ -1,13 +1,15 @@
+name: ${ANALYTICS_PROJECT_NAME:-analytics}
+
 services:
-  dvgmu_apps_analytic_db:
-    container_name: "dvgmu_apps_analytic_db"
+  analytic_db:
+    container_name: "${ANALYTICS_DB_CONTAINER_NAME:-dvgmu_apps_analytic_db}"
     image: postgres:17
     environment:
       POSTGRES_USER: ${ANALYTICS_DB_USER}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD}
       POSTGRES_DB: ${ANALYTICS_DB_NAME}
     volumes:
-      - dvgmu_apps_analytic_pgdata:/var/lib/postgresql/data
+      - analytic_pgdata:/var/lib/postgresql/data
     networks:
       - traefik-network
     restart: unless-stopped
@@ -17,18 +19,18 @@ services:
       timeout: 3s
       retries: 10
 
-  dvgmu_apps_analytic_api:
-    container_name: "dvgmu_apps_analytic_api"
+  analytic_api:
+    container_name: "${ANALYTICS_API_CONTAINER_NAME:-dvgmu_apps_analytic_api}"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/analytics/api/Dockerfile"
       network: host
     restart: unless-stopped
     depends_on:
-      dvgmu_apps_analytic_db:
+      analytic_db:
         condition: service_healthy
     environment:
-      DB_HOST: dvgmu_apps_analytic_db
+      DB_HOST: ${ANALYTICS_DB_CONTAINER_NAME:-dvgmu_apps_analytic_db}
       DB_PORT: "5432"
       DB_USER: ${ANALYTICS_DB_USER}
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD}
@@ -52,4 +54,5 @@ networks:
     external: true
 
 volumes:
-  dvgmu_apps_analytic_pgdata:
+  analytic_pgdata:
+    name: ${ANALYTICS_DB_VOLUME_NAME:-analytics_dvgmu_apps_analytic_pgdata}

@@ -1,15 +1,12 @@
-# Один файл и для прода, и для тестового стенда рядом с ним.
-# STAND пустой (прод) → проект "auth", контейнеры dvgmu_apps_auth_*, роутер auth-secure.
-# STAND=3_0 (стенд)   → проект dvgmu_apps_3_0_auth, контейнеры dvgmu_apps_3_0_auth_*,
-#                       свой том БД и свой домен AUTH_DOMAIN. См. README → «Тестовый стенд».
-name: ${STAND:+dvgmu_apps_${STAND}_}auth
+# Один файл для прода и отдельного dev-стенда.
+# STAND пустой сохраняет production project/container/volume names.
+# STAND=dev берёт dev-имена из корневого .env и отдельный проект/том.
+name: ${STAND:+dvgmu_${STAND}_}auth
 
 services:
-  # Ключи сервисов (auth_api/auth_db) намеренно НЕ совпадают с именами
-  # контейнеров: имя сервиса — DNS-алиас в traefik-network, и у стенда оно
-  # не должно перехватывать прод-имя dvgmu_apps_auth_api.
+  # Ключи сервисов остаются DNS-алиасами внутри Compose-сети.
   auth_api:
-    container_name: "dvgmu_apps${STAND:+_${STAND}}_auth_api"
+    container_name: "${AUTH_API_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND}}_auth_api}"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/auth/api/Dockerfile"
@@ -58,7 +55,7 @@ services:
       AUTH_ADFS_INSECURE_SKIP_VERIFY: ${AUTH_ADFS_INSECURE_SKIP_VERIFY:-false}
       AUTH_ADFS_TIMEOUT: ${AUTH_ADFS_TIMEOUT:-10s}
       # Токены fesmu (только для связанных с MDM)
-      AUTH_MDM_SERVICE_URL: ${AUTH_MDM_SERVICE_URL:-http://dvgmu_apps${STAND:+_${STAND}}_mdm_api:4000}
+      AUTH_MDM_SERVICE_URL: ${AUTH_MDM_SERVICE_URL:-http://dvgmu${STAND:+_${STAND}}_mdm_api:4000}
       AUTH_JWT_SIGNING_KEY_PEM: ${AUTH_JWT_SIGNING_KEY_PEM}
       AUTH_ACCESS_TTL: ${AUTH_ACCESS_TTL:-15m}
       AUTH_REFRESH_TTL: ${AUTH_REFRESH_TTL:-720h}
@@ -110,7 +107,7 @@ services:
 
   auth_db:
     image: "postgres:17-alpine"
-    container_name: "dvgmu_apps${STAND:+_${STAND}}_auth_db"
+    container_name: "${AUTH_DB_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND}}_auth_db}"
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${AUTH_DB_USER:-auth}
@@ -118,8 +115,7 @@ services:
       POSTGRES_DB: ${AUTH_DB_NAME:-auth}
       TZ: ${AUTH_TZ:-Asia/Vladivostok}
     volumes:
-      # Полное имя тома = <проект>_dvgmu_apps_auth_pgdata: у прода
-      # auth_dvgmu_apps_auth_pgdata (как сейчас), у стенда — своё.
+      # Имя тома в dev задаётся AUTH_DB_VOLUME_NAME из корневого .env.
       - "dvgmu_apps_auth_pgdata:/var/lib/postgresql/data"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER:-auth} -d ${AUTH_DB_NAME:-auth}"]
@@ -135,3 +131,4 @@ networks:
 
 volumes:
   dvgmu_apps_auth_pgdata:
+    name: ${AUTH_DB_VOLUME_NAME:-auth_dvgmu_apps_auth_pgdata}

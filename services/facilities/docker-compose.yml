@@ -1,8 +1,8 @@
-name: dvgmu_apps${STAND:+_${STAND:-}}_facilities
+name: ${FACILITIES_PROJECT_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_facilities}
 
 services:
   facilities_db:
-    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_db
+    container_name: ${FACILITIES_DB_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_facilities_db}
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${FACILITIES_DB_USER:-facilities}
@@ -19,7 +19,7 @@ services:
       retries: 10
 
   facilities_api:
-    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_api
+    container_name: ${FACILITIES_API_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND:-}}_facilities_api}
     build:
       context: "../.."
       dockerfile: "services/facilities/api/Dockerfile"
@@ -49,3 +49,4 @@ networks:
 
 volumes:
   facilities_pgdata:
+    name: ${FACILITIES_DB_VOLUME_NAME:-dvgmu_apps_facilities_facilities_pgdata}

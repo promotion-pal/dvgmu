@@ -1,6 +1,8 @@
+name: ${NOTIFICATION_PROJECT_NAME:-notification}
+
 services:
-  dvgmu_apps_notification_api:
-    container_name: "dvgmu_apps_notification_api"
+  notification_api:
+    container_name: "${NOTIFICATION_API_CONTAINER_NAME:-dvgmu_apps_notification_api}"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/notification/api/Dockerfile"

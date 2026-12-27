@@ -1,15 +1,11 @@
-# Один файл и для прода, и для тестового стенда рядом с ним.
-# STAND пустой (прод) → проект "mdm", контейнеры dvgmu_apps_mdm_*.
-# STAND=3_0 (стенд)   → проект dvgmu_apps_3_0_mdm, контейнеры dvgmu_apps_3_0_mdm_*.
-# Данные БД — ./db рядом с этим файлом, у стенда это своя папка.
-name: ${STAND:+dvgmu_apps_${STAND}_}mdm
+# Один файл для прода и отдельного dev-стенда.
+# STAND=dev берёт dev-имена из корневого .env и хранит БД в ./db/dev.
+name: ${STAND:+dvgmu_${STAND}_}mdm
 
 services:
-  # Ключи сервисов (mdm_api/mdm_db) намеренно НЕ совпадают с именами
-  # контейнеров: имя сервиса — DNS-алиас в traefik-network, и у стенда оно
-  # не должно перехватывать прод-имя dvgmu_apps_mdm_api.
+  # Ключи сервисов остаются DNS-алиасами внутри Compose-сети.
   mdm_api:
-    container_name: "dvgmu_apps${STAND:+_${STAND}}_mdm_api"
+    container_name: "${MDM_API_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND}}_mdm_api}"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/mdm/api/Dockerfile"
@@ -34,14 +30,14 @@ services:
         condition: service_healthy
 
   mdm_db:
-    container_name: "dvgmu_apps${STAND:+_${STAND}}_mdm_db"
+    container_name: "${MDM_DB_CONTAINER_NAME:-dvgmu_apps${STAND:+_${STAND}}_mdm_db}"
     image: postgres:17
     environment:
       POSTGRES_DB: ${MDM_DB_NAME}
       POSTGRES_USER: ${MDM_DB_USER}
       POSTGRES_PASSWORD: ${MDM_DB_PASSWORD}
     volumes:
-      - ./db:/var/lib/postgresql/data
+      - ./db${STAND:+/${STAND}}:/var/lib/postgresql/data
     restart: unless-stopped
     networks:
       - default

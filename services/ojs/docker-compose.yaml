@@ -1,9 +1,9 @@
-name: ojs
+name: ${OJS_PROJECT_NAME:-ojs}
 
 services:
   db:
     image: mariadb:11.4
-    container_name: ojs_db
+    container_name: ${OJS_DB_CONTAINER_NAME:-ojs_db}
     environment:
       MARIADB_ROOT_PASSWORD: ${OJS_DB_ROOT_PASSWORD:-ojs}
       MARIADB_DATABASE: ${OJS_DB_NAME:-ojs}
@@ -23,7 +23,7 @@ services:
   app:
     image: pkpofficial/ojs:${OJS_IMAGE_TAG:-latest}
     platform: linux/amd64
-    container_name: ojs_app
+    container_name: ${OJS_APP_CONTAINER_NAME:-ojs_app}
     depends_on:
       db:
         condition: service_healthy
@@ -67,7 +67,7 @@ services:
   cron:
     image: pkpofficial/ojs:${OJS_IMAGE_TAG:-latest}
     platform: linux/amd64
-    container_name: ojs_cron
+    container_name: ${OJS_CRON_CONTAINER_NAME:-ojs_cron}
     depends_on:
       app:
         condition: service_started

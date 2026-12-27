@@ -1,6 +1,8 @@
+name: ${TASKS_PROJECT_NAME:-tasks}
+
 services:
   dvgmu_tasks_db:
-    container_name: dvgmu_tasks_db
+    container_name: ${TASKS_DB_CONTAINER_NAME:-dvgmu_tasks_db}
     image: postgres:17
     environment:
       POSTGRES_USER: ${TASKS_POSTGRES_USER:-tasks}
@@ -16,7 +18,7 @@ services:
       retries: 10
 
   dvgmu_tasks_api:
-    container_name: "dvgmu_tasks_api"
+    container_name: ${TASKS_API_CONTAINER_NAME:-dvgmu_tasks_api}
     build:
       context: "../.."
       dockerfile: "services/tasks/Dockerfile"
@@ -50,3 +52,4 @@ networks:
 
 volumes:
   dvgmu_tasks_pgdata:
+    name: ${TASKS_DB_VOLUME_NAME:-tasks_dvgmu_tasks_pgdata}

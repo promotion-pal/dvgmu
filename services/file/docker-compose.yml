@@ -1,13 +1,15 @@
+name: ${FILE_PROJECT_NAME:-file}
+
 services:
-  dvgmu_apps_file_db:
-    container_name: "dvgmu_apps_file_db"
+  file_db:
+    container_name: "${FILE_DB_CONTAINER_NAME:-dvgmu_apps_file_db}"
     image: postgres:17
     environment:
       POSTGRES_USER: ${FILE_DB_USER}
       POSTGRES_PASSWORD: ${FILE_DB_PASSWORD}
       POSTGRES_DB: ${FILE_DB_NAME}
     volumes:
-      - dvgmu_file_pgdata:/var/lib/postgresql/data
+      - file_pgdata:/var/lib/postgresql/data
     networks:
       - traefik-network
     restart: unless-stopped
@@ -17,18 +19,18 @@ services:
       timeout: 3s
       retries: 10
 
-  dvgmu_apps_file_api:
-    container_name: "dvgmu_apps_file_api"
+  file_api:
+    container_name: "${FILE_API_CONTAINER_NAME:-dvgmu_apps_file_api}"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/file/api/Dockerfile"
       network: host
     restart: unless-stopped
     depends_on:
-      dvgmu_apps_file_db:
+      file_db:
         condition: service_healthy
     environment:
-      DB_HOST: dvgmu_apps_file_db
+      DB_HOST: ${FILE_DB_CONTAINER_NAME:-dvgmu_apps_file_db}
       DB_PORT: 5432
       DB_USER: ${FILE_DB_USER}
       DB_PASSWORD: ${FILE_DB_PASSWORD}
@@ -41,7 +43,7 @@ services:
       WORD_TEMPLATES_DIR: /app/docs
       TZ: ${FILE_TZ:-Asia/Vladivostok}
     volumes:
-      - dvgmu_file_storage:/data/files
+      - file_storage:/data/files
       - ./docs:/app/docs:ro
     networks:
       - traefik-network
@@ -52,4 +54,7 @@ networks:
 
 volumes:
   dvgmu_file_pgdata:
-  dvgmu_file_storage:
+  file_storage:
+    name: ${FILE_STORAGE_VOLUME_NAME:-file_dvgmu_file_storage}
+  file_pgdata:
+    name: ${FILE_DB_VOLUME_NAME:-file_dvgmu_file_pgdata}
