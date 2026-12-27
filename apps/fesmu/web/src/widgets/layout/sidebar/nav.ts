@@ -29,7 +29,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "Студенту",
         items: [
             { title: "Мои тесты и ГИА", url: ROUTE.EXAM_TEST, icon: GraduationCapIcon, roles: [...ACCESS.STUDENT] },
-            { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
+            ...(!ENV.LOCAL_TASKS ? [
+                { title: "Заказать справку", url: ROUTE.MY.CERTIFICATE, icon: FileTextIcon, roles: [...ACCESS.STUDENT] },
+            ] : []),
         ],
     },
     {

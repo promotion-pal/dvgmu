@@ -5,7 +5,7 @@ import {
   type CertificateOrderEntry as Order,
 } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { toast } from "sonner";
-import { certificateClient, CERTIFICATE_STATUS } from "@/features/certificate/certificate.fn";
+import { certificateClient, certificateStatus } from "@/features/certificate/certificate.fn";
 import { taskClient, taskCallOptions } from "@/features/tasks/api";
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
@@ -89,7 +89,7 @@ export function CertificateRequest({ order, onIssued }: Props) {
           </Dialog>
         </>
       )}
-      {ready && !paper && <p>Справка подготовлена. Уточните в деканате, как её получить.</p>}
+      {ready && !paper && <p>{certificateStatus(order).hint}</p>}
       {order.status === Status.CANCELLED && order.cancelReason && <p>Причина отказа — {order.cancelReason}</p>}
       {order.status === Status.ISSUED && order.issuedAt && (
         <p>
@@ -101,10 +101,10 @@ export function CertificateRequest({ order, onIssued }: Props) {
 }
 
 export function CertificateBadge({ order }: { order: Order }) {
-  const status = CERTIFICATE_STATUS[order.status];
+  const status = certificateStatus(order);
   return (
     <Badge variant={status.tone}>
-      {order.deliveryMethod === "electronic" && order.status === Status.READY ? "Подготовлена" : status.label}
+      {status.label}
     </Badge>
   );
 }

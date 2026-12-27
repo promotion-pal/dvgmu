@@ -1,3 +1,4 @@
+import { requestDialog, requestHeader, requestBody, requestFooter } from "@/features/tasks/request-layout";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Kind } from "./use-catalog";
@@ -42,7 +43,7 @@ export function CertificateOrderDialog({
   };
   return (
     <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className={step === "idle" ? requestDialog : undefined} showCloseButton={step !== "loading"}>
         {step === "loading" ? (
           <CommonLoadingOverlay title="Отправляем заказ..." description="Регистрируем заказ справки" />
         ) : step === "done" ? (
@@ -68,15 +69,15 @@ export function CertificateOrderDialog({
           </>
         ) : (
           <>
-            <DialogHeader>
-              <DialogTitle>Заказ справки</DialogTitle>
+            <DialogHeader className={requestHeader}>
+              <DialogTitle className="text-xl font-semibold sm:text-2xl">
+                {items.length === 1 ? "Справка " + initial.label.replace(/^./, c => c.toLowerCase()) : "Заказ справки"}
+              </DialogTitle>
               <DialogDescription>Выберите, как хотите получить справку.</DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-col gap-4">
-              {items.length === 1 ? (
-                <p className="font-medium">{initial.label}</p>
-              ) : (
+            <div className={requestBody + " flex flex-col gap-5"}>
+              {items.length > 1 && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="certificate-kind">Тип справки</Label>
                   <Select value={String(kind)} onValueChange={(value) => setKind(Number(value) as Kind["type"])}>
@@ -94,12 +95,12 @@ export function CertificateOrderDialog({
                 </div>
               )}
 
-              <fieldset className="flex flex-col gap-2 text-sm">
+              <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
                 <legend className="mb-2 font-medium">Способ получения</legend>
                 {(["paper", "electronic"] as const).map((method) => (
                   <label
                     key={method}
-                    className="portal-action-row flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3"
+                    className="portal-action-row border has-checked:border-primary has-checked:bg-muted flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3"
                   >
                     <input
                       type="radio"
@@ -135,8 +136,8 @@ export function CertificateOrderDialog({
               )}
             </div>
 
-            <DialogFooter>
-              <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            <DialogFooter className={requestFooter}>
+              <Button variant="ghost" onClick={() => handleOpenChange(false)}>
                 Отмена
               </Button>
               <Button disabled={!kind} onClick={handleSubmit}>

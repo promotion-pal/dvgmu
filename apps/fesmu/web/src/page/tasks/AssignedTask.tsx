@@ -1,3 +1,4 @@
+import { CertificateActions } from "./certificate-actions";
 import { ArrowLeftIcon } from "lucide-react";
 import type { CallOptions } from "@connectrpc/connect";
 import { useId, useState, type FormEvent } from "react";
@@ -64,7 +65,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
   const current = actions && actions.version === task?.version;
   const ordinary = current && !actions.stageCode;
   const canStart = ordinary && state.status === "ready" && state.data.canStart;
-  const canComplete = ordinary && state.status === "ready" && state.data.canComplete;
+  const canComplete = ordinary && state.status === "ready" && state.data.canComplete && !state.data.certificateOrder;
   const trimmed = result.trim();
   const length = Array.from(trimmed).length;
   const valid = length > 0 && length <= resultLimit && !trimmed.includes("\0");
@@ -166,9 +167,10 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
 
       {state.status === "ready" && task && (
         <TaskDetails data={state.data} executor>
+          {state.data.certificateOrder && <CertificateActions key={task.number} number={task.number} />}
           {!task.completedAt && current && ((ordinary && canComplete) || action?.issueResultPdf) && (
             <TaskPreparation
-              key={String(task.version)}
+              key={"preparation-" + task.version}
               uuid={uuid}
               version={task.version}
               result={ordinary ? trimmed : comment.trim() || action?.defaultResult || ""}
@@ -324,7 +326,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
               </form>
             </section>
           )}
-          <TaskReports key={String(task.version)} uuid={uuid} version={task.version} onRefresh={retry} />
+          <TaskReports key={"reports-" + task.version} uuid={uuid} version={task.version} onRefresh={retry} />
           {state.data.resultReturnReason && (
             <section aria-label="Причина возврата" className={`${dictionaryCard} space-y-2`}>
               <h2 className="text-lg font-semibold">Причина возврата</h2>

@@ -1,3 +1,4 @@
+import { PdfPreview } from "@/shared/components/pdf-preview";
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps, FC } from "react";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
@@ -17,7 +18,7 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { certificateClient, CERTIFICATE_STATUS } from "@/features/certificate/certificate.fn";
+import { certificateClient, certificateStatus } from "@/features/certificate/certificate.fn";
 import { Textarea } from "@/shared/ui/textarea";
 import { useCatalog } from "@/features/certificate/use-catalog";
 import { CERTIFICATE_TYPES, typeLabel } from "./certificate-journal.fn";
@@ -60,7 +61,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
             </TableHeader>
             <TableBody>
                 {list.map((order) => {
-                    const st = CERTIFICATE_STATUS[order.status];
+                    const st = certificateStatus(order);
                     const ordered = order.status === CertificateOrderStatus.ORDERED;
                     const ready = order.status === CertificateOrderStatus.READY;
                     const cancelled = order.status === CertificateOrderStatus.CANCELLED;
@@ -106,7 +107,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                                                 {ordered ? "Печать" : "Перепечатать"}
                                             </Button>
                                         )}
-                                        {ready && (
+                                        {ready && order.deliveryMethod !== "electronic" && (
                                             <Button size="sm" disabled={disabled} onClick={() => onIssue(order)}>
                                                 <CheckIcon className="size-4" />
                                                 Выдана
@@ -295,7 +296,8 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
     );
 };
 
-function PrintForm({ type, busy, onClose, onSubmit }: {
+function PrintForm({ type, busy, onClose, onSubmit, previewOrder }: {
+    previewOrder?: CertificateOrderEntry;
     type: FileGenerateType;
     busy: boolean;
     onClose: () => void;
@@ -318,22 +320,53 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
         return () => controller.abort();
     }, [type, attempt]);
 
+    const [preview, setPreview] = useState<Uint8Array>();
+    const [loadingPreview, setLoadingPreview] = useState(false);
+    const [previewError, setPreviewError] = useState("");
+    async function check(values: PrintValues) {
+        if (!previewOrder) return;
+        setLoadingPreview(true);
+        setPreviewError("");
+        try {
+            const result = await certificateClient.certificatePreview({ id: previewOrder.id, ...values }, { timeoutMs: 30000 });
+            if (!result.content.length) throw Error();
+            setPreview(result.content);
+        } catch {
+            setPreviewError("Не удалось открыть PDF. Проверьте поля и попробуйте ещё раз.");
+        } finally {
+            setLoadingPreview(false);
+        }
+    }
+
     const missing = form?.fields.filter(field => field.required && emptyPrintValue(form.manual[field.name])) ?? [];
     const unpublished = enrollment && form && !form.versionId;
-    const blocked = busy || !form || !!unpublished || missing.length > 0;
+    const blocked = busy || loadingPreview || !form || !!unpublished || missing.length > 0;
     return (
         <form className="grid min-w-0 gap-4" onSubmit={event => {
             event.preventDefault();
-            if (!blocked) void onSubmit(form?.versionId ? { versionId: form.versionId, manual: form.manual } : undefined);
+            if (blocked || !form) return;
+            if (previewOrder && form.versionId && !preview) {
+                void check({ manual: form.manual, versionId: form.versionId });
+                return;
+            }
+            void onSubmit(form?.versionId ? { versionId: form.versionId, manual: form.manual } : undefined);
         }}>
-            {unpublished ? (
+            {previewError && <p role="alert" className="text-sm text-destructive">{previewError}</p>}
+            {preview ? (
+                <>
+                    <p className="text-sm">{previewOrder?.deliveryMethod === "electronic"
+                        ? "После подтверждения вы скачаете PDF для подписания. Студент увидит статус «Ожидает подписи»."
+                        : "Это черновик. После подтверждения система присвоит номер, скачает PDF и сообщит студенту о готовности справки."}</p>
+                    <PdfPreview content={preview} title="Черновик справки" />
+                </>
+            ) : unpublished ? (
                 <p role="alert" className="text-destructive">Для справки о зачислении нет опубликованного шаблона. Обратитесь к администратору.</p>
             ) : (
                 <CommonControlState isLoading={!form} isError={failed} isEmpty={false} styleWrapper="min-h-0"
                     loading={<p role="status">Загружаем поля справки…</p>}
                     error={<CommonServiceError service="шаблонов" onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} />}>
                     {form && (form.fields.length ? (
-                        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-3">
+                        <fieldset disabled={busy || loadingPreview} className="grid min-w-0 grid-cols-1 gap-3">
                             {form.fields.map(field => (
                                 <div key={field.name} className="grid min-w-0 content-start gap-1.5">
                                     <span className="font-medium wrap-anywhere">{field.label}{field.required && " *"}</span>
@@ -349,7 +382,8 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
             )}
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Отмена</Button>
-                <Button type="submit" disabled={blocked}><PrinterIcon />{busy ? "Формируем…" : "Сформировать"}</Button>
+                {preview && <Button type="button" variant="outline" disabled={busy} onClick={() => setPreview(undefined)}>Изменить данные</Button>}
+                <Button type="submit" disabled={blocked}><PrinterIcon />{busy || loadingPreview ? "Формируем…" : preview ? "Оформить справку" : previewOrder && form?.versionId ? "Проверить PDF" : "Сформировать"}</Button>
             </DialogFooter>
         </form>
     );
@@ -363,12 +397,12 @@ function StudyPrintDialog({ order, busy, onClose, onSubmit }: {
 }) {
     return (
         <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-            <DialogContent>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Печать справки</DialogTitle>
+                    <DialogTitle>{order.status === CertificateOrderStatus.ORDERED ? "Подготовить справку" : "Повторная печать"}</DialogTitle>
                     <DialogDescription>{order.studentName} · {typeLabel(order.type)}</DialogDescription>
                 </DialogHeader>
-                <PrintForm key={order.id.toString()} type={order.type} busy={busy} onClose={onClose}
+                <PrintForm previewOrder={order.status === CertificateOrderStatus.ORDERED ? order : undefined} key={order.id.toString()} type={order.type} busy={busy} onClose={onClose}
                     onSubmit={async values => { if (await onSubmit(values)) onClose(); }} />
             </DialogContent>
         </Dialog>

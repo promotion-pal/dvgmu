@@ -32,7 +32,7 @@ const STATUS_LABEL = Object.fromEntries(
 
 const errorText = (error: unknown) => ConnectError.from(error).rawMessage;
 
-const useCertificateJournal = () => {
+const useCertificateJournal = (taskNumber?: string) => {
     const orders = useFetchState<CertificateOrderEntry>();
     const [status, setStatus] = useState<CertificateOrderStatus>(CertificateOrderStatus.ORDERED);
     const [busy, setBusy] = useState<bigint | null>(null);
@@ -43,8 +43,8 @@ const useCertificateJournal = () => {
         orders.setLoading(true);
         orders.setError(false);
         try {
-            const response = await certificateClient.certificateFetch({ status: next });
-            orders.setList(response.orders);
+            const response = await certificateClient.certificateFetch({ taskNumber, status: taskNumber ? CertificateOrderStatus.UNSPECIFIED : next });
+            orders.setList(response.orders.filter(order => !taskNumber || order.taskNumber === taskNumber));
             setScope({ all: response.allFaculties, faculties: response.faculties });
         } catch (error) {
             console.error("Ошибка при загрузке журнала справок:", error);
@@ -79,7 +79,7 @@ const useCertificateJournal = () => {
             const response = await certificateClient.certificatePrint({ id: order.id, ...values });
             downloadFile(response.fileName, response.content);
             if (order.status === CertificateOrderStatus.ORDERED) {
-                toast.success(`Готова к выдаче: ${order.studentName}. Студент увидит это в кабинете.`);
+                toast.success(order.deliveryMethod === "electronic" ? "Справка ожидает подписи" : `Готова к выдаче: ${order.studentName}. Студент увидит это в кабинете.`);
             }
         }, "Не удалось сформировать справку");
 

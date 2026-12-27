@@ -34,7 +34,7 @@ import type { Kind } from "@/features/certificate/use-catalog";
 export function StudentCabinet() {
   const { profile, student, status } = useLoadUser();
   const mine = useMyCertificates();
-  const catalog = useCatalog();
+  const catalog = useCatalog(!ENV.LOCAL_TASKS);
   const [chosen, choose] = useState<Kind>();
 
   useEffect(() => {
@@ -100,35 +100,37 @@ export function StudentCabinet() {
           </Card>
         )}
 
-        <Card className="p-5">
-          <CardHeader className="px-0 pt-0">
-            <CardTitle>Заказ справок</CardTitle>
-            <CardDescription>Выберите вид справки, затем укажите способ получения.</CardDescription>
-          </CardHeader>
-          <CardContent className="portal-pair px-0">
-            {catalog.active.map((item) => (
-              <div
-                key={item.type}
-                className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
-              >
-                <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-3">
-                  <FileTextIcon className="size-5 shrink-0 text-muted-foreground" />
-                  <p className="text-sm font-medium">{item.label}</p>
+        {!ENV.LOCAL_TASKS && (
+          <Card className="p-5">
+            <CardHeader className="px-0 pt-0">
+              <CardTitle>Заказ справок</CardTitle>
+              <CardDescription>Выберите вид справки, затем укажите способ получения.</CardDescription>
+            </CardHeader>
+            <CardContent className="portal-pair px-0">
+              {catalog.active.map((item) => (
+                <div
+                  key={item.type}
+                  className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border p-4"
+                >
+                  <div className="flex min-w-0 flex-[1_1_10rem] items-center gap-3">
+                    <FileTextIcon className="size-5 shrink-0 text-muted-foreground" />
+                    <p className="text-sm font-medium">{item.label}</p>
+                  </div>
+                  <Button aria-label={`Заказать справку «${item.label}»`} onClick={() => choose(item)}>
+                    Заказать
+                  </Button>
                 </div>
-                <Button aria-label={`Заказать справку «${item.label}»`} onClick={() => choose(item)}>
-                  Заказать
-                </Button>
-              </div>
-            ))}
-            {catalog.error ? (
-              <p role="alert" className="text-destructive">
-                Справочник недоступен
-              </p>
-            ) : (
-              !catalog.active.length && <p>Нет доступных видов справок</p>
-            )}
-          </CardContent>
-        </Card>
+              ))}
+              {catalog.error ? (
+                <p role="alert" className="text-destructive">
+                  Справочник недоступен
+                </p>
+              ) : (
+                !catalog.active.length && <p>Нет доступных видов справок</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {ENV.LOCAL_TASKS ? (
           <Button asChild variant="outline" className="w-fit">

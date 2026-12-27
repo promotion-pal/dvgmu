@@ -17,6 +17,7 @@ type TaskSummary = Pick<
   "uuid" | "number" | "title" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "createdAt" | "sla"
 > &
   Partial<Pick<MyTaskListItem, "updatedAt" | "action" | "resultExcerpt">> & {
+    queueCode?: string;
     assignmentOnly?: boolean;
     assigneeUuid?: string;
     assigneeFullName?: string;
@@ -38,6 +39,7 @@ type ListState<Cursor> = {
 let anchor: { key: string; id: string; depth: number } | undefined;
 
 export function TaskList<Cursor>({
+  queueNames,
   loadTasks,
   taskPath,
   search,
@@ -49,6 +51,7 @@ export function TaskList<Cursor>({
   onIssued,
   hasExtra,
 }: {
+  queueNames?: Map<string, string>;
   certificates?: Map<string, CertificateOrderEntry>;
   onIssued?: (id: bigint) => void;
   hasExtra?: boolean;
@@ -155,6 +158,13 @@ export function TaskList<Cursor>({
     <div className="space-y-3" aria-busy={state.status === "loading"}>
       <ul className="grid gap-3" aria-label="Список заявок">
         {state.tasks.map((task, index) => {
+          let cardSearch = search;
+          if (queueNames && task.queueCode) {
+            const params = new URLSearchParams(search);
+            params.set("queue", task.queueCode);
+            params.set("allQueues", "1");
+            cardSearch = params.toString();
+          }
           const order = certificates?.get(task.number);
           return (
             <Fragment key={task.uuid}>
@@ -173,20 +183,21 @@ export function TaskList<Cursor>({
               >
                 <div className="min-w-0 space-y-1">
                   <Link
-                    to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search }}
+                    to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search: cardSearch }}
                     className="inline-flex min-h-11 max-w-full items-center wrap-anywhere text-lg font-semibold text-brand underline-offset-4 hover:underline"
                   >
                     {task.title}
                   </Link>
                   <p className="wrap-anywhere text-sm text-muted-foreground">
                     № {task.number}
+                    {queueNames && task.queueCode && " · " + (queueNames.get(task.queueCode) ?? task.queueCode)}
                     {task.serviceName && task.title !== task.serviceName && " · " + task.serviceName}
                   </p>
                   {order && onIssued && <CertificateRequest order={order} onIssued={onIssued} />}
                   {!order && task.resultExcerpt && <p className="line-clamp-3 text-sm">{task.resultExcerpt}</p>}
                   {task.action && !(order && task.action === ApplicantAction.COLLECT) ? (
                     <Button asChild className="mt-2 min-h-11">
-                      <Link to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search }}>
+                      <Link to={{ pathname: generatePath(taskPath, { uuid: task.uuid }), search: cardSearch }}>
                         {nextStep[task.action]}
                       </Link>
                     </Button>

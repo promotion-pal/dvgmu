@@ -50,7 +50,7 @@ export function TaskArchive() {
   return (
     <div className={dictionaryPage + " space-y-4"}>
       <h1 className="h1">Архив моей работы</h1>
-      <p className="text-sm text-muted-foreground">Заявки, с которыми вы работали и к которым у вас есть доступ. Показано последнее действие по выбранным условиям.</p>
+      <p className="text-sm text-muted-foreground">По каждой заявке показано ваше последнее действие. Если доступ закрыт, видны только действие и дата.</p>
       <div className="flex flex-wrap gap-2">
         {groups.map(([key, title]) => (
           <Button key={key} className="min-h-11" variant={(params.get("action") ?? "") === key ? "default" : "outline"}
@@ -84,7 +84,13 @@ export function ArchiveRows({ query, page, change }: { query: string; page: numb
     <>
       {!rows.length && <p role="status">{query ? "Совпадений нет. Измените условия поиска." : "Обработанных заявок пока нет."}</p>}
       <ul className="grid gap-3">
-        {rows.map(({ task, queueCode, myAction, actedAt, assignedToMe, applicant, resultExcerpt }) => task && (
+        {rows.map(({ task, queueCode, myAction, actedAt, assignedToMe, applicant, resultExcerpt }, index) => !task ? (
+          <li key={index} className={dictionaryCard + " grid gap-1 text-sm"}>
+            <p className="font-medium">{actions[myAction]}</p>
+            <TaskTime value={actedAt} />
+            <p className="text-muted-foreground">Доступ к заявке закрыт</p>
+          </li>
+        ) : (
           <li key={task.uuid} className={dictionaryCard + " grid gap-3 wrap-anywhere @min-[44rem]/page:grid-cols-[2fr_1fr_1fr]"}>
             <div className="space-y-1">
               <Link className="font-semibold text-brand hover:underline" to={{

@@ -214,9 +214,9 @@ function App() {
           {ENV.LOCAL_TASKS && (
             <>
               <Route path={ROUTE.TASKS} element={<TasksPage />} />
-              <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
-              <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
               <Route element={<TaskWorkspace />}>
+                <Route path={ROUTE.MY_TASKS} element={<MyTasksPage />} />
+                <Route path={ROUTE.MY_TASK} element={<MyTaskPage />} />
                 <Route element={<TaskAccessGate requires="canDispatch" />}>
                   <Route path={ROUTE.TASK_DISPATCH} element={<WorkspaceList />} />
                 </Route>
@@ -265,7 +265,7 @@ function App() {
 
           {/* Студент */}
           <Route element={<Allow roles={ACCESS.STUDENT} />}>
-            <Route path={ROUTE.MY.CERTIFICATE} element={<StudentCabinetPage />} />
+            <Route path={ROUTE.MY.CERTIFICATE} element={ENV.LOCAL_TASKS ? <Navigate replace to={ROUTE.MY_TASKS} /> : <StudentCabinetPage />} />
             <Route path={ROUTE.MY.SCHEDULE} element={<PublicSchedulePage />} />
           </Route>
 

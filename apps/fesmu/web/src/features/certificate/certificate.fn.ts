@@ -7,6 +7,13 @@ import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
 import { connectTransport } from "@/shared/config/api";
 import { useFetchState } from "@/features/lib/fetch";
 
+export function certificateStatus(order: CertificateOrderEntry) {
+  if (order.deliveryMethod === "electronic" && order.status === CertificateOrderStatus.READY) {
+    return { label: "Ожидает подписи", tone: "secondary" as const, hint: "Справка подготовлена. Для выдачи PDF нужна электронная подпись." };
+  }
+  return CERTIFICATE_STATUS[order.status];
+}
+
 const certificateClient = createClient(CertificateService, connectTransport);
 
 /** Статусы справки — общие для кабинета студента и журнала деканата. */

@@ -32,6 +32,7 @@ export type Section = ReturnType<typeof visibleGroups>[number]["items"][number] 
 export type Panel = "search" | "directory" | "favorites" | "account";
 
 function sectionUrl(url: string, items: { url: string }[]) {
+  if (url === ROUTE.MY.CERTIFICATE && items.some(item => item.url === ROUTE.MY_TASKS)) return ROUTE.MY_TASKS;
   if (url === ROUTE.TASKS) return ROUTE.MY_TASKS;
   if (url.startsWith(ROUTE.TASKS + "/") && !url.startsWith(ROUTE.MY_TASKS)) return ROUTE.TASK_WORK;
   if (url !== ROUTE.FACILITIES && url !== ROUTE.USER.INFRASTRUCTURE) return url;
