@@ -129,7 +129,7 @@ function Feed({ view, close }: { view: "preview" | HistoryView; close?: () => vo
                       onClick={async () => {
                         if (unread && !await mark(item.id)) return;
                         close?.();
-                        navigate(path);
+                        navigate(path, item.kind === Kind.SCHEDULE_CHANGE ? { state: { scheduleNotification: true } } : undefined);
                       }}>
                       {content}
                     </button>

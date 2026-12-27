@@ -51,6 +51,13 @@ export function SchedulaPlanner() {
     const wantedCycleDepartment = Number(params.get("cycleDepartment"));
     const cycleDepartment = cycleDepartments.includes(wantedCycleDepartment) ? wantedCycleDepartment : cycleDepartments[0];
     const wanted = Number(params.get("department"));
+    if (params.get("tab") === "transfers" && (department || params.get("stage") === "department") &&
+        params.has("department") && !allowed.includes(wanted)) {
+        return <>{heading}<h2>Отправленные заявки</h2>
+            <p role="status">Заявки выбранной кафедры недоступны для вашей учётной записи.</p>
+            <Button asChild variant="outline"><Link to={ROUTE.SCHEDULA_PLANNER}>К шахматке</Link></Button>
+        </>;
+    }
     const dep = allowed.includes(wanted) ? wanted : allowed[0];
     const headed = permissions.headedDepartments ?? [];
     const pending = (permissions.pendingRoomDepartments ?? []).filter(id => headed.includes(id));

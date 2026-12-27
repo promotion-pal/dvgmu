@@ -92,7 +92,7 @@ func TestScheduleInbox(t *testing.T) {
 	if count != 1 {
 		t.Fatal("missing approved change")
 	}
-	alerts, err := svc.ChangeAlerts(inboxDirectory{roster: func(_ context.Context, group string, course int32) ([]string, error) {
+	alerts, err := svc.ChangeAlerts(inboxDirectory{author: service.Actor{ID: "author", Teacher: true}, roster: func(_ context.Context, group string, course int32) ([]string, error) {
 		if group != "101" || course != 1 {
 			t.Fatal("wrong cohort")
 		}

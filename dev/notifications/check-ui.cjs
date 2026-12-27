@@ -23,6 +23,9 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         id: "2", status: 2, subject: { id: "1", name: "Анатомия" },
         details: { type: 1, date: "2026-12-24", startMinute: 540, durationMinutes: 90 },
       };
+      let calendarLesson = lesson;
+      let calendarDelay;
+      let departments = [20, 30];
       let items = Array.from({ length: 105 }, (_, i) => ({
         id: String(105 - i),
         kind: i === 1 ? 6 : 1,
@@ -64,10 +67,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           const canReviewChanges = profile.permissions.includes("schedule_changes.post");
           data = {
             canReviewChanges, canOpenChangeQueue: canReviewChanges || profile.roles.includes(4),
-            assignmentDepartments: profile.permissions.includes("schedule_assignments.post") ? [20, 30] : [],
+            assignmentDepartments: profile.permissions.includes("schedule_assignments.post") ? departments : [],
+            dateFrom: body.filter?.dateFrom, dateTo: body.filter?.dateTo,
           };
-          if (body.filter?.dateFrom <= lesson.details.date && body.filter.dateTo >= lesson.details.date) {
-            data.events = [lesson];
+          if (body.filter?.dateFrom <= calendarLesson.details.date && body.filter.dateTo >= calendarLesson.details.date) {
+            data.events = [calendarLesson];
+            if (calendarDelay) await calendarDelay.promise;
           }
         }
         if (method === "ChangeQueueFetch") {
@@ -207,6 +212,42 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       await openSchedule("day", "Сотрудник", "/lk/schedula?from=2026-12-24&to=2026-12-24&day=2026-12-24", "2026-12-24");
       await p.getByText("Анатомия", { exact: true }).first().waitFor();
       assert.equal(await p.getByText("Занятие недоступно").count(), 0);
+      profile = { roles: [3], permissions: [] };
+      for (const change of ["cancel", "move"]) {
+        const period = "2027-01-14";
+        const date = change === "move" ? "2027-01-13" : period;
+        const name = p.getByText("Анатомия", { exact: true }).first();
+        calendarLesson = { ...lesson, details: { ...lesson.details, date } };
+        items = [];
+        await p.goto(origin + "/lk/schedula?from=2027-01-11&to=2027-01-16&day=" + date);
+        await name.waitFor();
+        const text = change === "move" ? "Занятие перенесено" : "Занятие отменено";
+        items = [{ id: "800", kind: 6, text, period, targetId: change === "move" ? lesson.id : "day",
+          archiveAt: new Date(Date.now() + 3600000).toISOString() }];
+        calendarLesson = { ...lesson, status: change === "move" ? 2 : 3, details: { ...lesson.details, date: period } };
+        await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await p.getByRole("button", { name: "Уведомления, непрочитанных 1", exact: true }).click();
+        calendarDelay = Promise.withResolvers();
+        try {
+          await Promise.all([
+            p.waitForRequest((req) => req.url().endsWith("/ScheduleFetch") && req.postDataJSON()?.filter?.dateFrom === "2027-01-11"),
+            panel.getByText(text, { exact: true }).click(),
+          ]);
+          await p.waitForURL((u) => u.searchParams.get("from") === period && u.searchParams.get("day") === period);
+          assert.equal(count(), 0);
+          assert.equal(await name.isVisible(), false);
+          assert.equal(await p.getByText("Занятие недоступно").count(), 0);
+        } finally {
+          calendarDelay.resolve();
+          calendarDelay = undefined;
+        }
+        if (change === "move") {
+          await p.getByRole("dialog", { name: "Анатомия" }).waitFor();
+        } else {
+          await p.getByText(/занятий нет\./i).first().waitFor();
+          assert.equal(await name.isVisible(), false);
+        }
+      }
       profile = { roles: [4, 2], permissions: [] };
       await openSchedule("requests", "Преподаватель", "/lk/schedula?tab=requests");
       if (width >= 1024) {
@@ -226,6 +267,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
         await p.getByText("Отклонено", { exact: true }).waitFor();
         assert.equal(queue.requestingDepartmentId, 30);
         assert.equal(queue.status, undefined);
+        departments = [20];
+        await openSchedule("transfers:30", "Сотрудник", "/lk/schedula/planner?stage=department&tab=transfers&department=30");
+        await p.getByText(/Заявки выбранной кафедры недоступны/).waitFor();
+        assert.equal(queue, undefined);
       } else {
         await p.getByText(/откройте этот раздел на компьютере/).waitFor();
         assert.equal(queue, undefined);

@@ -42,6 +42,13 @@ func (s *Service) reviewAlerts(ctx context.Context, directory AlertDirectory, c 
 	if err != nil {
 		return nil, err
 	}
+	current, err := s.store.Change(ctx, c.ID)
+	if err != nil {
+		return nil, err
+	}
+	if current.Status != pending || current.ReviewStep != c.ReviewStep {
+		return nil, nil
+	}
 	var alerts []*pb.PublishRequest
 	for _, actor := range reviewers {
 		if actor.ID == c.AuthorID || !canDecideChange(c, actor) {

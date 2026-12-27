@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { ConnectError } from "@connectrpc/connect";
 import type { ChangeType, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
@@ -35,6 +36,13 @@ export function usePlanningDesktop() {
 
 export function useSchedulaMobile() {
     return useSyncExternalStore(subscribeToMobile, () => window.matchMedia(mobileQuery).matches, () => false);
+}
+
+export function useScheduleNotificationKey() {
+    const { state, key } = useLocation();
+    const [lastKey, setLastKey] = useState<string>();
+    if (state?.scheduleNotification && key !== lastKey) setLastKey(key);
+    return lastKey;
 }
 
 export function useCanOpenPlanner() {

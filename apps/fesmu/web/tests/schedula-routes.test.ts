@@ -20,6 +20,22 @@ test("inbox links distinguish a lesson, a day and the three Schedula queues", as
     }
 });
 
+test("a transfer notification does not switch a revoked department to the first accessible one", async () => {
+    const vite = await createSchedulaServer([{ name: "transfer-access", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula-planner.fn.ts")) return `
+            export const usePlannerQuery = () => ({ data: { assignmentDepartments: [20], cycleDepartments: [] } });
+        `;
+    } }]);
+    const { SchedulaPlanner } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-planner.ui.tsx");
+    const render = (department: string) => renderToStaticMarkup(createElement(MemoryRouter, {
+        initialEntries: ["/lk/schedula/planner?stage=department&tab=transfers" + department],
+    }, createElement(SchedulaPlanner)));
+    assert.match(render("&department=30"), /Заявки выбранной кафедры недоступны/);
+    for (const available of ["&department=20", ""]) {
+        assert.match(render(available), /Заявки на перенос/);
+    }
+});
+
 test("the public timetable and collection form remain accessible without signing in", async () => {
     const vite = await createSchedulaServer();
     const { default: App } = await vite.ssrLoadModule("/src/App.tsx");
