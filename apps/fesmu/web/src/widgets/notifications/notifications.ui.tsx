@@ -25,7 +25,7 @@ function destination(item: InboxItem) {
     case Kind.CERTIFICATE_REFUSED:
     case Kind.CERTIFICATE_READY:
     case Kind.CERTIFICATE_REMINDER:
-      return { title: "Справки", icon: FileText, path: ROUTE.MY.CERTIFICATE };
+      return { title: "Справки", icon: FileText, path: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+encodeURIComponent(item.targetId) : ROUTE.MY.CERTIFICATE };
     case Kind.HALL_APPROVED:
     case Kind.HALL_REJECTED:
     case Kind.HALL_CANCELLED:

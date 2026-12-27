@@ -1,3 +1,6 @@
+import { useCatalog, type Kind } from "@/features/certificate/use-catalog";
+import { CertificateOrderDialog } from "@/features/certificate/certificate-order-dialog";
+import { ACCESS } from "@/shared/config/access";
 import { useContext, useEffect, useState } from "react";
 import type { Direction } from "@fesmu/contract/tasks/entity/direction_pb";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
@@ -23,7 +26,10 @@ import { CommonFilterSelect } from "@/shared/components/filter";
 import { dictionaryPage, DictionaryHeading } from "./tasks/dictionary-shared";
 
 type CatalogGroup = { direction: Direction; services: Service[] };
-type CatalogState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; groups: CatalogGroup[]; room?: { id: string; name: string; location?:string } };
+type CatalogState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; groups: CatalogGroup[]; room?: { id: string; name: string; location?: string } };
 
 function byCatalogOrder(a: Direction | Service, b: Direction | Service) {
   return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "ru");
@@ -47,9 +53,9 @@ async function loadCatalog(signal: AbortSignal, roomId: string) {
 
 export default function TasksPage() {
   const [params] = useSearchParams();
-  const user = useUserProvider(state => state.user?.uuid);
+  const user = useUserProvider((state) => state.user?.uuid);
   const roomId = params.get("roomId") ?? "";
-  return <TasksCatalog key={JSON.stringify([user,roomId])} roomId={roomId} quick={params.has(quickTaskParam)} />;
+  return <TasksCatalog key={JSON.stringify([user, roomId])} roomId={roomId} quick={params.has(quickTaskParam)} />;
 }
 
 function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
@@ -63,13 +69,19 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const ids: unknown = applicantId && JSON.parse(localStorage.getItem(key) ?? "[]");
-      return Array.isArray(ids) ? ids.filter(id => typeof id === "string") : [];
-    } catch { return []; }
+      return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
   });
   function toggle(id: string) {
-    const next = favorites.includes(id) ? favorites.filter(x => x !== id) : [...favorites,id];
+    const next = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
     setFavorites(next);
-    try { if (applicantId) localStorage.setItem(key,JSON.stringify(next)); } catch { /* Session only */ }
+    try {
+      if (applicantId) localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* Session only */
+    }
   }
   const draft = useContext(QuickTaskDraftContext);
 
@@ -84,9 +96,10 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
       (error: unknown) => {
         if (signal.aborted) return;
         const { code } = ConnectError.from(error);
-        const message = roomId && (code === Code.NotFound || code === Code.InvalidArgument)
-          ? "Помещение по этой ссылке не найдено или недоступно."
-          : "Попробуйте обновить список услуг.";
+        const message =
+          roomId && (code === Code.NotFound || code === Code.InvalidArgument)
+            ? "Помещение по этой ссылке не найдено или недоступно."
+            : "Попробуйте обновить список услуг.";
         setState({ status: "error", message });
       },
     );
@@ -94,22 +107,50 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
     return () => controller.abort();
   }, [attempt, roomId]);
 
-  const groups = state.status === "ready" ? state.groups : [];
+  const student = useUserProvider((s) => s.hasRole(...ACCESS.STUDENT));
+  const catalog = useCatalog(student && !quick && !roomId);
+  const [chosen, choose] = useState<Kind>();
+  const types = new Map(catalog.active.map((item) => [Number(item.type), item]));
+  const groups =
+    state.status === "ready"
+      ? state.groups
+          .map((group) => ({
+            ...group,
+            services: group.services.filter(
+              (s) =>
+                s.certificateType === undefined ||
+                s.registrationOnly ||
+                (student && !quick && !roomId && types.has(s.certificateType)),
+            ),
+          }))
+          .filter((group) => group.services.length)
+      : [];
   const query = search.trim().toLocaleLowerCase("ru");
   const results = groups
     .filter(({ direction }) => !directionId || String(direction.id) === directionId)
     .map(({ direction, services }) => ({
       direction,
-      services: services.filter(({ name, description, registrationOnly }) =>
-        (!quick || !registrationOnly) && [name, description].join(" ").toLocaleLowerCase("ru").includes(query),
+      services: services.filter(
+        ({ name, description, registrationOnly, certificateType }) =>
+          (!quick || !registrationOnly) &&
+          [name, description, certificateType !== undefined ? "Справки " + types.get(certificateType)?.label : ""]
+            .join(" ")
+            .toLocaleLowerCase("ru")
+            .includes(query),
       ),
     }))
     .filter(({ services }) => services.length > 0);
   const count = results.reduce((total, { services }) => total + services.length, 0);
 
-  const pinned = results.flatMap(group => group.services).filter(s => favorites.includes(String(s.id)));
-  const sections = pinned.length ? [{direction:{id:"favorites",name:"Избранное"},services:pinned},
-    ...results.map(group=>({...group,services:group.services.filter(s=>!pinned.includes(s))})).filter(group=>group.services.length)] : results;
+  const pinned = results.flatMap((group) => group.services).filter((s) => favorites.includes(String(s.id)));
+  const sections = pinned.length
+    ? [
+        { direction: { id: "favorites", name: "Избранное" }, services: pinned },
+        ...results
+          .map((group) => ({ ...group, services: group.services.filter((s) => !pinned.includes(s)) }))
+          .filter((group) => group.services.length),
+      ]
+    : results;
 
   function retry() {
     setState({ status: "loading" });
@@ -145,33 +186,36 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
     <div className={dictionaryPage}>
       <DictionaryHeading
         title={quick ? "Подача заявки" : "Заявки"}
-        description={roomId ? "Услуги, доступные в выбранном помещении" : "Выберите университетскую услугу, чтобы подать заявку"}
-        action={<div className="flex min-w-0 flex-wrap gap-2">
-          <TaskRoomPicker hasRoom={Boolean(roomId)} />
-          {roomId && (
+        description={
+          roomId ? "Услуги, доступные в выбранном помещении" : "Выберите университетскую услугу, чтобы подать заявку"
+        }
+        action={
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <TaskRoomPicker hasRoom={Boolean(roomId)} />
+            {roomId && (
+              <Button asChild variant="outline">
+                <Link to={{ pathname: ROUTE.TASKS, search: quick ? `?${quickTaskParam}=1` : "" }}>Общий каталог</Link>
+              </Button>
+            )}
             <Button asChild variant="outline">
-              <Link to={{ pathname: ROUTE.TASKS, search: quick ? `?${quickTaskParam}=1` : "" }}>Общий каталог</Link>
+              <Link to={ROUTE.MY_TASKS}>Мои заявки</Link>
             </Button>
-          )}
-          <Button asChild variant="outline"><Link to={ROUTE.MY_TASKS}>Мои заявки</Link></Button>
-        </div>}
+          </div>
+        }
       />
 
-      <section
-        className="space-y-4"
-        aria-labelledby="tasks-catalog-title"
-      >
+      <section className="space-y-4" aria-labelledby="tasks-catalog-title">
         <h2 id="tasks-catalog-title" className="text-xl font-semibold tracking-tight">
-          {state.status === "ready" && state.room ? [state.room.name,state.room.location].filter(Boolean).join(" · ") : "Каталог услуг"}
+          {state.status === "ready" && state.room
+            ? [state.room.name, state.room.location].filter(Boolean).join(" · ")
+            : "Каталог услуг"}
         </h2>
         <CommonControlState
           isLoading={state.status === "loading"}
           isError={state.status === "error"}
           isEmpty={false}
           styleWrapper="min-h-0"
-          loading={
-            <p className="text-muted-foreground">Загружаем услуги…</p>
-          }
+          loading={<p className="text-muted-foreground">Загружаем услуги…</p>}
           error={
             <CommonError
               title="Не удалось загрузить услуги"
@@ -191,47 +235,94 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   label="Направление"
                   className="portal-filters [&_button]:h-auto [&_button]:w-full [&_button]:min-w-0"
                   value={directionId || undefined}
-                  onChange={value => setDirectionId(value ?? "")}
+                  onChange={(value) => setDirectionId(value ?? "")}
                   allLabel="Все направления"
                   options={groups.map(({ direction }) => ({ label: direction.name, value: String(direction.id) }))}
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-sm text-muted-foreground">
-                  {count > 0 ? `Найдено услуг · ${count}` : query || directionId ? "Услуги не найдены." : "Нет доступных услуг."}
+                  {count > 0
+                    ? `Найдено услуг · ${count}`
+                    : query || directionId
+                      ? "Услуги не найдены."
+                      : "Нет доступных услуг."}
                 </p>
                 {(search || directionId) && (
-                  <Button variant="ghost" onClick={() => { setSearch(""); setDirectionId(""); }}>Сбросить</Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setSearch("");
+                      setDirectionId("");
+                    }}
+                  >
+                    Сбросить
+                  </Button>
                 )}
               </div>
+              {student && catalog.error && <p role="alert">Не удалось загрузить виды справок. Обновите страницу.</p>}
+              {chosen && <CertificateOrderDialog items={[chosen]} initial={chosen} onClose={() => choose(undefined)} />}
               {sections.map(({ direction, services }) => (
                 <div key={String(direction.id)}>
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
                   <ul className="portal-pair mt-3">
-                    {services.map((service) => (
-                      <li
-                        key={String(service.id)}
-                        className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
-                      >
-                        <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
-                          <h4 className="font-semibold">{service.name}</h4>
-                          {service.description && <p className="text-sm text-muted-foreground">{service.description}</p>}
-                          {service.completionMinutes > 0 && <p className="text-sm">Срок исполнения · {service.completionMinutes % 60 ? service.completionMinutes + " мин" : service.completionMinutes / 60 + " ч"}</p>}
-                          {service.pdfAvailable && <p className="text-sm">Доступна выдача PDF в личном кабинете</p>}
-                          <Button variant="ghost" className="min-h-11 px-1" aria-pressed={pinned.includes(service)}
-                            onClick={() => toggle(String(service.id))}>{pinned.includes(service) ? "★ Убрать из избранного" : "☆ В избранное"}</Button>
-                        </div>
-                        <TaskRequestDialog
-                          key={applicantId}
-                          service={service}
-                          room={state.room}
-                          draft={quick ? draft : undefined}
-                          getPendingRequest={getPendingRequest}
-                          rememberRequest={rememberRequest}
-                          forgetRequest={forgetRequest}
-                        />
-                      </li>
-                    ))}
+                    {services.map((service) => {
+                      const kind =
+                        service.certificateType !== undefined && !service.registrationOnly
+                          ? types.get(service.certificateType)
+                          : undefined;
+                      return (
+                        <li
+                          key={String(service.id)}
+                          className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
+                        >
+                          <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
+                            <h4 className="font-semibold">{kind?.label ?? service.name}</h4>
+                            {kind ? (
+                              <p className="text-sm text-muted-foreground">Бумажная или электронная справка</p>
+                            ) : (
+                              service.description && (
+                                <p className="text-sm text-muted-foreground">{service.description}</p>
+                              )
+                            )}
+                            {service.completionMinutes > 0 && (
+                              <p className="text-sm">
+                                Срок исполнения ·{" "}
+                                {service.completionMinutes % 60
+                                  ? service.completionMinutes + " мин"
+                                  : service.completionMinutes / 60 + " ч"}
+                              </p>
+                            )}
+                            {service.certificateType === undefined && service.pdfAvailable && (
+                              <p className="text-sm">Доступна выдача PDF в личном кабинете</p>
+                            )}
+                            <Button
+                              variant="ghost"
+                              className="min-h-11 px-1"
+                              aria-pressed={pinned.includes(service)}
+                              onClick={() => toggle(String(service.id))}
+                            >
+                              {pinned.includes(service) ? "★ Убрать из избранного" : "☆ В избранное"}
+                            </Button>
+                          </div>
+                          {kind ? (
+                            <Button aria-label={`Заказать справку «${kind.label}»`} onClick={() => choose(kind)}>
+                              Заказать
+                            </Button>
+                          ) : (
+                            <TaskRequestDialog
+                              key={applicantId}
+                              service={service}
+                              room={state.room}
+                              draft={quick ? draft : undefined}
+                              getPendingRequest={getPendingRequest}
+                              rememberRequest={rememberRequest}
+                              forgetRequest={forgetRequest}
+                            />
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}

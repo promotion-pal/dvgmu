@@ -63,6 +63,7 @@ func (c *CatalogController) ListRequestServices(ctx context.Context, req *connec
 		msg := entryMessage(entry)
 		msg.CompletionMinutes = entry.SLACompletionMinutes
 		msg.PdfAvailable = entry.PDFAvailable
+		msg.CertificateType = entry.CertificateType
 		msg.RegistrationOnly = !actor.CanApply(entry.ApplicantRole)
 		response.Services = append(response.Services, msg)
 	}

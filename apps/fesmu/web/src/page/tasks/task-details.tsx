@@ -1,3 +1,4 @@
+import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
 import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import type { GetMyTaskResponse } from "@fesmu/contract/tasks/service/task_service_pb";
@@ -16,7 +17,9 @@ const routingIssueLabels = new Map([
   ["queue_inactive", "Очередь маршрута неактивна"],
 ]);
 
-export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema, hasResultPdf, resultPdfBytes }, children, assignee, assigneeAction, routingOutcome }: {
+export function TaskDetails({ data: { task, serviceName, statusName, statusColor, priorityName, formSchema, hasResultPdf, resultPdfBytes }, children, assignee, assigneeAction, routingOutcome, executor, hideCertificateDetails }: {
+  executor?: boolean;
+  hideCertificateDetails?: boolean;
   data: Pick<GetMyTaskResponse, "task" | "serviceName" | "statusName" | "statusColor" | "priorityName" | "formSchema">
     & Partial<Pick<GetMyTaskResponse, "hasResultPdf" | "resultPdfBytes">>;
   children?: ReactNode;
@@ -35,9 +38,67 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
     return text === undefined ? [] : [{ code: field.code, name: field.name, text }];
   });
 
+  if (executor) {
+    const room = [task.roomName, task.roomLocation].filter(Boolean).join(" · ");
+    const roomLabel = formSchema?.fields.find(f => f.type === FormFieldType.ROOM)?.name || "Помещение";
+    return (
+      <div className="grid items-start gap-5 border-t pt-5 @min-[46rem]/page:grid-cols-[minmax(0,1fr)_17rem] @min-[46rem]/page:grid-rows-[auto_1fr]">
+        <section aria-label="Данные заявки" className="min-w-0 space-y-5 wrap-anywhere">
+          <div className="space-y-2">
+            <h2 className="text-lg font-semibold">Описание</h2>
+            <p className="whitespace-pre-wrap">{task.description || "Заявитель не добавил описание."}</p>
+          </div>
+          {(task.roomId || !!fields?.length) && (
+            <dl className="grid gap-4">
+              {task.roomId && <Detail label={roomLabel}>{room || "Название недоступно"}</Detail>}
+              {fields?.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
+            </dl>
+          )}
+          {task.result && (
+            <div className="space-y-2">
+              <h2 className="text-lg font-semibold">Результат</h2>
+              <p className="whitespace-pre-wrap">{task.result}</p>
+            </div>
+          )}
+        </section>
+        <dl className="grid min-w-0 gap-3 rounded-2xl bg-muted/60 p-4 @min-[46rem]/page:col-start-2 @min-[46rem]/page:row-span-2 @min-[46rem]/page:row-start-1">
+          {serviceName && <Detail label="Услуга">{serviceName}</Detail>}
+          {priorityName && <Detail label="Приоритет">{priorityName}</Detail>}
+          <Detail label="Срок выполнения">
+            {task.sla?.dueAt ? (
+              <span className={task.sla.state === TaskSlaState.OVERDUE ? "font-semibold text-destructive" : ""}>
+                <TaskTime value={task.sla.dueAt} /> · {slaStateLabel(task.sla.state)}
+              </span>
+            ) : "Не установлен"}
+          </Detail>
+          <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
+          {task.completedAt && <Detail label="Дата завершения"><TaskTime value={task.completedAt} /></Detail>}
+          <div className="border-t pt-2 text-sm">
+            <dt className="sr-only">История</dt>
+            <dd>
+              <details>
+                <summary className="cursor-pointer font-medium">Другие даты</summary>
+                <dl className="mt-3 space-y-3">
+                  <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
+                  {task.sla?.firstResponseAt && (
+                    <Detail label="Первый отклик">
+                      <TaskTime value={task.sla.firstResponseAt} />
+                      {task.sla.firstResponseSeconds !== undefined && ` · ${formatResponseTime(task.sla.firstResponseSeconds)}`}
+                    </Detail>
+                  )}
+                </dl>
+              </details>
+            </dd>
+          </div>
+        </dl>
+        <div className="min-w-0 space-y-4">{children}</div>
+      </div>
+    );
+  }
+
   return (
     <>
-      {(task.result || hasResultPdf) && (
+      {!hideCertificateDetails && (task.result || hasResultPdf) && (
         <section aria-label="Результат" className={`${dictionaryCard} space-y-3 border-primary/30`}>
           <h2 className="text-xl font-semibold">{hasResultPdf ? "Ваш документ готов" : "Результат"}</h2>
           {task.result && <p className="whitespace-pre-wrap wrap-anywhere">{task.result}</p>}
@@ -57,7 +118,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
           {task.roomId && (
             <Detail label={formSchema?.fields.find(f => f.type === FormFieldType.ROOM)?.name || "Помещение"}>{[task.roomName, task.roomLocation].filter(Boolean).join(" · ") || "Название недоступно"}</Detail>
           )}
-          <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>
+          {!hideCertificateDetails && <Detail label="Статус">{statusName && <StatusBadge name={statusName} color={statusColor} />}</Detail>}
           <Detail label="Приоритет">{priorityName}</Detail>
           <Detail label="Дата подачи"><TaskTime value={task.createdAt} /></Detail>
           <Detail label="Последнее обновление"><TaskTime value={task.updatedAt} /></Detail>
@@ -82,7 +143,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
             </>
           )}
         </dl>
-        {task.description && (
+        {!hideCertificateDetails && task.description && (
           <div className="space-y-1 border-t pt-4">
             <h2 className="text-lg font-semibold">Описание</h2>
             <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>

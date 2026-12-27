@@ -11,10 +11,11 @@ export type Kind = {
 };
 export const catalogUrl = ENV.API + "/certificate-catalog";
 
-export function useCatalog() {
+export function useCatalog(enabled = true) {
   const [items, setItems] = useState<Kind[]>([]);
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     let controller = new AbortController();
     function load() {
       controller.abort();
@@ -41,7 +42,7 @@ export function useCatalog() {
       window.removeEventListener("catalog-updated", load);
       window.removeEventListener("focus", load);
     };
-  }, []);
+  }, [enabled]);
   return {
     items,
     error,

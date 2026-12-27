@@ -51,7 +51,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             assignedToMe: true, myAction: "completed", queueCode: "pilot", queueName: "Канцелярия", version: "1",
           }] },
           GetAssignedTask: {
-            task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение", version: "2" },
+            task: { uuid: "11111111-1111-4111-8111-111111111112", number: "REQ-2", title: "Заявка на распределение", description: "Проверьте проектор", roomId: "1", roomName: "Аудитория 101", version: "2" },
             canComplete: true, statusName: "В работе",
           },
           GetTaskWorkflowActions: { version: "2" },
@@ -102,6 +102,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await nav.getByText("Архив").click();
           await page.getByText("Выполненные", { exact: true }).click();
           await page.getByText("Заявка на распределение", { exact: true }).click();
+          await page.getByText("Проверьте проектор", { exact: true }).waitFor();
+          await page.getByText("Аудитория 101", { exact: true }).waitFor();
+          await page.getByRole("button", { name: "Завершить", exact: true }).click();
+          const result = page.getByRole("region", { name: "Обработка заявки" });
+          await result.getByRole("textbox").fill("Готово");
+          await result.getByText("Отмена").click();
           await page.getByRole("button", { name: "Подготовить документ" }).click();
           const doc = page.getByRole("dialog");
           await doc.getByText("Кафедра", { exact: true }).waitFor();
@@ -272,7 +278,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert.equal(await page.getByLabel("Кто получит заявку").count(),0);
           await next.click();
           const advanced = page.getByText("Дополнительные настройки", {exact:true});
-          const fallback = page.getByText(/Если получатель недоступен/);
+          const fallback = page.getByText(/Если (основная )?очередь недоступна/);
           const departments = page.getByRole("button", {name:"Выберите подразделение"});
           assert(await fallback.isHidden() && await departments.isHidden());
           await page.getByLabel("Кто получит заявку").selectOption("common");

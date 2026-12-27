@@ -9,7 +9,8 @@ const (
 )
 
 type Service struct {
-	PDFAvailable         bool `gorm:"->;-:migration"`
+	CertificateType      *int32 `gorm:"->;-:migration"`
+	PDFAvailable         bool   `gorm:"->;-:migration"`
 	DescriptionRequired  bool
 	Confidential         bool
 	RequiredRoute        bool

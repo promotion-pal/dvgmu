@@ -111,3 +111,21 @@ func TestCatalogCategories(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestCatalogIdentifiesCertificateOrders(t *testing.T) {
+	db := taskAccessDB(t)
+	catalog := storage.NewServiceStorage(db)
+	entries, err := catalog.ListRequestServices(t.Context(), "", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[int32]bool{}
+	for _, entry := range entries {
+		if entry.CertificateType != nil {
+			found[*entry.CertificateType] = true
+		}
+	}
+	if !found[6] || !found[7] {
+		t.Fatalf("missing certificate types: %v", found)
+	}
+}

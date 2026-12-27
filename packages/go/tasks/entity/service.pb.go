@@ -39,8 +39,10 @@ type Service struct {
 	DescriptionRequired *bool `protobuf:"varint,12,opt,name=description_required,json=descriptionRequired,proto3,oneof" json:"description_required,omitempty"`
 	CompletionMinutes   int32 `protobuf:"varint,13,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
 	PdfAvailable        bool  `protobuf:"varint,14,opt,name=pdf_available,json=pdfAvailable,proto3" json:"pdf_available,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Student orders use the certificate journal instead of the generic form.
+	CertificateType *int32 `protobuf:"varint,15,opt,name=certificate_type,json=certificateType,proto3,oneof" json:"certificate_type,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Service) Reset() {
@@ -171,11 +173,18 @@ func (x *Service) GetPdfAvailable() bool {
 	return false
 }
 
+func (x *Service) GetCertificateType() int32 {
+	if x != nil && x.CertificateType != nil {
+		return *x.CertificateType
+	}
+	return 0
+}
+
 var File_tasks_entity_service_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\xd7\x04\n" +
+	"\x1atasks/entity/service.proto\x12\ftasks.entity\"\x9c\x05\n" +
 	"\aService\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12!\n" +
 	"\fdirection_id\x18\x02 \x01(\x03R\vdirectionId\x12\x12\n" +
@@ -192,12 +201,14 @@ const file_tasks_entity_service_proto_rawDesc = "" +
 	"\x0erequired_route\x18\v \x01(\bH\x03R\rrequiredRoute\x88\x01\x01\x126\n" +
 	"\x14description_required\x18\f \x01(\bH\x04R\x13descriptionRequired\x88\x01\x01\x12-\n" +
 	"\x12completion_minutes\x18\r \x01(\x05R\x11completionMinutes\x12#\n" +
-	"\rpdf_available\x18\x0e \x01(\bR\fpdfAvailableB\t\n" +
+	"\rpdf_available\x18\x0e \x01(\bR\fpdfAvailable\x12.\n" +
+	"\x10certificate_type\x18\x0f \x01(\x05H\x05R\x0fcertificateType\x88\x01\x01B\t\n" +
 	"\a_activeB\x11\n" +
 	"\x0f_applicant_roleB\x0f\n" +
 	"\r_confidentialB\x11\n" +
 	"\x0f_required_routeB\x17\n" +
-	"\x15_description_requiredB\x8e\x01\n" +
+	"\x15_description_requiredB\x13\n" +
+	"\x11_certificate_typeB\x8e\x01\n" +
 	"\x10com.tasks.entityB\fServiceProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"
 
 var (
