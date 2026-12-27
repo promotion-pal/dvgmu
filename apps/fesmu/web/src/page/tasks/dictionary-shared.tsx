@@ -132,8 +132,10 @@ export function DictionaryFields({
   label,
   children,
   prefix,
+  readOnlyCode,
 }: {
   prefix: string;
+  readOnlyCode?: boolean;
   entry?: Pick<DictionaryValues, "name" | "code"> & { sortOrder?: number };
   label: string;
   children?: ReactNode;
@@ -154,7 +156,7 @@ export function DictionaryFields({
             <Input
               name="code"
               defaultValue={code}
-              readOnly={prefix === "queue-" && !!entry}
+              readOnly={readOnlyCode || (prefix === "queue-" && !!entry)}
               maxLength={64}
               pattern="[a-z0-9][a-z0-9_\-]{0,63}"
               title="Строчные латинские буквы, цифры, дефис или подчёркивание"
@@ -181,10 +183,11 @@ export function DictionaryFields({
   );
 }
 
-function saveError(error: unknown) {
-  switch (ConnectError.from(error).code) {
+function saveError(error: unknown, showPreconditionReason?: boolean) {
+  const cause = ConnectError.from(error);
+  switch (cause.code) {
     case Code.FailedPrecondition:
-      return "Проверьте, что выбранная очередь активна.";
+      return showPreconditionReason ? cause.rawMessage : "Проверьте, что выбранная очередь активна.";
     case Code.AlreadyExists:
       return "Запись с таким кодом уже существует.";
     case Code.InvalidArgument:
@@ -201,8 +204,10 @@ export function DictionaryForm({
   onSave,
   onSaved,
   children,
+  showPreconditionReason,
 }: {
   className?: string;
+  showPreconditionReason?: boolean;
   onSave: (values: DictionaryValues, fields: FormData) => Promise<unknown>;
   onSaved: () => void;
   children: (saving: boolean) => ReactNode;
@@ -233,7 +238,7 @@ export function DictionaryForm({
         data,
       );
     } catch (cause) {
-      setError(saveError(cause));
+      setError(saveError(cause, showPreconditionReason));
       setSaving(false);
       return;
     }

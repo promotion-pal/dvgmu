@@ -159,6 +159,12 @@ export default function TaskDictionaries() {
                 terminal: fields.has("terminal"),
                 color: String(fields.get("color") ?? ""),
               };
+              if (entry?.certificateJournal) {
+                return taskStatuses.updateStatus(
+                  { id: entry.id, name: input.name, sortOrder: input.sortOrder, color: input.color },
+                  taskCallOptions,
+                );
+              }
               return entry
                 ? taskStatuses.updateStatus(
                     { ...input, id: entry.id, active: fields.has("active") },
@@ -404,6 +410,7 @@ function ServiceList({ user, directions, queueNames }: Awaited<ReturnType<typeof
 type NamedEntry = DictionaryValues & {
   id: bigint;
   reviewQueueCode?: string;
+  certificateJournal?: boolean;
   terminal?: boolean;
   color?: string;
   active?: boolean;
@@ -440,12 +447,13 @@ function EditDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <DictionaryForm onSave={(values, data) => save(entry, values, data)} onSaved={onSaved}>
+        <DictionaryForm onSave={(values, data) => save(entry, values, data)} onSaved={onSaved} showPreconditionReason={showTerminal}>
           {(saving) => (
             <>
               <DictionaryFields
                 entry={entry}
                 label={label}
+                readOnlyCode={entry?.certificateJournal}
                 prefix={queues ? "dir-" : showTerminal ? "status-" : "priority-"}
               >
                 {queues && entry && (
@@ -480,9 +488,14 @@ function EditDialog({
                   </div>
                 )}
               </DictionaryFields>
+              {entry?.certificateJournal && (
+                <p className="text-sm text-muted-foreground">
+                  Этот статус нужен журналу справок. Можно изменить название, цвет и порядок сортировки.
+                </p>
+              )}
               {showTerminal && (
                 <TaskToggleRow>
-                  <input type="checkbox" name="terminal" defaultChecked={entry?.terminal} />
+                  <input type="checkbox" name="terminal" defaultChecked={entry?.terminal} disabled={entry?.certificateJournal} />
                   Конечный статус
                 </TaskToggleRow>
               )}
@@ -490,7 +503,7 @@ function EditDialog({
               {entry && (
                 <div className="grid gap-1">
                   <TaskToggleRow>
-                    <Switch name="active" defaultChecked={entry?.active} />
+                    <Switch name="active" defaultChecked={entry.active} disabled={entry.certificateJournal} />
                     Активно
                   </TaskToggleRow>
                   {queues && (
@@ -740,11 +753,13 @@ function NamedDictionary({
                     >
                       <PencilIcon />
                     </Button>
-                    <DeleteDictionaryEntry
-                      name={entry.name}
-                      remove={() => remove(entry.id)}
-                      onDeleted={() => setVersion((previous) => previous + 1)}
-                    />
+                    {!entry.certificateJournal && (
+                      <DeleteDictionaryEntry
+                        name={entry.name}
+                        remove={() => remove(entry.id)}
+                        onDeleted={() => setVersion((previous) => previous + 1)}
+                      />
+                    )}
                   </div>,
                 ],
               }))}
