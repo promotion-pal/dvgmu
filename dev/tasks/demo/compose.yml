@@ -1,0 +1,28 @@
+# Отдельный проект и origin для демо, без общих cookies с localhost.
+services:
+  mdm:
+    ports: !reset []
+  tasks:
+    ports: !reset []
+    environment:
+      TASKS_FACILITIES_URL: http://facilities:4000
+      TASKS_FACILITIES_READ_TOKEN: dev-facilities-read
+  auth:
+    ports: !override ["127.0.0.1:19201:4000"]
+    environment:
+      AUTH_LOGIN_ALLOWED_RETURN_HOSTS: 127.0.0.1:19300
+      AUTH_LOGIN_DEFAULT_RETURN_URL: http://127.0.0.1:19300/
+      AUTH_SAML_IDP_BASE_URL: http://127.0.0.1:19201
+      AUTH_SAML_IDP_COOKIE_DOMAIN: 127.0.0.1
+      ALLOWED_ORIGINS: http://127.0.0.1:19300
+  api:
+    ports: !override ["127.0.0.1:19200:4000"]
+    environment:
+      AUTH_PUBLIC_URL: http://127.0.0.1:19201
+      ALLOWED_ORIGINS: http://127.0.0.1:19300
+  web:
+    ports: !override ["127.0.0.1:19300:3000"]
+    build:
+      args:
+        API_URL: http://127.0.0.1:19200
+        AUTH_URL: http://127.0.0.1:19201
