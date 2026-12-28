@@ -719,6 +719,7 @@ button.portal-nav-row {
 :where(html.dark) .portal-dialog-link:hover,
 :where(html.dark) .portal-dialog-action:hover {
   background: #283448;
+  color: #edf2fa;
 }
 
 :where(html.dark) .portal-header {
