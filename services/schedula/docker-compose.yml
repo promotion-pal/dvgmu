@@ -10,7 +10,10 @@ services:
       POSTGRES_DB: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
     volumes:
       - schedula_pgdata:/var/lib/postgresql/data
-    networks: [schedula-db]
+    networks:
+      schedula-db:
+        aliases:
+          - dvgmu_test_schedula_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -28,9 +31,9 @@ services:
       DB_USER: ${SCHEDULA_DB_USER:-root}
       DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
       DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
-      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_facilities_api:4000}
+      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_test_facilities_api:4000}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
-      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_mdm_api:4000}
+      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_test_mdm_api:4000}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?set GATEWAY_SHARED_SECRET}
       SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS:-}"
@@ -38,7 +41,11 @@ services:
       ROOM_CALENDAR_PORTAL: "${ROOM_CALENDAR_PORTAL:-}"
       ROOM_CALENDAR_TOKEN: "${ROOM_CALENDAR_TOKEN:-}"
       SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?set SCHEDULA_INTERNAL_TOKEN}
-    networks: [schedula-db, dvgmu-backend]
+    networks:
+      schedula-db: {}
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_schedula_api
     depends_on:
       schedula_db:
         condition: service_healthy

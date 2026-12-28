@@ -11,7 +11,9 @@ services:
     volumes:
       - dvgmu_mdm_fresh_pgdata:/var/lib/postgresql/data
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_mdm_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -29,7 +31,7 @@ services:
       dvgmu_mdm_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${MDM_DB_HOST:-dvgmu_mdm_db}
+      DB_HOST: ${MDM_DB_HOST:-dvgmu_test_mdm_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${MDM_DB_USER:-root}
       DB_PASSWORD: ${MDM_DB_PASSWORD:-password}
@@ -40,7 +42,9 @@ services:
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_mdm_api
     restart: unless-stopped
 
 networks:

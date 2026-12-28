@@ -11,7 +11,9 @@ services:
     volumes:
       - dvgmu_test_pgdata:/var/lib/postgresql/data
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_test_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -30,7 +32,7 @@ services:
       dvgmu_test_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${TEST_DB_HOST:-dvgmu_test_db}
+      DB_HOST: ${TEST_DB_HOST:-dvgmu_test_test_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TEST_DB_USER:-root}
       DB_PASSWORD: ${TEST_DB_PASSWORD:-${MDM_DB_PASSWORD:-password}}
@@ -38,12 +40,15 @@ services:
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
-      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
-      FILE_URL: ${FILE_URL:-http://dvgmu_file_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
+      FILE_URL: ${FILE_URL:-http://dvgmu_test_file_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_test_api
+          - dvgmu_test_api
     restart: unless-stopped
 
 networks:

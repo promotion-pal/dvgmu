@@ -7,7 +7,10 @@ services:
       POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in .env}
       POSTGRES_DB: ${CONTROL_DB_NAME:-dvgmu_control_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
-    networks: [dvgmu-backend]
+    networks:
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_control_db
     volumes:
       - control_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +27,7 @@ services:
       dvgmu_control_db:
         condition: service_healthy
     environment:
-      DB_HOST: dvgmu_control_db
+      DB_HOST: dvgmu_test_control_db
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${CONTROL_DB_USER:-root}
       DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in .env}
@@ -33,7 +36,10 @@ services:
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       CONTROL_ALLOWED_ORIGINS: ${ORIGINS:-${MDM_ALLOWED_ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}}
-    networks: [dvgmu-backend]
+    networks:
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_control_api
     restart: unless-stopped
 
 networks:

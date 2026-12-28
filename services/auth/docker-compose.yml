@@ -11,7 +11,9 @@ services:
     volumes:
       - dvgmu_auth_pgdata:/var/lib/postgresql/data
     networks:
-      - auth-data
+      auth-data:
+        aliases:
+          - dvgmu_test_auth_db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
@@ -51,9 +53,9 @@ services:
       AUTH_ADFS_CA_FILE: "${AUTH_ADFS_CA_CERT_PATH:+/run/adfs-ca.pem}"
       AUTH_ADFS_INSECURE_SKIP_VERIFY: "${AUTH_ADFS_INSECURE_SKIP_VERIFY:-false}"
       AUTH_ADFS_TIMEOUT: ${AUTH_ADFS_TIMEOUT:-10s}
-      AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
-      DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db}
+      DB_HOST: ${AUTH_DB_HOST:-dvgmu_test_auth_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${AUTH_DB_USER:-root}
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
@@ -62,8 +64,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
     networks:
-      - auth-data
-      - dvgmu-backend
+      auth-data: {}
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_auth_api
     restart: unless-stopped
 
 volumes:

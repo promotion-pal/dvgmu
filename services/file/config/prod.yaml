@@ -4,4 +4,4 @@ grpc:
 database:
   sslmode: disable
 storage_path: /data/files
-mdm_url: http://dvgmu_mdm_api:4000
+mdm_url: http://dvgmu_test_mdm_api:4000

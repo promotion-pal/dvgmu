@@ -9,7 +9,9 @@ services:
     volumes:
       - dvgmu_tasks_pgdata:/var/lib/postgresql/data
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_tasks_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -36,7 +38,7 @@ services:
       TASKS_MDM_INTERNAL_TOKEN: ${TASKS_MDM_INTERNAL_TOKEN:-${INTERNAL_SERVICE_TOKEN:-}}
       TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
       TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
-      DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_tasks_db}
+      DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_test_tasks_db}
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-tasks}
       DB_PASSWORD: ${TASKS_POSTGRES_PASSWORD:?set TASKS_POSTGRES_PASSWORD}
@@ -47,6 +49,7 @@ services:
       dvgmu-backend:
         aliases:
           - dvgmu_tasks_api
+          - dvgmu_test_tasks_api
 
 networks:
   dvgmu-backend:

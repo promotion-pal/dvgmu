@@ -12,7 +12,9 @@ services:
     volumes:
       - dvgmu_tickets_pgdata:/var/lib/postgresql/data
     networks:
-      - dvgmu-backend
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_ticket_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -31,19 +33,20 @@ services:
       dvgmu_ticket_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_ticket_db}
+      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_test_ticket_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TICKETS_DB_USER:-root}
       DB_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
-      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     networks:
       dvgmu-backend:
         aliases:
           - dvgmu_ticket_api
+          - dvgmu_test_ticket_api
 
 networks:
   dvgmu-backend:

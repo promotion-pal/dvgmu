@@ -10,7 +10,10 @@ services:
       POSTGRES_DB: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
     volumes:
       - facilities_pgdata:/var/lib/postgresql/data
-    networks: [facilities-db]
+    networks:
+      facilities-db:
+        aliases:
+          - dvgmu_test_facilities_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -30,7 +33,11 @@ services:
       DB_NAME: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
       FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?set FACILITIES_READ_TOKEN}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
-    networks: [facilities-db, dvgmu-backend]
+    networks:
+      facilities-db: {}
+      dvgmu-backend:
+        aliases:
+          - dvgmu_test_facilities_api
     depends_on:
       facilities_db:
         condition: service_healthy
