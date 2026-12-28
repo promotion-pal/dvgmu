@@ -1,6 +1,6 @@
 import type { CallOptions } from "@connectrpc/connect";
 import { TaskWorkspace } from "@fesmu/contract/tasks/service/task_service_pb";
-import { Link, Navigate, generatePath, useSearchParams } from "react-router-dom";
+import { Link, Navigate, generatePath } from "react-router-dom";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
@@ -8,9 +8,10 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { dictionaryPage, dictionaryCard } from "./dictionary-shared";
-import { clearSearchDefaults, readId, readTaskFilters } from "./read-task-filters";
+import { readId, readTaskFilters } from "./read-task-filters";
 import { StatusBadge } from "./status-badge";
 import { TaskFilters } from "./task-filters";
+import { useTaskSearch } from "./use-task-search";
 import { TaskTime } from "./task-time";
 import { useTaskRequest } from "./use-task-request";
 
@@ -36,7 +37,7 @@ function loadArchive(query: string, options: CallOptions) {
 
 export function TaskArchive() {
   const access = useTaskAccess();
-  const [params, setParams] = useSearchParams();
+  const { params, setParams, resetSearch, inputKey } = useTaskSearch();
   if (access?.rights && !access.rights.canExecute && !access.rights.canViewQueues) return <Navigate to={ROUTE.MY_TASKS} replace />;
   if (!access?.rights) return null;
   const query = params.toString();
@@ -57,14 +58,11 @@ export function TaskArchive() {
             onClick={() => update("action", key)}>{title}</Button>
         ))}
       </div>
-      <form className="flex flex-wrap gap-2" onReset={event => {
-        clearSearchDefaults(event.currentTarget);
-        setParams({});
-      }} onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={resetSearch} onSubmit={event => {
         event.preventDefault();
         update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim());
       }}>
-        <Input type="search" key={params.get("q")} className="min-w-0 flex-[1_1_16rem]" name="q" maxLength={200}
+        <Input type="search" key={inputKey("q")} className="min-w-0 flex-[1_1_16rem]" name="q" maxLength={200}
           aria-label="Поиск по архиву" placeholder="Номер, название или заявитель" defaultValue={params.get("q") ?? ""} />
         <Button type="submit">Найти</Button>
         <Button type="reset" variant="outline">Сбросить всё</Button>

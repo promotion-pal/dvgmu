@@ -141,8 +141,13 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           const reset = page.getByRole("button", { name: "Сбросить всё" });
           assert.equal(await reset.evaluate(button => {
             button.click();
-            return button.form.elements.namedItem("q").value;
+            const value = button.form.elements.namedItem("q").value;
+            history.back();
+            return value;
           }), "");
+          await page.waitForURL(origin + "/lk/tasks/dispatch?q=REQ-2");
+          await page.waitForFunction(() => document.querySelector('input[name="q"]')?.value === "REQ-2");
+          await reset.click();
           await page.waitForURL(origin + "/lk/tasks/dispatch");
           await page.getByText("Заявка на распределение", { exact: true }).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

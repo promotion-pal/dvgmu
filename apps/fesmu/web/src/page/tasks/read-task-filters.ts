@@ -1,12 +1,6 @@
 import { QueueTaskScope } from "@fesmu/contract/tasks/service/task_service_pb";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 
-export function clearSearchDefaults(form: HTMLFormElement) {
-  form.querySelectorAll<HTMLInputElement>('input[type="search"]').forEach((input) => {
-    input.defaultValue = "";
-  });
-}
-
 export function readId(params: URLSearchParams, key: string) {
   const value = params.get(key);
   if (!value || !/^[1-9]\d{0,18}$/.test(value)) return undefined;
