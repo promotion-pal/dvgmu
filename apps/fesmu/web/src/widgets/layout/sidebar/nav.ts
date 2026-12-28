@@ -19,6 +19,7 @@ interface NavItem {
     /** And/or only with one of these rights (ADMIN has all). */
     permissions?: string[];
     orRoles?: UserRole[];
+    aliases?: string[];
     end?: boolean;
 }
 
@@ -160,9 +161,16 @@ export const visibleGroups = (
                     (item.url !== ROUTE.TASK_WORK || workSections(tasks, hasRole(...ACCESS.ADMIN)).length > 0) &&
                     (!item.roles || hasRole(...item.roles)) &&
                     (!item.permissions || hasPermission(...item.permissions) || (item.orRoles && hasRole(...item.orRoles))),
-            ).map((item) => item.url === ROUTE.USER.INFRASTRUCTURE && !canOpenInfrastructure
-                ? { ...item, url: ROUTE.FACILITIES }
-                : item),
+            ).map((item) => {
+                if (item.url === ROUTE.MY_TASKS) {
+                    const aliases = ["Подать заявку"];
+                    if (roles?.includes(UserRole.STUDENT)) aliases.push("Заказать справку");
+                    return { ...item, aliases };
+                }
+                return item.url === ROUTE.USER.INFRASTRUCTURE && !canOpenInfrastructure
+                    ? { ...item, url: ROUTE.FACILITIES }
+                    : item;
+            }),
         }))
         .filter((group) => group.items.length > 0);
     const showPayslips = payroll?.hasPersonalPayslips ||
