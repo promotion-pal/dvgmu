@@ -24,7 +24,8 @@ type UserRepository interface {
 	PermissionGroupsFetch(context.Context) ([]models.PermissionGroup, error)
 	PermissionGroupSave(context.Context, *models.PermissionGroup, []enum.UserPermission) (*models.PermissionGroup, error)
 	PermissionGroupDelete(context.Context, int64) error
-	UserPermissionGroupsSet(context.Context, int64, []int64, bool) (*models.User, error)
+	UserPermissionGroupsSet(context.Context, int64, int64, []int64, bool) (*models.User, error)
+	PermissionGroupMemberAdd(context.Context, int64, int64, int64, int64) (bool, error)
 }
 
 func (s *UserService) PermissionsSet(ctx context.Context, id int64, permissions []enum.UserPermission) (*models.User, error) {
@@ -66,8 +67,8 @@ func (s *UserService) PermissionGroupDelete(ctx context.Context, id int64) error
 	return s.repository.PermissionGroupDelete(ctx, id)
 }
 
-func (s *UserService) UserPermissionGroupsSet(ctx context.Context, userID int64, groupIDs []int64, clearDirectPermissions bool) (*models.User, error) {
-	if userID <= 0 {
+func (s *UserService) UserPermissionGroupsSet(ctx context.Context, userID, actorUserID int64, groupIDs []int64, clearDirectPermissions bool) (*models.User, error) {
+	if userID <= 0 || actorUserID <= 0 {
 		return nil, utils.ErrUserNotFound
 	}
 	seen := make(map[int64]struct{}, len(groupIDs))
@@ -82,7 +83,7 @@ func (s *UserService) UserPermissionGroupsSet(ctx context.Context, userID int64,
 		seen[id] = struct{}{}
 		ids = append(ids, id)
 	}
-	return s.repository.UserPermissionGroupsSet(ctx, userID, ids, clearDirectPermissions)
+	return s.repository.UserPermissionGroupsSet(ctx, userID, actorUserID, ids, clearDirectPermissions)
 }
 
 func (s *UserService) RolesSet(ctx context.Context, id int64, roles []enum.UserRole) (*models.User, error) {
@@ -131,6 +132,13 @@ func (s *UserService) PermissionGroupMembersFetch(ctx context.Context, id int64)
 		return false, nil, nil
 	}
 	return s.repository.PermissionGroupMembersFetch(ctx, id)
+}
+
+func (s *UserService) PermissionGroupMemberAdd(ctx context.Context, userID, groupID, actorUserID, sourceRequestID int64) (bool, error) {
+	if userID <= 0 || groupID <= 0 || actorUserID <= 0 || sourceRequestID <= 0 {
+		return false, utils.ErrInvalidUser
+	}
+	return s.repository.PermissionGroupMemberAdd(ctx, userID, groupID, actorUserID, sourceRequestID)
 }
 
 func (s *UserService) FetchByIDs(ctx context.Context, ids []int64) ([]models.User, error) {

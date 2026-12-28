@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect"
 	"dvgmu/dormitory/internal/domain/models"
 	"dvgmu/dormitory/internal/service"
+	"dvgmu/dormitory/internal/storage"
 	"dvgmu/dormitory/internal/utils"
 	"fesmu/contract/dormitory/entity"
 	servicepb "fesmu/contract/dormitory/service"
@@ -32,15 +33,24 @@ type MDMStudentDirectory interface {
 	MDMDormitoriesByUserIDs(context.Context, []int64) ([]*mdmentity.Dormitory, error)
 }
 
-type RegistrationController struct {
-	service      *service.RegistrationService
-	students     MDMStudentDirectory
-	permissions  PermissionChecker
-	sharedSecret string
+type AccessRequestMDM interface {
+	MDMUserFullByID(context.Context, int64) (*mdmentity.UserFull, error)
+	MDMEmployeeDutyPermissionGroups(context.Context) ([]*mdmentity.PermissionGroup, error)
+	MDMAddEmployeeDutyGroupMember(context.Context, int64, int64, int64, int64) error
+	MDMUsersByIDs(context.Context, []int64) ([]*mdmentity.User, error)
 }
 
-func NewRegistrationController(registrationService *service.RegistrationService, students MDMStudentDirectory, permissions PermissionChecker, sharedSecret string) *RegistrationController {
-	return &RegistrationController{service: registrationService, students: students, permissions: permissions, sharedSecret: sharedSecret}
+type RegistrationController struct {
+	service        *service.RegistrationService
+	students       MDMStudentDirectory
+	permissions    PermissionChecker
+	sharedSecret   string
+	accessRequests *service.AccessRequestService
+	accessMDM      AccessRequestMDM
+}
+
+func NewRegistrationController(registrationService *service.RegistrationService, students MDMStudentDirectory, permissions PermissionChecker, accessRequests *service.AccessRequestService, accessMDM AccessRequestMDM, sharedSecret string) *RegistrationController {
+	return &RegistrationController{service: registrationService, students: students, permissions: permissions, accessRequests: accessRequests, accessMDM: accessMDM, sharedSecret: sharedSecret}
 }
 
 func (c *RegistrationController) RegistrationCreate(ctx context.Context, req *connect.Request[servicepb.RegistrationCreateRequest]) (*connect.Response[servicepb.RegistrationCreateResponse], error) {
@@ -51,35 +61,51 @@ func (c *RegistrationController) RegistrationCreate(ctx context.Context, req *co
 	if req.Msg.GetDutyDate() == nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, utils.ErrInvalidRegistration)
 	}
-	if err := c.requirePermission(ctx, userID, mdmenum.UserPermission_USER_PERMISSION_DORMITORY_REGISTER); err != nil {
-		return nil, err
+	studentPermissionErr := c.permissions.MDMCheckPermission(ctx, userID, mdmenum.UserPermission_USER_PERMISSION_DORMITORY_REGISTER)
+	employeePermissionErr := c.permissions.MDMCheckPermission(ctx, userID, mdmenum.UserPermission_USER_PERMISSION_DORMITORY_EMPLOYEE_REGISTER)
+	if studentPermissionErr != nil && !errors.Is(studentPermissionErr, utils.ErrPermissionDenied) {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось проверить права пользователя"))
 	}
-	students, err := c.students.MDMStudentsByUserID(ctx, userID)
-	if err != nil {
-		return nil, registrationError(err)
+	if employeePermissionErr != nil && !errors.Is(employeePermissionErr, utils.ErrPermissionDenied) {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось проверить права пользователя"))
 	}
-	var student *mdmentity.Student
-	for _, candidate := range students {
-		if candidate.GetStatus() == mdmenum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING {
-			student = candidate
-			break
+	if studentPermissionErr == nil {
+		students, studentErr := c.students.MDMStudentsByUserID(ctx, userID)
+		if studentErr != nil && employeePermissionErr != nil {
+			return nil, registrationError(studentErr)
+		}
+		for _, candidate := range students {
+			if candidate.GetStatus() == mdmenum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING {
+				profile, profileErr := c.residentProfile(ctx, userID)
+				if profileErr != nil {
+					return nil, registrationError(profileErr)
+				}
+				return c.createSelfRegistration(ctx, userID, profile, req.Msg.GetDutyDate().AsTime())
+			}
 		}
 	}
-	if student == nil {
+	if employeePermissionErr == nil {
+		profile, err := c.activeEmployeeResidentProfile(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		return c.createSelfRegistration(ctx, userID, profile.GetDormitory(), req.Msg.GetDutyDate().AsTime())
+	}
+	if studentPermissionErr == nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, utils.ErrStudentNotFound)
 	}
-	profile, err := c.residentProfile(ctx, userID)
-	if err != nil {
-		return nil, registrationError(err)
-	}
+	return nil, connect.NewError(connect.CodePermissionDenied, utils.ErrPermissionDenied)
+}
+
+func (c *RegistrationController) createSelfRegistration(ctx context.Context, userID int64, profile *mdmentity.Dormitory, dutyDate time.Time) (*connect.Response[servicepb.RegistrationCreateResponse], error) {
 	room, err := roomNumber(profile.GetRoom())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, utils.ErrStudentNotFound)
 	}
-	if err := c.ensureFloorAvailable(ctx, profile.GetBuilding(), room, req.Msg.GetDutyDate().AsTime(), 0); err != nil {
+	if err := c.ensureFloorAvailable(ctx, profile.GetBuilding(), room, dutyDate, 0); err != nil {
 		return nil, registrationError(err)
 	}
-	registration, err := c.service.Create(ctx, userID, req.Msg.GetDutyDate().AsTime(), time.Now())
+	registration, err := c.service.Create(ctx, userID, dutyDate, time.Now())
 	if err != nil {
 		return nil, registrationError(err)
 	}
@@ -291,6 +317,260 @@ func (c *RegistrationController) UserSearch(ctx context.Context, req *connect.Re
 		return nil, connect.NewError(connect.CodeUnavailable, err)
 	}
 	return connect.NewResponse(&servicepb.UserSearchResponse{Users: users}), nil
+}
+
+func (c *RegistrationController) AccessRequestableGroupsFetch(ctx context.Context, req *connect.Request[servicepb.AccessRequestableGroupsFetchRequest]) (*connect.Response[servicepb.AccessRequestableGroupsFetchResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	groups, err := c.requestableEmployeeDutyGroups(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&servicepb.AccessRequestableGroupsFetchResponse{Groups: groups}), nil
+}
+
+func (c *RegistrationController) AccessRequestCreate(ctx context.Context, req *connect.Request[servicepb.AccessRequestCreateRequest]) (*connect.Response[servicepb.AccessRequestCreateResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	groups, err := c.requestableEmployeeDutyGroups(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	var selected *mdmentity.PermissionGroup
+	for _, group := range groups {
+		if group.GetId() == req.Msg.GetGroupId() {
+			selected = group
+			break
+		}
+	}
+	if selected == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("можно запросить только разрешённую группу для записи сотрудников на дежурство"))
+	}
+	request, err := c.accessRequests.Create(ctx, userID, selected.GetId(), selected.GetName(), req.Msg.GetReason())
+	if errors.Is(err, storage.ErrAccessRequestExists) {
+		return nil, connect.NewError(connect.CodeAlreadyExists, err)
+	}
+	if errors.Is(err, service.ErrInvalidAccessRequest) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	message, err := c.accessRequestMessages(ctx, []models.AccessRequest{*request}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&servicepb.AccessRequestCreateResponse{Request: message[0]}), nil
+}
+
+func (c *RegistrationController) AccessRequestsFetch(ctx context.Context, req *connect.Request[servicepb.AccessRequestsFetchRequest]) (*connect.Response[servicepb.AccessRequestsFetchResponse], error) {
+	userID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	var filter *int64
+	if req.Msg.GetIncludeAll() {
+		if err := c.requireManage(ctx, userID); err != nil {
+			return nil, err
+		}
+	} else {
+		filter = &userID
+	}
+	requests, events, err := c.accessRequests.Fetch(ctx, filter)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	messages, err := c.accessRequestMessages(ctx, requests, events)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&servicepb.AccessRequestsFetchResponse{Requests: messages}), nil
+}
+
+func (c *RegistrationController) AccessRequestReview(ctx context.Context, req *connect.Request[servicepb.AccessRequestReviewRequest]) (*connect.Response[servicepb.AccessRequestReviewResponse], error) {
+	actorID, err := c.authenticatedUserID(req.Header())
+	if err != nil {
+		return nil, err
+	}
+	if err := c.requireManage(ctx, actorID); err != nil {
+		return nil, err
+	}
+	comment := strings.TrimSpace(req.Msg.GetComment())
+	if !req.Msg.GetApprove() && comment == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("укажите причину отказа"))
+	}
+	request, err := c.accessRequests.BeginReview(ctx, req.Msg.GetId(), actorID, req.Msg.GetApprove(), comment)
+	if errors.Is(err, storage.ErrAccessRequestSelfReview) {
+		return nil, connect.NewError(connect.CodePermissionDenied, err)
+	}
+	if errors.Is(err, utils.ErrRegistrationNotFound) {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("заявка на доступ не найдена"))
+	}
+	if errors.Is(err, storage.ErrAccessRequestConflict) || errors.Is(err, service.ErrInvalidAccessRequest) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	if req.Msg.GetApprove() {
+		if _, checkErr := c.activeEmployeeResidentProfile(ctx, request.UserID); checkErr != nil {
+			request, err = c.accessRequests.FinishReview(ctx, request.ID, actorID, false, "Не удалось подтвердить профиль сотрудника и место проживания.")
+		} else {
+			err = c.accessMDM.MDMAddEmployeeDutyGroupMember(ctx, request.UserID, request.GroupID, actorID, request.ID)
+			if err != nil {
+				request, err = c.accessRequests.FinishReview(ctx, request.ID, actorID, false, "MDM не подтвердил добавление в группу. Можно повторить решение.")
+			} else {
+				request, err = c.accessRequests.FinishReview(ctx, request.ID, actorID, true, comment)
+			}
+		}
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+	}
+	requests, events, err := c.accessRequests.Fetch(ctx, nil)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	messages, err := c.accessRequestMessages(ctx, requests, events)
+	if err != nil {
+		return nil, err
+	}
+	for _, message := range messages {
+		if message.Id == req.Msg.GetId() {
+			return connect.NewResponse(&servicepb.AccessRequestReviewResponse{Request: message}), nil
+		}
+	}
+	return nil, connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
+}
+
+func (c *RegistrationController) activeEmployeeResidentProfile(ctx context.Context, userID int64) (*mdmentity.UserFull, error) {
+	profile, err := c.accessMDM.MDMUserFullByID(ctx, userID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось проверить профиль MDM"))
+	}
+	if profile == nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("профиль MDM не найден"))
+	}
+	user := profile.GetUser()
+	if user == nil || user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE || profile.GetEmployee() == nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("запрос доступен только активному сотруднику"))
+	}
+	isEmployee := false
+	for _, role := range user.GetRoles() {
+		if role == mdmenum.UserRole_USER_ROLE_EMPLOYEE {
+			isEmployee = true
+			break
+		}
+	}
+	residence := profile.GetDormitory()
+	if !isEmployee || residence == nil || residence.GetBuilding() == mdmenum.UserDormitoryBuilding_USER_DORMITORY_BUILDING_UNSPECIFIED {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("нужны активный профиль сотрудника и место проживания в общежитии"))
+	}
+	if _, err := roomNumber(residence.GetRoom()); err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("укажите корпус и комнату в профиле MDM"))
+	}
+	return profile, nil
+}
+
+func (c *RegistrationController) requestableEmployeeDutyGroups(ctx context.Context, userID int64) ([]*mdmentity.PermissionGroup, error) {
+	profile, err := c.activeEmployeeResidentProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if profile == nil || profile.GetUser() == nil || profile.GetUser().GetPermission() == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось загрузить группы профиля MDM"))
+	}
+	assigned := make(map[int64]struct{}, len(profile.GetUser().GetPermission().GetGroups()))
+	for _, group := range profile.GetUser().GetPermission().GetGroups() {
+		assigned[group.GetId()] = struct{}{}
+	}
+	groups, err := c.accessMDM.MDMEmployeeDutyPermissionGroups(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось загрузить доступные группы MDM"))
+	}
+	result := make([]*mdmentity.PermissionGroup, 0, len(groups))
+	for _, group := range groups {
+		if _, ok := assigned[group.GetId()]; !ok {
+			result = append(result, group)
+		}
+	}
+	return result, nil
+}
+
+func (c *RegistrationController) accessRequestMessages(ctx context.Context, requests []models.AccessRequest, events []models.AccessRequestEvent) ([]*servicepb.AccessRequest, error) {
+	if len(requests) == 0 {
+		return []*servicepb.AccessRequest{}, nil
+	}
+	ids := make(map[int64]struct{})
+	for _, request := range requests {
+		ids[request.UserID] = struct{}{}
+		if request.ReviewerUserID != nil {
+			ids[*request.ReviewerUserID] = struct{}{}
+		}
+	}
+	for _, event := range events {
+		ids[event.ActorUserID] = struct{}{}
+	}
+	userIDs := make([]int64, 0, len(ids))
+	for id := range ids {
+		userIDs = append(userIDs, id)
+	}
+	users, _ := c.accessMDM.MDMUsersByIDs(ctx, userIDs)
+	names := make(map[int64]*mdmentity.User, len(users))
+	for _, user := range users {
+		names[user.GetId()] = user
+	}
+	groupPermissions := make(map[int64][]mdmenum.UserPermission)
+	groups, groupErr := c.accessMDM.MDMEmployeeDutyPermissionGroups(ctx)
+	if groupErr == nil {
+		for _, group := range groups {
+			for _, permission := range group.GetPermissions() {
+				groupPermissions[group.GetId()] = append(groupPermissions[group.GetId()], permission)
+			}
+		}
+	}
+	eventsByRequest := make(map[int64][]*servicepb.AccessRequestEvent)
+	for _, event := range events {
+		eventsByRequest[event.RequestID] = append(eventsByRequest[event.RequestID], &servicepb.AccessRequestEvent{
+			Id: event.ID, ActorUserId: event.ActorUserID, ActorName: displayName(names[event.ActorUserID]),
+			Action: event.Action, Comment: event.Comment, CreatedAt: timestamppb.New(event.CreatedAt),
+		})
+	}
+	result := make([]*servicepb.AccessRequest, 0, len(requests))
+	for _, request := range requests {
+		user := names[request.UserID]
+		var reviewedAt *timestamppb.Timestamp
+		if request.ReviewedAt != nil {
+			reviewedAt = timestamppb.New(*request.ReviewedAt)
+		}
+		var reviewerID int64
+		if request.ReviewerUserID != nil {
+			reviewerID = *request.ReviewerUserID
+		}
+		result = append(result, &servicepb.AccessRequest{
+			Id: request.ID, UserId: request.UserID, GroupId: request.GroupID, GroupName: request.GroupName,
+			Reason: request.Reason, Status: request.Status, DecisionComment: request.DecisionComment,
+			ReviewerUserId: reviewerID, RequestedAt: timestamppb.New(request.RequestedAt), ReviewedAt: reviewedAt,
+			RequesterName: displayName(user), RequesterEmail: user.GetEmail(), Events: eventsByRequest[request.ID],
+			GroupPermissions: groupPermissions[request.GroupID],
+		})
+	}
+	return result, nil
+}
+
+func displayName(user *mdmentity.User) string {
+	if user == nil {
+		return "Пользователь не найден в MDM"
+	}
+	patronymic := ""
+	if user.Patronymic != nil {
+		patronymic = *user.Patronymic
+	}
+	return strings.TrimSpace(strings.Join([]string{user.GetLastName(), user.GetFirstName(), patronymic}, " "))
 }
 
 func dormitoryBuildingName(building mdmenum.UserDormitoryBuilding) string {

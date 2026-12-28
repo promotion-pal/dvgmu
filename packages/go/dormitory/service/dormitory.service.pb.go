@@ -753,6 +753,606 @@ func (x *UserSearchResponse) GetUsers() []*entity1.UserFull {
 	return nil
 }
 
+type AccessRequestableGroupsFetchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestableGroupsFetchRequest) Reset() {
+	*x = AccessRequestableGroupsFetchRequest{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestableGroupsFetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestableGroupsFetchRequest) ProtoMessage() {}
+
+func (x *AccessRequestableGroupsFetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestableGroupsFetchRequest.ProtoReflect.Descriptor instead.
+func (*AccessRequestableGroupsFetchRequest) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{14}
+}
+
+type AccessRequestableGroupsFetchResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Groups        []*entity1.PermissionGroup `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestableGroupsFetchResponse) Reset() {
+	*x = AccessRequestableGroupsFetchResponse{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestableGroupsFetchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestableGroupsFetchResponse) ProtoMessage() {}
+
+func (x *AccessRequestableGroupsFetchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestableGroupsFetchResponse.ProtoReflect.Descriptor instead.
+func (*AccessRequestableGroupsFetchResponse) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *AccessRequestableGroupsFetchResponse) GetGroups() []*entity1.PermissionGroup {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+type AccessRequestCreateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GroupId       int64                  `protobuf:"varint,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Reason        string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestCreateRequest) Reset() {
+	*x = AccessRequestCreateRequest{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestCreateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestCreateRequest) ProtoMessage() {}
+
+func (x *AccessRequestCreateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestCreateRequest.ProtoReflect.Descriptor instead.
+func (*AccessRequestCreateRequest) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AccessRequestCreateRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *AccessRequestCreateRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+type AccessRequestCreateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *AccessRequest         `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestCreateResponse) Reset() {
+	*x = AccessRequestCreateResponse{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestCreateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestCreateResponse) ProtoMessage() {}
+
+func (x *AccessRequestCreateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestCreateResponse.ProtoReflect.Descriptor instead.
+func (*AccessRequestCreateResponse) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *AccessRequestCreateResponse) GetRequest() *AccessRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type AccessRequestsFetchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IncludeAll    bool                   `protobuf:"varint,1,opt,name=include_all,json=includeAll,proto3" json:"include_all,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestsFetchRequest) Reset() {
+	*x = AccessRequestsFetchRequest{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestsFetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestsFetchRequest) ProtoMessage() {}
+
+func (x *AccessRequestsFetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestsFetchRequest.ProtoReflect.Descriptor instead.
+func (*AccessRequestsFetchRequest) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AccessRequestsFetchRequest) GetIncludeAll() bool {
+	if x != nil {
+		return x.IncludeAll
+	}
+	return false
+}
+
+type AccessRequestsFetchResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Requests      []*AccessRequest       `protobuf:"bytes,1,rep,name=requests,proto3" json:"requests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestsFetchResponse) Reset() {
+	*x = AccessRequestsFetchResponse{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestsFetchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestsFetchResponse) ProtoMessage() {}
+
+func (x *AccessRequestsFetchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestsFetchResponse.ProtoReflect.Descriptor instead.
+func (*AccessRequestsFetchResponse) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *AccessRequestsFetchResponse) GetRequests() []*AccessRequest {
+	if x != nil {
+		return x.Requests
+	}
+	return nil
+}
+
+type AccessRequestReviewRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Approve       bool                   `protobuf:"varint,2,opt,name=approve,proto3" json:"approve,omitempty"`
+	Comment       string                 `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestReviewRequest) Reset() {
+	*x = AccessRequestReviewRequest{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestReviewRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestReviewRequest) ProtoMessage() {}
+
+func (x *AccessRequestReviewRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestReviewRequest.ProtoReflect.Descriptor instead.
+func (*AccessRequestReviewRequest) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *AccessRequestReviewRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AccessRequestReviewRequest) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+func (x *AccessRequestReviewRequest) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
+type AccessRequestReviewResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *AccessRequest         `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestReviewResponse) Reset() {
+	*x = AccessRequestReviewResponse{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestReviewResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestReviewResponse) ProtoMessage() {}
+
+func (x *AccessRequestReviewResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestReviewResponse.ProtoReflect.Descriptor instead.
+func (*AccessRequestReviewResponse) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AccessRequestReviewResponse) GetRequest() *AccessRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type AccessRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId           int64                  `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	GroupId          int64                  `protobuf:"varint,3,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	GroupName        string                 `protobuf:"bytes,4,opt,name=group_name,json=groupName,proto3" json:"group_name,omitempty"`
+	Reason           string                 `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	Status           string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	DecisionComment  string                 `protobuf:"bytes,7,opt,name=decision_comment,json=decisionComment,proto3" json:"decision_comment,omitempty"`
+	ReviewerUserId   int64                  `protobuf:"varint,8,opt,name=reviewer_user_id,json=reviewerUserId,proto3" json:"reviewer_user_id,omitempty"`
+	RequestedAt      *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=requested_at,json=requestedAt,proto3" json:"requested_at,omitempty"`
+	ReviewedAt       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=reviewed_at,json=reviewedAt,proto3" json:"reviewed_at,omitempty"`
+	RequesterName    string                 `protobuf:"bytes,11,opt,name=requester_name,json=requesterName,proto3" json:"requester_name,omitempty"`
+	RequesterEmail   string                 `protobuf:"bytes,12,opt,name=requester_email,json=requesterEmail,proto3" json:"requester_email,omitempty"`
+	Events           []*AccessRequestEvent  `protobuf:"bytes,13,rep,name=events,proto3" json:"events,omitempty"`
+	GroupPermissions []enum.UserPermission  `protobuf:"varint,14,rep,packed,name=group_permissions,json=groupPermissions,proto3,enum=contract.enum.UserPermission" json:"group_permissions,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *AccessRequest) Reset() {
+	*x = AccessRequest{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequest) ProtoMessage() {}
+
+func (x *AccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequest.ProtoReflect.Descriptor instead.
+func (*AccessRequest) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *AccessRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AccessRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *AccessRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *AccessRequest) GetGroupName() string {
+	if x != nil {
+		return x.GroupName
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetDecisionComment() string {
+	if x != nil {
+		return x.DecisionComment
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetReviewerUserId() int64 {
+	if x != nil {
+		return x.ReviewerUserId
+	}
+	return 0
+}
+
+func (x *AccessRequest) GetRequestedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RequestedAt
+	}
+	return nil
+}
+
+func (x *AccessRequest) GetReviewedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReviewedAt
+	}
+	return nil
+}
+
+func (x *AccessRequest) GetRequesterName() string {
+	if x != nil {
+		return x.RequesterName
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetRequesterEmail() string {
+	if x != nil {
+		return x.RequesterEmail
+	}
+	return ""
+}
+
+func (x *AccessRequest) GetEvents() []*AccessRequestEvent {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+func (x *AccessRequest) GetGroupPermissions() []enum.UserPermission {
+	if x != nil {
+		return x.GroupPermissions
+	}
+	return nil
+}
+
+type AccessRequestEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ActorUserId   int64                  `protobuf:"varint,2,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
+	ActorName     string                 `protobuf:"bytes,3,opt,name=actor_name,json=actorName,proto3" json:"actor_name,omitempty"`
+	Action        string                 `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	Comment       string                 `protobuf:"bytes,5,opt,name=comment,proto3" json:"comment,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AccessRequestEvent) Reset() {
+	*x = AccessRequestEvent{}
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AccessRequestEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AccessRequestEvent) ProtoMessage() {}
+
+func (x *AccessRequestEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_dormitory_service_dormitory_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AccessRequestEvent.ProtoReflect.Descriptor instead.
+func (*AccessRequestEvent) Descriptor() ([]byte, []int) {
+	return file_dormitory_service_dormitory_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *AccessRequestEvent) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *AccessRequestEvent) GetActorUserId() int64 {
+	if x != nil {
+		return x.ActorUserId
+	}
+	return 0
+}
+
+func (x *AccessRequestEvent) GetActorName() string {
+	if x != nil {
+		return x.ActorName
+	}
+	return ""
+}
+
+func (x *AccessRequestEvent) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AccessRequestEvent) GetComment() string {
+	if x != nil {
+		return x.Comment
+	}
+	return ""
+}
+
+func (x *AccessRequestEvent) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
 var File_dormitory_service_dormitory_service_proto protoreflect.FileDescriptor
 
 const file_dormitory_service_dormitory_service_proto_rawDesc = "" +
@@ -808,7 +1408,53 @@ const file_dormitory_service_dormitory_service_proto_rawDesc = "" +
 	"\x11UserSearchRequest\x12\x14\n" +
 	"\x05query\x18\x01 \x01(\tR\x05query\"E\n" +
 	"\x12UserSearchResponse\x12/\n" +
-	"\x05users\x18\x01 \x03(\v2\x19.contract.entity.UserFullR\x05users2\xa4\a\n" +
+	"\x05users\x18\x01 \x03(\v2\x19.contract.entity.UserFullR\x05users\"%\n" +
+	"#AccessRequestableGroupsFetchRequest\"`\n" +
+	"$AccessRequestableGroupsFetchResponse\x128\n" +
+	"\x06groups\x18\x01 \x03(\v2 .contract.entity.PermissionGroupR\x06groups\"O\n" +
+	"\x1aAccessRequestCreateRequest\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\x03R\agroupId\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"b\n" +
+	"\x1bAccessRequestCreateResponse\x12C\n" +
+	"\arequest\x18\x01 \x01(\v2).contract.dormitory.service.AccessRequestR\arequest\"=\n" +
+	"\x1aAccessRequestsFetchRequest\x12\x1f\n" +
+	"\vinclude_all\x18\x01 \x01(\bR\n" +
+	"includeAll\"d\n" +
+	"\x1bAccessRequestsFetchResponse\x12E\n" +
+	"\brequests\x18\x01 \x03(\v2).contract.dormitory.service.AccessRequestR\brequests\"`\n" +
+	"\x1aAccessRequestReviewRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
+	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x18\n" +
+	"\acomment\x18\x03 \x01(\tR\acomment\"b\n" +
+	"\x1bAccessRequestReviewResponse\x12C\n" +
+	"\arequest\x18\x01 \x01(\v2).contract.dormitory.service.AccessRequestR\arequest\"\xd7\x04\n" +
+	"\rAccessRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x19\n" +
+	"\bgroup_id\x18\x03 \x01(\x03R\agroupId\x12\x1d\n" +
+	"\n" +
+	"group_name\x18\x04 \x01(\tR\tgroupName\x12\x16\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12)\n" +
+	"\x10decision_comment\x18\a \x01(\tR\x0fdecisionComment\x12(\n" +
+	"\x10reviewer_user_id\x18\b \x01(\x03R\x0ereviewerUserId\x12=\n" +
+	"\frequested_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vrequestedAt\x12;\n" +
+	"\vreviewed_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"reviewedAt\x12%\n" +
+	"\x0erequester_name\x18\v \x01(\tR\rrequesterName\x12'\n" +
+	"\x0frequester_email\x18\f \x01(\tR\x0erequesterEmail\x12F\n" +
+	"\x06events\x18\r \x03(\v2..contract.dormitory.service.AccessRequestEventR\x06events\x12J\n" +
+	"\x11group_permissions\x18\x0e \x03(\x0e2\x1d.contract.enum.UserPermissionR\x10groupPermissions\"\xd4\x01\n" +
+	"\x12AccessRequestEvent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\"\n" +
+	"\ractor_user_id\x18\x02 \x01(\x03R\vactorUserId\x12\x1d\n" +
+	"\n" +
+	"actor_name\x18\x03 \x01(\tR\tactorName\x12\x16\n" +
+	"\x06action\x18\x04 \x01(\tR\x06action\x12\x18\n" +
+	"\acomment\x18\x05 \x01(\tR\acomment\x129\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt2\xe3\v\n" +
 	"\x10DormitoryService\x12\x83\x01\n" +
 	"\x12RegistrationCreate\x125.contract.dormitory.service.RegistrationCreateRequest\x1a6.contract.dormitory.service.RegistrationCreateResponse\x12\x80\x01\n" +
 	"\x11RegistrationFetch\x124.contract.dormitory.service.RegistrationFetchRequest\x1a5.contract.dormitory.service.RegistrationFetchResponse\x12\x89\x01\n" +
@@ -817,7 +1463,11 @@ const file_dormitory_service_dormitory_service_proto_rawDesc = "" +
 	"\x17RegistrationAdminCreate\x12:.contract.dormitory.service.RegistrationAdminCreateRequest\x1a6.contract.dormitory.service.RegistrationCreateResponse\x12\x7f\n" +
 	"\x10RegistrationEdit\x123.contract.dormitory.service.RegistrationEditRequest\x1a6.contract.dormitory.service.RegistrationCreateResponse\x12k\n" +
 	"\n" +
-	"UserSearch\x12-.contract.dormitory.service.UserSearchRequest\x1a..contract.dormitory.service.UserSearchResponseB\xe3\x01\n" +
+	"UserSearch\x12-.contract.dormitory.service.UserSearchRequest\x1a..contract.dormitory.service.UserSearchResponse\x12\xa1\x01\n" +
+	"\x1cAccessRequestableGroupsFetch\x12?.contract.dormitory.service.AccessRequestableGroupsFetchRequest\x1a@.contract.dormitory.service.AccessRequestableGroupsFetchResponse\x12\x86\x01\n" +
+	"\x13AccessRequestCreate\x126.contract.dormitory.service.AccessRequestCreateRequest\x1a7.contract.dormitory.service.AccessRequestCreateResponse\x12\x86\x01\n" +
+	"\x13AccessRequestsFetch\x126.contract.dormitory.service.AccessRequestsFetchRequest\x1a7.contract.dormitory.service.AccessRequestsFetchResponse\x12\x86\x01\n" +
+	"\x13AccessRequestReview\x126.contract.dormitory.service.AccessRequestReviewRequest\x1a7.contract.dormitory.service.AccessRequestReviewResponseB\xe3\x01\n" +
 	"\x1ecom.contract.dormitory.serviceB\x15DormitoryServiceProtoP\x01Z fesmu/contract/dormitory/service\xa2\x02\x03CDS\xaa\x02\x1aContract.Dormitory.Service\xca\x02\x1aContract\\Dormitory\\Service\xe2\x02&Contract\\Dormitory\\Service\\GPBMetadata\xea\x02\x1cContract::Dormitory::Serviceb\x06proto3"
 
 var (
@@ -832,61 +1482,90 @@ func file_dormitory_service_dormitory_service_proto_rawDescGZIP() []byte {
 	return file_dormitory_service_dormitory_service_proto_rawDescData
 }
 
-var file_dormitory_service_dormitory_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_dormitory_service_dormitory_service_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_dormitory_service_dormitory_service_proto_goTypes = []any{
-	(*RegistrationCreateRequest)(nil),      // 0: contract.dormitory.service.RegistrationCreateRequest
-	(*RegistrationCreateResponse)(nil),     // 1: contract.dormitory.service.RegistrationCreateResponse
-	(*RegistrationFetchRequest)(nil),       // 2: contract.dormitory.service.RegistrationFetchRequest
-	(*RegistrationView)(nil),               // 3: contract.dormitory.service.RegistrationView
-	(*RegistrationFetchResponse)(nil),      // 4: contract.dormitory.service.RegistrationFetchResponse
-	(*RegistrationCalendarRequest)(nil),    // 5: contract.dormitory.service.RegistrationCalendarRequest
-	(*RegistrationCalendarResponse)(nil),   // 6: contract.dormitory.service.RegistrationCalendarResponse
-	(*CalendarSlot)(nil),                   // 7: contract.dormitory.service.CalendarSlot
-	(*RegistrationByIDRequest)(nil),        // 8: contract.dormitory.service.RegistrationByIDRequest
-	(*RegistrationByIDResponse)(nil),       // 9: contract.dormitory.service.RegistrationByIDResponse
-	(*RegistrationAdminCreateRequest)(nil), // 10: contract.dormitory.service.RegistrationAdminCreateRequest
-	(*RegistrationEditRequest)(nil),        // 11: contract.dormitory.service.RegistrationEditRequest
-	(*UserSearchRequest)(nil),              // 12: contract.dormitory.service.UserSearchRequest
-	(*UserSearchResponse)(nil),             // 13: contract.dormitory.service.UserSearchResponse
-	(*timestamppb.Timestamp)(nil),          // 14: google.protobuf.Timestamp
-	(*entity.Registration)(nil),            // 15: contract.dormitory.entity.Registration
-	(*entity1.Dormitory)(nil),              // 16: contract.entity.Dormitory
-	(enum.UserDormitoryBuilding)(0),        // 17: contract.enum.UserDormitoryBuilding
-	(*entity1.UserFull)(nil),               // 18: contract.entity.UserFull
+	(*RegistrationCreateRequest)(nil),            // 0: contract.dormitory.service.RegistrationCreateRequest
+	(*RegistrationCreateResponse)(nil),           // 1: contract.dormitory.service.RegistrationCreateResponse
+	(*RegistrationFetchRequest)(nil),             // 2: contract.dormitory.service.RegistrationFetchRequest
+	(*RegistrationView)(nil),                     // 3: contract.dormitory.service.RegistrationView
+	(*RegistrationFetchResponse)(nil),            // 4: contract.dormitory.service.RegistrationFetchResponse
+	(*RegistrationCalendarRequest)(nil),          // 5: contract.dormitory.service.RegistrationCalendarRequest
+	(*RegistrationCalendarResponse)(nil),         // 6: contract.dormitory.service.RegistrationCalendarResponse
+	(*CalendarSlot)(nil),                         // 7: contract.dormitory.service.CalendarSlot
+	(*RegistrationByIDRequest)(nil),              // 8: contract.dormitory.service.RegistrationByIDRequest
+	(*RegistrationByIDResponse)(nil),             // 9: contract.dormitory.service.RegistrationByIDResponse
+	(*RegistrationAdminCreateRequest)(nil),       // 10: contract.dormitory.service.RegistrationAdminCreateRequest
+	(*RegistrationEditRequest)(nil),              // 11: contract.dormitory.service.RegistrationEditRequest
+	(*UserSearchRequest)(nil),                    // 12: contract.dormitory.service.UserSearchRequest
+	(*UserSearchResponse)(nil),                   // 13: contract.dormitory.service.UserSearchResponse
+	(*AccessRequestableGroupsFetchRequest)(nil),  // 14: contract.dormitory.service.AccessRequestableGroupsFetchRequest
+	(*AccessRequestableGroupsFetchResponse)(nil), // 15: contract.dormitory.service.AccessRequestableGroupsFetchResponse
+	(*AccessRequestCreateRequest)(nil),           // 16: contract.dormitory.service.AccessRequestCreateRequest
+	(*AccessRequestCreateResponse)(nil),          // 17: contract.dormitory.service.AccessRequestCreateResponse
+	(*AccessRequestsFetchRequest)(nil),           // 18: contract.dormitory.service.AccessRequestsFetchRequest
+	(*AccessRequestsFetchResponse)(nil),          // 19: contract.dormitory.service.AccessRequestsFetchResponse
+	(*AccessRequestReviewRequest)(nil),           // 20: contract.dormitory.service.AccessRequestReviewRequest
+	(*AccessRequestReviewResponse)(nil),          // 21: contract.dormitory.service.AccessRequestReviewResponse
+	(*AccessRequest)(nil),                        // 22: contract.dormitory.service.AccessRequest
+	(*AccessRequestEvent)(nil),                   // 23: contract.dormitory.service.AccessRequestEvent
+	(*timestamppb.Timestamp)(nil),                // 24: google.protobuf.Timestamp
+	(*entity.Registration)(nil),                  // 25: contract.dormitory.entity.Registration
+	(*entity1.Dormitory)(nil),                    // 26: contract.entity.Dormitory
+	(enum.UserDormitoryBuilding)(0),              // 27: contract.enum.UserDormitoryBuilding
+	(*entity1.UserFull)(nil),                     // 28: contract.entity.UserFull
+	(*entity1.PermissionGroup)(nil),              // 29: contract.entity.PermissionGroup
+	(enum.UserPermission)(0),                     // 30: contract.enum.UserPermission
 }
 var file_dormitory_service_dormitory_service_proto_depIdxs = []int32{
-	14, // 0: contract.dormitory.service.RegistrationCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
-	14, // 1: contract.dormitory.service.RegistrationFetchRequest.start_date:type_name -> google.protobuf.Timestamp
-	14, // 2: contract.dormitory.service.RegistrationFetchRequest.end_date:type_name -> google.protobuf.Timestamp
-	15, // 3: contract.dormitory.service.RegistrationView.registration:type_name -> contract.dormitory.entity.Registration
-	16, // 4: contract.dormitory.service.RegistrationView.dormitory:type_name -> contract.entity.Dormitory
+	24, // 0: contract.dormitory.service.RegistrationCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
+	24, // 1: contract.dormitory.service.RegistrationFetchRequest.start_date:type_name -> google.protobuf.Timestamp
+	24, // 2: contract.dormitory.service.RegistrationFetchRequest.end_date:type_name -> google.protobuf.Timestamp
+	25, // 3: contract.dormitory.service.RegistrationView.registration:type_name -> contract.dormitory.entity.Registration
+	26, // 4: contract.dormitory.service.RegistrationView.dormitory:type_name -> contract.entity.Dormitory
 	3,  // 5: contract.dormitory.service.RegistrationFetchResponse.registrations:type_name -> contract.dormitory.service.RegistrationView
 	7,  // 6: contract.dormitory.service.RegistrationCalendarResponse.slots:type_name -> contract.dormitory.service.CalendarSlot
-	14, // 7: contract.dormitory.service.CalendarSlot.duty_date:type_name -> google.protobuf.Timestamp
-	17, // 8: contract.dormitory.service.CalendarSlot.building:type_name -> contract.enum.UserDormitoryBuilding
+	24, // 7: contract.dormitory.service.CalendarSlot.duty_date:type_name -> google.protobuf.Timestamp
+	27, // 8: contract.dormitory.service.CalendarSlot.building:type_name -> contract.enum.UserDormitoryBuilding
 	3,  // 9: contract.dormitory.service.RegistrationByIDResponse.registration:type_name -> contract.dormitory.service.RegistrationView
-	14, // 10: contract.dormitory.service.RegistrationAdminCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
-	14, // 11: contract.dormitory.service.RegistrationEditRequest.duty_date:type_name -> google.protobuf.Timestamp
-	18, // 12: contract.dormitory.service.UserSearchResponse.users:type_name -> contract.entity.UserFull
-	0,  // 13: contract.dormitory.service.DormitoryService.RegistrationCreate:input_type -> contract.dormitory.service.RegistrationCreateRequest
-	2,  // 14: contract.dormitory.service.DormitoryService.RegistrationFetch:input_type -> contract.dormitory.service.RegistrationFetchRequest
-	5,  // 15: contract.dormitory.service.DormitoryService.RegistrationCalendar:input_type -> contract.dormitory.service.RegistrationCalendarRequest
-	8,  // 16: contract.dormitory.service.DormitoryService.RegistrationByID:input_type -> contract.dormitory.service.RegistrationByIDRequest
-	10, // 17: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:input_type -> contract.dormitory.service.RegistrationAdminCreateRequest
-	11, // 18: contract.dormitory.service.DormitoryService.RegistrationEdit:input_type -> contract.dormitory.service.RegistrationEditRequest
-	12, // 19: contract.dormitory.service.DormitoryService.UserSearch:input_type -> contract.dormitory.service.UserSearchRequest
-	1,  // 20: contract.dormitory.service.DormitoryService.RegistrationCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	4,  // 21: contract.dormitory.service.DormitoryService.RegistrationFetch:output_type -> contract.dormitory.service.RegistrationFetchResponse
-	6,  // 22: contract.dormitory.service.DormitoryService.RegistrationCalendar:output_type -> contract.dormitory.service.RegistrationCalendarResponse
-	9,  // 23: contract.dormitory.service.DormitoryService.RegistrationByID:output_type -> contract.dormitory.service.RegistrationByIDResponse
-	1,  // 24: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	1,  // 25: contract.dormitory.service.DormitoryService.RegistrationEdit:output_type -> contract.dormitory.service.RegistrationCreateResponse
-	13, // 26: contract.dormitory.service.DormitoryService.UserSearch:output_type -> contract.dormitory.service.UserSearchResponse
-	20, // [20:27] is the sub-list for method output_type
-	13, // [13:20] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	24, // 10: contract.dormitory.service.RegistrationAdminCreateRequest.duty_date:type_name -> google.protobuf.Timestamp
+	24, // 11: contract.dormitory.service.RegistrationEditRequest.duty_date:type_name -> google.protobuf.Timestamp
+	28, // 12: contract.dormitory.service.UserSearchResponse.users:type_name -> contract.entity.UserFull
+	29, // 13: contract.dormitory.service.AccessRequestableGroupsFetchResponse.groups:type_name -> contract.entity.PermissionGroup
+	22, // 14: contract.dormitory.service.AccessRequestCreateResponse.request:type_name -> contract.dormitory.service.AccessRequest
+	22, // 15: contract.dormitory.service.AccessRequestsFetchResponse.requests:type_name -> contract.dormitory.service.AccessRequest
+	22, // 16: contract.dormitory.service.AccessRequestReviewResponse.request:type_name -> contract.dormitory.service.AccessRequest
+	24, // 17: contract.dormitory.service.AccessRequest.requested_at:type_name -> google.protobuf.Timestamp
+	24, // 18: contract.dormitory.service.AccessRequest.reviewed_at:type_name -> google.protobuf.Timestamp
+	23, // 19: contract.dormitory.service.AccessRequest.events:type_name -> contract.dormitory.service.AccessRequestEvent
+	30, // 20: contract.dormitory.service.AccessRequest.group_permissions:type_name -> contract.enum.UserPermission
+	24, // 21: contract.dormitory.service.AccessRequestEvent.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 22: contract.dormitory.service.DormitoryService.RegistrationCreate:input_type -> contract.dormitory.service.RegistrationCreateRequest
+	2,  // 23: contract.dormitory.service.DormitoryService.RegistrationFetch:input_type -> contract.dormitory.service.RegistrationFetchRequest
+	5,  // 24: contract.dormitory.service.DormitoryService.RegistrationCalendar:input_type -> contract.dormitory.service.RegistrationCalendarRequest
+	8,  // 25: contract.dormitory.service.DormitoryService.RegistrationByID:input_type -> contract.dormitory.service.RegistrationByIDRequest
+	10, // 26: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:input_type -> contract.dormitory.service.RegistrationAdminCreateRequest
+	11, // 27: contract.dormitory.service.DormitoryService.RegistrationEdit:input_type -> contract.dormitory.service.RegistrationEditRequest
+	12, // 28: contract.dormitory.service.DormitoryService.UserSearch:input_type -> contract.dormitory.service.UserSearchRequest
+	14, // 29: contract.dormitory.service.DormitoryService.AccessRequestableGroupsFetch:input_type -> contract.dormitory.service.AccessRequestableGroupsFetchRequest
+	16, // 30: contract.dormitory.service.DormitoryService.AccessRequestCreate:input_type -> contract.dormitory.service.AccessRequestCreateRequest
+	18, // 31: contract.dormitory.service.DormitoryService.AccessRequestsFetch:input_type -> contract.dormitory.service.AccessRequestsFetchRequest
+	20, // 32: contract.dormitory.service.DormitoryService.AccessRequestReview:input_type -> contract.dormitory.service.AccessRequestReviewRequest
+	1,  // 33: contract.dormitory.service.DormitoryService.RegistrationCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	4,  // 34: contract.dormitory.service.DormitoryService.RegistrationFetch:output_type -> contract.dormitory.service.RegistrationFetchResponse
+	6,  // 35: contract.dormitory.service.DormitoryService.RegistrationCalendar:output_type -> contract.dormitory.service.RegistrationCalendarResponse
+	9,  // 36: contract.dormitory.service.DormitoryService.RegistrationByID:output_type -> contract.dormitory.service.RegistrationByIDResponse
+	1,  // 37: contract.dormitory.service.DormitoryService.RegistrationAdminCreate:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	1,  // 38: contract.dormitory.service.DormitoryService.RegistrationEdit:output_type -> contract.dormitory.service.RegistrationCreateResponse
+	13, // 39: contract.dormitory.service.DormitoryService.UserSearch:output_type -> contract.dormitory.service.UserSearchResponse
+	15, // 40: contract.dormitory.service.DormitoryService.AccessRequestableGroupsFetch:output_type -> contract.dormitory.service.AccessRequestableGroupsFetchResponse
+	17, // 41: contract.dormitory.service.DormitoryService.AccessRequestCreate:output_type -> contract.dormitory.service.AccessRequestCreateResponse
+	19, // 42: contract.dormitory.service.DormitoryService.AccessRequestsFetch:output_type -> contract.dormitory.service.AccessRequestsFetchResponse
+	21, // 43: contract.dormitory.service.DormitoryService.AccessRequestReview:output_type -> contract.dormitory.service.AccessRequestReviewResponse
+	33, // [33:44] is the sub-list for method output_type
+	22, // [22:33] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_dormitory_service_dormitory_service_proto_init() }
@@ -901,7 +1580,7 @@ func file_dormitory_service_dormitory_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dormitory_service_dormitory_service_proto_rawDesc), len(file_dormitory_service_dormitory_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

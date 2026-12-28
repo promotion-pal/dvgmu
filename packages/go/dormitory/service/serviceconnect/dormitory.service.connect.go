@@ -54,6 +54,18 @@ const (
 	// DormitoryServiceUserSearchProcedure is the fully-qualified name of the DormitoryService's
 	// UserSearch RPC.
 	DormitoryServiceUserSearchProcedure = "/contract.dormitory.service.DormitoryService/UserSearch"
+	// DormitoryServiceAccessRequestableGroupsFetchProcedure is the fully-qualified name of the
+	// DormitoryService's AccessRequestableGroupsFetch RPC.
+	DormitoryServiceAccessRequestableGroupsFetchProcedure = "/contract.dormitory.service.DormitoryService/AccessRequestableGroupsFetch"
+	// DormitoryServiceAccessRequestCreateProcedure is the fully-qualified name of the
+	// DormitoryService's AccessRequestCreate RPC.
+	DormitoryServiceAccessRequestCreateProcedure = "/contract.dormitory.service.DormitoryService/AccessRequestCreate"
+	// DormitoryServiceAccessRequestsFetchProcedure is the fully-qualified name of the
+	// DormitoryService's AccessRequestsFetch RPC.
+	DormitoryServiceAccessRequestsFetchProcedure = "/contract.dormitory.service.DormitoryService/AccessRequestsFetch"
+	// DormitoryServiceAccessRequestReviewProcedure is the fully-qualified name of the
+	// DormitoryService's AccessRequestReview RPC.
+	DormitoryServiceAccessRequestReviewProcedure = "/contract.dormitory.service.DormitoryService/AccessRequestReview"
 )
 
 // DormitoryServiceClient is a client for the contract.dormitory.service.DormitoryService service.
@@ -65,6 +77,10 @@ type DormitoryServiceClient interface {
 	RegistrationAdminCreate(context.Context, *connect.Request[service.RegistrationAdminCreateRequest]) (*connect.Response[service.RegistrationCreateResponse], error)
 	RegistrationEdit(context.Context, *connect.Request[service.RegistrationEditRequest]) (*connect.Response[service.RegistrationCreateResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
+	AccessRequestableGroupsFetch(context.Context, *connect.Request[service.AccessRequestableGroupsFetchRequest]) (*connect.Response[service.AccessRequestableGroupsFetchResponse], error)
+	AccessRequestCreate(context.Context, *connect.Request[service.AccessRequestCreateRequest]) (*connect.Response[service.AccessRequestCreateResponse], error)
+	AccessRequestsFetch(context.Context, *connect.Request[service.AccessRequestsFetchRequest]) (*connect.Response[service.AccessRequestsFetchResponse], error)
+	AccessRequestReview(context.Context, *connect.Request[service.AccessRequestReviewRequest]) (*connect.Response[service.AccessRequestReviewResponse], error)
 }
 
 // NewDormitoryServiceClient constructs a client for the contract.dormitory.service.DormitoryService
@@ -120,18 +136,46 @@ func NewDormitoryServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(dormitoryServiceMethods.ByName("UserSearch")),
 			connect.WithClientOptions(opts...),
 		),
+		accessRequestableGroupsFetch: connect.NewClient[service.AccessRequestableGroupsFetchRequest, service.AccessRequestableGroupsFetchResponse](
+			httpClient,
+			baseURL+DormitoryServiceAccessRequestableGroupsFetchProcedure,
+			connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestableGroupsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		accessRequestCreate: connect.NewClient[service.AccessRequestCreateRequest, service.AccessRequestCreateResponse](
+			httpClient,
+			baseURL+DormitoryServiceAccessRequestCreateProcedure,
+			connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestCreate")),
+			connect.WithClientOptions(opts...),
+		),
+		accessRequestsFetch: connect.NewClient[service.AccessRequestsFetchRequest, service.AccessRequestsFetchResponse](
+			httpClient,
+			baseURL+DormitoryServiceAccessRequestsFetchProcedure,
+			connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestsFetch")),
+			connect.WithClientOptions(opts...),
+		),
+		accessRequestReview: connect.NewClient[service.AccessRequestReviewRequest, service.AccessRequestReviewResponse](
+			httpClient,
+			baseURL+DormitoryServiceAccessRequestReviewProcedure,
+			connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestReview")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // dormitoryServiceClient implements DormitoryServiceClient.
 type dormitoryServiceClient struct {
-	registrationCreate      *connect.Client[service.RegistrationCreateRequest, service.RegistrationCreateResponse]
-	registrationFetch       *connect.Client[service.RegistrationFetchRequest, service.RegistrationFetchResponse]
-	registrationCalendar    *connect.Client[service.RegistrationCalendarRequest, service.RegistrationCalendarResponse]
-	registrationByID        *connect.Client[service.RegistrationByIDRequest, service.RegistrationByIDResponse]
-	registrationAdminCreate *connect.Client[service.RegistrationAdminCreateRequest, service.RegistrationCreateResponse]
-	registrationEdit        *connect.Client[service.RegistrationEditRequest, service.RegistrationCreateResponse]
-	userSearch              *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
+	registrationCreate           *connect.Client[service.RegistrationCreateRequest, service.RegistrationCreateResponse]
+	registrationFetch            *connect.Client[service.RegistrationFetchRequest, service.RegistrationFetchResponse]
+	registrationCalendar         *connect.Client[service.RegistrationCalendarRequest, service.RegistrationCalendarResponse]
+	registrationByID             *connect.Client[service.RegistrationByIDRequest, service.RegistrationByIDResponse]
+	registrationAdminCreate      *connect.Client[service.RegistrationAdminCreateRequest, service.RegistrationCreateResponse]
+	registrationEdit             *connect.Client[service.RegistrationEditRequest, service.RegistrationCreateResponse]
+	userSearch                   *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
+	accessRequestableGroupsFetch *connect.Client[service.AccessRequestableGroupsFetchRequest, service.AccessRequestableGroupsFetchResponse]
+	accessRequestCreate          *connect.Client[service.AccessRequestCreateRequest, service.AccessRequestCreateResponse]
+	accessRequestsFetch          *connect.Client[service.AccessRequestsFetchRequest, service.AccessRequestsFetchResponse]
+	accessRequestReview          *connect.Client[service.AccessRequestReviewRequest, service.AccessRequestReviewResponse]
 }
 
 // RegistrationCreate calls contract.dormitory.service.DormitoryService.RegistrationCreate.
@@ -170,6 +214,27 @@ func (c *dormitoryServiceClient) UserSearch(ctx context.Context, req *connect.Re
 	return c.userSearch.CallUnary(ctx, req)
 }
 
+// AccessRequestableGroupsFetch calls
+// contract.dormitory.service.DormitoryService.AccessRequestableGroupsFetch.
+func (c *dormitoryServiceClient) AccessRequestableGroupsFetch(ctx context.Context, req *connect.Request[service.AccessRequestableGroupsFetchRequest]) (*connect.Response[service.AccessRequestableGroupsFetchResponse], error) {
+	return c.accessRequestableGroupsFetch.CallUnary(ctx, req)
+}
+
+// AccessRequestCreate calls contract.dormitory.service.DormitoryService.AccessRequestCreate.
+func (c *dormitoryServiceClient) AccessRequestCreate(ctx context.Context, req *connect.Request[service.AccessRequestCreateRequest]) (*connect.Response[service.AccessRequestCreateResponse], error) {
+	return c.accessRequestCreate.CallUnary(ctx, req)
+}
+
+// AccessRequestsFetch calls contract.dormitory.service.DormitoryService.AccessRequestsFetch.
+func (c *dormitoryServiceClient) AccessRequestsFetch(ctx context.Context, req *connect.Request[service.AccessRequestsFetchRequest]) (*connect.Response[service.AccessRequestsFetchResponse], error) {
+	return c.accessRequestsFetch.CallUnary(ctx, req)
+}
+
+// AccessRequestReview calls contract.dormitory.service.DormitoryService.AccessRequestReview.
+func (c *dormitoryServiceClient) AccessRequestReview(ctx context.Context, req *connect.Request[service.AccessRequestReviewRequest]) (*connect.Response[service.AccessRequestReviewResponse], error) {
+	return c.accessRequestReview.CallUnary(ctx, req)
+}
+
 // DormitoryServiceHandler is an implementation of the contract.dormitory.service.DormitoryService
 // service.
 type DormitoryServiceHandler interface {
@@ -180,6 +245,10 @@ type DormitoryServiceHandler interface {
 	RegistrationAdminCreate(context.Context, *connect.Request[service.RegistrationAdminCreateRequest]) (*connect.Response[service.RegistrationCreateResponse], error)
 	RegistrationEdit(context.Context, *connect.Request[service.RegistrationEditRequest]) (*connect.Response[service.RegistrationCreateResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
+	AccessRequestableGroupsFetch(context.Context, *connect.Request[service.AccessRequestableGroupsFetchRequest]) (*connect.Response[service.AccessRequestableGroupsFetchResponse], error)
+	AccessRequestCreate(context.Context, *connect.Request[service.AccessRequestCreateRequest]) (*connect.Response[service.AccessRequestCreateResponse], error)
+	AccessRequestsFetch(context.Context, *connect.Request[service.AccessRequestsFetchRequest]) (*connect.Response[service.AccessRequestsFetchResponse], error)
+	AccessRequestReview(context.Context, *connect.Request[service.AccessRequestReviewRequest]) (*connect.Response[service.AccessRequestReviewResponse], error)
 }
 
 // NewDormitoryServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -231,6 +300,30 @@ func NewDormitoryServiceHandler(svc DormitoryServiceHandler, opts ...connect.Han
 		connect.WithSchema(dormitoryServiceMethods.ByName("UserSearch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	dormitoryServiceAccessRequestableGroupsFetchHandler := connect.NewUnaryHandler(
+		DormitoryServiceAccessRequestableGroupsFetchProcedure,
+		svc.AccessRequestableGroupsFetch,
+		connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestableGroupsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dormitoryServiceAccessRequestCreateHandler := connect.NewUnaryHandler(
+		DormitoryServiceAccessRequestCreateProcedure,
+		svc.AccessRequestCreate,
+		connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestCreate")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dormitoryServiceAccessRequestsFetchHandler := connect.NewUnaryHandler(
+		DormitoryServiceAccessRequestsFetchProcedure,
+		svc.AccessRequestsFetch,
+		connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestsFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
+	dormitoryServiceAccessRequestReviewHandler := connect.NewUnaryHandler(
+		DormitoryServiceAccessRequestReviewProcedure,
+		svc.AccessRequestReview,
+		connect.WithSchema(dormitoryServiceMethods.ByName("AccessRequestReview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/contract.dormitory.service.DormitoryService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case DormitoryServiceRegistrationCreateProcedure:
@@ -247,6 +340,14 @@ func NewDormitoryServiceHandler(svc DormitoryServiceHandler, opts ...connect.Han
 			dormitoryServiceRegistrationEditHandler.ServeHTTP(w, r)
 		case DormitoryServiceUserSearchProcedure:
 			dormitoryServiceUserSearchHandler.ServeHTTP(w, r)
+		case DormitoryServiceAccessRequestableGroupsFetchProcedure:
+			dormitoryServiceAccessRequestableGroupsFetchHandler.ServeHTTP(w, r)
+		case DormitoryServiceAccessRequestCreateProcedure:
+			dormitoryServiceAccessRequestCreateHandler.ServeHTTP(w, r)
+		case DormitoryServiceAccessRequestsFetchProcedure:
+			dormitoryServiceAccessRequestsFetchHandler.ServeHTTP(w, r)
+		case DormitoryServiceAccessRequestReviewProcedure:
+			dormitoryServiceAccessRequestReviewHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -282,4 +383,20 @@ func (UnimplementedDormitoryServiceHandler) RegistrationEdit(context.Context, *c
 
 func (UnimplementedDormitoryServiceHandler) UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.dormitory.service.DormitoryService.UserSearch is not implemented"))
+}
+
+func (UnimplementedDormitoryServiceHandler) AccessRequestableGroupsFetch(context.Context, *connect.Request[service.AccessRequestableGroupsFetchRequest]) (*connect.Response[service.AccessRequestableGroupsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.dormitory.service.DormitoryService.AccessRequestableGroupsFetch is not implemented"))
+}
+
+func (UnimplementedDormitoryServiceHandler) AccessRequestCreate(context.Context, *connect.Request[service.AccessRequestCreateRequest]) (*connect.Response[service.AccessRequestCreateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.dormitory.service.DormitoryService.AccessRequestCreate is not implemented"))
+}
+
+func (UnimplementedDormitoryServiceHandler) AccessRequestsFetch(context.Context, *connect.Request[service.AccessRequestsFetchRequest]) (*connect.Response[service.AccessRequestsFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.dormitory.service.DormitoryService.AccessRequestsFetch is not implemented"))
+}
+
+func (UnimplementedDormitoryServiceHandler) AccessRequestReview(context.Context, *connect.Request[service.AccessRequestReviewRequest]) (*connect.Response[service.AccessRequestReviewResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.dormitory.service.DormitoryService.AccessRequestReview is not implemented"))
 }

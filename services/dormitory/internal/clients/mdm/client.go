@@ -110,6 +110,37 @@ func (c *Client) MDMUsersByIDs(ctx context.Context, userIDs []int64) ([]*mdmenti
 	return response.Msg.GetUsers(), nil
 }
 
+func (c *Client) MDMUserFullByID(ctx context.Context, userID int64) (*mdmentity.UserFull, error) {
+	request := connect.NewRequest(&mdmservice.UserFullFetchByIDRequest{Id: userID})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.UserFullFetchByID(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("fetch MDM full profile for user %d: %w", userID, err)
+	}
+	return response.Msg.GetUserFull(), nil
+}
+
+func (c *Client) MDMEmployeeDutyPermissionGroups(ctx context.Context) ([]*mdmentity.PermissionGroup, error) {
+	request := connect.NewRequest(&mdmservice.PermissionGroupsForEmployeeDutyFetchRequest{})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.PermissionGroupsForEmployeeDutyFetch(ctx, request)
+	if err != nil {
+		return nil, fmt.Errorf("fetch employee duty permission groups from MDM: %w", err)
+	}
+	return response.Msg.GetGroups(), nil
+}
+
+func (c *Client) MDMAddEmployeeDutyGroupMember(ctx context.Context, userID, groupID, actorUserID, requestID int64) error {
+	request := connect.NewRequest(&mdmservice.PermissionGroupMemberAddRequest{
+		UserId: userID, GroupId: groupID, ActorUserId: actorUserID, SourceRequestId: requestID,
+	})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	if _, err := c.client.PermissionGroupMemberAdd(ctx, request); err != nil {
+		return fmt.Errorf("add MDM group %d to user %d for access request %d: %w", groupID, userID, requestID, err)
+	}
+	return nil
+}
+
 func (c *Client) MDMDormitoriesByUserIDs(ctx context.Context, userIDs []int64) ([]*mdmentity.Dormitory, error) {
 	request := connect.NewRequest(&mdmservice.DormitoryFetchByUserIDsRequest{UserIds: userIDs})
 	interservice.SetInternalServiceToken(request.Header(), c.internalToken)

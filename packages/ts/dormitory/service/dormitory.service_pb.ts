@@ -6,11 +6,11 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Registration } from "../entity/registration.entity_pb";
 import { file_dormitory_entity_registration_entity } from "../entity/registration.entity_pb";
-import type { UserFull } from "../../mdm/entity/user.entity_pb";
+import type { PermissionGroup, UserFull } from "../../mdm/entity/user.entity_pb";
 import { file_mdm_entity_user_entity } from "../../mdm/entity/user.entity_pb";
 import type { Dormitory } from "../../mdm/entity/dormitory.entity_pb";
 import { file_mdm_entity_dormitory_entity } from "../../mdm/entity/dormitory.entity_pb";
-import type { UserDormitoryBuilding } from "../../mdm/enum/user.enum_pb";
+import type { UserDormitoryBuilding, UserPermission } from "../../mdm/enum/user.enum_pb";
 import { file_mdm_enum_user_enum } from "../../mdm/enum/user.enum_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file dormitory/service/dormitory.service.proto.
  */
 export const file_dormitory_service_dormitory_service: GenFile = /*@__PURE__*/
-  fileDesc("Cilkb3JtaXRvcnkvc2VydmljZS9kb3JtaXRvcnkuc2VydmljZS5wcm90bxIaY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UiSgoZUmVnaXN0cmF0aW9uQ3JlYXRlUmVxdWVzdBItCglkdXR5X2RhdGUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkoKGlJlZ2lzdHJhdGlvbkNyZWF0ZVJlc3BvbnNlEgoKAmlkGAEgASgDEg8KB3N1Y2Nlc3MYAiABKAgSDwoHbWVzc2FnZRgDIAEoCSL/AQoYUmVnaXN0cmF0aW9uRmV0Y2hSZXF1ZXN0EhQKB3VzZXJfaWQYASABKANIAIgBARIYCgtyZWNvcmRfYm9vaxgCIAEoCUgBiAEBEjMKCnN0YXJ0X2RhdGUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAKIAQESMQoIZW5kX2RhdGUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAOIAQESEwoLaW5jbHVkZV9hbGwYBSABKAhCCgoIX3VzZXJfaWRCDgoMX3JlY29yZF9ib29rQg0KC19zdGFydF9kYXRlQgsKCV9lbmRfZGF0ZSLCAQoQUmVnaXN0cmF0aW9uVmlldxI9CgxyZWdpc3RyYXRpb24YASABKAsyJy5jb250cmFjdC5kb3JtaXRvcnkuZW50aXR5LlJlZ2lzdHJhdGlvbhItCglkb3JtaXRvcnkYAiABKAsyGi5jb250cmFjdC5lbnRpdHkuRG9ybWl0b3J5EhEKCXVzZXJfdXVpZBgDIAEoCRIZChF1c2VyX2Rpc3BsYXlfbmFtZRgEIAEoCRISCgp1c2VyX2VtYWlsGAUgASgJImAKGVJlZ2lzdHJhdGlvbkZldGNoUmVzcG9uc2USQwoNcmVnaXN0cmF0aW9ucxgBIAMoCzIsLmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvblZpZXciHQobUmVnaXN0cmF0aW9uQ2FsZW5kYXJSZXF1ZXN0IlcKHFJlZ2lzdHJhdGlvbkNhbGVuZGFyUmVzcG9uc2USNwoFc2xvdHMYASADKAsyKC5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5DYWxlbmRhclNsb3QikgEKDENhbGVuZGFyU2xvdBINCgVmbG9vchgBIAEoBRIMCgRyb29tGAIgASgFEi0KCWR1dHlfZGF0ZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNgoIYnVpbGRpbmcYBCABKA4yJC5jb250cmFjdC5lbnVtLlVzZXJEb3JtaXRvcnlCdWlsZGluZyIlChdSZWdpc3RyYXRpb25CeUlEUmVxdWVzdBIKCgJpZBgBIAEoAyJeChhSZWdpc3RyYXRpb25CeUlEUmVzcG9uc2USQgoMcmVnaXN0cmF0aW9uGAEgASgLMiwuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uVmlldyJgCh5SZWdpc3RyYXRpb25BZG1pbkNyZWF0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxItCglkdXR5X2RhdGUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlQKF1JlZ2lzdHJhdGlvbkVkaXRSZXF1ZXN0EgoKAmlkGAEgASgDEi0KCWR1dHlfZGF0ZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiIgoRVXNlclNlYXJjaFJlcXVlc3QSDQoFcXVlcnkYASABKAkiPgoSVXNlclNlYXJjaFJlc3BvbnNlEigKBXVzZXJzGAEgAygLMhkuY29udHJhY3QuZW50aXR5LlVzZXJGdWxsMqQHChBEb3JtaXRvcnlTZXJ2aWNlEoMBChJSZWdpc3RyYXRpb25DcmVhdGUSNS5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25DcmVhdGVSZXF1ZXN0GjYuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ3JlYXRlUmVzcG9uc2USgAEKEVJlZ2lzdHJhdGlvbkZldGNoEjQuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uRmV0Y2hSZXF1ZXN0GjUuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uRmV0Y2hSZXNwb25zZRKJAQoUUmVnaXN0cmF0aW9uQ2FsZW5kYXISNy5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25DYWxlbmRhclJlcXVlc3QaOC5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25DYWxlbmRhclJlc3BvbnNlEn0KEFJlZ2lzdHJhdGlvbkJ5SUQSMy5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25CeUlEUmVxdWVzdBo0LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvbkJ5SURSZXNwb25zZRKNAQoXUmVnaXN0cmF0aW9uQWRtaW5DcmVhdGUSOi5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25BZG1pbkNyZWF0ZVJlcXVlc3QaNi5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25DcmVhdGVSZXNwb25zZRJ/ChBSZWdpc3RyYXRpb25FZGl0EjMuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uRWRpdFJlcXVlc3QaNi5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25DcmVhdGVSZXNwb25zZRJrCgpVc2VyU2VhcmNoEi0uY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuVXNlclNlYXJjaFJlcXVlc3QaLi5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5Vc2VyU2VhcmNoUmVzcG9uc2VC4wEKHmNvbS5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZUIVRG9ybWl0b3J5U2VydmljZVByb3RvUAFaIGZlc211L2NvbnRyYWN0L2Rvcm1pdG9yeS9zZXJ2aWNlogIDQ0RTqgIaQ29udHJhY3QuRG9ybWl0b3J5LlNlcnZpY2XKAhpDb250cmFjdFxEb3JtaXRvcnlcU2VydmljZeICJkNvbnRyYWN0XERvcm1pdG9yeVxTZXJ2aWNlXEdQQk1ldGFkYXRh6gIcQ29udHJhY3Q6OkRvcm1pdG9yeTo6U2VydmljZWIGcHJvdG8z", [file_dormitory_entity_registration_entity, file_mdm_entity_user_entity, file_mdm_entity_dormitory_entity, file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
+  fileDesc("Cilkb3JtaXRvcnkvc2VydmljZS9kb3JtaXRvcnkuc2VydmljZS5wcm90bxIaY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UiSgoZUmVnaXN0cmF0aW9uQ3JlYXRlUmVxdWVzdBItCglkdXR5X2RhdGUYASABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkoKGlJlZ2lzdHJhdGlvbkNyZWF0ZVJlc3BvbnNlEgoKAmlkGAEgASgDEg8KB3N1Y2Nlc3MYAiABKAgSDwoHbWVzc2FnZRgDIAEoCSL/AQoYUmVnaXN0cmF0aW9uRmV0Y2hSZXF1ZXN0EhQKB3VzZXJfaWQYASABKANIAIgBARIYCgtyZWNvcmRfYm9vaxgCIAEoCUgBiAEBEjMKCnN0YXJ0X2RhdGUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAKIAQESMQoIZW5kX2RhdGUYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAOIAQESEwoLaW5jbHVkZV9hbGwYBSABKAhCCgoIX3VzZXJfaWRCDgoMX3JlY29yZF9ib29rQg0KC19zdGFydF9kYXRlQgsKCV9lbmRfZGF0ZSLCAQoQUmVnaXN0cmF0aW9uVmlldxI9CgxyZWdpc3RyYXRpb24YASABKAsyJy5jb250cmFjdC5kb3JtaXRvcnkuZW50aXR5LlJlZ2lzdHJhdGlvbhItCglkb3JtaXRvcnkYAiABKAsyGi5jb250cmFjdC5lbnRpdHkuRG9ybWl0b3J5EhEKCXVzZXJfdXVpZBgDIAEoCRIZChF1c2VyX2Rpc3BsYXlfbmFtZRgEIAEoCRISCgp1c2VyX2VtYWlsGAUgASgJImAKGVJlZ2lzdHJhdGlvbkZldGNoUmVzcG9uc2USQwoNcmVnaXN0cmF0aW9ucxgBIAMoCzIsLmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvblZpZXciHQobUmVnaXN0cmF0aW9uQ2FsZW5kYXJSZXF1ZXN0IlcKHFJlZ2lzdHJhdGlvbkNhbGVuZGFyUmVzcG9uc2USNwoFc2xvdHMYASADKAsyKC5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5DYWxlbmRhclNsb3QikgEKDENhbGVuZGFyU2xvdBINCgVmbG9vchgBIAEoBRIMCgRyb29tGAIgASgFEi0KCWR1dHlfZGF0ZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNgoIYnVpbGRpbmcYBCABKA4yJC5jb250cmFjdC5lbnVtLlVzZXJEb3JtaXRvcnlCdWlsZGluZyIlChdSZWdpc3RyYXRpb25CeUlEUmVxdWVzdBIKCgJpZBgBIAEoAyJeChhSZWdpc3RyYXRpb25CeUlEUmVzcG9uc2USQgoMcmVnaXN0cmF0aW9uGAEgASgLMiwuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uVmlldyJgCh5SZWdpc3RyYXRpb25BZG1pbkNyZWF0ZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoAxItCglkdXR5X2RhdGUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIlQKF1JlZ2lzdHJhdGlvbkVkaXRSZXF1ZXN0EgoKAmlkGAEgASgDEi0KCWR1dHlfZGF0ZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiIgoRVXNlclNlYXJjaFJlcXVlc3QSDQoFcXVlcnkYASABKAkiPgoSVXNlclNlYXJjaFJlc3BvbnNlEigKBXVzZXJzGAEgAygLMhkuY29udHJhY3QuZW50aXR5LlVzZXJGdWxsIiUKI0FjY2Vzc1JlcXVlc3RhYmxlR3JvdXBzRmV0Y2hSZXF1ZXN0IlgKJEFjY2Vzc1JlcXVlc3RhYmxlR3JvdXBzRmV0Y2hSZXNwb25zZRIwCgZncm91cHMYASADKAsyIC5jb250cmFjdC5lbnRpdHkuUGVybWlzc2lvbkdyb3VwIj4KGkFjY2Vzc1JlcXVlc3RDcmVhdGVSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgDEg4KBnJlYXNvbhgCIAEoCSJZChtBY2Nlc3NSZXF1ZXN0Q3JlYXRlUmVzcG9uc2USOgoHcmVxdWVzdBgBIAEoCzIpLmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLkFjY2Vzc1JlcXVlc3QiMQoaQWNjZXNzUmVxdWVzdHNGZXRjaFJlcXVlc3QSEwoLaW5jbHVkZV9hbGwYASABKAgiWgobQWNjZXNzUmVxdWVzdHNGZXRjaFJlc3BvbnNlEjsKCHJlcXVlc3RzGAEgAygLMikuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuQWNjZXNzUmVxdWVzdCJKChpBY2Nlc3NSZXF1ZXN0UmV2aWV3UmVxdWVzdBIKCgJpZBgBIAEoAxIPCgdhcHByb3ZlGAIgASgIEg8KB2NvbW1lbnQYAyABKAkiWQobQWNjZXNzUmVxdWVzdFJldmlld1Jlc3BvbnNlEjoKB3JlcXVlc3QYASABKAsyKS5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5BY2Nlc3NSZXF1ZXN0IrQDCg1BY2Nlc3NSZXF1ZXN0EgoKAmlkGAEgASgDEg8KB3VzZXJfaWQYAiABKAMSEAoIZ3JvdXBfaWQYAyABKAMSEgoKZ3JvdXBfbmFtZRgEIAEoCRIOCgZyZWFzb24YBSABKAkSDgoGc3RhdHVzGAYgASgJEhgKEGRlY2lzaW9uX2NvbW1lbnQYByABKAkSGAoQcmV2aWV3ZXJfdXNlcl9pZBgIIAEoAxIwCgxyZXF1ZXN0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi8KC3Jldmlld2VkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCg5yZXF1ZXN0ZXJfbmFtZRgLIAEoCRIXCg9yZXF1ZXN0ZXJfZW1haWwYDCABKAkSPgoGZXZlbnRzGA0gAygLMi4uY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuQWNjZXNzUmVxdWVzdEV2ZW50EjgKEWdyb3VwX3Blcm1pc3Npb25zGA4gAygOMh0uY29udHJhY3QuZW51bS5Vc2VyUGVybWlzc2lvbiKcAQoSQWNjZXNzUmVxdWVzdEV2ZW50EgoKAmlkGAEgASgDEhUKDWFjdG9yX3VzZXJfaWQYAiABKAMSEgoKYWN0b3JfbmFtZRgDIAEoCRIOCgZhY3Rpb24YBCABKAkSDwoHY29tbWVudBgFIAEoCRIuCgpjcmVhdGVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDLjCwoQRG9ybWl0b3J5U2VydmljZRKDAQoSUmVnaXN0cmF0aW9uQ3JlYXRlEjUuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ3JlYXRlUmVxdWVzdBo2LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvbkNyZWF0ZVJlc3BvbnNlEoABChFSZWdpc3RyYXRpb25GZXRjaBI0LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvbkZldGNoUmVxdWVzdBo1LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvbkZldGNoUmVzcG9uc2USiQEKFFJlZ2lzdHJhdGlvbkNhbGVuZGFyEjcuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ2FsZW5kYXJSZXF1ZXN0GjguY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ2FsZW5kYXJSZXNwb25zZRJ9ChBSZWdpc3RyYXRpb25CeUlEEjMuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQnlJRFJlcXVlc3QaNC5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5SZWdpc3RyYXRpb25CeUlEUmVzcG9uc2USjQEKF1JlZ2lzdHJhdGlvbkFkbWluQ3JlYXRlEjouY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQWRtaW5DcmVhdGVSZXF1ZXN0GjYuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ3JlYXRlUmVzcG9uc2USfwoQUmVnaXN0cmF0aW9uRWRpdBIzLmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlJlZ2lzdHJhdGlvbkVkaXRSZXF1ZXN0GjYuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuUmVnaXN0cmF0aW9uQ3JlYXRlUmVzcG9uc2USawoKVXNlclNlYXJjaBItLmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLlVzZXJTZWFyY2hSZXF1ZXN0Gi4uY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuVXNlclNlYXJjaFJlc3BvbnNlEqEBChxBY2Nlc3NSZXF1ZXN0YWJsZUdyb3Vwc0ZldGNoEj8uY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuQWNjZXNzUmVxdWVzdGFibGVHcm91cHNGZXRjaFJlcXVlc3QaQC5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5BY2Nlc3NSZXF1ZXN0YWJsZUdyb3Vwc0ZldGNoUmVzcG9uc2UShgEKE0FjY2Vzc1JlcXVlc3RDcmVhdGUSNi5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5BY2Nlc3NSZXF1ZXN0Q3JlYXRlUmVxdWVzdBo3LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLkFjY2Vzc1JlcXVlc3RDcmVhdGVSZXNwb25zZRKGAQoTQWNjZXNzUmVxdWVzdHNGZXRjaBI2LmNvbnRyYWN0LmRvcm1pdG9yeS5zZXJ2aWNlLkFjY2Vzc1JlcXVlc3RzRmV0Y2hSZXF1ZXN0GjcuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuQWNjZXNzUmVxdWVzdHNGZXRjaFJlc3BvbnNlEoYBChNBY2Nlc3NSZXF1ZXN0UmV2aWV3EjYuY29udHJhY3QuZG9ybWl0b3J5LnNlcnZpY2UuQWNjZXNzUmVxdWVzdFJldmlld1JlcXVlc3QaNy5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZS5BY2Nlc3NSZXF1ZXN0UmV2aWV3UmVzcG9uc2VC4wEKHmNvbS5jb250cmFjdC5kb3JtaXRvcnkuc2VydmljZUIVRG9ybWl0b3J5U2VydmljZVByb3RvUAFaIGZlc211L2NvbnRyYWN0L2Rvcm1pdG9yeS9zZXJ2aWNlogIDQ0RTqgIaQ29udHJhY3QuRG9ybWl0b3J5LlNlcnZpY2XKAhpDb250cmFjdFxEb3JtaXRvcnlcU2VydmljZeICJkNvbnRyYWN0XERvcm1pdG9yeVxTZXJ2aWNlXEdQQk1ldGFkYXRh6gIcQ29udHJhY3Q6OkRvcm1pdG9yeTo6U2VydmljZWIGcHJvdG8z", [file_dormitory_entity_registration_entity, file_mdm_entity_user_entity, file_mdm_entity_dormitory_entity, file_mdm_enum_user_enum, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message contract.dormitory.service.RegistrationCreateRequest
@@ -332,6 +332,277 @@ export const UserSearchResponseSchema: GenMessage<UserSearchResponse> = /*@__PUR
   messageDesc(file_dormitory_service_dormitory_service, 13);
 
 /**
+ * @generated from message contract.dormitory.service.AccessRequestableGroupsFetchRequest
+ */
+export type AccessRequestableGroupsFetchRequest = Message<"contract.dormitory.service.AccessRequestableGroupsFetchRequest"> & {
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestableGroupsFetchRequest.
+ * Use `create(AccessRequestableGroupsFetchRequestSchema)` to create a new message.
+ */
+export const AccessRequestableGroupsFetchRequestSchema: GenMessage<AccessRequestableGroupsFetchRequest> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 14);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestableGroupsFetchResponse
+ */
+export type AccessRequestableGroupsFetchResponse = Message<"contract.dormitory.service.AccessRequestableGroupsFetchResponse"> & {
+  /**
+   * @generated from field: repeated contract.entity.PermissionGroup groups = 1;
+   */
+  groups: PermissionGroup[];
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestableGroupsFetchResponse.
+ * Use `create(AccessRequestableGroupsFetchResponseSchema)` to create a new message.
+ */
+export const AccessRequestableGroupsFetchResponseSchema: GenMessage<AccessRequestableGroupsFetchResponse> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 15);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestCreateRequest
+ */
+export type AccessRequestCreateRequest = Message<"contract.dormitory.service.AccessRequestCreateRequest"> & {
+  /**
+   * @generated from field: int64 group_id = 1;
+   */
+  groupId: bigint;
+
+  /**
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestCreateRequest.
+ * Use `create(AccessRequestCreateRequestSchema)` to create a new message.
+ */
+export const AccessRequestCreateRequestSchema: GenMessage<AccessRequestCreateRequest> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 16);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestCreateResponse
+ */
+export type AccessRequestCreateResponse = Message<"contract.dormitory.service.AccessRequestCreateResponse"> & {
+  /**
+   * @generated from field: contract.dormitory.service.AccessRequest request = 1;
+   */
+  request?: AccessRequest | undefined;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestCreateResponse.
+ * Use `create(AccessRequestCreateResponseSchema)` to create a new message.
+ */
+export const AccessRequestCreateResponseSchema: GenMessage<AccessRequestCreateResponse> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 17);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestsFetchRequest
+ */
+export type AccessRequestsFetchRequest = Message<"contract.dormitory.service.AccessRequestsFetchRequest"> & {
+  /**
+   * @generated from field: bool include_all = 1;
+   */
+  includeAll: boolean;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestsFetchRequest.
+ * Use `create(AccessRequestsFetchRequestSchema)` to create a new message.
+ */
+export const AccessRequestsFetchRequestSchema: GenMessage<AccessRequestsFetchRequest> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 18);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestsFetchResponse
+ */
+export type AccessRequestsFetchResponse = Message<"contract.dormitory.service.AccessRequestsFetchResponse"> & {
+  /**
+   * @generated from field: repeated contract.dormitory.service.AccessRequest requests = 1;
+   */
+  requests: AccessRequest[];
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestsFetchResponse.
+ * Use `create(AccessRequestsFetchResponseSchema)` to create a new message.
+ */
+export const AccessRequestsFetchResponseSchema: GenMessage<AccessRequestsFetchResponse> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 19);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestReviewRequest
+ */
+export type AccessRequestReviewRequest = Message<"contract.dormitory.service.AccessRequestReviewRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: bool approve = 2;
+   */
+  approve: boolean;
+
+  /**
+   * @generated from field: string comment = 3;
+   */
+  comment: string;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestReviewRequest.
+ * Use `create(AccessRequestReviewRequestSchema)` to create a new message.
+ */
+export const AccessRequestReviewRequestSchema: GenMessage<AccessRequestReviewRequest> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 20);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestReviewResponse
+ */
+export type AccessRequestReviewResponse = Message<"contract.dormitory.service.AccessRequestReviewResponse"> & {
+  /**
+   * @generated from field: contract.dormitory.service.AccessRequest request = 1;
+   */
+  request?: AccessRequest | undefined;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestReviewResponse.
+ * Use `create(AccessRequestReviewResponseSchema)` to create a new message.
+ */
+export const AccessRequestReviewResponseSchema: GenMessage<AccessRequestReviewResponse> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 21);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequest
+ */
+export type AccessRequest = Message<"contract.dormitory.service.AccessRequest"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 user_id = 2;
+   */
+  userId: bigint;
+
+  /**
+   * @generated from field: int64 group_id = 3;
+   */
+  groupId: bigint;
+
+  /**
+   * @generated from field: string group_name = 4;
+   */
+  groupName: string;
+
+  /**
+   * @generated from field: string reason = 5;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string status = 6;
+   */
+  status: string;
+
+  /**
+   * @generated from field: string decision_comment = 7;
+   */
+  decisionComment: string;
+
+  /**
+   * @generated from field: int64 reviewer_user_id = 8;
+   */
+  reviewerUserId: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp requested_at = 9;
+   */
+  requestedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp reviewed_at = 10;
+   */
+  reviewedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string requester_name = 11;
+   */
+  requesterName: string;
+
+  /**
+   * @generated from field: string requester_email = 12;
+   */
+  requesterEmail: string;
+
+  /**
+   * @generated from field: repeated contract.dormitory.service.AccessRequestEvent events = 13;
+   */
+  events: AccessRequestEvent[];
+
+  /**
+   * @generated from field: repeated contract.enum.UserPermission group_permissions = 14;
+   */
+  groupPermissions: UserPermission[];
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequest.
+ * Use `create(AccessRequestSchema)` to create a new message.
+ */
+export const AccessRequestSchema: GenMessage<AccessRequest> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 22);
+
+/**
+ * @generated from message contract.dormitory.service.AccessRequestEvent
+ */
+export type AccessRequestEvent = Message<"contract.dormitory.service.AccessRequestEvent"> & {
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 actor_user_id = 2;
+   */
+  actorUserId: bigint;
+
+  /**
+   * @generated from field: string actor_name = 3;
+   */
+  actorName: string;
+
+  /**
+   * @generated from field: string action = 4;
+   */
+  action: string;
+
+  /**
+   * @generated from field: string comment = 5;
+   */
+  comment: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 6;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message contract.dormitory.service.AccessRequestEvent.
+ * Use `create(AccessRequestEventSchema)` to create a new message.
+ */
+export const AccessRequestEventSchema: GenMessage<AccessRequestEvent> = /*@__PURE__*/
+  messageDesc(file_dormitory_service_dormitory_service, 23);
+
+/**
  * @generated from service contract.dormitory.service.DormitoryService
  */
 export const DormitoryService: GenService<{
@@ -390,6 +661,38 @@ export const DormitoryService: GenService<{
     methodKind: "unary";
     input: typeof UserSearchRequestSchema;
     output: typeof UserSearchResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.dormitory.service.DormitoryService.AccessRequestableGroupsFetch
+   */
+  accessRequestableGroupsFetch: {
+    methodKind: "unary";
+    input: typeof AccessRequestableGroupsFetchRequestSchema;
+    output: typeof AccessRequestableGroupsFetchResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.dormitory.service.DormitoryService.AccessRequestCreate
+   */
+  accessRequestCreate: {
+    methodKind: "unary";
+    input: typeof AccessRequestCreateRequestSchema;
+    output: typeof AccessRequestCreateResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.dormitory.service.DormitoryService.AccessRequestsFetch
+   */
+  accessRequestsFetch: {
+    methodKind: "unary";
+    input: typeof AccessRequestsFetchRequestSchema;
+    output: typeof AccessRequestsFetchResponseSchema;
+  },
+  /**
+   * @generated from rpc contract.dormitory.service.DormitoryService.AccessRequestReview
+   */
+  accessRequestReview: {
+    methodKind: "unary";
+    input: typeof AccessRequestReviewRequestSchema;
+    output: typeof AccessRequestReviewResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_dormitory_service_dormitory_service, 0);

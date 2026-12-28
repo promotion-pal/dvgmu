@@ -64,8 +64,10 @@ export function useDormitory() {
   const canEdit = userHasPermission(user, UserPermission.DORMITORY_EDIT);
   const canGenerateDocs = userHasPermission(user, UserPermission.DORMITORY_GENERATE_DOCS);
   const canRegisterDuty = userHasPermission(user, UserPermission.DORMITORY_REGISTER);
+  const canEmployeeRegisterDuty = userHasPermission(user, UserPermission.DORMITORY_EMPLOYEE_REGISTER);
   const profile = fullProfiles[0];
   const student = profile?.student;
+  const employee = profile?.employee;
   const residence = profile?.dormitory;
 
   const reload = useCallback(async () => {
@@ -208,6 +210,8 @@ export function useDormitory() {
     canEdit,
     canGenerateDocs,
     canRegisterDuty,
+    canEmployeeRegisterDuty,
+    employee,
     userCandidates,
     userSearchLoading,
     userSearchError,

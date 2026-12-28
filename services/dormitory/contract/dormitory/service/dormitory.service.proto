@@ -18,6 +18,10 @@ service DormitoryService {
   rpc RegistrationAdminCreate(RegistrationAdminCreateRequest) returns (RegistrationCreateResponse);
   rpc RegistrationEdit(RegistrationEditRequest) returns (RegistrationCreateResponse);
   rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
+  rpc AccessRequestableGroupsFetch(AccessRequestableGroupsFetchRequest) returns (AccessRequestableGroupsFetchResponse);
+  rpc AccessRequestCreate(AccessRequestCreateRequest) returns (AccessRequestCreateResponse);
+  rpc AccessRequestsFetch(AccessRequestsFetchRequest) returns (AccessRequestsFetchResponse);
+  rpc AccessRequestReview(AccessRequestReviewRequest) returns (AccessRequestReviewResponse);
 }
 
 message RegistrationCreateRequest { google.protobuf.Timestamp duty_date = 1; }
@@ -61,3 +65,35 @@ message RegistrationEditRequest {
 }
 message UserSearchRequest { string query = 1; }
 message UserSearchResponse { repeated contract.entity.UserFull users = 1; }
+message AccessRequestableGroupsFetchRequest {}
+message AccessRequestableGroupsFetchResponse { repeated contract.entity.PermissionGroup groups = 1; }
+message AccessRequestCreateRequest { int64 group_id = 1; string reason = 2; }
+message AccessRequestCreateResponse { AccessRequest request = 1; }
+message AccessRequestsFetchRequest { bool include_all = 1; }
+message AccessRequestsFetchResponse { repeated AccessRequest requests = 1; }
+message AccessRequestReviewRequest { int64 id = 1; bool approve = 2; string comment = 3; }
+message AccessRequestReviewResponse { AccessRequest request = 1; }
+message AccessRequest {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 group_id = 3;
+  string group_name = 4;
+  string reason = 5;
+  string status = 6;
+  string decision_comment = 7;
+  int64 reviewer_user_id = 8;
+  google.protobuf.Timestamp requested_at = 9;
+  google.protobuf.Timestamp reviewed_at = 10;
+  string requester_name = 11;
+  string requester_email = 12;
+  repeated AccessRequestEvent events = 13;
+  repeated contract.enum.UserPermission group_permissions = 14;
+}
+message AccessRequestEvent {
+  int64 id = 1;
+  int64 actor_user_id = 2;
+  string actor_name = 3;
+  string action = 4;
+  string comment = 5;
+  google.protobuf.Timestamp created_at = 6;
+}

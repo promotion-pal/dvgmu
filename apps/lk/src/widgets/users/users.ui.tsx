@@ -20,6 +20,7 @@ import { PromFieldSwitch } from "@/shared/ui/form/switch/prom.form.switch";
 import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/shared/ui/form/text/prom.form.pattern";
 import { promMaskFIO } from "@/shared/ui/form/text/prom.form.mask";
 import { dormitoryBuildings, permissionModules, permissionOptions, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
+import { DormitoryAccessRequestsAdmin } from "./dormitory-access-requests";
 import "./users.ui.css";
 
 const summarizePositions = (positions: EmployeePosition[]) => positions.reduce((totals, position) => ({
@@ -153,7 +154,7 @@ export function UsersView({
   const [permissionUser, setPermissionUser] = useState<User | null>(null);
   const [groupManagerOpen, setGroupManagerOpen] = useState(false);
   const [employeeStructureOpen, setEmployeeStructureOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"users" | "organization">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "organization" | "access">("users");
   const [departmentName,setDepartmentName]=useState("");
   const [sectorName,setSectorName]=useState("");
   const [positionName,setPositionName]=useState("");
@@ -239,7 +240,10 @@ export function UsersView({
         <div className="users-tabs" role="tablist" aria-label="Разделы управления пользователями">
           <button type="button" role="tab" aria-selected={activeTab === "users"} onClick={() => setActiveTab("users")}>Пользователи</button>
           <button type="button" role="tab" aria-selected={activeTab === "organization"} onClick={() => { setActiveTab("organization"); onReloadEmployeeOrganization(); }}>Структура подразделений</button>
+          <button type="button" role="tab" aria-selected={activeTab === "access"} onClick={() => setActiveTab("access")}>Заявки на доступ</button>
         </div>
+
+        {activeTab === "access" && <DormitoryAccessRequestsAdmin />}
 
         {activeTab === "organization" && <Card className="w-full min-w-0 overflow-hidden">
           <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">

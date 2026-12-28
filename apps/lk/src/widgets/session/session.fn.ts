@@ -181,7 +181,7 @@ export const SERVICE_ACCESS = {
   schedule: { permissions: [UserPermission.SCHEDULE_VIEW, UserPermission.SCHEDULE_PERSONAL, UserPermission.SCHEDULE_DRAFTS, UserPermission.SCHEDULE_PUBLICATION, UserPermission.SCHEDULE_CHANGES, UserPermission.SCHEDULE_ASSIGNMENTS, UserPermission.SCHEDULE_CATALOG, UserPermission.SCHEDULE_REPORTS, UserPermission.SCHEDULE_FEEDBACK, UserPermission.SCHEDULE_TESTING, UserPermission.SCHEDULE_TRANSFER_REVIEW], roles: [UserRole.EMPLOYEE], allowStudents: true },
   testingCurrent: { permissions: [UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
   testing: { permissions: [UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
-  dormitory: { permissions: [UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER, UserPermission.DORMITORY_MANAGE] },
+  dormitory: { permissions: [UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER, UserPermission.DORMITORY_EMPLOYEE_REGISTER, UserPermission.DORMITORY_MANAGE] },
   dean: { permissions: [UserPermission.DEAN_STUDENTS_VIEW] },
   users: { roles: [UserRole.ADMIN] },
 } as const satisfies Record<string, ServiceAccessRule>;

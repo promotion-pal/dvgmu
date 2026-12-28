@@ -11,6 +11,7 @@ import (
 	"dvgmu/mdm/internal/utils"
 	enum "fesmu/contract/mdm/enum"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type UserStorage struct {
@@ -68,6 +69,81 @@ func (s *UserStorage) PermissionGroupMembersFetch(ctx context.Context, id int64)
 		return false, nil, fmt.Errorf("fetch permission group members: %w", err)
 	}
 	return true, uuids, nil
+}
+
+func (s *UserStorage) PermissionGroupMemberAdd(ctx context.Context, userID, groupID, actorUserID, sourceRequestID int64) (bool, error) {
+	added := false
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user models.User
+		if err := s.userQueryWith(tx).First(&user, "users.id = ?", userID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return utils.ErrUserNotFound
+			}
+			return err
+		}
+		if user.Status != enum.UserStatus_USER_STATUS_ACTIVE {
+			return utils.ErrUserNotFound
+		}
+		var actorCount, groupCount int64
+		if err := tx.Model(&models.User{}).Where("id = ?", actorUserID).Count(&actorCount).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&models.PermissionGroup{}).Where("id = ?", groupID).Count(&groupCount).Error; err != nil {
+			return err
+		}
+		if actorCount != 1 || groupCount != 1 {
+			return utils.ErrPermissionGroupNotFound
+		}
+		var eligible int64
+		if err := tx.Model(&models.PermissionGroupPermission{}).
+			Where("permission_group_id = ? AND permission = ?", groupID, enum.UserPermission_USER_PERMISSION_DORMITORY_EMPLOYEE_REGISTER).
+			Count(&eligible).Error; err != nil {
+			return err
+		}
+		if eligible == 0 {
+			return utils.ErrPermissionGroupNotFound
+		}
+		var prior, membership int64
+		if err := tx.Table("permission_group_membership_events").
+			Where("source = ? AND source_request_id = ? AND user_id = ? AND permission_group_id = ?", "dormitory_access_request", sourceRequestID, userID, groupID).
+			Count(&prior).Error; err != nil {
+			return err
+		}
+		if prior > 0 {
+			if err := tx.Model(&models.UserPermissionGroup{}).Where("user_id = ? AND permission_group_id = ?", userID, groupID).Count(&membership).Error; err != nil {
+				return err
+			}
+			if membership > 0 {
+				return nil
+			}
+			result := tx.Exec("INSERT INTO user_permission_groups (user_id, permission_group_id) VALUES (?, ?) ON CONFLICT DO NOTHING", userID, groupID)
+			if result.Error != nil {
+				return result.Error
+			}
+			if result.RowsAffected > 0 {
+				return tx.Exec(`INSERT INTO permission_group_membership_events
+					(user_id, permission_group_id, actor_user_id, action, source, source_request_id)
+					VALUES (?, ?, ?, 'restored', 'dormitory_access_request', ?)`, userID, groupID, actorUserID, sourceRequestID).Error
+			}
+			return nil
+		}
+		result := tx.Exec("INSERT INTO user_permission_groups (user_id, permission_group_id) VALUES (?, ?) ON CONFLICT DO NOTHING", userID, groupID)
+		if result.Error != nil {
+			return result.Error
+		}
+		added = result.RowsAffected > 0
+		action := "already_member"
+		if added {
+			action = "added"
+		}
+		return tx.Exec(`INSERT INTO permission_group_membership_events
+			(user_id, permission_group_id, actor_user_id, action, source, source_request_id)
+			VALUES (?, ?, ?, ?, 'dormitory_access_request', ?)`, userID, groupID, actorUserID, action, sourceRequestID).Error
+	})
+	if err != nil {
+		return false, fmt.Errorf("add user %d to permission group %d: %w", userID, groupID, err)
+	}
+	return added, nil
 }
 
 func (s *UserStorage) UserByIDs(ctx context.Context, ids []int64) ([]models.User, error) {
@@ -270,10 +346,18 @@ func (s *UserStorage) PermissionGroupDelete(ctx context.Context, id int64) error
 	return nil
 }
 
-func (s *UserStorage) UserPermissionGroupsSet(ctx context.Context, userID int64, groupIDs []int64, clearDirectPermissions bool) (*models.User, error) {
+func (s *UserStorage) UserPermissionGroupsSet(ctx context.Context, userID, actorUserID int64, groupIDs []int64, clearDirectPermissions bool) (*models.User, error) {
 	var user models.User
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := ensureUserExists(tx, userID); err != nil {
+		var target models.User
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id").First(&target, "id = ?", userID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return utils.ErrUserNotFound
+			}
+			return err
+		}
+		var currentGroupIDs []int64
+		if err := tx.Model(&models.UserPermissionGroup{}).Where("user_id = ?", userID).Pluck("permission_group_id", &currentGroupIDs).Error; err != nil {
 			return err
 		}
 		if len(groupIDs) > 0 {
@@ -295,6 +379,32 @@ func (s *UserStorage) UserPermissionGroupsSet(ctx context.Context, userID int64,
 		}
 		for _, groupID := range groupIDs {
 			if err := tx.Create(&models.UserPermissionGroup{UserID: userID, PermissionGroupID: groupID}).Error; err != nil {
+				return err
+			}
+		}
+		current := make(map[int64]struct{}, len(currentGroupIDs))
+		for _, groupID := range currentGroupIDs {
+			current[groupID] = struct{}{}
+		}
+		desired := make(map[int64]struct{}, len(groupIDs))
+		for _, groupID := range groupIDs {
+			desired[groupID] = struct{}{}
+			if _, existed := current[groupID]; existed {
+				continue
+			}
+			if err := tx.Exec(`INSERT INTO permission_group_membership_events
+				(user_id, permission_group_id, actor_user_id, action, source)
+				VALUES (?, ?, ?, 'added', 'mdm_admin_user_edit')`, userID, groupID, actorUserID).Error; err != nil {
+				return err
+			}
+		}
+		for _, groupID := range currentGroupIDs {
+			if _, retained := desired[groupID]; retained {
+				continue
+			}
+			if err := tx.Exec(`INSERT INTO permission_group_membership_events
+				(user_id, permission_group_id, actor_user_id, action, source)
+				VALUES (?, ?, ?, 'removed', 'mdm_admin_user_edit')`, userID, groupID, actorUserID).Error; err != nil {
 				return err
 			}
 		}

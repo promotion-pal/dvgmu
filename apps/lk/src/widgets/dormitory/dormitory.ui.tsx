@@ -4,6 +4,7 @@ import type { CalendarSlot, RegistrationView } from "@fesmu/contract/dormitory/s
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { Dormitory } from "@fesmu/contract/mdm/entity/dormitory.entity_pb";
 import type { Student } from "@fesmu/contract/mdm/entity/student.entity_pb";
+import type { Employee } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader } from "@/shared/ui/card";
@@ -27,6 +28,7 @@ interface DormitoryViewProps {
   calendarLoading: boolean;
   calendarError: boolean;
   student: Student | undefined;
+  employee: Employee | undefined;
   residence: Dormitory | undefined;
   studentLoading: boolean;
   studentError: boolean;
@@ -38,6 +40,7 @@ interface DormitoryViewProps {
   canEdit: boolean;
   canGenerateDocs: boolean;
   canRegisterDuty: boolean;
+  canEmployeeRegisterDuty: boolean;
   editModalOpen: boolean;
   editingRegistration: RegistrationView | null;
   openEdit: (registration: RegistrationView) => void;
@@ -61,8 +64,8 @@ const scheduleMonths = ["Январь", "Февраль", "Март", "Апре�
 export function DormitoryView({
   registrations, registrationsLoading, registrationsError,
   managedRegistrations, managedRegistrationsLoading, managedRegistrationsError,
-  calendar, calendarLoading, calendarError, student, residence, studentLoading, studentError,
-  saving, actionError, notice, canManage, canViewRegistrations, canEdit, canGenerateDocs, canRegisterDuty,
+  calendar, calendarLoading, calendarError, student, employee, residence, studentLoading, studentError,
+  saving, actionError, notice, canManage, canViewRegistrations, canEdit, canGenerateDocs, canRegisterDuty, canEmployeeRegisterDuty,
   editModalOpen, editingRegistration, openEdit, closeEdit, onEditModalOpenChange,
   reload, createDuty, createManagedDuty,
   userCandidates, userSearchLoading, userSearchError, userSearchMessage, searchUsers, updateDuty,
@@ -95,7 +98,9 @@ export function DormitoryView({
   const editFloor = roomFloor(Number(editingRegistration?.dormitory?.room));
   const currentEditDate = dateKey(editingRegistration?.registration?.dutyDate);
   const editOccupiedDates = calendar.filter((slot) => slot.floor === editFloor && slot.building === editingRegistration?.dormitory?.building).map((slot) => dateKey(slot.dutyDate)).filter((key) => key !== currentEditDate);
-  const canBookDuty = canRegisterDuty && student?.status === UserStudentStatus.STUDYING && Boolean(residence);
+  const isEligibleStudent = canRegisterDuty && student?.status === UserStudentStatus.STUDYING;
+  const isEligibleEmployee = canEmployeeRegisterDuty && Boolean(employee);
+  const canBookDuty = (isEligibleStudent || isEligibleEmployee) && Boolean(residence);
   const hasPersonalDutiesCard = registrationsLoading || registrationsError || registrations.length > 0;
   const visibleManagedRegistrations = managedRegistrations.filter((view) => {
     const dutyMonth = dateKey(view.registration?.dutyDate).slice(0, 7);
@@ -198,7 +203,7 @@ export function DormitoryView({
           {canBookDuty && <Card id="dormitory-book" tabIndex={-1} className="dormitory-card dormitory-panel-card h-full py-0 lg:col-span-2">
             <CardHeader className="dormitory-panel-heading border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><div><h2 className="text-xl font-semibold text-slate-900">Записаться на дежурство</h2><p className="mt-1 text-xs text-slate-500">Запись доступна на следующий месяц</p></div></CardHeader>
             <CardContent className="px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
-              <CommonControlState isLoading={studentLoading} isError={studentError} isEmpty={!student || !residence} error={<CommonServiceError service="MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
+              <CommonControlState isLoading={studentLoading} isError={studentError} isEmpty={!(isEligibleStudent || isEligibleEmployee) || !residence} error={<CommonServiceError service="MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
                 <form className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-between" onSubmit={submitDuty}>
                   <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 lg:w-[35%] lg:max-w-[26rem]">
                     <div className="mb-3 flex items-center justify-between gap-3 px-1">

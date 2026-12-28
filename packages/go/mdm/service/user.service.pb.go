@@ -1752,6 +1752,198 @@ func (x *PermissionGroupMembersFetchResponse) GetUserUuids() []string {
 	return nil
 }
 
+type PermissionGroupsForEmployeeDutyFetchRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PermissionGroupsForEmployeeDutyFetchRequest) Reset() {
+	*x = PermissionGroupsForEmployeeDutyFetchRequest{}
+	mi := &file_mdm_service_user_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionGroupsForEmployeeDutyFetchRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionGroupsForEmployeeDutyFetchRequest) ProtoMessage() {}
+
+func (x *PermissionGroupsForEmployeeDutyFetchRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_service_user_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionGroupsForEmployeeDutyFetchRequest.ProtoReflect.Descriptor instead.
+func (*PermissionGroupsForEmployeeDutyFetchRequest) Descriptor() ([]byte, []int) {
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{34}
+}
+
+type PermissionGroupsForEmployeeDutyFetchResponse struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Groups        []*entity.PermissionGroup `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PermissionGroupsForEmployeeDutyFetchResponse) Reset() {
+	*x = PermissionGroupsForEmployeeDutyFetchResponse{}
+	mi := &file_mdm_service_user_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionGroupsForEmployeeDutyFetchResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionGroupsForEmployeeDutyFetchResponse) ProtoMessage() {}
+
+func (x *PermissionGroupsForEmployeeDutyFetchResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_service_user_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionGroupsForEmployeeDutyFetchResponse.ProtoReflect.Descriptor instead.
+func (*PermissionGroupsForEmployeeDutyFetchResponse) Descriptor() ([]byte, []int) {
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *PermissionGroupsForEmployeeDutyFetchResponse) GetGroups() []*entity.PermissionGroup {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+type PermissionGroupMemberAddRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	GroupId         int64                  `protobuf:"varint,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	ActorUserId     int64                  `protobuf:"varint,3,opt,name=actor_user_id,json=actorUserId,proto3" json:"actor_user_id,omitempty"`
+	SourceRequestId int64                  `protobuf:"varint,4,opt,name=source_request_id,json=sourceRequestId,proto3" json:"source_request_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *PermissionGroupMemberAddRequest) Reset() {
+	*x = PermissionGroupMemberAddRequest{}
+	mi := &file_mdm_service_user_service_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionGroupMemberAddRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionGroupMemberAddRequest) ProtoMessage() {}
+
+func (x *PermissionGroupMemberAddRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_service_user_service_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionGroupMemberAddRequest.ProtoReflect.Descriptor instead.
+func (*PermissionGroupMemberAddRequest) Descriptor() ([]byte, []int) {
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *PermissionGroupMemberAddRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *PermissionGroupMemberAddRequest) GetGroupId() int64 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *PermissionGroupMemberAddRequest) GetActorUserId() int64 {
+	if x != nil {
+		return x.ActorUserId
+	}
+	return 0
+}
+
+func (x *PermissionGroupMemberAddRequest) GetSourceRequestId() int64 {
+	if x != nil {
+		return x.SourceRequestId
+	}
+	return 0
+}
+
+type PermissionGroupMemberAddResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Added         bool                   `protobuf:"varint,1,opt,name=added,proto3" json:"added,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PermissionGroupMemberAddResponse) Reset() {
+	*x = PermissionGroupMemberAddResponse{}
+	mi := &file_mdm_service_user_service_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PermissionGroupMemberAddResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PermissionGroupMemberAddResponse) ProtoMessage() {}
+
+func (x *PermissionGroupMemberAddResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mdm_service_user_service_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PermissionGroupMemberAddResponse.ProtoReflect.Descriptor instead.
+func (*PermissionGroupMemberAddResponse) Descriptor() ([]byte, []int) {
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *PermissionGroupMemberAddResponse) GetAdded() bool {
+	if x != nil {
+		return x.Added
+	}
+	return false
+}
+
 type PermissionGroupSaveRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1764,7 +1956,7 @@ type PermissionGroupSaveRequest struct {
 
 func (x *PermissionGroupSaveRequest) Reset() {
 	*x = PermissionGroupSaveRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[34]
+	mi := &file_mdm_service_user_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1776,7 +1968,7 @@ func (x *PermissionGroupSaveRequest) String() string {
 func (*PermissionGroupSaveRequest) ProtoMessage() {}
 
 func (x *PermissionGroupSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[34]
+	mi := &file_mdm_service_user_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1789,7 +1981,7 @@ func (x *PermissionGroupSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PermissionGroupSaveRequest.ProtoReflect.Descriptor instead.
 func (*PermissionGroupSaveRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{34}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PermissionGroupSaveRequest) GetId() int64 {
@@ -1829,7 +2021,7 @@ type PermissionGroupSaveResponse struct {
 
 func (x *PermissionGroupSaveResponse) Reset() {
 	*x = PermissionGroupSaveResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[35]
+	mi := &file_mdm_service_user_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1841,7 +2033,7 @@ func (x *PermissionGroupSaveResponse) String() string {
 func (*PermissionGroupSaveResponse) ProtoMessage() {}
 
 func (x *PermissionGroupSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[35]
+	mi := &file_mdm_service_user_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1854,7 +2046,7 @@ func (x *PermissionGroupSaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PermissionGroupSaveResponse.ProtoReflect.Descriptor instead.
 func (*PermissionGroupSaveResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{35}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *PermissionGroupSaveResponse) GetGroup() *entity.PermissionGroup {
@@ -1873,7 +2065,7 @@ type PermissionGroupDeleteRequest struct {
 
 func (x *PermissionGroupDeleteRequest) Reset() {
 	*x = PermissionGroupDeleteRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[36]
+	mi := &file_mdm_service_user_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1885,7 +2077,7 @@ func (x *PermissionGroupDeleteRequest) String() string {
 func (*PermissionGroupDeleteRequest) ProtoMessage() {}
 
 func (x *PermissionGroupDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[36]
+	mi := &file_mdm_service_user_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1898,7 +2090,7 @@ func (x *PermissionGroupDeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PermissionGroupDeleteRequest.ProtoReflect.Descriptor instead.
 func (*PermissionGroupDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{36}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *PermissionGroupDeleteRequest) GetId() int64 {
@@ -1916,7 +2108,7 @@ type PermissionGroupDeleteResponse struct {
 
 func (x *PermissionGroupDeleteResponse) Reset() {
 	*x = PermissionGroupDeleteResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[37]
+	mi := &file_mdm_service_user_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1928,7 +2120,7 @@ func (x *PermissionGroupDeleteResponse) String() string {
 func (*PermissionGroupDeleteResponse) ProtoMessage() {}
 
 func (x *PermissionGroupDeleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[37]
+	mi := &file_mdm_service_user_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1941,7 +2133,7 @@ func (x *PermissionGroupDeleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PermissionGroupDeleteResponse.ProtoReflect.Descriptor instead.
 func (*PermissionGroupDeleteResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{37}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{41}
 }
 
 type StudentFetchByUserIDRequest struct {
@@ -1953,7 +2145,7 @@ type StudentFetchByUserIDRequest struct {
 
 func (x *StudentFetchByUserIDRequest) Reset() {
 	*x = StudentFetchByUserIDRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[38]
+	mi := &file_mdm_service_user_service_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1965,7 +2157,7 @@ func (x *StudentFetchByUserIDRequest) String() string {
 func (*StudentFetchByUserIDRequest) ProtoMessage() {}
 
 func (x *StudentFetchByUserIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[38]
+	mi := &file_mdm_service_user_service_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1978,7 +2170,7 @@ func (x *StudentFetchByUserIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentFetchByUserIDRequest.ProtoReflect.Descriptor instead.
 func (*StudentFetchByUserIDRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{38}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *StudentFetchByUserIDRequest) GetUserId() int64 {
@@ -1997,7 +2189,7 @@ type StudentFetchByUserIDResponse struct {
 
 func (x *StudentFetchByUserIDResponse) Reset() {
 	*x = StudentFetchByUserIDResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[39]
+	mi := &file_mdm_service_user_service_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2009,7 +2201,7 @@ func (x *StudentFetchByUserIDResponse) String() string {
 func (*StudentFetchByUserIDResponse) ProtoMessage() {}
 
 func (x *StudentFetchByUserIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[39]
+	mi := &file_mdm_service_user_service_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2022,7 +2214,7 @@ func (x *StudentFetchByUserIDResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentFetchByUserIDResponse.ProtoReflect.Descriptor instead.
 func (*StudentFetchByUserIDResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{39}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *StudentFetchByUserIDResponse) GetStudents() []*entity.Student {
@@ -2041,7 +2233,7 @@ type StudentFetchByRecordBookRequest struct {
 
 func (x *StudentFetchByRecordBookRequest) Reset() {
 	*x = StudentFetchByRecordBookRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[40]
+	mi := &file_mdm_service_user_service_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2053,7 +2245,7 @@ func (x *StudentFetchByRecordBookRequest) String() string {
 func (*StudentFetchByRecordBookRequest) ProtoMessage() {}
 
 func (x *StudentFetchByRecordBookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[40]
+	mi := &file_mdm_service_user_service_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2066,7 +2258,7 @@ func (x *StudentFetchByRecordBookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentFetchByRecordBookRequest.ProtoReflect.Descriptor instead.
 func (*StudentFetchByRecordBookRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{40}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *StudentFetchByRecordBookRequest) GetRecordBook() string {
@@ -2085,7 +2277,7 @@ type StudentFetchByRecordBookResponse struct {
 
 func (x *StudentFetchByRecordBookResponse) Reset() {
 	*x = StudentFetchByRecordBookResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[41]
+	mi := &file_mdm_service_user_service_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2097,7 +2289,7 @@ func (x *StudentFetchByRecordBookResponse) String() string {
 func (*StudentFetchByRecordBookResponse) ProtoMessage() {}
 
 func (x *StudentFetchByRecordBookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[41]
+	mi := &file_mdm_service_user_service_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2110,7 +2302,7 @@ func (x *StudentFetchByRecordBookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentFetchByRecordBookResponse.ProtoReflect.Descriptor instead.
 func (*StudentFetchByRecordBookResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{41}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *StudentFetchByRecordBookResponse) GetStudents() []*entity.Student {
@@ -2135,7 +2327,7 @@ type StudentUpsertRequest struct {
 
 func (x *StudentUpsertRequest) Reset() {
 	*x = StudentUpsertRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[42]
+	mi := &file_mdm_service_user_service_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2147,7 +2339,7 @@ func (x *StudentUpsertRequest) String() string {
 func (*StudentUpsertRequest) ProtoMessage() {}
 
 func (x *StudentUpsertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[42]
+	mi := &file_mdm_service_user_service_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2160,7 +2352,7 @@ func (x *StudentUpsertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentUpsertRequest.ProtoReflect.Descriptor instead.
 func (*StudentUpsertRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{42}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *StudentUpsertRequest) GetId() int64 {
@@ -2221,7 +2413,7 @@ type StudentUpsertResponse struct {
 
 func (x *StudentUpsertResponse) Reset() {
 	*x = StudentUpsertResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[43]
+	mi := &file_mdm_service_user_service_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2233,7 +2425,7 @@ func (x *StudentUpsertResponse) String() string {
 func (*StudentUpsertResponse) ProtoMessage() {}
 
 func (x *StudentUpsertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[43]
+	mi := &file_mdm_service_user_service_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2246,7 +2438,7 @@ func (x *StudentUpsertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StudentUpsertResponse.ProtoReflect.Descriptor instead.
 func (*StudentUpsertResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{43}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *StudentUpsertResponse) GetStudent() *entity.Student {
@@ -2268,7 +2460,7 @@ type DormitoryUpsertRequest struct {
 
 func (x *DormitoryUpsertRequest) Reset() {
 	*x = DormitoryUpsertRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[44]
+	mi := &file_mdm_service_user_service_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2280,7 +2472,7 @@ func (x *DormitoryUpsertRequest) String() string {
 func (*DormitoryUpsertRequest) ProtoMessage() {}
 
 func (x *DormitoryUpsertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[44]
+	mi := &file_mdm_service_user_service_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2293,7 +2485,7 @@ func (x *DormitoryUpsertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DormitoryUpsertRequest.ProtoReflect.Descriptor instead.
 func (*DormitoryUpsertRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{44}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *DormitoryUpsertRequest) GetUserId() int64 {
@@ -2333,7 +2525,7 @@ type DormitoryUpsertResponse struct {
 
 func (x *DormitoryUpsertResponse) Reset() {
 	*x = DormitoryUpsertResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[45]
+	mi := &file_mdm_service_user_service_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2345,7 +2537,7 @@ func (x *DormitoryUpsertResponse) String() string {
 func (*DormitoryUpsertResponse) ProtoMessage() {}
 
 func (x *DormitoryUpsertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[45]
+	mi := &file_mdm_service_user_service_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2358,7 +2550,7 @@ func (x *DormitoryUpsertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DormitoryUpsertResponse.ProtoReflect.Descriptor instead.
 func (*DormitoryUpsertResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{45}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *DormitoryUpsertResponse) GetDormitory() *entity.Dormitory {
@@ -2377,7 +2569,7 @@ type DormitoryFetchByUserIDsRequest struct {
 
 func (x *DormitoryFetchByUserIDsRequest) Reset() {
 	*x = DormitoryFetchByUserIDsRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[46]
+	mi := &file_mdm_service_user_service_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2389,7 +2581,7 @@ func (x *DormitoryFetchByUserIDsRequest) String() string {
 func (*DormitoryFetchByUserIDsRequest) ProtoMessage() {}
 
 func (x *DormitoryFetchByUserIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[46]
+	mi := &file_mdm_service_user_service_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2402,7 +2594,7 @@ func (x *DormitoryFetchByUserIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DormitoryFetchByUserIDsRequest.ProtoReflect.Descriptor instead.
 func (*DormitoryFetchByUserIDsRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{46}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *DormitoryFetchByUserIDsRequest) GetUserIds() []int64 {
@@ -2421,7 +2613,7 @@ type DormitoryFetchByUserIDsResponse struct {
 
 func (x *DormitoryFetchByUserIDsResponse) Reset() {
 	*x = DormitoryFetchByUserIDsResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[47]
+	mi := &file_mdm_service_user_service_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2433,7 +2625,7 @@ func (x *DormitoryFetchByUserIDsResponse) String() string {
 func (*DormitoryFetchByUserIDsResponse) ProtoMessage() {}
 
 func (x *DormitoryFetchByUserIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[47]
+	mi := &file_mdm_service_user_service_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2446,7 +2638,7 @@ func (x *DormitoryFetchByUserIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DormitoryFetchByUserIDsResponse.ProtoReflect.Descriptor instead.
 func (*DormitoryFetchByUserIDsResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{47}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *DormitoryFetchByUserIDsResponse) GetDormitories() []*entity.Dormitory {
@@ -2465,7 +2657,7 @@ type EmployeeFetchByUserIDRequest struct {
 
 func (x *EmployeeFetchByUserIDRequest) Reset() {
 	*x = EmployeeFetchByUserIDRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[48]
+	mi := &file_mdm_service_user_service_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2477,7 +2669,7 @@ func (x *EmployeeFetchByUserIDRequest) String() string {
 func (*EmployeeFetchByUserIDRequest) ProtoMessage() {}
 
 func (x *EmployeeFetchByUserIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[48]
+	mi := &file_mdm_service_user_service_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2490,7 +2682,7 @@ func (x *EmployeeFetchByUserIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeFetchByUserIDRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeFetchByUserIDRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{48}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *EmployeeFetchByUserIDRequest) GetUserId() int64 {
@@ -2509,7 +2701,7 @@ type EmployeeFetchByUserIDResponse struct {
 
 func (x *EmployeeFetchByUserIDResponse) Reset() {
 	*x = EmployeeFetchByUserIDResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[49]
+	mi := &file_mdm_service_user_service_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2521,7 +2713,7 @@ func (x *EmployeeFetchByUserIDResponse) String() string {
 func (*EmployeeFetchByUserIDResponse) ProtoMessage() {}
 
 func (x *EmployeeFetchByUserIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[49]
+	mi := &file_mdm_service_user_service_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2534,7 +2726,7 @@ func (x *EmployeeFetchByUserIDResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeFetchByUserIDResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeFetchByUserIDResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{49}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *EmployeeFetchByUserIDResponse) GetEmployee() *entity.Employee {
@@ -2556,7 +2748,7 @@ type EmployeeDirectoryFetchRequest struct {
 
 func (x *EmployeeDirectoryFetchRequest) Reset() {
 	*x = EmployeeDirectoryFetchRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[50]
+	mi := &file_mdm_service_user_service_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2760,7 @@ func (x *EmployeeDirectoryFetchRequest) String() string {
 func (*EmployeeDirectoryFetchRequest) ProtoMessage() {}
 
 func (x *EmployeeDirectoryFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[50]
+	mi := &file_mdm_service_user_service_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2773,7 @@ func (x *EmployeeDirectoryFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeDirectoryFetchRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeDirectoryFetchRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{50}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *EmployeeDirectoryFetchRequest) GetAfterUserId() int64 {
@@ -2624,7 +2816,7 @@ type EmployeeDirectoryEntry struct {
 
 func (x *EmployeeDirectoryEntry) Reset() {
 	*x = EmployeeDirectoryEntry{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[51]
+	mi := &file_mdm_service_user_service_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2828,7 @@ func (x *EmployeeDirectoryEntry) String() string {
 func (*EmployeeDirectoryEntry) ProtoMessage() {}
 
 func (x *EmployeeDirectoryEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[51]
+	mi := &file_mdm_service_user_service_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2841,7 @@ func (x *EmployeeDirectoryEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeDirectoryEntry.ProtoReflect.Descriptor instead.
 func (*EmployeeDirectoryEntry) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{51}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *EmployeeDirectoryEntry) GetUserId() int64 {
@@ -2690,7 +2882,7 @@ type EmployeeDirectoryFetchResponse struct {
 
 func (x *EmployeeDirectoryFetchResponse) Reset() {
 	*x = EmployeeDirectoryFetchResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[52]
+	mi := &file_mdm_service_user_service_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2702,7 +2894,7 @@ func (x *EmployeeDirectoryFetchResponse) String() string {
 func (*EmployeeDirectoryFetchResponse) ProtoMessage() {}
 
 func (x *EmployeeDirectoryFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[52]
+	mi := &file_mdm_service_user_service_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2715,7 +2907,7 @@ func (x *EmployeeDirectoryFetchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeDirectoryFetchResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeDirectoryFetchResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{52}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *EmployeeDirectoryFetchResponse) GetEmployees() []*EmployeeDirectoryEntry {
@@ -2743,7 +2935,7 @@ type EmployeeUpsertRequest struct {
 
 func (x *EmployeeUpsertRequest) Reset() {
 	*x = EmployeeUpsertRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[53]
+	mi := &file_mdm_service_user_service_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2755,7 +2947,7 @@ func (x *EmployeeUpsertRequest) String() string {
 func (*EmployeeUpsertRequest) ProtoMessage() {}
 
 func (x *EmployeeUpsertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[53]
+	mi := &file_mdm_service_user_service_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2768,7 +2960,7 @@ func (x *EmployeeUpsertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeUpsertRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeUpsertRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{53}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *EmployeeUpsertRequest) GetUserId() int64 {
@@ -2801,7 +2993,7 @@ type EmployeeUpsertResponse struct {
 
 func (x *EmployeeUpsertResponse) Reset() {
 	*x = EmployeeUpsertResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[54]
+	mi := &file_mdm_service_user_service_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2813,7 +3005,7 @@ func (x *EmployeeUpsertResponse) String() string {
 func (*EmployeeUpsertResponse) ProtoMessage() {}
 
 func (x *EmployeeUpsertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[54]
+	mi := &file_mdm_service_user_service_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2826,7 +3018,7 @@ func (x *EmployeeUpsertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeUpsertResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeUpsertResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{54}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *EmployeeUpsertResponse) GetEmployee() *entity.Employee {
@@ -2844,7 +3036,7 @@ type EmployeeOrganizationFetchRequest struct {
 
 func (x *EmployeeOrganizationFetchRequest) Reset() {
 	*x = EmployeeOrganizationFetchRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[55]
+	mi := &file_mdm_service_user_service_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +3048,7 @@ func (x *EmployeeOrganizationFetchRequest) String() string {
 func (*EmployeeOrganizationFetchRequest) ProtoMessage() {}
 
 func (x *EmployeeOrganizationFetchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[55]
+	mi := &file_mdm_service_user_service_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +3061,7 @@ func (x *EmployeeOrganizationFetchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeOrganizationFetchRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeOrganizationFetchRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{55}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{59}
 }
 
 type EmployeeOrganizationFetchResponse struct {
@@ -2881,7 +3073,7 @@ type EmployeeOrganizationFetchResponse struct {
 
 func (x *EmployeeOrganizationFetchResponse) Reset() {
 	*x = EmployeeOrganizationFetchResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[56]
+	mi := &file_mdm_service_user_service_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2893,7 +3085,7 @@ func (x *EmployeeOrganizationFetchResponse) String() string {
 func (*EmployeeOrganizationFetchResponse) ProtoMessage() {}
 
 func (x *EmployeeOrganizationFetchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[56]
+	mi := &file_mdm_service_user_service_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2906,7 +3098,7 @@ func (x *EmployeeOrganizationFetchResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use EmployeeOrganizationFetchResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeOrganizationFetchResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{56}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *EmployeeOrganizationFetchResponse) GetDepartments() []*entity.EmployeeDepartment {
@@ -2926,7 +3118,7 @@ type EmployeeDepartmentSaveRequest struct {
 
 func (x *EmployeeDepartmentSaveRequest) Reset() {
 	*x = EmployeeDepartmentSaveRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[57]
+	mi := &file_mdm_service_user_service_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2938,7 +3130,7 @@ func (x *EmployeeDepartmentSaveRequest) String() string {
 func (*EmployeeDepartmentSaveRequest) ProtoMessage() {}
 
 func (x *EmployeeDepartmentSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[57]
+	mi := &file_mdm_service_user_service_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2951,7 +3143,7 @@ func (x *EmployeeDepartmentSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeDepartmentSaveRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeDepartmentSaveRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{57}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *EmployeeDepartmentSaveRequest) GetId() int64 {
@@ -2977,7 +3169,7 @@ type EmployeeDepartmentSaveResponse struct {
 
 func (x *EmployeeDepartmentSaveResponse) Reset() {
 	*x = EmployeeDepartmentSaveResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[58]
+	mi := &file_mdm_service_user_service_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2989,7 +3181,7 @@ func (x *EmployeeDepartmentSaveResponse) String() string {
 func (*EmployeeDepartmentSaveResponse) ProtoMessage() {}
 
 func (x *EmployeeDepartmentSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[58]
+	mi := &file_mdm_service_user_service_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3002,7 +3194,7 @@ func (x *EmployeeDepartmentSaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeDepartmentSaveResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeDepartmentSaveResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{58}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *EmployeeDepartmentSaveResponse) GetDepartment() *entity.EmployeeDepartment {
@@ -3023,7 +3215,7 @@ type EmployeeSectorSaveRequest struct {
 
 func (x *EmployeeSectorSaveRequest) Reset() {
 	*x = EmployeeSectorSaveRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[59]
+	mi := &file_mdm_service_user_service_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3035,7 +3227,7 @@ func (x *EmployeeSectorSaveRequest) String() string {
 func (*EmployeeSectorSaveRequest) ProtoMessage() {}
 
 func (x *EmployeeSectorSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[59]
+	mi := &file_mdm_service_user_service_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3048,7 +3240,7 @@ func (x *EmployeeSectorSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeSectorSaveRequest.ProtoReflect.Descriptor instead.
 func (*EmployeeSectorSaveRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{59}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *EmployeeSectorSaveRequest) GetId() int64 {
@@ -3081,7 +3273,7 @@ type EmployeeSectorSaveResponse struct {
 
 func (x *EmployeeSectorSaveResponse) Reset() {
 	*x = EmployeeSectorSaveResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[60]
+	mi := &file_mdm_service_user_service_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3093,7 +3285,7 @@ func (x *EmployeeSectorSaveResponse) String() string {
 func (*EmployeeSectorSaveResponse) ProtoMessage() {}
 
 func (x *EmployeeSectorSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[60]
+	mi := &file_mdm_service_user_service_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3106,7 +3298,7 @@ func (x *EmployeeSectorSaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeeSectorSaveResponse.ProtoReflect.Descriptor instead.
 func (*EmployeeSectorSaveResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{60}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *EmployeeSectorSaveResponse) GetSector() *entity.EmployeeSector {
@@ -3127,7 +3319,7 @@ type EmployeePositionSaveRequest struct {
 
 func (x *EmployeePositionSaveRequest) Reset() {
 	*x = EmployeePositionSaveRequest{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[61]
+	mi := &file_mdm_service_user_service_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3139,7 +3331,7 @@ func (x *EmployeePositionSaveRequest) String() string {
 func (*EmployeePositionSaveRequest) ProtoMessage() {}
 
 func (x *EmployeePositionSaveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[61]
+	mi := &file_mdm_service_user_service_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3152,7 +3344,7 @@ func (x *EmployeePositionSaveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeePositionSaveRequest.ProtoReflect.Descriptor instead.
 func (*EmployeePositionSaveRequest) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{61}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *EmployeePositionSaveRequest) GetId() int64 {
@@ -3185,7 +3377,7 @@ type EmployeePositionSaveResponse struct {
 
 func (x *EmployeePositionSaveResponse) Reset() {
 	*x = EmployeePositionSaveResponse{}
-	mi := &file_mdm_service_user_service_proto_msgTypes[62]
+	mi := &file_mdm_service_user_service_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3197,7 +3389,7 @@ func (x *EmployeePositionSaveResponse) String() string {
 func (*EmployeePositionSaveResponse) ProtoMessage() {}
 
 func (x *EmployeePositionSaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mdm_service_user_service_proto_msgTypes[62]
+	mi := &file_mdm_service_user_service_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3210,7 +3402,7 @@ func (x *EmployeePositionSaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmployeePositionSaveResponse.ProtoReflect.Descriptor instead.
 func (*EmployeePositionSaveResponse) Descriptor() ([]byte, []int) {
-	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{62}
+	return file_mdm_service_user_service_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *EmployeePositionSaveResponse) GetPosition() *entity.EmployeePosition {
@@ -3337,7 +3529,17 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"#PermissionGroupMembersFetchResponse\x12\x14\n" +
 	"\x05found\x18\x01 \x01(\bR\x05found\x12\x1d\n" +
 	"\n" +
-	"user_uuids\x18\x02 \x03(\tR\tuserUuids\"\xa3\x01\n" +
+	"user_uuids\x18\x02 \x03(\tR\tuserUuids\"-\n" +
+	"+PermissionGroupsForEmployeeDutyFetchRequest\"h\n" +
+	",PermissionGroupsForEmployeeDutyFetchResponse\x128\n" +
+	"\x06groups\x18\x01 \x03(\v2 .contract.entity.PermissionGroupR\x06groups\"\xa5\x01\n" +
+	"\x1fPermissionGroupMemberAddRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\x03R\agroupId\x12\"\n" +
+	"\ractor_user_id\x18\x03 \x01(\x03R\vactorUserId\x12*\n" +
+	"\x11source_request_id\x18\x04 \x01(\x03R\x0fsourceRequestId\"8\n" +
+	" PermissionGroupMemberAddResponse\x12\x14\n" +
+	"\x05added\x18\x01 \x01(\bR\x05added\"\xa3\x01\n" +
 	"\x1aPermissionGroupSaveRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -3425,7 +3627,7 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"\tsector_id\x18\x02 \x01(\x03R\bsectorId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\"]\n" +
 	"\x1cEmployeePositionSaveResponse\x12=\n" +
-	"\bposition\x18\x01 \x01(\v2!.contract.entity.EmployeePositionR\bposition2\xc8\x1a\n" +
+	"\bposition\x18\x01 \x01(\v2!.contract.entity.EmployeePositionR\bposition2\xf4\x1c\n" +
 	"\vUserService\x12T\n" +
 	"\tUserFetch\x12\".contract.service.UserFetchRequest\x1a#.contract.service.UserFetchResponse\x12`\n" +
 	"\rUserFetchByID\x12&.contract.service.UserFetchByIDRequest\x1a'.contract.service.UserFetchByIDResponse\x12f\n" +
@@ -3445,7 +3647,9 @@ const file_mdm_service_user_service_proto_rawDesc = "" +
 	"\x12UserPermissionsSet\x12+.contract.service.UserPermissionsSetRequest\x1a,.contract.service.UserPermissionsSetResponse\x12~\n" +
 	"\x17UserPermissionGroupsSet\x120.contract.service.UserPermissionGroupsSetRequest\x1a1.contract.service.UserPermissionGroupsSetResponse\x12x\n" +
 	"\x15PermissionGroupsFetch\x12..contract.service.PermissionGroupsFetchRequest\x1a/.contract.service.PermissionGroupsFetchResponse\x12\x8a\x01\n" +
-	"\x1bPermissionGroupMembersFetch\x124.contract.service.PermissionGroupMembersFetchRequest\x1a5.contract.service.PermissionGroupMembersFetchResponse\x12r\n" +
+	"\x1bPermissionGroupMembersFetch\x124.contract.service.PermissionGroupMembersFetchRequest\x1a5.contract.service.PermissionGroupMembersFetchResponse\x12\xa5\x01\n" +
+	"$PermissionGroupsForEmployeeDutyFetch\x12=.contract.service.PermissionGroupsForEmployeeDutyFetchRequest\x1a>.contract.service.PermissionGroupsForEmployeeDutyFetchResponse\x12\x81\x01\n" +
+	"\x18PermissionGroupMemberAdd\x121.contract.service.PermissionGroupMemberAddRequest\x1a2.contract.service.PermissionGroupMemberAddResponse\x12r\n" +
 	"\x13PermissionGroupSave\x12,.contract.service.PermissionGroupSaveRequest\x1a-.contract.service.PermissionGroupSaveResponse\x12x\n" +
 	"\x15PermissionGroupDelete\x12..contract.service.PermissionGroupDeleteRequest\x1a/.contract.service.PermissionGroupDeleteResponse\x12u\n" +
 	"\x14StudentFetchByUserID\x12-.contract.service.StudentFetchByUserIDRequest\x1a..contract.service.StudentFetchByUserIDResponse\x12\x81\x01\n" +
@@ -3474,203 +3678,212 @@ func file_mdm_service_user_service_proto_rawDescGZIP() []byte {
 	return file_mdm_service_user_service_proto_rawDescData
 }
 
-var file_mdm_service_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
+var file_mdm_service_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
 var file_mdm_service_user_service_proto_goTypes = []any{
-	(*UserFetchRequest)(nil),                    // 0: contract.service.UserFetchRequest
-	(*UserFetchResponse)(nil),                   // 1: contract.service.UserFetchResponse
-	(*UserFetchByIDRequest)(nil),                // 2: contract.service.UserFetchByIDRequest
-	(*UserFetchByIDResponse)(nil),               // 3: contract.service.UserFetchByIDResponse
-	(*UserFetchByUUIDRequest)(nil),              // 4: contract.service.UserFetchByUUIDRequest
-	(*UserFetchByUUIDResponse)(nil),             // 5: contract.service.UserFetchByUUIDResponse
-	(*UserFetchByIDsRequest)(nil),               // 6: contract.service.UserFetchByIDsRequest
-	(*UserFetchByIDsResponse)(nil),              // 7: contract.service.UserFetchByIDsResponse
-	(*UserFullFetchByIDRequest)(nil),            // 8: contract.service.UserFullFetchByIDRequest
-	(*UserFullFetchByIDResponse)(nil),           // 9: contract.service.UserFullFetchByIDResponse
-	(*UserSearchRequest)(nil),                   // 10: contract.service.UserSearchRequest
-	(*UserSearchResponse)(nil),                  // 11: contract.service.UserSearchResponse
-	(*StudentDirectorySearchRequest)(nil),       // 12: contract.service.StudentDirectorySearchRequest
-	(*StudentDirectoryFaculty)(nil),             // 13: contract.service.StudentDirectoryFaculty
-	(*StudentDirectorySearchResponse)(nil),      // 14: contract.service.StudentDirectorySearchResponse
-	(*StudentGroupsListRequest)(nil),            // 15: contract.service.StudentGroupsListRequest
-	(*StudentGroupsListResponse)(nil),           // 16: contract.service.StudentGroupsListResponse
-	(*StudentGroupMembersListRequest)(nil),      // 17: contract.service.StudentGroupMembersListRequest
-	(*StudentGroupMember)(nil),                  // 18: contract.service.StudentGroupMember
-	(*StudentGroupMembersListResponse)(nil),     // 19: contract.service.StudentGroupMembersListResponse
-	(*UserCreateRequest)(nil),                   // 20: contract.service.UserCreateRequest
-	(*UserCreateResponse)(nil),                  // 21: contract.service.UserCreateResponse
-	(*UserUpdateRequest)(nil),                   // 22: contract.service.UserUpdateRequest
-	(*UserUpdateResponse)(nil),                  // 23: contract.service.UserUpdateResponse
-	(*UserRolesSetRequest)(nil),                 // 24: contract.service.UserRolesSetRequest
-	(*UserRolesSetResponse)(nil),                // 25: contract.service.UserRolesSetResponse
-	(*UserPermissionsSetRequest)(nil),           // 26: contract.service.UserPermissionsSetRequest
-	(*UserPermissionsSetResponse)(nil),          // 27: contract.service.UserPermissionsSetResponse
-	(*UserPermissionGroupsSetRequest)(nil),      // 28: contract.service.UserPermissionGroupsSetRequest
-	(*UserPermissionGroupsSetResponse)(nil),     // 29: contract.service.UserPermissionGroupsSetResponse
-	(*PermissionGroupsFetchRequest)(nil),        // 30: contract.service.PermissionGroupsFetchRequest
-	(*PermissionGroupsFetchResponse)(nil),       // 31: contract.service.PermissionGroupsFetchResponse
-	(*PermissionGroupMembersFetchRequest)(nil),  // 32: contract.service.PermissionGroupMembersFetchRequest
-	(*PermissionGroupMembersFetchResponse)(nil), // 33: contract.service.PermissionGroupMembersFetchResponse
-	(*PermissionGroupSaveRequest)(nil),          // 34: contract.service.PermissionGroupSaveRequest
-	(*PermissionGroupSaveResponse)(nil),         // 35: contract.service.PermissionGroupSaveResponse
-	(*PermissionGroupDeleteRequest)(nil),        // 36: contract.service.PermissionGroupDeleteRequest
-	(*PermissionGroupDeleteResponse)(nil),       // 37: contract.service.PermissionGroupDeleteResponse
-	(*StudentFetchByUserIDRequest)(nil),         // 38: contract.service.StudentFetchByUserIDRequest
-	(*StudentFetchByUserIDResponse)(nil),        // 39: contract.service.StudentFetchByUserIDResponse
-	(*StudentFetchByRecordBookRequest)(nil),     // 40: contract.service.StudentFetchByRecordBookRequest
-	(*StudentFetchByRecordBookResponse)(nil),    // 41: contract.service.StudentFetchByRecordBookResponse
-	(*StudentUpsertRequest)(nil),                // 42: contract.service.StudentUpsertRequest
-	(*StudentUpsertResponse)(nil),               // 43: contract.service.StudentUpsertResponse
-	(*DormitoryUpsertRequest)(nil),              // 44: contract.service.DormitoryUpsertRequest
-	(*DormitoryUpsertResponse)(nil),             // 45: contract.service.DormitoryUpsertResponse
-	(*DormitoryFetchByUserIDsRequest)(nil),      // 46: contract.service.DormitoryFetchByUserIDsRequest
-	(*DormitoryFetchByUserIDsResponse)(nil),     // 47: contract.service.DormitoryFetchByUserIDsResponse
-	(*EmployeeFetchByUserIDRequest)(nil),        // 48: contract.service.EmployeeFetchByUserIDRequest
-	(*EmployeeFetchByUserIDResponse)(nil),       // 49: contract.service.EmployeeFetchByUserIDResponse
-	(*EmployeeDirectoryFetchRequest)(nil),       // 50: contract.service.EmployeeDirectoryFetchRequest
-	(*EmployeeDirectoryEntry)(nil),              // 51: contract.service.EmployeeDirectoryEntry
-	(*EmployeeDirectoryFetchResponse)(nil),      // 52: contract.service.EmployeeDirectoryFetchResponse
-	(*EmployeeUpsertRequest)(nil),               // 53: contract.service.EmployeeUpsertRequest
-	(*EmployeeUpsertResponse)(nil),              // 54: contract.service.EmployeeUpsertResponse
-	(*EmployeeOrganizationFetchRequest)(nil),    // 55: contract.service.EmployeeOrganizationFetchRequest
-	(*EmployeeOrganizationFetchResponse)(nil),   // 56: contract.service.EmployeeOrganizationFetchResponse
-	(*EmployeeDepartmentSaveRequest)(nil),       // 57: contract.service.EmployeeDepartmentSaveRequest
-	(*EmployeeDepartmentSaveResponse)(nil),      // 58: contract.service.EmployeeDepartmentSaveResponse
-	(*EmployeeSectorSaveRequest)(nil),           // 59: contract.service.EmployeeSectorSaveRequest
-	(*EmployeeSectorSaveResponse)(nil),          // 60: contract.service.EmployeeSectorSaveResponse
-	(*EmployeePositionSaveRequest)(nil),         // 61: contract.service.EmployeePositionSaveRequest
-	(*EmployeePositionSaveResponse)(nil),        // 62: contract.service.EmployeePositionSaveResponse
-	(*entity.User)(nil),                         // 63: contract.entity.User
-	(*entity.UserFull)(nil),                     // 64: contract.entity.UserFull
-	(enum.UserRole)(0),                          // 65: contract.enum.UserRole
-	(enum.UserStudentFaculty)(0),                // 66: contract.enum.UserStudentFaculty
-	(enum.UserStudentCourse)(0),                 // 67: contract.enum.UserStudentCourse
-	(*timestamppb.Timestamp)(nil),               // 68: google.protobuf.Timestamp
-	(enum.UserStatus)(0),                        // 69: contract.enum.UserStatus
-	(enum.UserPermission)(0),                    // 70: contract.enum.UserPermission
-	(*entity.PermissionGroup)(nil),              // 71: contract.entity.PermissionGroup
-	(*entity.Student)(nil),                      // 72: contract.entity.Student
-	(enum.UserStudentStatus)(0),                 // 73: contract.enum.UserStudentStatus
-	(enum.UserStudentEducationForm)(0),          // 74: contract.enum.UserStudentEducationForm
-	(*entity.StudentEducationRecord)(nil),       // 75: contract.entity.StudentEducationRecord
-	(enum.UserDormitoryBuilding)(0),             // 76: contract.enum.UserDormitoryBuilding
-	(*entity.Dormitory)(nil),                    // 77: contract.entity.Dormitory
-	(*entity.Employee)(nil),                     // 78: contract.entity.Employee
-	(enum.UserEmployeeStatus)(0),                // 79: contract.enum.UserEmployeeStatus
-	(*entity.EmployeeDepartment)(nil),           // 80: contract.entity.EmployeeDepartment
-	(*entity.EmployeeSector)(nil),               // 81: contract.entity.EmployeeSector
-	(*entity.EmployeePosition)(nil),             // 82: contract.entity.EmployeePosition
+	(*UserFetchRequest)(nil),                             // 0: contract.service.UserFetchRequest
+	(*UserFetchResponse)(nil),                            // 1: contract.service.UserFetchResponse
+	(*UserFetchByIDRequest)(nil),                         // 2: contract.service.UserFetchByIDRequest
+	(*UserFetchByIDResponse)(nil),                        // 3: contract.service.UserFetchByIDResponse
+	(*UserFetchByUUIDRequest)(nil),                       // 4: contract.service.UserFetchByUUIDRequest
+	(*UserFetchByUUIDResponse)(nil),                      // 5: contract.service.UserFetchByUUIDResponse
+	(*UserFetchByIDsRequest)(nil),                        // 6: contract.service.UserFetchByIDsRequest
+	(*UserFetchByIDsResponse)(nil),                       // 7: contract.service.UserFetchByIDsResponse
+	(*UserFullFetchByIDRequest)(nil),                     // 8: contract.service.UserFullFetchByIDRequest
+	(*UserFullFetchByIDResponse)(nil),                    // 9: contract.service.UserFullFetchByIDResponse
+	(*UserSearchRequest)(nil),                            // 10: contract.service.UserSearchRequest
+	(*UserSearchResponse)(nil),                           // 11: contract.service.UserSearchResponse
+	(*StudentDirectorySearchRequest)(nil),                // 12: contract.service.StudentDirectorySearchRequest
+	(*StudentDirectoryFaculty)(nil),                      // 13: contract.service.StudentDirectoryFaculty
+	(*StudentDirectorySearchResponse)(nil),               // 14: contract.service.StudentDirectorySearchResponse
+	(*StudentGroupsListRequest)(nil),                     // 15: contract.service.StudentGroupsListRequest
+	(*StudentGroupsListResponse)(nil),                    // 16: contract.service.StudentGroupsListResponse
+	(*StudentGroupMembersListRequest)(nil),               // 17: contract.service.StudentGroupMembersListRequest
+	(*StudentGroupMember)(nil),                           // 18: contract.service.StudentGroupMember
+	(*StudentGroupMembersListResponse)(nil),              // 19: contract.service.StudentGroupMembersListResponse
+	(*UserCreateRequest)(nil),                            // 20: contract.service.UserCreateRequest
+	(*UserCreateResponse)(nil),                           // 21: contract.service.UserCreateResponse
+	(*UserUpdateRequest)(nil),                            // 22: contract.service.UserUpdateRequest
+	(*UserUpdateResponse)(nil),                           // 23: contract.service.UserUpdateResponse
+	(*UserRolesSetRequest)(nil),                          // 24: contract.service.UserRolesSetRequest
+	(*UserRolesSetResponse)(nil),                         // 25: contract.service.UserRolesSetResponse
+	(*UserPermissionsSetRequest)(nil),                    // 26: contract.service.UserPermissionsSetRequest
+	(*UserPermissionsSetResponse)(nil),                   // 27: contract.service.UserPermissionsSetResponse
+	(*UserPermissionGroupsSetRequest)(nil),               // 28: contract.service.UserPermissionGroupsSetRequest
+	(*UserPermissionGroupsSetResponse)(nil),              // 29: contract.service.UserPermissionGroupsSetResponse
+	(*PermissionGroupsFetchRequest)(nil),                 // 30: contract.service.PermissionGroupsFetchRequest
+	(*PermissionGroupsFetchResponse)(nil),                // 31: contract.service.PermissionGroupsFetchResponse
+	(*PermissionGroupMembersFetchRequest)(nil),           // 32: contract.service.PermissionGroupMembersFetchRequest
+	(*PermissionGroupMembersFetchResponse)(nil),          // 33: contract.service.PermissionGroupMembersFetchResponse
+	(*PermissionGroupsForEmployeeDutyFetchRequest)(nil),  // 34: contract.service.PermissionGroupsForEmployeeDutyFetchRequest
+	(*PermissionGroupsForEmployeeDutyFetchResponse)(nil), // 35: contract.service.PermissionGroupsForEmployeeDutyFetchResponse
+	(*PermissionGroupMemberAddRequest)(nil),              // 36: contract.service.PermissionGroupMemberAddRequest
+	(*PermissionGroupMemberAddResponse)(nil),             // 37: contract.service.PermissionGroupMemberAddResponse
+	(*PermissionGroupSaveRequest)(nil),                   // 38: contract.service.PermissionGroupSaveRequest
+	(*PermissionGroupSaveResponse)(nil),                  // 39: contract.service.PermissionGroupSaveResponse
+	(*PermissionGroupDeleteRequest)(nil),                 // 40: contract.service.PermissionGroupDeleteRequest
+	(*PermissionGroupDeleteResponse)(nil),                // 41: contract.service.PermissionGroupDeleteResponse
+	(*StudentFetchByUserIDRequest)(nil),                  // 42: contract.service.StudentFetchByUserIDRequest
+	(*StudentFetchByUserIDResponse)(nil),                 // 43: contract.service.StudentFetchByUserIDResponse
+	(*StudentFetchByRecordBookRequest)(nil),              // 44: contract.service.StudentFetchByRecordBookRequest
+	(*StudentFetchByRecordBookResponse)(nil),             // 45: contract.service.StudentFetchByRecordBookResponse
+	(*StudentUpsertRequest)(nil),                         // 46: contract.service.StudentUpsertRequest
+	(*StudentUpsertResponse)(nil),                        // 47: contract.service.StudentUpsertResponse
+	(*DormitoryUpsertRequest)(nil),                       // 48: contract.service.DormitoryUpsertRequest
+	(*DormitoryUpsertResponse)(nil),                      // 49: contract.service.DormitoryUpsertResponse
+	(*DormitoryFetchByUserIDsRequest)(nil),               // 50: contract.service.DormitoryFetchByUserIDsRequest
+	(*DormitoryFetchByUserIDsResponse)(nil),              // 51: contract.service.DormitoryFetchByUserIDsResponse
+	(*EmployeeFetchByUserIDRequest)(nil),                 // 52: contract.service.EmployeeFetchByUserIDRequest
+	(*EmployeeFetchByUserIDResponse)(nil),                // 53: contract.service.EmployeeFetchByUserIDResponse
+	(*EmployeeDirectoryFetchRequest)(nil),                // 54: contract.service.EmployeeDirectoryFetchRequest
+	(*EmployeeDirectoryEntry)(nil),                       // 55: contract.service.EmployeeDirectoryEntry
+	(*EmployeeDirectoryFetchResponse)(nil),               // 56: contract.service.EmployeeDirectoryFetchResponse
+	(*EmployeeUpsertRequest)(nil),                        // 57: contract.service.EmployeeUpsertRequest
+	(*EmployeeUpsertResponse)(nil),                       // 58: contract.service.EmployeeUpsertResponse
+	(*EmployeeOrganizationFetchRequest)(nil),             // 59: contract.service.EmployeeOrganizationFetchRequest
+	(*EmployeeOrganizationFetchResponse)(nil),            // 60: contract.service.EmployeeOrganizationFetchResponse
+	(*EmployeeDepartmentSaveRequest)(nil),                // 61: contract.service.EmployeeDepartmentSaveRequest
+	(*EmployeeDepartmentSaveResponse)(nil),               // 62: contract.service.EmployeeDepartmentSaveResponse
+	(*EmployeeSectorSaveRequest)(nil),                    // 63: contract.service.EmployeeSectorSaveRequest
+	(*EmployeeSectorSaveResponse)(nil),                   // 64: contract.service.EmployeeSectorSaveResponse
+	(*EmployeePositionSaveRequest)(nil),                  // 65: contract.service.EmployeePositionSaveRequest
+	(*EmployeePositionSaveResponse)(nil),                 // 66: contract.service.EmployeePositionSaveResponse
+	(*entity.User)(nil),                                  // 67: contract.entity.User
+	(*entity.UserFull)(nil),                              // 68: contract.entity.UserFull
+	(enum.UserRole)(0),                                   // 69: contract.enum.UserRole
+	(enum.UserStudentFaculty)(0),                         // 70: contract.enum.UserStudentFaculty
+	(enum.UserStudentCourse)(0),                          // 71: contract.enum.UserStudentCourse
+	(*timestamppb.Timestamp)(nil),                        // 72: google.protobuf.Timestamp
+	(enum.UserStatus)(0),                                 // 73: contract.enum.UserStatus
+	(enum.UserPermission)(0),                             // 74: contract.enum.UserPermission
+	(*entity.PermissionGroup)(nil),                       // 75: contract.entity.PermissionGroup
+	(*entity.Student)(nil),                               // 76: contract.entity.Student
+	(enum.UserStudentStatus)(0),                          // 77: contract.enum.UserStudentStatus
+	(enum.UserStudentEducationForm)(0),                   // 78: contract.enum.UserStudentEducationForm
+	(*entity.StudentEducationRecord)(nil),                // 79: contract.entity.StudentEducationRecord
+	(enum.UserDormitoryBuilding)(0),                      // 80: contract.enum.UserDormitoryBuilding
+	(*entity.Dormitory)(nil),                             // 81: contract.entity.Dormitory
+	(*entity.Employee)(nil),                              // 82: contract.entity.Employee
+	(enum.UserEmployeeStatus)(0),                         // 83: contract.enum.UserEmployeeStatus
+	(*entity.EmployeeDepartment)(nil),                    // 84: contract.entity.EmployeeDepartment
+	(*entity.EmployeeSector)(nil),                        // 85: contract.entity.EmployeeSector
+	(*entity.EmployeePosition)(nil),                      // 86: contract.entity.EmployeePosition
 }
 var file_mdm_service_user_service_proto_depIdxs = []int32{
-	63, // 0: contract.service.UserFetchResponse.users:type_name -> contract.entity.User
-	63, // 1: contract.service.UserFetchByIDResponse.user:type_name -> contract.entity.User
-	63, // 2: contract.service.UserFetchByUUIDResponse.user:type_name -> contract.entity.User
-	63, // 3: contract.service.UserFetchByIDsResponse.users:type_name -> contract.entity.User
-	64, // 4: contract.service.UserFullFetchByIDResponse.user_full:type_name -> contract.entity.UserFull
-	65, // 5: contract.service.UserSearchRequest.role:type_name -> contract.enum.UserRole
-	63, // 6: contract.service.UserSearchResponse.users:type_name -> contract.entity.User
-	66, // 7: contract.service.StudentDirectoryFaculty.code:type_name -> contract.enum.UserStudentFaculty
-	64, // 8: contract.service.StudentDirectorySearchResponse.students:type_name -> contract.entity.UserFull
+	67, // 0: contract.service.UserFetchResponse.users:type_name -> contract.entity.User
+	67, // 1: contract.service.UserFetchByIDResponse.user:type_name -> contract.entity.User
+	67, // 2: contract.service.UserFetchByUUIDResponse.user:type_name -> contract.entity.User
+	67, // 3: contract.service.UserFetchByIDsResponse.users:type_name -> contract.entity.User
+	68, // 4: contract.service.UserFullFetchByIDResponse.user_full:type_name -> contract.entity.UserFull
+	69, // 5: contract.service.UserSearchRequest.role:type_name -> contract.enum.UserRole
+	67, // 6: contract.service.UserSearchResponse.users:type_name -> contract.entity.User
+	70, // 7: contract.service.StudentDirectoryFaculty.code:type_name -> contract.enum.UserStudentFaculty
+	68, // 8: contract.service.StudentDirectorySearchResponse.students:type_name -> contract.entity.UserFull
 	13, // 9: contract.service.StudentDirectorySearchResponse.faculties:type_name -> contract.service.StudentDirectoryFaculty
-	66, // 10: contract.service.StudentGroupsListRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	67, // 11: contract.service.StudentGroupsListRequest.course:type_name -> contract.enum.UserStudentCourse
-	66, // 12: contract.service.StudentGroupMembersListRequest.faculty:type_name -> contract.enum.UserStudentFaculty
-	67, // 13: contract.service.StudentGroupMembersListRequest.course:type_name -> contract.enum.UserStudentCourse
+	70, // 10: contract.service.StudentGroupsListRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	71, // 11: contract.service.StudentGroupsListRequest.course:type_name -> contract.enum.UserStudentCourse
+	70, // 12: contract.service.StudentGroupMembersListRequest.faculty:type_name -> contract.enum.UserStudentFaculty
+	71, // 13: contract.service.StudentGroupMembersListRequest.course:type_name -> contract.enum.UserStudentCourse
 	18, // 14: contract.service.StudentGroupMembersListResponse.students:type_name -> contract.service.StudentGroupMember
-	68, // 15: contract.service.UserCreateRequest.birthday:type_name -> google.protobuf.Timestamp
-	63, // 16: contract.service.UserCreateResponse.user:type_name -> contract.entity.User
-	68, // 17: contract.service.UserUpdateRequest.birthday:type_name -> google.protobuf.Timestamp
-	69, // 18: contract.service.UserUpdateRequest.status:type_name -> contract.enum.UserStatus
-	63, // 19: contract.service.UserUpdateResponse.user:type_name -> contract.entity.User
-	65, // 20: contract.service.UserRolesSetRequest.roles:type_name -> contract.enum.UserRole
-	63, // 21: contract.service.UserRolesSetResponse.user:type_name -> contract.entity.User
-	70, // 22: contract.service.UserPermissionsSetRequest.permissions:type_name -> contract.enum.UserPermission
-	63, // 23: contract.service.UserPermissionsSetResponse.user:type_name -> contract.entity.User
-	63, // 24: contract.service.UserPermissionGroupsSetResponse.user:type_name -> contract.entity.User
-	71, // 25: contract.service.PermissionGroupsFetchResponse.groups:type_name -> contract.entity.PermissionGroup
-	70, // 26: contract.service.PermissionGroupSaveRequest.permissions:type_name -> contract.enum.UserPermission
-	71, // 27: contract.service.PermissionGroupSaveResponse.group:type_name -> contract.entity.PermissionGroup
-	72, // 28: contract.service.StudentFetchByUserIDResponse.students:type_name -> contract.entity.Student
-	72, // 29: contract.service.StudentFetchByRecordBookResponse.students:type_name -> contract.entity.Student
-	73, // 30: contract.service.StudentUpsertRequest.status:type_name -> contract.enum.UserStudentStatus
-	74, // 31: contract.service.StudentUpsertRequest.education_form:type_name -> contract.enum.UserStudentEducationForm
-	75, // 32: contract.service.StudentUpsertRequest.education:type_name -> contract.entity.StudentEducationRecord
-	72, // 33: contract.service.StudentUpsertResponse.student:type_name -> contract.entity.Student
-	76, // 34: contract.service.DormitoryUpsertRequest.building:type_name -> contract.enum.UserDormitoryBuilding
-	77, // 35: contract.service.DormitoryUpsertResponse.dormitory:type_name -> contract.entity.Dormitory
-	77, // 36: contract.service.DormitoryFetchByUserIDsResponse.dormitories:type_name -> contract.entity.Dormitory
-	78, // 37: contract.service.EmployeeFetchByUserIDResponse.employee:type_name -> contract.entity.Employee
-	51, // 38: contract.service.EmployeeDirectoryFetchResponse.employees:type_name -> contract.service.EmployeeDirectoryEntry
-	79, // 39: contract.service.EmployeeUpsertRequest.status:type_name -> contract.enum.UserEmployeeStatus
-	78, // 40: contract.service.EmployeeUpsertResponse.employee:type_name -> contract.entity.Employee
-	80, // 41: contract.service.EmployeeOrganizationFetchResponse.departments:type_name -> contract.entity.EmployeeDepartment
-	80, // 42: contract.service.EmployeeDepartmentSaveResponse.department:type_name -> contract.entity.EmployeeDepartment
-	81, // 43: contract.service.EmployeeSectorSaveResponse.sector:type_name -> contract.entity.EmployeeSector
-	82, // 44: contract.service.EmployeePositionSaveResponse.position:type_name -> contract.entity.EmployeePosition
-	0,  // 45: contract.service.UserService.UserFetch:input_type -> contract.service.UserFetchRequest
-	2,  // 46: contract.service.UserService.UserFetchByID:input_type -> contract.service.UserFetchByIDRequest
-	4,  // 47: contract.service.UserService.UserFetchByUUID:input_type -> contract.service.UserFetchByUUIDRequest
-	6,  // 48: contract.service.UserService.UserFetchByIDs:input_type -> contract.service.UserFetchByIDsRequest
-	8,  // 49: contract.service.UserService.UserFullFetchByID:input_type -> contract.service.UserFullFetchByIDRequest
-	10, // 50: contract.service.UserService.UserSearch:input_type -> contract.service.UserSearchRequest
-	12, // 51: contract.service.UserService.StudentDirectorySearch:input_type -> contract.service.StudentDirectorySearchRequest
-	15, // 52: contract.service.UserService.StudentGroupsList:input_type -> contract.service.StudentGroupsListRequest
-	17, // 53: contract.service.UserService.StudentGroupMembersList:input_type -> contract.service.StudentGroupMembersListRequest
-	20, // 54: contract.service.UserService.UserCreate:input_type -> contract.service.UserCreateRequest
-	22, // 55: contract.service.UserService.UserUpdate:input_type -> contract.service.UserUpdateRequest
-	24, // 56: contract.service.UserService.UserRolesSet:input_type -> contract.service.UserRolesSetRequest
-	26, // 57: contract.service.UserService.UserPermissionsSet:input_type -> contract.service.UserPermissionsSetRequest
-	28, // 58: contract.service.UserService.UserPermissionGroupsSet:input_type -> contract.service.UserPermissionGroupsSetRequest
-	30, // 59: contract.service.UserService.PermissionGroupsFetch:input_type -> contract.service.PermissionGroupsFetchRequest
-	32, // 60: contract.service.UserService.PermissionGroupMembersFetch:input_type -> contract.service.PermissionGroupMembersFetchRequest
-	34, // 61: contract.service.UserService.PermissionGroupSave:input_type -> contract.service.PermissionGroupSaveRequest
-	36, // 62: contract.service.UserService.PermissionGroupDelete:input_type -> contract.service.PermissionGroupDeleteRequest
-	38, // 63: contract.service.UserService.StudentFetchByUserID:input_type -> contract.service.StudentFetchByUserIDRequest
-	40, // 64: contract.service.UserService.StudentFetchByRecordBook:input_type -> contract.service.StudentFetchByRecordBookRequest
-	42, // 65: contract.service.UserService.StudentUpsert:input_type -> contract.service.StudentUpsertRequest
-	44, // 66: contract.service.UserService.DormitoryUpsert:input_type -> contract.service.DormitoryUpsertRequest
-	46, // 67: contract.service.UserService.DormitoryFetchByUserIDs:input_type -> contract.service.DormitoryFetchByUserIDsRequest
-	48, // 68: contract.service.UserService.EmployeeFetchByUserID:input_type -> contract.service.EmployeeFetchByUserIDRequest
-	50, // 69: contract.service.UserService.EmployeeDirectoryFetch:input_type -> contract.service.EmployeeDirectoryFetchRequest
-	53, // 70: contract.service.UserService.EmployeeUpsert:input_type -> contract.service.EmployeeUpsertRequest
-	55, // 71: contract.service.UserService.EmployeeOrganizationFetch:input_type -> contract.service.EmployeeOrganizationFetchRequest
-	57, // 72: contract.service.UserService.EmployeeDepartmentSave:input_type -> contract.service.EmployeeDepartmentSaveRequest
-	59, // 73: contract.service.UserService.EmployeeSectorSave:input_type -> contract.service.EmployeeSectorSaveRequest
-	61, // 74: contract.service.UserService.EmployeePositionSave:input_type -> contract.service.EmployeePositionSaveRequest
-	1,  // 75: contract.service.UserService.UserFetch:output_type -> contract.service.UserFetchResponse
-	3,  // 76: contract.service.UserService.UserFetchByID:output_type -> contract.service.UserFetchByIDResponse
-	5,  // 77: contract.service.UserService.UserFetchByUUID:output_type -> contract.service.UserFetchByUUIDResponse
-	7,  // 78: contract.service.UserService.UserFetchByIDs:output_type -> contract.service.UserFetchByIDsResponse
-	9,  // 79: contract.service.UserService.UserFullFetchByID:output_type -> contract.service.UserFullFetchByIDResponse
-	11, // 80: contract.service.UserService.UserSearch:output_type -> contract.service.UserSearchResponse
-	14, // 81: contract.service.UserService.StudentDirectorySearch:output_type -> contract.service.StudentDirectorySearchResponse
-	16, // 82: contract.service.UserService.StudentGroupsList:output_type -> contract.service.StudentGroupsListResponse
-	19, // 83: contract.service.UserService.StudentGroupMembersList:output_type -> contract.service.StudentGroupMembersListResponse
-	21, // 84: contract.service.UserService.UserCreate:output_type -> contract.service.UserCreateResponse
-	23, // 85: contract.service.UserService.UserUpdate:output_type -> contract.service.UserUpdateResponse
-	25, // 86: contract.service.UserService.UserRolesSet:output_type -> contract.service.UserRolesSetResponse
-	27, // 87: contract.service.UserService.UserPermissionsSet:output_type -> contract.service.UserPermissionsSetResponse
-	29, // 88: contract.service.UserService.UserPermissionGroupsSet:output_type -> contract.service.UserPermissionGroupsSetResponse
-	31, // 89: contract.service.UserService.PermissionGroupsFetch:output_type -> contract.service.PermissionGroupsFetchResponse
-	33, // 90: contract.service.UserService.PermissionGroupMembersFetch:output_type -> contract.service.PermissionGroupMembersFetchResponse
-	35, // 91: contract.service.UserService.PermissionGroupSave:output_type -> contract.service.PermissionGroupSaveResponse
-	37, // 92: contract.service.UserService.PermissionGroupDelete:output_type -> contract.service.PermissionGroupDeleteResponse
-	39, // 93: contract.service.UserService.StudentFetchByUserID:output_type -> contract.service.StudentFetchByUserIDResponse
-	41, // 94: contract.service.UserService.StudentFetchByRecordBook:output_type -> contract.service.StudentFetchByRecordBookResponse
-	43, // 95: contract.service.UserService.StudentUpsert:output_type -> contract.service.StudentUpsertResponse
-	45, // 96: contract.service.UserService.DormitoryUpsert:output_type -> contract.service.DormitoryUpsertResponse
-	47, // 97: contract.service.UserService.DormitoryFetchByUserIDs:output_type -> contract.service.DormitoryFetchByUserIDsResponse
-	49, // 98: contract.service.UserService.EmployeeFetchByUserID:output_type -> contract.service.EmployeeFetchByUserIDResponse
-	52, // 99: contract.service.UserService.EmployeeDirectoryFetch:output_type -> contract.service.EmployeeDirectoryFetchResponse
-	54, // 100: contract.service.UserService.EmployeeUpsert:output_type -> contract.service.EmployeeUpsertResponse
-	56, // 101: contract.service.UserService.EmployeeOrganizationFetch:output_type -> contract.service.EmployeeOrganizationFetchResponse
-	58, // 102: contract.service.UserService.EmployeeDepartmentSave:output_type -> contract.service.EmployeeDepartmentSaveResponse
-	60, // 103: contract.service.UserService.EmployeeSectorSave:output_type -> contract.service.EmployeeSectorSaveResponse
-	62, // 104: contract.service.UserService.EmployeePositionSave:output_type -> contract.service.EmployeePositionSaveResponse
-	75, // [75:105] is the sub-list for method output_type
-	45, // [45:75] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	72, // 15: contract.service.UserCreateRequest.birthday:type_name -> google.protobuf.Timestamp
+	67, // 16: contract.service.UserCreateResponse.user:type_name -> contract.entity.User
+	72, // 17: contract.service.UserUpdateRequest.birthday:type_name -> google.protobuf.Timestamp
+	73, // 18: contract.service.UserUpdateRequest.status:type_name -> contract.enum.UserStatus
+	67, // 19: contract.service.UserUpdateResponse.user:type_name -> contract.entity.User
+	69, // 20: contract.service.UserRolesSetRequest.roles:type_name -> contract.enum.UserRole
+	67, // 21: contract.service.UserRolesSetResponse.user:type_name -> contract.entity.User
+	74, // 22: contract.service.UserPermissionsSetRequest.permissions:type_name -> contract.enum.UserPermission
+	67, // 23: contract.service.UserPermissionsSetResponse.user:type_name -> contract.entity.User
+	67, // 24: contract.service.UserPermissionGroupsSetResponse.user:type_name -> contract.entity.User
+	75, // 25: contract.service.PermissionGroupsFetchResponse.groups:type_name -> contract.entity.PermissionGroup
+	75, // 26: contract.service.PermissionGroupsForEmployeeDutyFetchResponse.groups:type_name -> contract.entity.PermissionGroup
+	74, // 27: contract.service.PermissionGroupSaveRequest.permissions:type_name -> contract.enum.UserPermission
+	75, // 28: contract.service.PermissionGroupSaveResponse.group:type_name -> contract.entity.PermissionGroup
+	76, // 29: contract.service.StudentFetchByUserIDResponse.students:type_name -> contract.entity.Student
+	76, // 30: contract.service.StudentFetchByRecordBookResponse.students:type_name -> contract.entity.Student
+	77, // 31: contract.service.StudentUpsertRequest.status:type_name -> contract.enum.UserStudentStatus
+	78, // 32: contract.service.StudentUpsertRequest.education_form:type_name -> contract.enum.UserStudentEducationForm
+	79, // 33: contract.service.StudentUpsertRequest.education:type_name -> contract.entity.StudentEducationRecord
+	76, // 34: contract.service.StudentUpsertResponse.student:type_name -> contract.entity.Student
+	80, // 35: contract.service.DormitoryUpsertRequest.building:type_name -> contract.enum.UserDormitoryBuilding
+	81, // 36: contract.service.DormitoryUpsertResponse.dormitory:type_name -> contract.entity.Dormitory
+	81, // 37: contract.service.DormitoryFetchByUserIDsResponse.dormitories:type_name -> contract.entity.Dormitory
+	82, // 38: contract.service.EmployeeFetchByUserIDResponse.employee:type_name -> contract.entity.Employee
+	55, // 39: contract.service.EmployeeDirectoryFetchResponse.employees:type_name -> contract.service.EmployeeDirectoryEntry
+	83, // 40: contract.service.EmployeeUpsertRequest.status:type_name -> contract.enum.UserEmployeeStatus
+	82, // 41: contract.service.EmployeeUpsertResponse.employee:type_name -> contract.entity.Employee
+	84, // 42: contract.service.EmployeeOrganizationFetchResponse.departments:type_name -> contract.entity.EmployeeDepartment
+	84, // 43: contract.service.EmployeeDepartmentSaveResponse.department:type_name -> contract.entity.EmployeeDepartment
+	85, // 44: contract.service.EmployeeSectorSaveResponse.sector:type_name -> contract.entity.EmployeeSector
+	86, // 45: contract.service.EmployeePositionSaveResponse.position:type_name -> contract.entity.EmployeePosition
+	0,  // 46: contract.service.UserService.UserFetch:input_type -> contract.service.UserFetchRequest
+	2,  // 47: contract.service.UserService.UserFetchByID:input_type -> contract.service.UserFetchByIDRequest
+	4,  // 48: contract.service.UserService.UserFetchByUUID:input_type -> contract.service.UserFetchByUUIDRequest
+	6,  // 49: contract.service.UserService.UserFetchByIDs:input_type -> contract.service.UserFetchByIDsRequest
+	8,  // 50: contract.service.UserService.UserFullFetchByID:input_type -> contract.service.UserFullFetchByIDRequest
+	10, // 51: contract.service.UserService.UserSearch:input_type -> contract.service.UserSearchRequest
+	12, // 52: contract.service.UserService.StudentDirectorySearch:input_type -> contract.service.StudentDirectorySearchRequest
+	15, // 53: contract.service.UserService.StudentGroupsList:input_type -> contract.service.StudentGroupsListRequest
+	17, // 54: contract.service.UserService.StudentGroupMembersList:input_type -> contract.service.StudentGroupMembersListRequest
+	20, // 55: contract.service.UserService.UserCreate:input_type -> contract.service.UserCreateRequest
+	22, // 56: contract.service.UserService.UserUpdate:input_type -> contract.service.UserUpdateRequest
+	24, // 57: contract.service.UserService.UserRolesSet:input_type -> contract.service.UserRolesSetRequest
+	26, // 58: contract.service.UserService.UserPermissionsSet:input_type -> contract.service.UserPermissionsSetRequest
+	28, // 59: contract.service.UserService.UserPermissionGroupsSet:input_type -> contract.service.UserPermissionGroupsSetRequest
+	30, // 60: contract.service.UserService.PermissionGroupsFetch:input_type -> contract.service.PermissionGroupsFetchRequest
+	32, // 61: contract.service.UserService.PermissionGroupMembersFetch:input_type -> contract.service.PermissionGroupMembersFetchRequest
+	34, // 62: contract.service.UserService.PermissionGroupsForEmployeeDutyFetch:input_type -> contract.service.PermissionGroupsForEmployeeDutyFetchRequest
+	36, // 63: contract.service.UserService.PermissionGroupMemberAdd:input_type -> contract.service.PermissionGroupMemberAddRequest
+	38, // 64: contract.service.UserService.PermissionGroupSave:input_type -> contract.service.PermissionGroupSaveRequest
+	40, // 65: contract.service.UserService.PermissionGroupDelete:input_type -> contract.service.PermissionGroupDeleteRequest
+	42, // 66: contract.service.UserService.StudentFetchByUserID:input_type -> contract.service.StudentFetchByUserIDRequest
+	44, // 67: contract.service.UserService.StudentFetchByRecordBook:input_type -> contract.service.StudentFetchByRecordBookRequest
+	46, // 68: contract.service.UserService.StudentUpsert:input_type -> contract.service.StudentUpsertRequest
+	48, // 69: contract.service.UserService.DormitoryUpsert:input_type -> contract.service.DormitoryUpsertRequest
+	50, // 70: contract.service.UserService.DormitoryFetchByUserIDs:input_type -> contract.service.DormitoryFetchByUserIDsRequest
+	52, // 71: contract.service.UserService.EmployeeFetchByUserID:input_type -> contract.service.EmployeeFetchByUserIDRequest
+	54, // 72: contract.service.UserService.EmployeeDirectoryFetch:input_type -> contract.service.EmployeeDirectoryFetchRequest
+	57, // 73: contract.service.UserService.EmployeeUpsert:input_type -> contract.service.EmployeeUpsertRequest
+	59, // 74: contract.service.UserService.EmployeeOrganizationFetch:input_type -> contract.service.EmployeeOrganizationFetchRequest
+	61, // 75: contract.service.UserService.EmployeeDepartmentSave:input_type -> contract.service.EmployeeDepartmentSaveRequest
+	63, // 76: contract.service.UserService.EmployeeSectorSave:input_type -> contract.service.EmployeeSectorSaveRequest
+	65, // 77: contract.service.UserService.EmployeePositionSave:input_type -> contract.service.EmployeePositionSaveRequest
+	1,  // 78: contract.service.UserService.UserFetch:output_type -> contract.service.UserFetchResponse
+	3,  // 79: contract.service.UserService.UserFetchByID:output_type -> contract.service.UserFetchByIDResponse
+	5,  // 80: contract.service.UserService.UserFetchByUUID:output_type -> contract.service.UserFetchByUUIDResponse
+	7,  // 81: contract.service.UserService.UserFetchByIDs:output_type -> contract.service.UserFetchByIDsResponse
+	9,  // 82: contract.service.UserService.UserFullFetchByID:output_type -> contract.service.UserFullFetchByIDResponse
+	11, // 83: contract.service.UserService.UserSearch:output_type -> contract.service.UserSearchResponse
+	14, // 84: contract.service.UserService.StudentDirectorySearch:output_type -> contract.service.StudentDirectorySearchResponse
+	16, // 85: contract.service.UserService.StudentGroupsList:output_type -> contract.service.StudentGroupsListResponse
+	19, // 86: contract.service.UserService.StudentGroupMembersList:output_type -> contract.service.StudentGroupMembersListResponse
+	21, // 87: contract.service.UserService.UserCreate:output_type -> contract.service.UserCreateResponse
+	23, // 88: contract.service.UserService.UserUpdate:output_type -> contract.service.UserUpdateResponse
+	25, // 89: contract.service.UserService.UserRolesSet:output_type -> contract.service.UserRolesSetResponse
+	27, // 90: contract.service.UserService.UserPermissionsSet:output_type -> contract.service.UserPermissionsSetResponse
+	29, // 91: contract.service.UserService.UserPermissionGroupsSet:output_type -> contract.service.UserPermissionGroupsSetResponse
+	31, // 92: contract.service.UserService.PermissionGroupsFetch:output_type -> contract.service.PermissionGroupsFetchResponse
+	33, // 93: contract.service.UserService.PermissionGroupMembersFetch:output_type -> contract.service.PermissionGroupMembersFetchResponse
+	35, // 94: contract.service.UserService.PermissionGroupsForEmployeeDutyFetch:output_type -> contract.service.PermissionGroupsForEmployeeDutyFetchResponse
+	37, // 95: contract.service.UserService.PermissionGroupMemberAdd:output_type -> contract.service.PermissionGroupMemberAddResponse
+	39, // 96: contract.service.UserService.PermissionGroupSave:output_type -> contract.service.PermissionGroupSaveResponse
+	41, // 97: contract.service.UserService.PermissionGroupDelete:output_type -> contract.service.PermissionGroupDeleteResponse
+	43, // 98: contract.service.UserService.StudentFetchByUserID:output_type -> contract.service.StudentFetchByUserIDResponse
+	45, // 99: contract.service.UserService.StudentFetchByRecordBook:output_type -> contract.service.StudentFetchByRecordBookResponse
+	47, // 100: contract.service.UserService.StudentUpsert:output_type -> contract.service.StudentUpsertResponse
+	49, // 101: contract.service.UserService.DormitoryUpsert:output_type -> contract.service.DormitoryUpsertResponse
+	51, // 102: contract.service.UserService.DormitoryFetchByUserIDs:output_type -> contract.service.DormitoryFetchByUserIDsResponse
+	53, // 103: contract.service.UserService.EmployeeFetchByUserID:output_type -> contract.service.EmployeeFetchByUserIDResponse
+	56, // 104: contract.service.UserService.EmployeeDirectoryFetch:output_type -> contract.service.EmployeeDirectoryFetchResponse
+	58, // 105: contract.service.UserService.EmployeeUpsert:output_type -> contract.service.EmployeeUpsertResponse
+	60, // 106: contract.service.UserService.EmployeeOrganizationFetch:output_type -> contract.service.EmployeeOrganizationFetchResponse
+	62, // 107: contract.service.UserService.EmployeeDepartmentSave:output_type -> contract.service.EmployeeDepartmentSaveResponse
+	64, // 108: contract.service.UserService.EmployeeSectorSave:output_type -> contract.service.EmployeeSectorSaveResponse
+	66, // 109: contract.service.UserService.EmployeePositionSave:output_type -> contract.service.EmployeePositionSaveResponse
+	78, // [78:110] is the sub-list for method output_type
+	46, // [46:78] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_mdm_service_user_service_proto_init() }
@@ -3686,7 +3899,7 @@ func file_mdm_service_user_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mdm_service_user_service_proto_rawDesc), len(file_mdm_service_user_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   63,
+			NumMessages:   67,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

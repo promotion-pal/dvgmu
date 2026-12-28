@@ -466,7 +466,11 @@ func (c *UserController) UserPermissionGroupsSet(ctx context.Context, req *conne
 	if err := c.authorize(req.Header(), 0, true, false); err != nil {
 		return nil, err
 	}
-	user, err := c.service.UserPermissionGroupsSet(ctx, req.Msg.GetUserId(), req.Msg.GetGroupIds(), req.Msg.GetClearDirectPermissions())
+	actorUserID, err := strconv.ParseInt(req.Header().Get("X-Authenticated-User-ID"), 10, 64)
+	if err != nil || actorUserID <= 0 {
+		return nil, connect.NewError(connect.CodeUnauthenticated, utils.ErrAuthenticatedIdentityRequired)
+	}
+	user, err := c.service.UserPermissionGroupsSet(ctx, req.Msg.GetUserId(), actorUserID, req.Msg.GetGroupIds(), req.Msg.GetClearDirectPermissions())
 	if err != nil {
 		return nil, userError(err)
 	}
@@ -497,6 +501,45 @@ func (c *UserController) PermissionGroupMembersFetch(ctx context.Context, req *c
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&servicepb.PermissionGroupMembersFetchResponse{Found: found, UserUuids: userUUIDs}), nil
+}
+
+func (c *UserController) PermissionGroupsForEmployeeDutyFetch(ctx context.Context, req *connect.Request[servicepb.PermissionGroupsForEmployeeDutyFetchRequest]) (*connect.Response[servicepb.PermissionGroupsForEmployeeDutyFetchResponse], error) {
+	if err := c.requireInternalService(req.Header()); err != nil {
+		return nil, err
+	}
+	groups, err := c.service.PermissionGroupsFetch(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.PermissionGroupsForEmployeeDutyFetchResponse{}
+	for i := range groups {
+		for _, permission := range groups[i].Permissions {
+			if permission.Permission == enum.UserPermission_USER_PERMISSION_DORMITORY_EMPLOYEE_REGISTER {
+				response.Groups = append(response.Groups, groups[i].ToProto())
+				break
+			}
+		}
+	}
+	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) PermissionGroupMemberAdd(ctx context.Context, req *connect.Request[servicepb.PermissionGroupMemberAddRequest]) (*connect.Response[servicepb.PermissionGroupMemberAddResponse], error) {
+	if err := c.requireInternalService(req.Header()); err != nil {
+		return nil, err
+	}
+	added, err := c.service.PermissionGroupMemberAdd(ctx, req.Msg.GetUserId(), req.Msg.GetGroupId(), req.Msg.GetActorUserId(), req.Msg.GetSourceRequestId())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.PermissionGroupMemberAddResponse{Added: added}), nil
+}
+
+func (c *UserController) requireInternalService(header http.Header) error {
+	internal := header.Get("X-Internal-Service-Token")
+	if c.internalServiceToken == "" || subtle.ConstantTimeCompare([]byte(internal), []byte(c.internalServiceToken)) != 1 {
+		return connect.NewError(connect.CodeUnauthenticated, utils.ErrGatewayIdentityRequired)
+	}
+	return nil
 }
 
 func (c *UserController) PermissionGroupSave(ctx context.Context, req *connect.Request[servicepb.PermissionGroupSaveRequest]) (*connect.Response[servicepb.PermissionGroupSaveResponse], error) {

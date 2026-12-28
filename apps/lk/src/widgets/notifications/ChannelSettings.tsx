@@ -26,7 +26,7 @@ async function request(params: Params, refreshSession: () => Promise<void>): Pro
     response = await post();
   }
   if (!response.ok) {
-    const { code, message } = await response.json().catch(() => ({}));
+      const { code, message } = await response.json().catch(() => ({}));
     if (code === "failed_precondition" && typeof message === "string") throw new Error(message);
     if (code === "resource_exhausted") throw new Error("Повторите запрос через минуту.");
     if (code === "already_exists") throw new Error("Этот аккаунт уже подключён.");

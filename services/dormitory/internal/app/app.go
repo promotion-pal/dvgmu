@@ -39,12 +39,13 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 
 	registrationStorage := storage.NewRegistrationStorage(db)
 	registrationService := service.NewRegistrationService(registrationStorage)
+	accessRequestService := service.NewAccessRequestService(storage.NewAccessRequestStorage(db))
 	mdmClient := serviceconnect.NewUserServiceClient(
 		interservice.NewHTTPClient(cfg.GRPC.Timeout),
 		cfg.MDM.URL,
 		interservice.GRPCOption(),
 	)
 	permissionChecker := mdmclient.New(mdmClient, cfg.GatewaySharedSecret, cfg.InternalServiceToken)
-	controller := dormitorygrpc.NewRegistrationController(registrationService, permissionChecker, permissionChecker, cfg.GatewaySharedSecret)
+	controller := dormitorygrpc.NewRegistrationController(registrationService, permissionChecker, permissionChecker, accessRequestService, permissionChecker, cfg.GatewaySharedSecret)
 	return &App{GRPCServer: grpcapp.New(log, controller, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

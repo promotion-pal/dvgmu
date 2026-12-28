@@ -51,6 +51,7 @@ export const permissionOptions = [
   { value: UserPermission.DORMITORY_GENERATE_DOCS, label: "Формирование документов общежития" },
   { value: UserPermission.DORMITORY_VIEW, label: "Просмотр записавшихся на дежурство" },
   { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей" },
+  { value: UserPermission.DORMITORY_EMPLOYEE_REGISTER, label: "Запись сотрудника на дежурство" },
   { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
   { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление текущими тестами кафедры" },
   { value: UserPermission.TEST_RESULTS_APPROVE, label: "Просмотр результатов экзаменов" },
@@ -76,7 +77,7 @@ export const permissionOptions = [
 const permissionModuleGroups = [
   { label: "Задачи", values: [UserPermission.TASK_READ, UserPermission.TASK_CREATE, UserPermission.TASK_UPDATE, UserPermission.TASK_DELETE] },
   { label: "Закупки", values: [UserPermission.PURCHASE_READ, UserPermission.PURCHASE_CREATE, UserPermission.PURCHASE_UPDATE, UserPermission.PURCHASE_DELETE] },
-  { label: "Общежитие", values: [UserPermission.DORMITORY_MANAGE, UserPermission.DORMITORY_EDIT, UserPermission.DORMITORY_GENERATE_DOCS, UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER] },
+  { label: "Общежитие", values: [UserPermission.DORMITORY_MANAGE, UserPermission.DORMITORY_EDIT, UserPermission.DORMITORY_GENERATE_DOCS, UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER, UserPermission.DORMITORY_EMPLOYEE_REGISTER] },
   { label: "Деканат", values: [UserPermission.DEAN_STUDENTS_VIEW] },
   { label: "Тестирование", values: [UserPermission.TEST_CURRENT_MANAGE, UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE] },
   { label: "Клиника", values: [UserPermission.CLINIC_CONTENT_MANAGE] },
