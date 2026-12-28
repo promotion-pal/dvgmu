@@ -24,6 +24,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { dictionaryPage, DictionaryHeading } from "./tasks/dictionary-shared";
+import { catalogCard } from "./tasks/catalog-card";
 
 type CatalogGroup = { direction: Direction; services: Service[] };
 type CatalogState =
@@ -125,18 +126,13 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
           }))
           .filter((group) => group.services.length)
       : [];
-  const query = search.trim().toLocaleLowerCase("ru");
+  const query = search.trim();
   const results = groups
     .filter(({ direction }) => !directionId || String(direction.id) === directionId)
     .map(({ direction, services }) => ({
       direction,
       services: services.filter(
-        ({ name, description, registrationOnly, certificateType }) =>
-          (!quick || !registrationOnly) &&
-          [name, description, certificateType !== undefined ? "Справки " + types.get(certificateType)?.label : ""]
-            .join(" ")
-            .toLocaleLowerCase("ru")
-            .includes(query),
+        (service) => (!quick || !service.registrationOnly) && catalogCard(service, types).matches(query),
       ),
     }))
     .filter(({ services }) => services.length > 0);
@@ -267,24 +263,15 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
                   <ul className="portal-pair mt-3">
                     {services.map((service) => {
-                      const kind =
-                        service.certificateType !== undefined && !service.registrationOnly
-                          ? types.get(service.certificateType)
-                          : undefined;
+                      const { kind, name, description } = catalogCard(service, types);
                       return (
                         <li
                           key={String(service.id)}
                           className="portal-action-card flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4 transition-colors"
                         >
                           <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
-                            <h4 className="font-semibold">{kind?.label ?? service.name}</h4>
-                            {kind ? (
-                              <p className="text-sm text-muted-foreground">Бумажная или электронная справка</p>
-                            ) : (
-                              service.description && (
-                                <p className="text-sm text-muted-foreground">{service.description}</p>
-                              )
-                            )}
+                            <h4 className="font-semibold">{name}</h4>
+                            {description && <p className="text-sm text-muted-foreground">{description}</p>}
                             {service.completionMinutes > 0 && (
                               <p className="text-sm">
                                 Срок исполнения ·{" "}
