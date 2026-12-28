@@ -158,7 +158,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         archived === undefined ? "Все помещения" : archived && "Архив",
     ].filter(Boolean).join(" · ");
     const filtered = !!(search || purposes.length || typeCodes.length || ownerships.length || siteIds.length || floors.length || archived !== false);
-    return <section className="portal-page grid w-full min-w-0 grid-cols-1 gap-4 px-(--gutter) py-4">
+    return <section className="portal-page @container/page grid w-full min-w-0 grid-cols-1 gap-4 px-(--gutter) py-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="h1">Реестр помещений</h1>
             {viewToggle}
