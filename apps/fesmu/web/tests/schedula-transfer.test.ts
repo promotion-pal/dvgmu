@@ -43,6 +43,38 @@ test("transfer alternatives keep the attempted start or room and preserve gaps i
     assert.deepEqual(transferAlternatives(options({}), 500, requested.id, false), { rooms: [], starts: [] });
 });
 
+test("reopening a teacher's form keeps only the current revision's draft and rechecks the chosen slot", async () => {
+    const server = await createSchedulaServer([{ name: "teacher-transfer", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/schedula.fn.ts")) return `
+            export const view = {};
+            export const useChangeOptions = (date, id) => {
+                if (!id) return { options: { events: [view.event] } };
+                view.requested = date;
+                return { options: { slots: view.slots, rooms: [{ id: "b", name: "Ауд. 102" }] } };
+            };
+        `;
+    } }]);
+    const { SchedulaTransferForm } = await server.ssrLoadModule("/src/widgets/schedula/schedula-transfer-request.ui.tsx");
+    const { view } = await server.ssrLoadModule("/src/widgets/schedula/schedula.fn.ts");
+    view.event = { id: "lesson", revision: 3, details: { date: "2026-12-07", startMinute: 540, durationMinutes: 45, roomId: "a" } };
+    const draft = { id: "lesson", revision: 3, reason: "Симуляционный центр", date: "2026-12-08", start: 660, roomId: "b" };
+    const form = () => renderToStaticMarkup(createElement(SchedulaTransferForm, {
+        event: view.event, initialDate: view.event.details.date, draft: [draft, () => {}], onSubmitted() {}, onCancel() {},
+    }));
+    view.slots = [{ startMinute: 660, roomIds: ["b"] }];
+    const valid = form();
+    assert.equal(view.requested, draft.date);
+    assert.match(valid, /Симуляционный центр/);
+    assert.match(valid, /<button(?=[^>]*type="submit")(?![^>]*disabled="")[^>]*>Отправить на согласование/);
+    view.slots = [];
+    assert.match(form(), /Симуляционный центр.*<button(?=[^>]*type="submit")[^>]*disabled=""/);
+    view.event.revision++;
+    assert.doesNotMatch(form(), /Симуляционный центр/);
+    assert.equal(view.requested, view.event.details.date);
+    view.event = { ...view.event, id: "other", revision: draft.revision };
+    assert.doesNotMatch(form(), /Симуляционный центр/);
+});
+
 test("request cards distinguish a new slot from a transfer", async (t) => {
     const event = (date: string, type: number, group: string) => ({
         subject: { name: "Биохимия" }, details: { type, date, startMinute: 510, durationMinutes: 100, audiences: [{ group }] },

@@ -267,7 +267,8 @@ export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHi
     const change = event.change !== ChangeType.REMOTE && event.status !== EventStatus.CANCELLED && changeTypes[event.change];
     const transfer = event.status === EventStatus.TRANSFER && date && dateLabel(date);
     const roomChanged = event.change === ChangeType.ROOM && event.status !== EventStatus.CANCELLED;
-    const note = [transfer, roomChanged ? "Смена аудитории" : change].filter(Boolean).join(" · ");
+    const roomChange = item?.previousRoomLabel ? `Смена аудитории · ${item.previousRoomLabel} → ${venue}` : "Смена аудитории";
+    const note = [transfer, roomChanged ? roomChange : change].filter(Boolean).join(" · ");
     if (timeline) return <Link to={to} state={{ scheduleCardOpened: true }} preventScrollReset
         onClick={(click) => onOpen?.(click.currentTarget)} className="schedule-entry" data-change={roomChanged}>
         <TimelineTime start={start} duration={duration} />
@@ -276,7 +277,7 @@ export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHi
             <span className="text-muted-foreground">
                 {[title && eventTypes[kind], audience, instructor, !roomChanged && venue].filter(Boolean).join(" · ")}
             </span>
-            {roomChanged && <RoomChange key={item?.revision} event={canReadHistory ? item : undefined} location={venue} />}
+            {roomChanged && <RoomChange key={item?.revision} event={canReadHistory ? item : undefined} previousRoomLabel={item?.previousRoomLabel} location={venue} />}
             {status && <span className={cn("font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
             {(roomChanged ? transfer : note) && <span className="text-brand">{roomChanged ? transfer : note}</span>}
             {warning && <span className="text-destructive">{warning}</span>}
@@ -303,7 +304,7 @@ export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHi
                     </span>
                 </p>}
             </div>
-            {(warning || note) && <p className={cn("truncate", warning ? "text-destructive" : roomChanged ? "text-transfer" : "text-brand")}>{warning || note}</p>}
+            {(warning || note) && <p title={warning || note} className={cn("truncate", warning ? "text-destructive" : roomChanged ? "text-transfer" : "text-brand")}>{warning || note}</p>}
         </div>
     </Link>;
 }

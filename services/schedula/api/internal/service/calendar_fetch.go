@@ -196,6 +196,11 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 			result.Transfers = append(result.Transfers, snapshot(e, status))
 		}
 	}
+	if personal {
+		if err := s.personalRoomChanges(ctx, result.Events, result.Transfers); err != nil {
+			return nil, err
+		}
+	}
 	if !byGroup && (actor.CanEdit && withDrafts || actor.CanViewReports) {
 		drafts := make(map[string]bool)
 		var ids []string
@@ -335,7 +340,36 @@ func (s *Service) upcomingMoves(ctx context.Context, actor Actor) ([]*pb.Event, 
 			moves = append(moves, eventSnapshot(event, event.Status))
 		}
 	}
+	if err := s.personalRoomChanges(ctx, moves); err != nil {
+		return nil, err
+	}
 	return moves, nil
+}
+
+func (s *Service) personalRoomChanges(ctx context.Context, lists ...[]*pb.Event) error {
+	events := make(map[string]*pb.Event)
+	for _, list := range lists {
+		for _, event := range list {
+			if event.Status != cancelled && isMove(event.Change) && event.Details.GetRoomId() != "" {
+				events[event.Id] = event
+			}
+		}
+	}
+	if len(events) == 0 {
+		return nil
+	}
+	changes, err := s.store.CalendarRoomChanges(ctx, slices.Collect(maps.Keys(events)))
+	if err != nil {
+		return err
+	}
+	for _, change := range changes {
+		event := events[change.EventID]
+		if event.Revision == change.EventRevision+1 && event.Details.RoomId == change.RoomID && change.Previous.ID != "" {
+			event.Change = scheduleenum.ChangeType_CHANGE_TYPE_ROOM
+			event.PreviousRoomLabel = roomLabel(change.Previous)
+		}
+	}
+	return nil
 }
 
 func personalCalendar(actor Actor) *storage.CalendarScope {

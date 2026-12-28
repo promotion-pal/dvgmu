@@ -124,6 +124,24 @@ func (s *Storage) Changes(ctx context.Context, eventID string, access ChangeAcce
 	return changes, err
 }
 
+type CalendarRoomChange struct {
+	EventID       string
+	EventRevision int32
+	RoomID        string
+	Previous      models.Room `gorm:"serializer:json"`
+}
+
+func (s *Storage) CalendarRoomChanges(ctx context.Context, ids []string) ([]CalendarRoomChange, error) {
+	var changes []CalendarRoomChange
+	err := s.db.WithContext(ctx).Table("changes").
+		Select("event_id, event_revision, after->>'RoomID' AS room_id, before->'Room' AS previous").
+		Where("event_id IN ? AND status = ? AND type IN ?", ids, scheduleenum.ChangeStatus_CHANGE_STATUS_APPROVED,
+			[]scheduleenum.ChangeType{scheduleenum.ChangeType_CHANGE_TYPE_ROOM, scheduleenum.ChangeType_CHANGE_TYPE_MOVE}).
+		Where("before->>'RoomID' <> after->>'RoomID' AND before->>'Date' = after->>'Date' AND before->>'StartMinute' = after->>'StartMinute'").
+		Find(&changes).Error
+	return changes, err
+}
+
 func (s *Storage) ChangeQueue(ctx context.Context, access ChangeAccess, department *int32, status *scheduleenum.ChangeStatus, offset, limit int) ([]models.Change, error) {
 	var changes []models.Change
 	query := s.db.WithContext(ctx)

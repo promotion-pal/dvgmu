@@ -53,7 +53,9 @@ export function SchedulaMove({ event, catalog, onSaved, onClose }: Props) {
                 eventId: event.id, revision: event.revision, date: day, startMinute: slot.startMinute, roomId: targetRoom.id, reason: reason.trim(),
             });
             if (result.event) {
-                toast.success("Занятие перенесено", { description: [dateLabel(day), timeLabel(slot.startMinute), eventRoomsLabel(result.event)].filter(Boolean).join(" · ") });
+                toast.success(result.event.change === ChangeType.ROOM ? "Аудитория изменена" : "Занятие перенесено", {
+                    description: [dateLabel(day), timeLabel(slot.startMinute), eventRoomsLabel(result.event)].filter(Boolean).join(" · "),
+                });
                 if (result.issues.length) toast.warning(result.issues[0].message);
                 onSaved();
             } else {
