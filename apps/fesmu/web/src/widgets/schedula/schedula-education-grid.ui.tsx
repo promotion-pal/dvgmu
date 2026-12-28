@@ -4,7 +4,7 @@ import { Button } from "@/shared/ui/button";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { GroupDay, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { schedulaClient } from "./schedula.api";
-import { matchedWorkload, workloadCandidates, type EducationBlock } from "./schedula-education-blocks.utils";
+import { matchedWorkload, workloadCandidates, type AudienceFilter, type EducationBlock } from "./schedula-education-blocks.utils";
 import { educationCells, educationStarts, subjectColor, type EducationFlow } from "./schedula-education-grid.utils";
 import { teachingDayEnd } from "./schedula-placement.utils";
 import { usePlannerQuery } from "./schedula-planner.fn";
@@ -16,8 +16,8 @@ async function additionalWorkloads(ids: string[], options: { signal: AbortSignal
     return Promise.allSettled(ids.map(eventId => schedulaClient.eventWorkloadFetch({ eventId }, options)));
 }
 
-function BookedCell({ block, start, groups, selected, version, onOpen }: {
-    block: EducationBlock; start: number; groups: string[]; selected: WorkloadItem[]; version: number;
+function BookedCell({ block, start, selected, version, onOpen }: {
+    block: EducationBlock; start: number; selected: WorkloadItem[]; version: number;
     onOpen: (trigger: HTMLButtonElement) => void;
 }) {
     const event = block.first, info = event.details!;
@@ -30,7 +30,7 @@ function BookedCell({ block, start, groups, selected, version, onOpen }: {
     const warnings = [...new Set(block.series.flatMap(series => series.flatMap(v => v.assignmentWarnings)))];
     const summary = block.dates.size === 1 ? dateLabel(info.date) : "Дат " + block.dates.size;
     const tone = matched.length ? " signal purple" : warnings.length ? " signal red" : "";
-    const audience = info.audiences.filter(a => groups.includes(a.group)).map(audienceName).join(", ");
+    const audience = block.audiences.map(audienceName).join(", ");
     const rooms = new Set(block.series.flatMap(series => series.map(e => eventRoomsLabel(e))));
     const room = rooms.size === 1 ? eventRoomsLabel(event) : "Разные аудитории";
     return <button className={"stage-booked" + tone} style={subjectColor(info.subjectId)}
@@ -51,6 +51,7 @@ export interface FlowBoard {
     flows: EducationFlow[];
     overview: boolean;
     events: Event[];
+    inPeriod: AudienceFilter;
     openFlow: (flow: EducationFlow) => void;
     scale: number;
 }
@@ -124,7 +125,7 @@ function WeekdayNavigation({ grid, courses, expand }: {
     </nav>;
 }
 
-export function EducationGrid({ flows, overview, events, days, selected, version, remaining, customStart, onOpen, onPlace, onDrop, openFlow, scale }: Props) {
+export function EducationGrid({ flows, overview, events, inPeriod, days, selected, version, remaining, customStart, onOpen, onPlace, onDrop, openFlow, scale }: Props) {
     const [closed, setClosed] = useState<string[]>([]);
     const grid = useRef<HTMLDivElement>(null);
     const expand = (key: string) => setClosed(prev => prev.includes(key) ? prev.filter(k => k !== key) : prev);
@@ -184,7 +185,7 @@ export function EducationGrid({ flows, overview, events, days, selected, version
                             {canPlace && expanded && day.bestStart !== undefined && slot(day, day.bestStart, "Автовыбор")}
                             {canPlace && expanded && customStart !== undefined && customStart !== day.bestStart && slot(day, customStart, "Своё время")}</div>
                         </th></tr>
-                        {expanded && educationCells(lessons, groups).map((cells, r) => {
+                        {expanded && educationCells(lessons, groups, inPeriod).map((cells, r) => {
                             const start = educationStarts[r];
                             return <tr key={start}><th scope="row">{timeLabel(start)}<small>{timeLabel(start + 100)}</small></th>
                                 {cells.map(({ col, width, height, lessons }) => {
@@ -208,7 +209,7 @@ export function EducationGrid({ flows, overview, events, days, selected, version
                                             const index = Math.floor((e.clientX - rect.left) * width / rect.width);
                                             onDrop(id, [targets[Math.max(0, Math.min(index, width - 1))]], weekday, start);
                                         }}>
-                                        {lessons.map(block => <BookedCell key={block.first.id} block={block} start={start} groups={groups}
+                                        {lessons.map(block => <BookedCell key={block.first.id} block={block} start={start}
                                             selected={selected} version={version} onOpen={trigger => onOpen(block, trigger)} />)}
                                         {slots && column ? <div className="mt-0.5 grid gap-x-[5px]" style={{ gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))` }}>
                                             {slots}
