@@ -64,9 +64,6 @@ func checkEntryAfterFormChange(tx *gorm.DB, id int64) error {
 	if err != nil {
 		return err
 	}
-	if len(workflow.Stages) == 0 || workflow.Stages[0].EntryByField == nil {
-		return nil
-	}
 	return checkWorkflowFormReferences(tx, workflow)
 }
 

@@ -210,4 +210,43 @@ func TestVisitorWorkflow(t *testing.T) {
 			t.Fatal(scenario, mine.StatusName, *mine.Result)
 		}
 	}
+
+	routes := service.NewServiceRoutesService(storage.NewServiceRoutesStorage(db))
+	workflow, e := routes.GetWorkflow(ctx, id)
+	must(e)
+	workflow.Stages[0].EntryByField = nil
+	confirm := &workflow.Stages[0].Actions[0]
+	confirm.NextStageCode = ""
+	confirm.FieldTransition = &models.WorkflowFieldTransition{FieldCode: "department", NextStageByValue: map[string]string{"a": "security", "b": "alternate"}}
+	_, e = routes.UpdateWorkflow(ctx, id, workflow.Version, workflow.Stages)
+	must(e)
+	saved, e := create("Встреча", "12:00", "b")
+	must(e)
+	forms := service.NewServiceFormService(storage.NewServiceFormStorage(db))
+	_, _, e = forms.Update(ctx, id, cfg.Form.Version, &entity.ServiceFormSchema{})
+	if !errors.Is(e, storage.ErrServiceWorkflowFormReference) {
+		t.Fatal("removed field used by action without an entry condition", e)
+	}
+	current, schema, e := catalog.GetConfiguration(ctx, id)
+	must(e)
+	for _, field := range schema.Fields {
+		if field.Code == "department" {
+			field.GetChoice().Options = field.GetChoice().Options[:1]
+		}
+	}
+	_, e = catalog.SaveConfiguration(ctx, current.Entry, current.Version(), schema, &current.Settings, current.Routes.Rules)
+	if !errors.Is(e, storage.ErrServiceWorkflowFormReference) {
+		t.Fatal("removed option used by action", e)
+	}
+	confirm.FieldTransition, confirm.NextStageCode = nil, "security"
+	_, e = routes.UpdateWorkflow(ctx, id, workflow.Version+1, workflow.Stages)
+	must(e)
+	_, _, e = forms.Update(ctx, id, cfg.Form.Version, &entity.ServiceFormSchema{})
+	must(e)
+	must(assign(saved.UUID, host, saved.Version))
+	next, e := svc.ExecuteWorkflowAction(ctx, host, saved.UUID, "confirm", "", saved.Version+1)
+	must(e)
+	if next.StageCode != "alternate" {
+		t.Fatal("existing task lost its workflow snapshot", next)
+	}
 }
