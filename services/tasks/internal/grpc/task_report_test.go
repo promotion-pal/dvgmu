@@ -29,7 +29,7 @@ func TestTripReportWorkflow(t *testing.T) {
 	direction := models.Direction{Code: "trips", Name: "Командировки"}
 	must(db.Create(&direction).Error)
 	for _, code := range []string{"trip-approval", "trip-reports"} {
-		must(db.Create(&models.Queue{Code: code, Name: code}).Error)
+		must(db.Create(&models.Queue{DirectionID: &direction.ID, Code: code, Name: code}).Error)
 		must(db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: dispatcher}).Error)
 	}
 	must(db.Create(&models.DirectionAccess{DirectionID: direction.ID, Role: models.DirectionAssigner, UserUUID: dispatcher}).Error)
@@ -48,7 +48,7 @@ func TestTripReportWorkflow(t *testing.T) {
 	tasks := service.NewTaskService(store, time.UTC, nil)
 	catalog := service.NewCatalogService(storage.NewServiceStorage(db), nil)
 	serviceID, err := catalog.SaveConfiguration(ctx, models.Service{
-		DirectionID: direction.ID, Code: "business-trip", Name: "Командировка", Active: true, RequiredRoute: true,
+		DirectionID: direction.ID, Code: "business-trip", Name: "Командировка", Active: false, RequiredRoute: true,
 	}, "", &entity.ServiceFormSchema{}, &models.ServiceSettings{InitialStatusID: approval.ID, DefaultPriorityID: priority.ID}, nil)
 	must(err)
 	config, _, err := catalog.GetConfiguration(ctx, serviceID)
@@ -63,6 +63,9 @@ func TestTripReportWorkflow(t *testing.T) {
 					{Code: "return", Name: "Вернуть отчёт", ReturnReport: true, RequiresComment: true},
 				}},
 		})))
+	must(err)
+	enabled := true
+	_, err = catalog.Update(ctx, serviceID, service.ServiceUpdate{Active: &enabled})
 	must(err)
 	task, err := tasks.Create(ctx, service.TaskRegistration{ServiceID: serviceID, FormVersion: config.Form.Version, Title: "Командировка", IdempotencyKey: uuid.NewString()}, author, "")
 	must(err)

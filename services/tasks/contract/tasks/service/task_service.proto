@@ -7,8 +7,11 @@ import "google/protobuf/timestamp.proto";
 import "tasks/entity/service_form.proto";
 import "tasks/entity/queue.proto";
 import "tasks/entity/task.proto";
+import "tasks/service/document_template_service.proto";
 
 service TaskService {
+  rpc PrepareTaskDocument(PrepareTaskDocumentRequest) returns (PrepareTaskDocumentResponse);
+  rpc ListTaskWorkspace(ListTaskWorkspaceRequest) returns (ListTaskWorkspaceResponse);
   rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
   rpc PreviewTaskRecipient(PreviewTaskRecipientRequest) returns (PreviewTaskRecipientResponse);
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
@@ -60,6 +63,8 @@ message TaskWorkflowActionOption {
   string code = 1;
   string name = 2;
   bool requires_comment = 3;
+  bool issue_result_pdf = 4;
+  string default_result = 5;
 }
 
 message GetTaskWorkflowActionsResponse {
@@ -106,9 +111,18 @@ message CreateTaskResponse {
   string status_name = 2;
 }
 
+enum ApplicantAction {
+  APPLICANT_ACTION_UNSPECIFIED = 0;
+  APPLICANT_ACTION_COLLECT = 2;
+  APPLICANT_ACTION_REVIEW = 3;
+  APPLICANT_ACTION_REPLY = 4;
+}
+
 message MyTasksCursor {
   google.protobuf.Timestamp created_at = 1;
   string uuid = 2;
+  google.protobuf.Timestamp updated_at = 3;
+  int32 attention = 4;
 }
 
 message ListMyTasksRequest {
@@ -122,6 +136,10 @@ message ListMyTasksRequest {
   // Inclusive start and exclusive end of the creation period.
   google.protobuf.Timestamp created_from = 6;
   google.protobuf.Timestamp created_before = 7;
+  // Omit to retain the original ungrouped history.
+  optional bool completed = 8;
+  string search = 9;
+  bool latest_first = 10;
 }
 
 message MyTaskListItem {
@@ -137,10 +155,13 @@ message MyTaskListItem {
   string priority_name = 10;
   string status_color = 11;
   tasks.entity.TaskSla sla = 12;
+  google.protobuf.Timestamp updated_at = 13;
+  string result_excerpt = 14;
+  ApplicantAction action = 15;
 }
 
 message ListMyTasksResponse {
-  // Ordered by creation time and UUID, newest first.
+  // Workspace pages use attention, update time and UUID. Legacy pages use creation time.
   repeated MyTaskListItem tasks = 1;
   MyTasksCursor next_cursor = 2;
 }
@@ -160,6 +181,7 @@ message GetMyTaskResponse {
   optional int32 result_rating = 7;
   bool can_rate_result = 8;
   bool has_result_pdf = 9;
+  uint32 result_pdf_bytes = 10;
 }
 
 message GetMyTaskPDFRequest {
@@ -212,6 +234,9 @@ message ListQueueTasksRequest {
   optional int32 assignee_department = 12;
   // MDM department of the applicant at registration. Zero selects missing departments.
   optional int32 applicant_department = 13;
+  // Mutually exclusive with queue_code. Only queues visible to the caller.
+  bool all_queues = 14;
+  optional bool queue_active = 15;
 }
 
 enum QueueTaskScope {
@@ -237,6 +262,7 @@ message QueueTaskListItem {
   optional string assignee_uuid = 13;
   string assignee_full_name = 14;
   bool assignment_only = 15;
+  string queue_code = 16;
 }
 
 message ListQueueTasksResponse {
@@ -282,6 +308,7 @@ message ListEligibleAssigneesResponse {
 message EligibleAssignee {
   string user_uuid = 1;
   string full_name = 2;
+  uint32 open_tasks = 3;
 }
 
 message AssignTaskRequest {
@@ -316,6 +343,10 @@ message ListAssignedTasksRequest {
   // Inclusive start and exclusive end of the creation period.
   google.protobuf.Timestamp created_from = 6;
   google.protobuf.Timestamp created_before = 7;
+  // Empty retains the original history. Otherwise open, new, working, waiting, returned or review.
+  string work_group = 8;
+  google.protobuf.Timestamp due_before = 9;
+  bool overdue_only = 10;
 }
 
 message AssignedTaskListItem {
@@ -331,12 +362,14 @@ message AssignedTaskListItem {
   string priority_name = 10;
   string status_color = 11;
   tasks.entity.TaskSla sla = 12;
+  string work_group = 13;
 }
 
 message ListAssignedTasksResponse {
   // Ordered by creation time and UUID, newest first.
   repeated AssignedTaskListItem tasks = 1;
   AssignedTasksCursor next_cursor = 2;
+  map<string, uint32> group_counts = 3;
 }
 
 message GetAssignedTaskRequest {
@@ -355,6 +388,7 @@ message GetAssignedTaskResponse {
   bool can_request_clarification = 9;
   string status_color = 8;
   string result_return_reason = 10;
+  bool certificate_order = 11;
 }
 
 message StartTaskRequest {
@@ -718,12 +752,20 @@ message ListTaskWorkNotesResponse {
   int64 next_before_id = 2;
 }
 
-message GetMyTaskAccessRequest {}
+message GetMyTaskAccessRequest { bool include_counts = 1; }
 
 message GetMyTaskAccessResponse {
   bool can_execute = 1;
   bool can_view_queues = 2;
   bool can_view_analytics = 3;
+  uint32 review_count = 4;
+  optional uint32 active_count = 5;
+  optional uint32 completed_count = 6;
+  optional uint32 assigned_count = 7;
+  bool can_dispatch = 8;
+  optional uint32 dispatch_count = 9;
+  bool can_view_registry = 10;
+  bool can_export_registry = 11;
 }
 
 message PreviewTaskRecipientRequest {
@@ -787,4 +829,79 @@ message DownloadTaskReportFileRequest {
 message DownloadTaskReportFileResponse {
   string name = 1;
   bytes content = 2;
+}
+
+enum TaskWorkspace {
+  TASK_WORKSPACE_UNSPECIFIED = 0;
+  TASK_WORKSPACE_DISPATCH = 1;
+  TASK_WORKSPACE_ARCHIVE = 2;
+  TASK_WORKSPACE_REGISTRY = 3;
+}
+
+message ListTaskWorkspaceRequest {
+  TaskWorkspace workspace = 1;
+  uint32 offset = 2;
+  int32 page_size = 3;
+  string queue_code = 4;
+  optional int64 direction_id = 5;
+  optional int64 service_id = 6;
+  optional int64 priority_id = 7;
+  optional int64 status_id = 8;
+  google.protobuf.Timestamp created_from = 9;
+  google.protobuf.Timestamp created_before = 10;
+  google.protobuf.Timestamp due_before = 11;
+  bool overdue_only = 12;
+  string search = 13;
+  string participation = 14;
+  bool export_rows = 15;
+  optional int32 applicant_department = 16;
+  optional int32 assignee_department = 17;
+  string assignee = 18;
+  string state = 19;
+}
+
+message TaskWorkspaceRow {
+  QueueTaskListItem task = 1;
+  string queue_code = 2;
+  string queue_name = 3;
+  string applicant = 4;
+  int64 version = 5;
+  string my_action = 6;
+  google.protobuf.Timestamp acted_at = 7;
+  bool assigned_to_me = 8;
+  string result_excerpt = 9;
+  string stage = 10;
+  google.protobuf.Timestamp completed_at = 11;
+  int32 applicant_department = 12;
+  repeated int32 assignee_departments = 13;
+}
+
+message ListTaskWorkspaceResponse {
+  repeated TaskWorkspaceRow rows = 1;
+  uint32 total = 2;
+  uint32 overdue = 3;
+  uint32 highest_priority = 4;
+  uint32 completed = 5;
+  uint32 unassigned = 6;
+  uint32 in_progress = 7;
+}
+
+message PrepareTaskDocumentRequest {
+  string uuid = 1;
+  int64 expected_version = 2;
+  int64 template_version = 3;
+  string result = 4;
+  bool preview = 5;
+  bool metadata_only = 6;
+  google.protobuf.Struct manual = 7;
+  bool save_draft = 8;
+  int64 revision = 9;
+}
+
+message PrepareTaskDocumentResponse {
+  string title = 1;
+  int64 template_version = 2;
+  repeated DocumentField fields = 3;
+  DocumentResult document = 4;
+  int64 revision = 5;
 }

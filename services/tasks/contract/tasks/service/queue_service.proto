@@ -11,13 +11,16 @@ service QueueService {
   rpc UpdateQueue(UpdateQueueRequest) returns (UpdateQueueResponse);
   // Lists queues with a personal view grant for the signed-in user.
   rpc ListMyQueues(ListMyQueuesRequest) returns (ListMyQueuesResponse);
-  rpc GetReviewQueue(GetReviewQueueRequest) returns (GetReviewQueueResponse);
-  rpc UpdateReviewQueue(UpdateReviewQueueRequest) returns (UpdateReviewQueueResponse);
+  // Explicit recovery for an open, unassigned request registered without a queue.
+  rpc RecoverReviewTask(RecoverReviewTaskRequest) returns (RecoverReviewTaskResponse);
+  rpc GetReviewQueue(GetReviewQueueRequest) returns (GetReviewQueueResponse) { option deprecated = true; }
+  rpc UpdateReviewQueue(UpdateReviewQueueRequest) returns (UpdateReviewQueueResponse) { option deprecated = true; }
 }
 
 message CreateQueueRequest {
   string code = 1;
   string name = 2;
+  int64 direction_id = 3;
 }
 
 message CreateQueueResponse {
@@ -50,6 +53,7 @@ message UpdateQueueRequest {
   string code = 1;
   optional string name = 2;
   optional bool active = 3;
+  optional int64 direction_id = 4;
 }
 
 message UpdateQueueResponse {
@@ -70,6 +74,14 @@ message ListMyQueuesResponse {
   repeated tasks.entity.Queue queues = 1;
   string next_after_code = 2;
 }
+
+message RecoverReviewTaskRequest {
+  string number = 1;
+  string expected_queue_code = 2;
+  int64 direction_id = 3;
+}
+
+message RecoverReviewTaskResponse {}
 
 message GetReviewQueueRequest {}
 

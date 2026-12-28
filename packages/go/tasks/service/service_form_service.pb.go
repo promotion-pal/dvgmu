@@ -71,6 +71,7 @@ type GetServiceFormResponse struct {
 	ServiceId     int64                     `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
 	Version       int64                     `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
 	Schema        *entity.ServiceFormSchema `protobuf:"bytes,3,opt,name=schema,proto3" json:"schema,omitempty"`
+	RoomPolicy    *GetServiceRoomsResponse  `protobuf:"bytes,4,opt,name=room_policy,json=roomPolicy,proto3" json:"room_policy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -122,6 +123,13 @@ func (x *GetServiceFormResponse) GetVersion() int64 {
 func (x *GetServiceFormResponse) GetSchema() *entity.ServiceFormSchema {
 	if x != nil {
 		return x.Schema
+	}
+	return nil
+}
+
+func (x *GetServiceFormResponse) GetRoomPolicy() *GetServiceRoomsResponse {
+	if x != nil {
+		return x.RoomPolicy
 	}
 	return nil
 }
@@ -252,15 +260,17 @@ var File_tasks_service_service_form_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_service_form_service_proto_rawDesc = "" +
 	"\n" +
-	"(tasks/service/service_form_service.proto\x12\rtasks.service\x1a\x1ftasks/entity/service_form.proto\"6\n" +
+	"(tasks/service/service_form_service.proto\x12\rtasks.service\x1a\x1ftasks/entity/service_form.proto\x1a,tasks/service/service_settings_service.proto\"6\n" +
 	"\x15GetServiceFormRequest\x12\x1d\n" +
 	"\n" +
-	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x8a\x01\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\xd3\x01\n" +
 	"\x16GetServiceFormResponse\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x03R\aversion\x127\n" +
-	"\x06schema\x18\x03 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x06schema\"\x9d\x01\n" +
+	"\x06schema\x18\x03 \x01(\v2\x1f.tasks.entity.ServiceFormSchemaR\x06schema\x12G\n" +
+	"\vroom_policy\x18\x04 \x01(\v2&.tasks.service.GetServiceRoomsResponseR\n" +
+	"roomPolicy\"\x9d\x01\n" +
 	"\x18UpdateServiceFormRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12)\n" +
@@ -295,20 +305,22 @@ var file_tasks_service_service_form_service_proto_goTypes = []any{
 	(*UpdateServiceFormRequest)(nil),  // 2: tasks.service.UpdateServiceFormRequest
 	(*UpdateServiceFormResponse)(nil), // 3: tasks.service.UpdateServiceFormResponse
 	(*entity.ServiceFormSchema)(nil),  // 4: tasks.entity.ServiceFormSchema
+	(*GetServiceRoomsResponse)(nil),   // 5: tasks.service.GetServiceRoomsResponse
 }
 var file_tasks_service_service_form_service_proto_depIdxs = []int32{
 	4, // 0: tasks.service.GetServiceFormResponse.schema:type_name -> tasks.entity.ServiceFormSchema
-	4, // 1: tasks.service.UpdateServiceFormRequest.schema:type_name -> tasks.entity.ServiceFormSchema
-	4, // 2: tasks.service.UpdateServiceFormResponse.schema:type_name -> tasks.entity.ServiceFormSchema
-	0, // 3: tasks.service.ServiceFormService.GetServiceForm:input_type -> tasks.service.GetServiceFormRequest
-	2, // 4: tasks.service.ServiceFormService.UpdateServiceForm:input_type -> tasks.service.UpdateServiceFormRequest
-	1, // 5: tasks.service.ServiceFormService.GetServiceForm:output_type -> tasks.service.GetServiceFormResponse
-	3, // 6: tasks.service.ServiceFormService.UpdateServiceForm:output_type -> tasks.service.UpdateServiceFormResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	5, // 1: tasks.service.GetServiceFormResponse.room_policy:type_name -> tasks.service.GetServiceRoomsResponse
+	4, // 2: tasks.service.UpdateServiceFormRequest.schema:type_name -> tasks.entity.ServiceFormSchema
+	4, // 3: tasks.service.UpdateServiceFormResponse.schema:type_name -> tasks.entity.ServiceFormSchema
+	0, // 4: tasks.service.ServiceFormService.GetServiceForm:input_type -> tasks.service.GetServiceFormRequest
+	2, // 5: tasks.service.ServiceFormService.UpdateServiceForm:input_type -> tasks.service.UpdateServiceFormRequest
+	1, // 6: tasks.service.ServiceFormService.GetServiceForm:output_type -> tasks.service.GetServiceFormResponse
+	3, // 7: tasks.service.ServiceFormService.UpdateServiceForm:output_type -> tasks.service.UpdateServiceFormResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_tasks_service_service_form_service_proto_init() }
@@ -316,6 +328,7 @@ func file_tasks_service_service_form_service_proto_init() {
 	if File_tasks_service_service_form_service_proto != nil {
 		return
 	}
+	file_tasks_service_service_settings_service_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

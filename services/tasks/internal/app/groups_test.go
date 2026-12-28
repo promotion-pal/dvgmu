@@ -24,7 +24,7 @@ const testUser = "00000000-0000-4000-8000-000000000002"
 
 func TestTaskGrantValidation(t *testing.T) {
 	now := time.Now()
-	for _, role := range []string{"view", "assigner", "executor", "registrar", "priority_editor", "deadline_editor"} {
+	for _, role := range []string{"view", "assigner", "executor", "registrar", "priority_editor", "deadline_editor", "registry_reader", "registry_export"} {
 		input := accessChange{GrantTarget: GrantTarget{GroupID: 1, Scope: "1", Role: role}}
 		if !input.valid(now) {
 			t.Fatal(role)
@@ -124,9 +124,28 @@ func TestTaskAccessSources(t *testing.T) {
 		check(json.Unmarshal(res.Body.Bytes(), &details))
 		return details
 	}
+	batch := func(queue string, remove bool) string {
+		return fmt.Sprintf(`{"changes":[{"scope":"1","role":"executor","userUuid":%q,"reason":"Тест","remove":%t},{"scope":%q,"role":"view","userUuid":%q,"reason":"Тест","remove":%t}]}`, testUser, remove, queue, testUser, remove)
+	}
+	update(batch("unknown", false), 400)
+	check(tx.Exec("INSERT INTO directions(code,name) VALUES ('another','Другой отдел')").Error)
+	check(tx.Exec("INSERT INTO queues(code,name,direction_id) SELECT 'another','Другая очередь',id FROM directions WHERE code='another'").Error)
+	update(batch("another", false), 400)
+	update(fmt.Sprintf(`{"directionId":"1","changes":[{"scope":"another","role":"view","userUuid":%q,"reason":"Тест"}]}`, testUser), 400)
+	if len(read().Exceptions) != 0 {
+		t.Fatal("partial access after invalid queue")
+	}
+	update(batch("cert-common", false), 204)
+	if len(read().Exceptions) != 2 {
+		t.Fatal("missing batch grants")
+	}
+	update(batch("cert-common", true), 204)
+	if len(read().Exceptions) != 0 {
+		t.Fatal("batch revoke failed")
+	}
 	update(`{"scope":"cert-common","role":"view","groupId":"99"}`, 404)
 	update(`{"scope":"cert-common","role":"view","groupId":"7"}`, 204)
-	for _, role := range []string{"assigner", "executor", "registrar", "priority_editor", "deadline_editor"} {
+	for _, role := range []string{"assigner", "executor", "registrar", "priority_editor", "deadline_editor", "registry_reader", "registry_export"} {
 		update(fmt.Sprintf(`{"scope":"1","role":%q,"groupId":"7"}`, role), 204)
 	}
 	ctx := context.Background()
@@ -141,7 +160,7 @@ func TestTaskAccessSources(t *testing.T) {
 	check(err)
 	update(fmt.Sprintf(`{"scope":"1","role":"executor","userUuid":%q,"reason":"Замещение"}`, testUser), 204)
 	details := read()
-	if len(details.Effective) != 7 || len(details.Groups) != 6 || len(details.Exceptions) != 1 ||
+	if len(details.Effective) != 9 || len(details.Groups) != 8 || len(details.Exceptions) != 1 ||
 		details.Exceptions[0].GrantedBy != testActor || details.Exceptions[0].Reason != "Замещение" ||
 		details.Exceptions[0].Source != "individual" || details.Groups[0].GroupID != 7 || !details.Groups[0].Synced {
 		t.Fatalf("missing source: %+v", details)
@@ -156,6 +175,11 @@ func TestTaskAccessSources(t *testing.T) {
 	}
 	update(`{"scope":"1","role":"executor","groupId":"7","remove":true}`, 204)
 	rights(true, true)
+	registry, err := taskStore.Access(ctx, testUser)
+	check(err)
+	if !registry.CanViewRegistry || !registry.CanExportRegistry {
+		t.Fatal("missing registry grants")
+	}
 	check(handler.reconcile(ctx))
 	check(tx.Exec("UPDATE direction_access SET expires_at=now()").Error)
 	check(storage.NewDirectionStorage(tx).GrantAccess(ctx, models.DirectionAccess{DirectionID: 1, Role: models.DirectionExecutor, UserUUID: testUser}))
@@ -173,6 +197,11 @@ func TestTaskAccessSources(t *testing.T) {
 		t.Fatal("lost assignment during sync failure")
 	}
 	rights(false, false)
+	registry, err = taskStore.Access(ctx, testUser)
+	check(err)
+	if registry.CanViewRegistry || registry.CanExportRegistry {
+		t.Fatal("expired registry grants still effective")
+	}
 	if len(read().Effective) != 0 {
 		t.Fatal("expired membership still effective")
 	}

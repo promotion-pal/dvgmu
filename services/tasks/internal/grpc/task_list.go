@@ -31,6 +31,17 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 		}
 	}
 
+	filter.Completed, filter.LatestFirst, filter.Search = req.Msg.Completed, req.Msg.LatestFirst, strings.TrimSpace(req.Msg.Search)
+	if len(filter.Search) > 1024 || strings.ContainsRune(filter.Search, 0) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid search"))
+	}
+	if filter.Completed != nil && after != nil {
+		updated, err := taskListTimestamp(req.Msg.After.UpdatedAt, "after.updated_at")
+		if err != nil || updated == nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("missing or invalid update time"))
+		}
+		after.ListUpdatedAt, after.Attention = *updated, req.Msg.After.Attention
+	}
 	tasks, next, err := c.service.ListMine(ctx, applicant.ID, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing tasks failed")
@@ -39,7 +50,16 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 	now := time.Now()
 
 	for _, item := range tasks {
+		var updated *timestamppb.Timestamp
+		var action api.ApplicantAction
+		if filter.Completed != nil {
+			updated = timestamppb.New(item.ListUpdatedAt)
+			if item.Attention >= 2 {
+				action = api.ApplicantAction(item.Attention)
+			}
+		}
 		response.Tasks = append(response.Tasks, &api.MyTaskListItem{
+			UpdatedAt: updated, Action: action, ResultExcerpt: item.ResultExcerpt,
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
@@ -49,6 +69,10 @@ func (c *TaskController) ListMyTasks(ctx context.Context, req *connect.Request[a
 	}
 	if next != nil {
 		response.NextCursor = &api.MyTasksCursor{CreatedAt: timestamppb.New(next.CreatedAt), Uuid: next.UUID}
+		if filter.Completed != nil {
+			response.NextCursor.UpdatedAt = timestamppb.New(next.ListUpdatedAt)
+			response.NextCursor.Attention = next.Attention
+		}
 	}
 	return connect.NewResponse(response), nil
 }
@@ -77,15 +101,32 @@ func (c *TaskController) ListAssignedTasks(ctx context.Context, req *connect.Req
 	if !rights.CanExecute {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("executor access required"))
 	}
+	switch req.Msg.WorkGroup {
+	case "", "open", "new", "working", "waiting", "returned", "review", "workflow":
+	default:
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid work group"))
+	}
+	filter.WorkGroup = req.Msg.WorkGroup
+	filter.OverdueOnly = req.Msg.OverdueOnly
+	filter.DueBefore, err = taskListTimestamp(req.Msg.DueBefore, "due_before")
+	if err != nil {
+		return nil, err
+	}
 	tasks, next, err := c.service.ListAssigned(ctx, assignee.ID, filter, after, req.Msg.PageSize)
 	if err != nil {
 		return nil, c.rpcError(err, "listing assigned tasks failed")
 	}
 	response := &api.ListAssignedTasksResponse{Tasks: make([]*api.AssignedTaskListItem, 0, len(tasks))}
+	if filter.WorkGroup != "" && after == nil {
+		response.GroupCounts, err = c.service.WorkGroups(ctx, assignee.ID, filter)
+		if err != nil {
+			return nil, c.rpcError(err, "loading work groups failed")
+		}
+	}
 	now := time.Now()
 
 	for _, item := range tasks {
-		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{
+		response.Tasks = append(response.Tasks, &api.AssignedTaskListItem{WorkGroup: item.WorkGroup,
 			Uuid: item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,
 			StatusId: item.StatusID, StatusName: item.StatusName, StatusColor: item.StatusColor,
@@ -114,6 +155,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 	}
 	filter.DirectionID = req.Msg.DirectionId
 	filter.PriorityFirst = req.Msg.PriorityFirst
+	filter.AllQueues, filter.QueueActive = req.Msg.AllQueues, req.Msg.QueueActive
 	switch req.Msg.Scope {
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_UNSPECIFIED:
 	case api.QueueTaskScope_QUEUE_TASK_SCOPE_OPEN:
@@ -165,6 +207,7 @@ func (c *TaskController) ListQueueTasks(ctx context.Context, req *connect.Reques
 
 	for _, item := range tasks {
 		message := &api.QueueTaskListItem{
+			QueueCode:      item.QueueCode,
 			AssignmentOnly: item.Confidential,
 			Uuid:           item.UUID, Number: item.Number, Title: item.Title, CreatedAt: timestamppb.New(item.CreatedAt),
 			ServiceId: item.ServiceID, ServiceName: item.ServiceName,

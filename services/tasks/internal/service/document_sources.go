@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"dvgmu/tasks/internal/domain/models"
 	mdm "fesmu/contract/mdm/entity"
 	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -20,16 +21,15 @@ func automatic(field *api.DocumentField) bool {
 	return field.GetMdmKey() != "" || field.GetSourceKey() != ""
 }
 
-func (s DocumentTemplates) PrintFields(ctx context.Context, serviceID int64) (*api.DocumentPrintFields, error) {
-	versionID, err := s.PublishedVersionForService(ctx, serviceID)
+func (s DocumentTemplates) PrintFields(ctx context.Context, entry models.Service) (*api.DocumentPrintFields, error) {
+	fields, err := s.PublishedFields(ctx, entry.PublishedVersionID)
 	if err != nil {
 		return nil, err
 	}
-	fields, err := s.PublishedFields(ctx, versionID)
-	if err != nil {
-		return nil, err
-	}
-	return &api.DocumentPrintFields{VersionId: versionID, Fields: slices.DeleteFunc(fields, automatic)}, nil
+	return &api.DocumentPrintFields{
+		VersionId: entry.PublishedVersionID, Fields: slices.DeleteFunc(fields, automatic),
+		ServiceName: entry.Name, Paper: entry.Paper, Electronic: entry.Electronic,
+	}, nil
 }
 
 func (s DocumentTemplates) validateSources(ctx context.Context, fields []*api.DocumentField, serviceIDs []int64) error {

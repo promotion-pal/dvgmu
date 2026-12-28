@@ -15,20 +15,21 @@ import (
 	"unicode/utf8"
 
 	entity "fesmu/contract/tasks/entity"
-	"google.golang.org/protobuf/encoding/protojson"
+
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
 const maxTaskAttachmentBytes = 5 * 1024 * 1024
 
-func validateTaskFields(encoded string, fields map[string]*structpb.Value) error {
-	var schema entity.ServiceFormSchema
-	if err := protojson.Unmarshal([]byte(encoded), &schema); err != nil {
-		return fmt.Errorf("decode stored form schema: %w", err)
-	}
+func validateTaskFields(schema *entity.ServiceFormSchema, fields map[string]*structpb.Value) error {
 	known := make(map[string]struct{}, len(schema.Fields))
 	attachmentBytes := 0
 	for _, definition := range schema.Fields {
+		// Room identity is supplied separately and resolved by the server.
+		// Leave the code out of known so clients cannot supply a second answer.
+		if definition.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+			continue
+		}
 		known[definition.Code] = struct{}{}
 		value := fields[definition.Code]
 		var err error
@@ -68,7 +69,7 @@ func validateTaskField(field *entity.FormField, value *structpb.Value) error {
 	}
 
 	switch field.Type {
-	case entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT:
+	case entity.FormFieldType_FORM_FIELD_TYPE_ROOM, entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, entity.FormFieldType_FORM_FIELD_TYPE_LONG_TEXT:
 		text, ok := value.Kind.(*structpb.Value_StringValue)
 		if !ok || strings.ContainsRune(text.StringValue, 0) {
 			return errors.New("expected text")
@@ -152,9 +153,6 @@ func validateTaskAttachments(field *entity.FormField, value *structpb.Value, rem
 		total += len(data)
 		if total > remaining {
 			return 0, errors.New("attachments exceed the 5 MiB request limit")
-		}
-		if int64(len(data)) > settings.GetMaxFileSizeBytes() {
-			return 0, errors.New("file exceeds the configured size limit")
 		}
 		if !matchesAttachmentType(name, data, settings.GetAllowedMimeTypes()) {
 			return 0, errors.New("file type is not allowed")

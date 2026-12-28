@@ -15,12 +15,13 @@ import (
 // A receipt includes the preparation time when available.
 type CertificateProgress struct {
 	TaskUUID, Author, PickupActor, CancelReason string
-	ID                                          int64
+	ServiceID, VersionID, ID                    int64
+	DeliveryMethod                              string
 	ReadyAt, IssuedAt, RefusedAt                *time.Time
 }
 
 func (s *TaskStorage) ApplyCertificateProgress(ctx context.Context, event CertificateProgress) error {
-	if event.ReadyAt == nil && event.IssuedAt == nil && event.RefusedAt == nil {
+	if (event.ReadyAt == nil && event.IssuedAt == nil && event.RefusedAt == nil) || (event.IssuedAt != nil && event.DeliveryMethod != "paper") {
 		return ErrTaskCompleteUnavailable
 	}
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -28,7 +29,7 @@ func (s *TaskStorage) ApplyCertificateProgress(ctx context.Context, event Certif
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("uuid=? AND author_id=?", event.TaskUUID, event.Author).
 			Where("id IN (SELECT task_id FROM task_registration_keys WHERE author_id=? AND key=?)", event.Author, fmt.Sprintf("fesmu-certificate:%d", event.ID)).
-			Where("service_id IN (SELECT service_id FROM certificate_services)").
+			Where("service_id=? AND certificate_version_id=? AND certificate_delivery_method=?", event.ServiceID, event.VersionID, event.DeliveryMethod).
 			Take(&task).Error; err != nil {
 			return err
 		}
@@ -53,7 +54,9 @@ func (s *TaskStorage) ApplyCertificateProgress(ctx context.Context, event Certif
 			"first_response_at": gorm.Expr("LEAST(first_response_at, ?)", *ready),
 		}
 		code, kind := "certificate-ready", "certificate_ready"
-		if event.IssuedAt != nil {
+		if event.DeliveryMethod == "electronic" {
+			code, kind = "certificate-signature", "certificate_signature"
+		} else if event.IssuedAt != nil {
 			code, kind = "certificate-done", "completed"
 		}
 		var statusID int64
@@ -73,9 +76,7 @@ func (s *TaskStorage) ApplyCertificateProgress(ctx context.Context, event Certif
 			history.ActorID = &event.PickupActor
 			history.CreatedAt = *event.IssuedAt
 		}
-		res := tx.Model(&task).Where(noTaskWorkflow).Where(noPendingResultReview).
-			Where("status_id IN (SELECT id FROM statuses WHERE code IN ('certificate-new','certificate-processing','certificate-ready'))").
-			Updates(changes)
+		res := tx.Model(&task).Where(noTaskWorkflow).Where(noPendingResultReview).Updates(changes)
 		if res.Error != nil {
 			return res.Error
 		}

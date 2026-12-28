@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -64,8 +65,8 @@ func TestCertificateDelivery(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by) VALUES(5,'test',6,1,'test'),(5,'staff',6,1,'test'),(5,'wait',6,1,'test');
- INSERT INTO certificate_tasks(order_id,author,label) VALUES(1,'00000000-0000-4000-8000-000000000001','Об обучении'),(2,'00000000-0000-4000-8000-000000000001','Об обучении'),(3,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
+	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,service_id,service_name,version_id,status,ordered_by) VALUES(5,'test',73001,'Справка',17,1,'test'),(5,'staff',73001,'Справка',17,1,'test'),(5,'wait',73001,'Справка',17,1,'test');
+ INSERT INTO certificate_tasks(order_id,author) VALUES(1,'00000000-0000-4000-8000-000000000001'),(2,'00000000-0000-4000-8000-000000000001'),(3,'00000000-0000-4000-8000-000000000001')`).Error)
 	store := CertificateStorageNew(db)
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
@@ -96,9 +97,16 @@ func TestCertificateDelivery(t *testing.T) {
 	if order.Status != statusIssued || order.IssuedBy != "student" {
 		t.Fatal(order)
 	}
-	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by,delivery_method)
- VALUES(5,'refused',6,1,'test','electronic');
- INSERT INTO certificate_tasks(order_id,author,label) VALUES(4,'00000000-0000-4000-8000-000000000001','Об обучении')`).Error)
+	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,service_id,service_name,version_id,status,ordered_by,delivery_method)
+ VALUES(5,'refused',73001,'Справка',17,1,'test','electronic'),(5,'unsigned',73001,'Справка',17,1,'test','electronic');
+ INSERT INTO certificate_tasks(order_id,author) VALUES(4,'00000000-0000-4000-8000-000000000001'),(5,'00000000-0000-4000-8000-000000000001')`).Error)
+	must(store.CertificateOrderMarkReady(ctx, 5, "dean", ready))
+	must(store.CertificateOrderMarkIssued(ctx, 5, "dean", clerk, time.Now()))
+	unsigned, err := store.CertificateOrderByID(ctx, 5)
+	must(err)
+	if unsigned.Status != statusReady || unsigned.IssuedAt != nil {
+		t.Fatal("unsigned electronic document issued")
+	}
 	const reason = "Нет данных о зачислении"
 	must(store.CertificateOrderCancel(ctx, 4, reason, "dean"))
 	must(store.CertificateOrderCancel(ctx, 4, "Другой текст", "dean"))
@@ -118,9 +126,11 @@ func TestCertificateDelivery(t *testing.T) {
 		refusedTask = "00000000-0000-4000-8000-000000000004"
 	)
 	var attempts atomic.Int32
+	var awaitingSignature atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			ID                                                  int64
+			ID, ServiceID, VersionID                            int64
+			Label                                               string
 			TaskUUID, DeliveryMethod, PickupActor, CancelReason string
 			ReadyAt, RefusedAt                                  *time.Time
 		}
@@ -129,7 +139,14 @@ func TestCertificateDelivery(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		if body.ServiceID != 73001 || body.VersionID != 17 || body.Label != "Справка" {
+			t.Error("missing service selection", body)
+		}
 		if r.URL.Path == "/internal/certificate-orders" {
+			if body.ID == 5 {
+				io.WriteString(w, `{"UUID":"00000000-0000-4000-8000-000000000005","Number":"44"}`)
+				return
+			}
 			if body.ID == 4 {
 				fmt.Fprintf(w, `{"UUID":"%s","Number":"43"}`, refusedTask)
 			} else {
@@ -146,6 +163,14 @@ func TestCertificateDelivery(t *testing.T) {
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if body.ID == 5 {
+			if r.URL.Path != "/internal/certificate-orders/ready" || body.ReadyAt == nil || body.DeliveryMethod != "electronic" {
+				t.Error("electronic delivery bypassed signing")
+			}
+			awaitingSignature.Store(true)
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -190,7 +215,7 @@ func TestCertificateDelivery(t *testing.T) {
 			}
 			orders, err := store.CertificateOrderFetchByStudent(ctx, 5)
 			must(err)
-			if len(orders) != 4 || orders[3].ID != 1 || orders[3].TaskNumber != "42" || orders[0].TaskNumber != "43" {
+			if !awaitingSignature.Load() || len(orders) != 5 || orders[4].ID != 1 || orders[4].TaskNumber != "42" || orders[1].TaskNumber != "43" || orders[0].TaskNumber != "44" {
 				t.Fatal("incorrect task numbers in student journal")
 			}
 			return

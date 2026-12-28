@@ -53,7 +53,7 @@ func TestTaskResultDocuments(t *testing.T) {
 	must(tx.Create(&dir).Error)
 	service := models.Service{DirectionID: dir.ID, Code: "test", Name: "test"}
 	must(tx.Create(&service).Error)
-	q := models.Queue{Code: "test", Name: "test"}
+	q := models.Queue{DirectionID: &dir.ID, Code: "test", Name: "test"}
 	must(tx.Create(&q).Error)
 	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: executor}).Error)
 	working, waiting, done := models.Status{Code: "working", Name: "working"}, models.Status{Code: "waiting", Name: "waiting"}, models.Status{Code: "done", Name: "done", Terminal: true}

@@ -3,6 +3,11 @@ package models
 import "time"
 
 type TaskListItem struct {
+	QueueCode          string
+	WorkGroup          string
+	ListUpdatedAt      time.Time
+	Attention          int32
+	ResultExcerpt      string
 	Confidential       bool
 	PriorityOrder      int64
 	UUID               string
@@ -25,8 +30,10 @@ type TaskListItem struct {
 }
 
 type TaskDetails struct {
-	HasResultPDF            bool `gorm:"-"`
-	HasAssignee             bool `gorm:"-"`
+	CertificateOrder        bool
+	ResultPDFBytes          uint32 `gorm:"-"`
+	HasResultPDF            bool   `gorm:"-"`
+	HasAssignee             bool   `gorm:"-"`
 	TaskListItem            `gorm:"embedded"`
 	RoomID                  string
 	RoomName                string
@@ -52,6 +59,8 @@ type TaskDetails struct {
 }
 
 type TaskListCursor struct {
+	ListUpdatedAt time.Time
+	Attention     int32
 	PriorityOrder *int64
 	CreatedAt     time.Time
 	UUID          string
@@ -66,6 +75,14 @@ const (
 )
 
 type TaskListFilter struct {
+	AllQueues             bool
+	QueueActive           *bool
+	WorkGroup             string
+	DueBefore             *time.Time
+	OverdueOnly           bool
+	Completed             *bool
+	Search                string
+	LatestFirst           bool
 	ApplicantDepartmentID *string
 	AssigneeIDs           []string // nil leaves assignees unrestricted. An empty slice matches nothing.
 	PriorityFirst         bool

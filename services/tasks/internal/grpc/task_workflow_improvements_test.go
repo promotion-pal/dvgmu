@@ -28,15 +28,20 @@ func TestVisitorWorkflow(t *testing.T) {
 	dir := models.Direction{Code: "visits", Name: "Визиты"}
 	must(db.Create(&dir).Error)
 	author, dispatcher, host, guard, stranger := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	security := models.Direction{Code: "security", Name: "Охрана"}
+	must(db.Create(&security).Error)
+	must(db.Create(&models.DirectionAccess{DirectionID: security.ID, Role: models.DirectionAssigner, UserUUID: dispatcher}).Error)
 	for _, q := range []string{"host", "alternate", "security"} {
-		must(db.Create(&models.Queue{Code: q, Name: q}).Error)
+		owner := dir.ID
+		if q == "security" {
+			owner = security.ID
+		}
+		must(db.Create(&models.Queue{DirectionID: &owner, Code: q, Name: q}).Error)
 		must(db.Create(&models.QueueViewAccess{QueueCode: q, UserUUID: dispatcher}).Error)
 	}
 	must(db.Create(&models.QueueViewAccess{QueueCode: "security", UserUUID: guard}).Error)
 	must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionAssigner, UserUUID: dispatcher}).Error)
-	for _, user := range []string{host, guard} {
-		must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: user}).Error)
-	}
+	must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: host}).Error)
 	status := func(code string, end bool) int64 {
 		s := models.Status{Code: code, Name: code, Terminal: end}
 		must(db.Create(&s).Error)
@@ -55,9 +60,9 @@ func TestVisitorWorkflow(t *testing.T) {
 		{Code: "finish", Name: "Конец", Required: &yes, Type: entity.FormFieldType_FORM_FIELD_TYPE_TIME, AfterTimeField: "start"},
 		{Code: "department", Name: "Отдел", Required: &yes, Type: entity.FormFieldType_FORM_FIELD_TYPE_SINGLE_CHOICE, Settings: &entity.FormField_Choice{Choice: &entity.FormChoiceSettings{Options: []*entity.FormChoiceOption{{Code: "a", Name: "A"}, {Code: "b", Name: "B"}}}}},
 	}
-	must(db.Exec("INSERT INTO task_group_grants(group_id,scope,role) VALUES(7,?::bigint::text,'executor')", dir.ID).Error)
+	must(db.Exec("INSERT INTO task_group_grants(group_id,scope,role) VALUES(7,?::bigint::text,'executor')", security.ID).Error)
 	must(db.Exec("INSERT INTO task_group_members VALUES(7,?,now()+interval '1 hour')", guard).Error)
-	id, e := catalog.SaveConfiguration(ctx, models.Service{DirectionID: dir.ID, Code: "visit", Name: "Визит", Active: true, DescriptionRequired: true, RequiredRoute: true}, "", form, &models.ServiceSettings{InitialStatusID: first, DefaultPriorityID: priority.ID}, nil)
+	id, e := catalog.SaveConfiguration(ctx, models.Service{DirectionID: dir.ID, Code: "visit", Name: "Визит", Active: false, DescriptionRequired: true, RequiredRoute: true}, "", form, &models.ServiceSettings{InitialStatusID: first, DefaultPriorityID: priority.ID}, nil)
 	must(e)
 	cfg, _, e := catalog.GetConfiguration(ctx, id)
 	must(e)
@@ -67,6 +72,9 @@ func TestVisitorWorkflow(t *testing.T) {
 		{Code: "alternate", Name: "Другой отдел", QueueCode: "alternate", StatusID: first, Actions: []models.WorkflowAction{{Code: "confirm", Name: "Подтвердить", NextStageCode: "security"}, reject}},
 		{Code: "security", ExecutorGroupIDs: []int64{7}, Name: "Безопасность", QueueCode: "security", StatusID: second, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", ResultText: "Пропуск согласован", CloseStatusID: approved}, reject}},
 	})))
+	must(e)
+	enabled := true
+	_, e = catalog.Update(ctx, id, service.ServiceUpdate{Active: &enabled})
 	must(e)
 	_, _, e = service.NewServiceFormService(storage.NewServiceFormStorage(db)).Update(ctx, id, cfg.Form.Version, &entity.ServiceFormSchema{})
 	if !errors.Is(e, storage.ErrServiceWorkflowFormReference) {
@@ -162,6 +170,9 @@ func TestVisitorWorkflow(t *testing.T) {
 			must(act(host, "confirm", "Согласовано", 2))
 			y, e := store.GetInQueue(ctx, guard, "security", u)
 			must(e)
+			if y.DirectionID != dir.ID {
+				t.Fatal("original direction changed")
+			}
 			if y.AssigneeUUID != nil || y.Version != 3 || y.StatusID != second {
 				t.Fatal("handoff")
 			}

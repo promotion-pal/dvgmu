@@ -1,3 +1,4 @@
+import { ENV } from "@/shared/config/env";
 import { generatePath } from "react-router-dom";
 import { timestampDate, type Timestamp } from "@bufbuild/protobuf/wkt";
 import { createClient } from "@connectrpc/connect";
@@ -170,12 +171,13 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
       const { orders } = await certificateClient.certificateMyFetch({}, { signal });
       const ready = orders.find(o => o.status === CertificateOrderStatus.READY);
       if (ready) return {
-        title: "Справка № " + ready.id + " готова",
-        detail: ready.deliveryMethod === "electronic" ? "Электронная справка подготовлена" : "Заберите в деканате",
-        urgent: true,
+        title: ready.serviceName,
+        to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+ready.id : ROUTE.MY.CERTIFICATE,
+        detail: ready.deliveryMethod === "electronic" ? "Ожидает подписи" : "Заберите бумажную справку у исполнителя",
+        urgent: ready.deliveryMethod === "paper",
       };
       const order = orders.find(o => o.status === CertificateOrderStatus.ORDERED);
-      if (order) return { title: "Справка № " + order.id, detail: "Деканат готовит справку" };
+      if (order) return { title: order.serviceName, to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+order.id : ROUTE.MY.CERTIFICATE, detail: "Исполнитель готовит справку" };
       return summary("Нет активных заказов", "Заказать справку");
     }],
     [ROUTE.SCHEDULA_PLANNER, () => planner(signal)],

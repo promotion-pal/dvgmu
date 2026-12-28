@@ -33,7 +33,7 @@ export function TaskAccessAdmin() {
   return (
     <CommonWrapper
       title="Права на заявки"
-      description="В направлении назначают роли. Просмотр заявок настраивается отдельно для каждой очереди."
+      description="Выберите направление, чтобы назначить роли и открыть доступ к очередям."
     >
       <CommonControlState
         isError={error}

@@ -7,42 +7,31 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "fesmu/contract/fesmu/service/v1"
-	fileenum "fesmu/contract/file/enum"
 )
-
-var ErrCertificateUnavailable = errors.New("certificate unavailable")
 
 var ErrCertificateCancelled = errors.New("заказ отклонён — печатать нечего")
 
 var ErrCertificateOrderNotFound = errors.New("certificate order not found")
 
 // CertificateOrder — строка журнала справок.
-type CertificateKind struct {
-	Type        int32  `json:"type"`
-	Label       string `json:"label"`
-	Archived    bool   `json:"archived"`
-	Destination int32  `json:"destination"`
-	Revision    int32  `json:"revision"`
-}
-
 type CertificateOrder struct {
-	TaskNumber      string     `gorm:"->;-:migration"`
-	RegistryNumber  string     `gorm:"->;type:bigint"`
-	RegisteredAt    *time.Time `gorm:"->"`
-	TaskAuthor      string     `gorm:"-"`
-	Destination     int32
-	CatalogRevision int32
-	ID              int64 `gorm:"primaryKey;autoIncrement"`
-	StudentMdmID    int64
-	StudentName     string
-	Type            fileenum.FileGenerateType `gorm:"type:integer"`
-	Copies          int32
-	DeliveryMethod  string
-	Status          pb.CertificateOrderStatus `gorm:"type:smallint"`
-	OrderedBy       string
-	IssuedBy        string
-	IssuedAt        *time.Time
-	CreatedAt       time.Time
+	TaskNumber     string     `gorm:"->;-:migration"`
+	RegistryNumber string     `gorm:"->;type:bigint"`
+	RegisteredAt   *time.Time `gorm:"->"`
+	TaskAuthor     string     `gorm:"-"`
+	ID             int64      `gorm:"primaryKey;autoIncrement"`
+	StudentMdmID   int64
+	StudentName    string
+	ServiceID      int64
+	ServiceName    string
+	VersionID      int64
+	Copies         int32
+	DeliveryMethod string
+	Status         pb.CertificateOrderStatus `gorm:"type:smallint"`
+	OrderedBy      string
+	IssuedBy       string
+	IssuedAt       *time.Time
+	CreatedAt      time.Time
 
 	// Факультет по зачётке на момент заказа (0 — не определён), снимок группы
 	// и зачётки — для журнала деканата.
@@ -64,7 +53,9 @@ func (o *CertificateOrder) ToProto(facultyLabel func(int32) string) *pb.Certific
 		RegistryNumber: o.RegistryNumber,
 		StudentMdmId:   o.StudentMdmID,
 		StudentName:    o.StudentName,
-		Type:           o.Type,
+		ServiceId:      o.ServiceID,
+		ServiceName:    o.ServiceName,
+		VersionId:      o.VersionID,
 		Copies:         o.Copies,
 		DeliveryMethod: o.DeliveryMethod,
 		Status:         o.Status,

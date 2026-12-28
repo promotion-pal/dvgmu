@@ -12,24 +12,21 @@ import (
 func TestCertificateRefusal(t *testing.T) {
 	db := taskAccessDB(t)
 	store := storage.NewTaskStorage(db)
-	ctx := t.Context()
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	var serviceID int64
-	must(db.Raw("SELECT service_id FROM certificate_services WHERE type_id=6").Scan(&serviceID).Error)
 	author := uuid.NewString()
-	task, err := service.NewTaskService(store, time.UTC, nil).Create(ctx, service.TaskRegistration{
-		ServiceID: serviceID, Title: "Об обучении", Description: "Заказ справки", IdempotencyKey: "fesmu-certificate:42",
-	}, author, "")
+	ctx, order := certificateTestOrder(t, db, author)
+	task, err := service.NewTaskService(store, time.UTC, nil).CreateFromOrder(ctx, order, author)
 	must(err)
 	ready := task.CreatedAt.Add(time.Hour).Truncate(time.Microsecond)
 	refused := ready.Add(time.Hour)
 	const reason = "Нет данных о зачислении"
 	event := storage.CertificateProgress{
+		ServiceID: order.ServiceID, VersionID: order.CertificateVersionID, DeliveryMethod: order.CertificateDeliveryMethod,
 		TaskUUID: task.UUID, Author: author, ID: 42, RefusedAt: &refused, CancelReason: reason,
 	}
 	wrong := event
@@ -45,6 +42,7 @@ func TestCertificateRefusal(t *testing.T) {
 	must(store.ApplyCertificateProgress(ctx, event))
 	must(store.ApplyCertificateProgress(ctx, event))
 	must(store.ApplyCertificateProgress(ctx, storage.CertificateProgress{
+		ServiceID: order.ServiceID, VersionID: order.CertificateVersionID, DeliveryMethod: order.CertificateDeliveryMethod,
 		TaskUUID: task.UUID, Author: author, ID: 42, ReadyAt: &ready,
 	}))
 	details, err := store.GetMine(ctx, author, task.UUID)

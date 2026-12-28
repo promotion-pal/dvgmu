@@ -78,8 +78,8 @@ func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api
 		return nil, c.rpcError(err, failureMessage)
 	}
 	return connect.NewResponse(&api.GetMyTaskResponse{
-		HasResultPdf: details.HasResultPDF,
-		Task:         task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
+		HasResultPdf: details.HasResultPDF, ResultPdfBytes: details.ResultPDFBytes,
+		Task: task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 	}), nil
 }
@@ -116,7 +116,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 		Task: task, FormSchema: formSchema,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 		CanStart: details.CanStart, CanComplete: details.CanComplete, CanRequestClarification: details.CanRequestClarification,
-		ResultReturnReason: details.ResultReturnReason,
+		ResultReturnReason: details.ResultReturnReason, CertificateOrder: details.CertificateOrder,
 	}), nil
 }
 

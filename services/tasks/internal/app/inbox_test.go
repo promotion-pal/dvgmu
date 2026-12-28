@@ -47,7 +47,9 @@ func TestTaskInbox(t *testing.T) {
  FROM generate_series(1,3) n;
  UPDATE tasks SET direction_id=(SELECT min(id) FROM directions) WHERE id=1;
  INSERT INTO direction_access(direction_id,role,user_uuid) SELECT direction_id,'executor',assignee_uuid FROM tasks WHERE id=1;
- UPDATE tasks SET service_id=(SELECT service_id FROM certificate_services LIMIT 1) WHERE id=3;
+ UPDATE tasks SET service_id=b.service_id,certificate_version_id=v.id,certificate_delivery_method='paper'
+ FROM service_document_templates b JOIN document_versions v ON v.template_id=b.template_id
+ JOIN services s ON s.id=b.service_id WHERE tasks.id=3 AND b.published AND s.certificate_journal;
  INSERT INTO task_events(task_id,kind,created_at,data)
  SELECT id,'assigned',now(),jsonb_build_object('assignee_uuid',assignee_uuid) FROM tasks ORDER BY id;`)
 	var count int
@@ -105,6 +107,17 @@ func TestTaskInbox(t *testing.T) {
 		must(app.scheduleDeadlines(t.Context(), "1"))
 		must(db.QueryRow("SELECT event_key,target FROM inbox_outbox WHERE event_key LIKE 'sla:%:overdue' AND retry_at<=now()").Scan(&event.Key, &event.Target))
 		checkDeadline(pb.InboxKind_INBOX_KIND_TASK_OVERDUE)
+		exec(`INSERT INTO services(direction_id,code,name,description,warning_hours) SELECT direction_id,'alerts','Alerts','',2 FROM tasks WHERE id=1;
+ UPDATE tasks SET service_id=(SELECT id FROM services WHERE code='alerts') WHERE id=1`)
+		checkDeadline(0)
+		t.Setenv("INBOX_SLA_WARNING", "")
+		exec("UPDATE services SET notify_overdue=true WHERE code='alerts'")
+		checkDeadline(pb.InboxKind_INBOX_KIND_TASK_OVERDUE)
+		exec("UPDATE tasks SET sla_due_at=now()+interval '30 minutes' WHERE id=1")
+		must(app.scheduleDeadlines(t.Context(), "1"))
+		must(db.QueryRow("SELECT event_key,target FROM inbox_outbox WHERE event_key LIKE 'sla:%:due' AND retry_at<=now() ORDER BY event_key DESC LIMIT 1 OFFSET 1").Scan(&event.Key, &event.Target))
+		checkDeadline(pb.InboxKind_INBOX_KIND_TASK_DUE)
+		exec("UPDATE tasks SET service_id=NULL WHERE id=1")
 		exec("UPDATE tasks SET sla_due_at=NULL WHERE id=1")
 		checkDeadline(0)
 	})

@@ -31,7 +31,7 @@ export function useTaskRecipient(serviceId: bigint, delegated: boolean, applican
         const message = code === Code.PermissionDenied
           ? "Проверьте доступ заявителя к услуге."
           : rawMessage === "required route unavailable"
-            ? "Получатель не определён. Обратитесь к администратору услуги."
+            ? "Отправка временно недоступна. Не удалось определить получателя. Обратитесь к администратору услуги."
             : "Не удалось проверить получателя.";
         setResult({ key, status: "error", message });
       },

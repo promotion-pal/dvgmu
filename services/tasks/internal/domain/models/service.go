@@ -9,6 +9,11 @@ const (
 )
 
 type Service struct {
+	CertificateJournal   bool  `gorm:"not null;default:false"`
+	Paper                bool  `gorm:"not null;default:false"`
+	Electronic           bool  `gorm:"not null;default:false"`
+	PublishedVersionID   int64 `gorm:"->;-:migration"`
+	PDFAvailable         bool  `gorm:"->;-:migration"`
 	DescriptionRequired  bool
 	Confidential         bool
 	RequiredRoute        bool

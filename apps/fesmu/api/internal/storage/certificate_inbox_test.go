@@ -41,9 +41,9 @@ func TestPaperInbox(t *testing.T) {
 	must(err)
 	store := CertificateStorageNew(db).WithInbox(true)
 	student := uuid.NewString()
-	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,type,status,ordered_by,delivery_method)
- SELECT 1,'student',6,1,'test',CASE WHEN i=6 THEN 'electronic' ELSE 'paper' END FROM generate_series(1,8) i`).Error)
-	must(db.Exec(`INSERT INTO certificate_tasks(order_id,author,label) SELECT id,?,'test' FROM certificate_orders WHERE id<>7`, student).Error)
+	must(db.Exec(`INSERT INTO certificate_orders(student_mdm_id,student_name,service_id,service_name,version_id,status,ordered_by,delivery_method)
+ SELECT 1,'student',73001,'Справка',17,1,'test',CASE WHEN i=6 THEN 'electronic' ELSE 'paper' END FROM generate_series(1,8) i`).Error)
+	must(db.Exec(`INSERT INTO certificate_tasks(order_id,author) SELECT id,? FROM certificate_orders WHERE id<>7`, student).Error)
 	now := time.Now().UTC().Truncate(time.Microsecond).Add(-time.Minute)
 	must(CertificateStorageNew(db).CertificateOrderMarkReady(ctx, 8, "before pilot", now))
 	for i := int64(1); i <= 7; i++ {
@@ -120,13 +120,13 @@ func TestPaperInboxRPC(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := CertificateStorageNew(db).WithInbox(true)
-	order := &models.CertificateOrder{StudentMdmID: 1, StudentName: "owner", Type: 6, Copies: 1, Status: statusOrdered, OrderedBy: "student", TaskAuthor: student, DeliveryMethod: "paper"}
+	order := &models.CertificateOrder{StudentMdmID: 1, StudentName: "owner", ServiceID: 73001, ServiceName: "Справка", VersionID: 17, Copies: 1, Status: statusOrdered, OrderedBy: "student", TaskAuthor: student, DeliveryMethod: "paper"}
 	if err = store.CertificateOrderCreate(ctx, order); err != nil {
 		t.Fatal(err)
 	}
-	render := func(*models.CertificateOrder) (bool, error) { return true, nil }
+	render := func(*models.CertificateOrder) ([]byte, error) { return []byte("%PDF-1.7"), nil }
 	for range 2 {
-		if err = store.CertificateOrderPrint(ctx, order, "clerk", time.Now().Add(-time.Second), render); err != nil {
+		if _, err = store.CertificateOrderPrint(ctx, order, "clerk", time.Now().Add(-time.Second), render); err != nil {
 			t.Fatal(err)
 		}
 	}

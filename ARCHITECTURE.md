@@ -99,7 +99,7 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 | fesmu api | tasks | прокси `GetStartTaskTransition`, `UpdateStartTaskTransition`, `StartTask` через `PACKAGE_REQUESTS` | администратор настраивает переход услуги, исполнитель применяет его к назначенной заявке |
 | fesmu api | tasks | прокси `GetCompleteTaskTransition`, `UpdateCompleteTaskTransition`, `CompleteTask` через `PACKAGE_REQUESTS` | администратор настраивает завершение услуги, исполнитель сохраняет результат и конечный статус |
 | fesmu api | tasks | прокси `ListMyQueues`, `ListQueueTasks`, `GetQueueTask` через `PACKAGE_REQUESTS` | доступные пользователю очереди, список и карточка заявки по персональному праву просмотра |
-| fesmu api | tasks | прокси `GetReviewQueue`, `UpdateReviewQueue` через `PACKAGE_REQUESTS` | администратор выбирает очередь разбора для новых заявок с неудачной маршрутизацией |
+| fesmu api | tasks | прокси `CreateDirection`, `UpdateDirection`, `RecoverReviewTask` через `PACKAGE_REQUESTS` | администратор выбирает резервную очередь отдельно для каждого направления. Передача старой заявки требует прав распределения в её направлении и просмотра очереди |
 | tasks | auth | `/.well-known/jwks.json` | проверка сессии FESMU через общий пакет `packages/authsession` |
 | tasks | mdm | `UserFetchByUUID` | проверка профиля и подразделения заявителя, роли администратора и активного профиля получателя права |
 | fesmu api | schedula | Connect RPC со служебным токеном и UUID подтверждённой сессии для закрытых RPC | Личное расписание, планирование и публичный архив |

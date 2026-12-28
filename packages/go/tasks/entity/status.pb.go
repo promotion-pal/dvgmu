@@ -30,9 +30,11 @@ type Status struct {
 	Active    *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
 	Terminal  *bool                  `protobuf:"varint,6,opt,name=terminal,proto3,oneof" json:"terminal,omitempty"`
 	// RGB hex color (#RRGGBB). Empty means the default appearance.
-	Color         string `protobuf:"bytes,7,opt,name=color,proto3" json:"color,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Color string `protobuf:"bytes,7,opt,name=color,proto3" json:"color,omitempty"`
+	// Read-only. The certificate journal relies on the code and lifecycle flags.
+	CertificateJournal bool `protobuf:"varint,8,opt,name=certificate_journal,json=certificateJournal,proto3" json:"certificate_journal,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Status) Reset() {
@@ -114,11 +116,18 @@ func (x *Status) GetColor() string {
 	return ""
 }
 
+func (x *Status) GetCertificateJournal() bool {
+	if x != nil {
+		return x.CertificateJournal
+	}
+	return false
+}
+
 var File_tasks_entity_status_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_status_proto_rawDesc = "" +
 	"\n" +
-	"\x19tasks/entity/status.proto\x12\ftasks.entity\"\xcb\x01\n" +
+	"\x19tasks/entity/status.proto\x12\ftasks.entity\"\xfc\x01\n" +
 	"\x06Status\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
@@ -127,7 +136,8 @@ const file_tasks_entity_status_proto_rawDesc = "" +
 	"sort_order\x18\x04 \x01(\x05R\tsortOrder\x12\x1b\n" +
 	"\x06active\x18\x05 \x01(\bH\x00R\x06active\x88\x01\x01\x12\x1f\n" +
 	"\bterminal\x18\x06 \x01(\bH\x01R\bterminal\x88\x01\x01\x12\x14\n" +
-	"\x05color\x18\a \x01(\tR\x05colorB\t\n" +
+	"\x05color\x18\a \x01(\tR\x05color\x12/\n" +
+	"\x13certificate_journal\x18\b \x01(\bR\x12certificateJournalB\t\n" +
 	"\a_activeB\v\n" +
 	"\t_terminalB\x8d\x01\n" +
 	"\x10com.tasks.entityB\vStatusProtoP\x01Z\x1bfesmu/contract/tasks/entity\xa2\x02\x03TEX\xaa\x02\fTasks.Entity\xca\x02\fTasks\\Entity\xe2\x02\x18Tasks\\Entity\\GPBMetadata\xea\x02\rTasks::Entityb\x06proto3"

@@ -68,6 +68,47 @@ func (c *Client) listActiveRooms(ctx context.Context, filter *pb.RoomFetchReques
 	if err != nil {
 		return nil, err
 	}
+	// A site-backed room normally has no free-text location. Resolve the
+	// names in one batch per page so identical numbers remain distinguishable.
+	sites := make(map[string]string)
+	var ids []string
+	for _, record := range res.Msg.Rooms {
+		id := record.GetRoom().GetSiteId()
+		if _, ok := sites[id]; id != "" && !ok {
+			sites[id] = id
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) > 0 {
+		lookup := connect.NewRequest(&pb.SiteFetchRequest{SiteIds: ids, Limit: int32(len(ids)), Archived: &archived})
+		lookup.Header().Set("Authorization", "Bearer "+c.token)
+		// Missing site labels must not block an otherwise valid room lookup.
+		if page, err := c.rooms.SiteFetch(ctx, lookup); err == nil {
+			for _, site := range page.Msg.Sites {
+				sites[site.Id] = site.Name
+			}
+		}
+	}
+	for _, record := range res.Msg.Rooms {
+		room := record.GetRoom()
+		if room == nil {
+			continue
+		}
+		var parts []string
+		if site := sites[room.SiteId]; site != "" {
+			parts = append(parts, site)
+		}
+		if room.Location != "" {
+			parts = append(parts, room.Location)
+		}
+		if room.Floor != nil {
+			parts = append(parts, fmt.Sprintf("этаж %d", room.GetFloor()))
+		}
+		if room.RoomNumber != "" && !strings.Contains(room.Name, room.RoomNumber) {
+			parts = append(parts, "№ "+room.RoomNumber)
+		}
+		room.Location = strings.Join(parts, " · ")
+	}
 	return res.Msg, nil
 }
 
