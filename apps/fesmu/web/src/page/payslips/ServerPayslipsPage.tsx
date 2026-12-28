@@ -1,10 +1,11 @@
 import { SectionButton, SectionNav } from "@/shared/components/section-nav";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { SalariaService, type Document as Received } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { ArrowLeft, ChevronDown, Layers, MessagesSquare, RefreshCw } from "lucide-react";
 import { MonthGrid } from "@/features/salaria/MonthGrid";
+import { CommonError } from "@/shared/components/state";
 import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
@@ -92,20 +93,22 @@ function PayslipMonths({ periods, selected, onSelect }: {
   );
 }
 
-function Workspace({ reload, drafts, setDrafts }: {
+function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
   reload: (message?: string) => void;
   drafts: QuestionDrafts;
   setDrafts: Dispatch<SetStateAction<QuestionDrafts>>;
+  focusMonthRef: RefObject<string | undefined>;
 }) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<Snapshot>();
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<Code>();
   const [popup, setPopup] = useState<"month" | QuestionTarget>();
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [questionError, setQuestionError] = useState("");
   const active = useRef<AbortController | null>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const monthButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const ctl = new AbortController();
     active.current = ctl;
@@ -113,16 +116,20 @@ function Workspace({ reload, drafts, setDrafts }: {
       (r) => {
         if (!ctl.signal.aborted) setData(r);
       },
-      () => {
-        if (!ctl.signal.aborted) setFailed(true);
+      (error) => {
+        if (!ctl.signal.aborted) setFailure(ConnectError.from(error).code);
       },
     );
     return () => ctl.abort();
   }, [params]);
   useEffect(() => {
+    if (!data && !failure) return;
+    const selected = focusMonthRef.current;
+    focusMonthRef.current = undefined;
     const id = params.get("slip");
     if (id && data?.docs?.some((d) => d.id === id)) focusSlip(id);
-  }, [data, params]);
+    else if (selected && data?.period === selected && document.activeElement === document.body) monthButton.current?.focus();
+  }, [data, failure, focusMonthRef, params]);
   async function download(d: Received) {
     const signal = active.current?.signal;
     if (!signal || busy) return;
@@ -178,19 +185,20 @@ function Workspace({ reload, drafts, setDrafts }: {
       if (!signal.aborted) setSending(false);
     }
   }
-  if (failed)
-    return (
-      <p role="alert" className={s.banner}>
-        {params.has("slip")
-          ? "Листок недоступен. Проверьте ссылку или повторите запрос."
-          : "Не удалось получить данные. Проверьте доступ или повторите запрос."}
-      </p>
-    );
+  if (failure) {
+    if (params.has("slip") && (failure === Code.NotFound || failure === Code.PermissionDenied))
+      return <p role="alert" className={s.banner}>Листок недоступен. Проверьте ссылку или повторите запрос.</p>;
+    if (failure === Code.PermissionDenied && ["question-queue", "audit", "monitor"].includes(params.get("view") ?? ""))
+      return <CommonError title="Нет доступа к этому разделу" description={<Link to="?view=docs">К моим листкам</Link>} />;
+    return <CommonError title="Не удалось получить данные" description="Проверьте соединение и повторите запрос." onRetry={() => reload()} />;
+  }
   if (!data) return <p role="status">Загрузка…</p>;
   const { info, view, period, month, docs, history, questions } = data;
   const show = (p: string, id = "") => {
     setPopup(undefined);
-    setParams({ period: p, ...(id ? { slip: id } : {}) });
+    const next = new URLSearchParams({ period: p, ...(id ? { slip: id } : {}) });
+    if (popup === "month" && next.toString() !== params.toString()) focusMonthRef.current = p;
+    setParams(next);
     if (id && period === p && view === "docs") focusSlip(id);
   };
   const nav = (info.canMonitor || info.canAudit) && (
@@ -237,6 +245,8 @@ function Workspace({ reload, drafts, setDrafts }: {
         )}
         <ServerQuestions
           data={questions} before={data.before} queue={view === "question-queue"}
+          replyText={(id) => drafts[String(id)]?.text ?? ""}
+          editReply={(id, text) => setDrafts((all) => ({ ...all, [String(id)]: { text } }))}
           open={(cursor) => {
             const next = new URLSearchParams(params);
             next.set("view", view);
@@ -246,7 +256,13 @@ function Workspace({ reload, drafts, setDrafts }: {
           reply={async (id, text) => {
             const signal = active.current?.signal;
             await client.payslipQuestionReply({ id, text }, { signal });
-            if (!signal?.aborted) reload("Ответ отправлен.");
+            if (signal?.aborted) return;
+            setDrafts((all) => {
+              const remaining = { ...all };
+              delete remaining[String(id)];
+              return remaining;
+            });
+            reload("Ответ отправлен.");
           }}
         />
       </>
@@ -273,6 +289,7 @@ function Workspace({ reload, drafts, setDrafts }: {
       {nav}
       <div className={s.bar}>
         <Button
+          ref={monthButton}
           variant="ghost"
           aria-haspopup="dialog"
           className={s.month}
@@ -383,13 +400,17 @@ function Workspace({ reload, drafts, setDrafts }: {
 export default function ServerPayslipsPage() {
   const [params] = useSearchParams();
   const [drafts, setDrafts] = useState<QuestionDrafts>({});
+  const focusMonthRef = useRef<string | undefined>(undefined);
   const [refresh, setRefresh] = useState({ generation: 0, message: "", url: "" });
   const reload = (message = "") =>
     setRefresh((last) => ({ generation: last.generation + 1, message, url: params.toString() }));
   // No salary data in browser history or persistent caches. Re-read after tab return.
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
-    const visibility = () => setHidden(document.hidden);
+    const visibility = () => {
+      if (document.hidden) focusMonthRef.current = undefined;
+      setHidden(document.hidden);
+    };
     document.addEventListener("visibilitychange", visibility);
     return () => document.removeEventListener("visibilitychange", visibility);
   }, []);
@@ -406,7 +427,8 @@ export default function ServerPayslipsPage() {
           {refresh.message}
         </p>
       )}
-      {!hidden && <Workspace key={params.toString() + "/" + refresh.generation} reload={reload} drafts={drafts} setDrafts={setDrafts} />}
+      {!hidden && <Workspace key={params.toString() + "/" + refresh.generation} reload={reload}
+        drafts={drafts} setDrafts={setDrafts} focusMonthRef={focusMonthRef} />}
     </section>
   );
 }

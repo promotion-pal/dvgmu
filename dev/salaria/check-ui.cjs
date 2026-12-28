@@ -66,11 +66,40 @@ async function pdf(p, filename, idx = 0) {
   );
   assert.ok(readFileSync(await download.path()).equals(readFileSync(file)), "unexpected PDF");
 }
-async function month(p, current, next) {
+async function month(p, current, next, keyboard = false) {
   await button(p, current).focus();
   await p.keyboard.press("Enter");
-  await button(p.getByRole("dialog"), next).click();
-  await button(p, next).waitFor();
+  const choice = button(p.getByRole("dialog"), next);
+  if (keyboard) await choice.press("Enter");
+  else await choice.click();
+  const page = p.getByRole("region", { name: "Расчётные листки" });
+  await button(page, next).and(p.locator(":focus")).waitFor();
+}
+async function replyDrafts(p) {
+  const entries = ["2", "1"].map((id) => ({
+    id, period: "2026-11", documentId: "Б-1126", version: 1,
+    text: "Вопрос " + id, createdAt: "2026-12-01T10:00:00Z",
+  }));
+  const service = "**/contract.fesmu.salaria.v1.SalariaService/";
+  await p.route(service + "PayslipQuestionQueueFetch", (route) => route.fulfill({ json: { entries } }));
+  await p.route(service + "PayslipQuestionReply", (route) => {
+    const { id, text } = route.request().postDataJSON();
+    const entry = entries.find((item) => item.id === id);
+    entry.reply = text;
+    entry.repliedAt = "2026-12-02T10:00:00Z";
+    return route.fulfill({ json: entry });
+  });
+  await p.setViewportSize({ width: 320, height: 900 });
+  await button(p, "Обновить данные").click();
+  const cards = p.getByRole("article");
+  const first = cards.filter({ hasText: "Обращение № 2" });
+  const second = cards.filter({ hasText: "Обращение № 1" });
+  await first.getByRole("textbox").fill("Готово");
+  await second.getByRole("textbox").fill("Доплата будет указана отдельной строкой.");
+  await button(first, "Отправить ответ").click();
+  await first.getByText("Ответ бухгалтерии").waitFor();
+  assert.equal(await second.getByRole("textbox").inputValue(), "Доплата будет указана отдельной строкой.");
+  assert.equal(await cards.getByRole("textbox").count(), 1);
 }
 async function first(p) {
   await visible(p, "Соколова Анна");
@@ -114,7 +143,7 @@ async function first(p) {
   await visible(p, "Не удалось получить данные");
   assert.equal(await p.locator("article").count(), 0);
   await p.unroute("**/contract.fesmu.salaria.v1.SalariaService/Month");
-  await button(p, "Обновить данные").click();
+  await button(p, "Повторить").click();
   await p.locator("article").first().waitFor();
   if (!transitions) return;
   compose(
@@ -191,7 +220,7 @@ async function first(p) {
   await visible(p, "PDF недоступен");
 }
 async function second(p) {
-  await month(p, "Ноябрь 2026", "Октябрь 2026");
+  await month(p, "Ноябрь 2026", "Октябрь 2026", true);
   await p.locator("article").getByRole("row", { name: /Зарплата за месяц.*28\s000,00 ₽/ }).waitFor();
   assert.ok(!(await content(p)).includes("Соколова"));
   await pdf(p, "В-1026-v2.pdf");
@@ -206,6 +235,11 @@ async function second(p) {
   await p.goto(url + "?period=2026-11&slip=" + encodeURIComponent("А-1126"));
   await visible(p, "Листок недоступен");
   assert.equal(await p.locator("article").count(), 0);
+  await p.goto(url + "?view=question-queue");
+  await visible(p, "Нет доступа к этому разделу");
+  assert.equal(await p.locator("article").count(), 0);
+  await p.getByRole("link", { name: "К моим листкам" }).click();
+  await button(p, "Ноябрь 2026").waitFor();
 }
 async function main() {
   const browser = await chromium.launch({ channel: "chrome" });
@@ -239,6 +273,7 @@ async function main() {
         await p.getByRole("heading", { name: "Обращения в бухгалтерию", exact: true }).waitFor();
         assert.equal(await queue.getAttribute("data-active"), "true");
         assert.equal(await payslips.getAttribute("data-active"), "false");
+        await replyDrafts(p);
       }
       if (login === "monitor") {
         await visible(p, "Найдено несколько профилей");
