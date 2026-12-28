@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Navigate, generatePath } from "react-router-dom";
 import {
   CertificateOrderStatus as Status,
@@ -7,6 +7,7 @@ import {
 import { toast } from "sonner";
 import { certificateClient, certificateStatus } from "@/features/certificate/certificate.fn";
 import { taskClient, taskCallOptions } from "@/features/tasks/api";
+import { useTaskAccess } from "@/features/tasks/task-access";
 import { ROUTE } from "@/shared/config/path";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -106,6 +107,49 @@ export function CertificateBadge({ order }: { order: Order }) {
     <Badge variant={status.tone}>
       {status.label}
     </Badge>
+  );
+}
+
+export function CertificatePickupSync({ uuid, number, onClosed }: { uuid: string; number: string; onClosed: () => void }) {
+  const access = useTaskAccess();
+  const [attempt, setAttempt] = useState(0);
+  const [delayed, setDelayed] = useState(false);
+  const finish = useEffectEvent(() => {
+    access?.retry();
+    onClosed();
+  });
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: number | undefined;
+    async function check(remaining: number) {
+      try {
+        const { task } = await taskClient.getMyTask({ uuid }, { ...taskCallOptions, signal });
+        if (signal.aborted) return;
+        if (task?.completedAt) return finish();
+        if (remaining) {
+          timer = window.setTimeout(() => void check(remaining - 1), 2500);
+          return;
+        }
+      } catch {
+        if (signal.aborted) return;
+      }
+      setDelayed(true);
+    }
+    void check(6);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [uuid, attempt]);
+  return (
+    <p role="status" className="text-sm">
+      Справка выдана. {delayed ? "Закрытие заявки" : "Ожидаем закрытия заявки"} № {number}
+      {delayed && <> задерживается. <Button variant="outline" onClick={() => {
+        setDelayed(false);
+        setAttempt((n) => n + 1);
+      }}>Обновить статус</Button></>}
+    </p>
   );
 }
 

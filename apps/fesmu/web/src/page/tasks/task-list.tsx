@@ -1,9 +1,10 @@
 import { CertificateRequest, CertificateBadge } from "./certificate-request";
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
+import { splitPickups } from "./certificate-pickup";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ApplicantAction, type MyTaskListItem } from "@fesmu/contract/tasks/service/task_service_pb";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { generatePath, Link } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { CommonError } from "@/shared/components/state";
@@ -50,11 +51,13 @@ export function TaskList<Cursor>({
   groupAttention,
   certificates,
   onIssued,
+  onWaiting,
   hasExtra,
 }: {
   queueNames?: Map<string, string>;
   certificates?: Map<string, CertificateOrderEntry>;
   onIssued?: (id: bigint) => void;
+  onWaiting?: (uuid: string, number: string) => void;
   hasExtra?: boolean;
   loadTasks: (after: Cursor | undefined, signal: AbortSignal) => Promise<{ tasks: TaskSummary[]; nextCursor?: Cursor }>;
   taskPath: string;
@@ -69,6 +72,13 @@ export function TaskList<Cursor>({
   const restore = useRef(anchor?.key === key ? anchor : undefined);
   const [state, setState] = useState<ListState<Cursor>>({ status: "loading", tasks: [] });
   const [page, setPage] = useState<{ after?: Cursor }>({});
+  const { tasks, waiting } = useMemo(
+    () => splitPickups(state.tasks, onWaiting ? certificates : undefined),
+    [state.tasks, onWaiting, certificates],
+  );
+  useEffect(() => {
+    for (const task of waiting) onWaiting?.(task.uuid, task.number);
+  }, [onWaiting, waiting]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -158,7 +168,7 @@ export function TaskList<Cursor>({
   return (
     <div className="space-y-3" aria-busy={state.status === "loading"}>
       <ul className="grid gap-3" aria-label="Список заявок">
-        {state.tasks.map((task, index) => {
+        {tasks.map((task, index) => {
           let cardSearch = search;
           if (queueNames && task.queueCode) {
             const params = new URLSearchParams(search);
@@ -169,7 +179,7 @@ export function TaskList<Cursor>({
           const order = certificates?.get(task.number);
           return (
             <Fragment key={task.uuid}>
-              {groupAttention && (index === 0 || !!task.action !== !!state.tasks[index - 1].action) && (
+              {groupAttention && (index === 0 || !!task.action !== !!tasks[index - 1].action) && (
                 <li className="pt-2">
                   <h2 className="text-lg font-semibold">{task.action ? "Требуют вашего внимания" : "В обработке"}</h2>
                 </li>

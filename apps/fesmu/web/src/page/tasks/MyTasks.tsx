@@ -3,12 +3,12 @@ import { typeLabel } from "@/widgets/certificate-journal/certificate-journal.fn"
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { CertificateOrderStatus as Status } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import { useCertificateRequests } from "@/features/tasks/use-certificate-requests";
-import { CertificateCards } from "./certificate-request";
+import { CertificateCards, CertificatePickupSync } from "./certificate-request";
 import type { MyTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
 import { PlusIcon } from "lucide-react";
 import { Input } from "@/shared/ui/input";
 import { useTaskAccess } from "@/features/tasks/task-access";
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useUserProvider } from "@/features/provider/user.provider";
 import { taskCallOptions, taskClient } from "@/features/tasks/api";
@@ -32,6 +32,7 @@ export default function MyTasksPage() {
   const completed = params.get("tab") === "completed";
   const search = params.get("q") || "";
   const latestFirst = params.get("sort") === "latest";
+  const [waiting, setWaiting] = useState<{ owner?: string; uuid: string; number: string }[]>([]);
   function withParam(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -50,7 +51,15 @@ export default function MyTasksPage() {
     [query, completed, search, latestFirst],
   );
 
-  const byNumber = new Map(mine.orders.filter((o) => o.taskNumber).map((o) => [o.taskNumber, o]));
+  const waitForClosure = useCallback((uuid: string, number: string) => {
+    setWaiting((rows) => rows.some((r) => r.owner === applicantId && r.uuid === uuid)
+      ? rows
+      : [...rows, { owner: applicantId, uuid, number }]);
+  }, [applicantId]);
+  const byNumber = useMemo(
+    () => new Map(mine.orders.filter((o) => o.taskNumber).map((o) => [o.taskNumber, o])),
+    [mine.orders],
+  );
   const filtered = ["serviceId", "statusId", "priorityId", "createdFrom", "createdTo"].some((k) => params.has(k));
   const unlinked = mine.orders.filter((o) => !o.taskNumber);
   const closed = unlinked.filter((o) => o.status === Status.ISSUED || o.status === Status.CANCELLED);
@@ -128,6 +137,17 @@ export default function MyTasksPage() {
           </Link>
         ))}
       </nav>
+      {waiting.filter((r) => r.owner === applicantId).map(({ uuid, number }) => (
+        <CertificatePickupSync
+          key={uuid}
+          uuid={uuid}
+          number={number}
+          onClosed={() => {
+            setWaiting((rows) => rows.filter((r) => r.uuid !== uuid));
+            mine.synced();
+          }}
+        />
+      ))}
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
@@ -173,6 +193,7 @@ export default function MyTasksPage() {
       {extra.length > 0 && <CertificateCards nameFor={nameFor} orders={extra} onIssued={onIssued} />}
       <TaskList
         certificates={byNumber}
+        onWaiting={completed ? undefined : waitForClosure}
         onIssued={onIssued}
         hasExtra={extra.length > 0}
         key={JSON.stringify([applicantId, query, mine.changed])}
