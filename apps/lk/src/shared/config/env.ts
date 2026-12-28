@@ -1,6 +1,5 @@
-declare const __APP_VERSION__: string;
-
-const gateway = __APP_VERSION__ === "prod" ? window.location.origin : "http://localhost:4052";
+const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const gateway = localHosts.has(window.location.hostname) ? "http://localhost:4052" : window.location.origin;
 
 export const ENV = {
   GATEWAY: gateway,
