@@ -367,14 +367,18 @@ func (s *Service) AssignCycles(ctx context.Context, in *rpc.CycleAssignRequest, 
 	return out, err
 }
 
-func saveCycleDay(ctx context.Context, tx *storage.Storage, before, after models.Event, actor Actor, now time.Time) error {
-	teacherChanged := !slices.Equal(before.InstructorIDs(), after.InstructorIDs())
-	roomChanged := before.Room.ID != after.Room.ID || before.MeetingPoint != after.MeetingPoint ||
+func assignedRoomsChanged(before, after models.Event) bool {
+	return before.Room.ID != after.Room.ID || before.MeetingPoint != after.MeetingPoint ||
 		before.ExpectedAttendance != after.ExpectedAttendance || len(before.Allocations) != len(after.Allocations) ||
 		slices.ContainsFunc(before.Allocations, func(room models.EventRoom) bool {
 			next, ok := after.RoomUse(room.RoomID)
 			return !ok || room.Seats != next.Seats
 		})
+}
+
+func saveCycleDay(ctx context.Context, tx *storage.Storage, before, after models.Event, actor Actor, now time.Time) error {
+	teacherChanged := !slices.Equal(before.InstructorIDs(), after.InstructorIDs())
+	roomChanged := assignedRoomsChanged(before, after)
 	if !teacherChanged && !roomChanged && before.Status == after.Status {
 		if maps.EqualFunc(before.SharedResources, after.SharedResources, slices.Equal[[]string]) {
 			return nil

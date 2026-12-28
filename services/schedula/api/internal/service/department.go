@@ -681,6 +681,7 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 				return planConflict("автовыбор изменился, проверьте новое предложение")
 			}
 		}
+		var changed []models.Event
 		for i, event := range members {
 			next, assessment := state.assessSelection(event, ids, isRoom, in.Board.MinBreak)
 			if assessment.Blocker != "" {
@@ -700,6 +701,10 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 			if isRoom && len(next.Allocations) > 0 {
 				result.Allocations = append(result.Allocations, &rpc.DepartmentAllocation{Date: event.Date.Format(time.DateOnly), Rooms: roomAllocationsProto(next.Allocations, roomProto)})
 			}
+			if !slices.Equal(event.InstructorIDs(), next.InstructorIDs()) || assignedRoomsChanged(event, next) ||
+				!maps.EqualFunc(event.SharedResources, next.SharedResources, slices.Equal[[]string]) {
+				changed = append(changed, next)
+			}
 			members[i] = next
 		}
 		result.Confirmation = selectionConfirmation(members, result.Warnings)
@@ -709,7 +714,10 @@ func (s *Service) AssignDepartment(ctx context.Context, in *rpc.DepartmentAssign
 		if result.Confirmation != "" && result.Confirmation != in.Confirmation {
 			return planConflict("проверьте и подтвердите предупреждение о совместном назначении")
 		}
-		return tx.AssignDepartmentResources(ctx, members, isRoom)
+		if len(changed) == 0 {
+			return nil
+		}
+		return tx.AssignDepartmentResources(ctx, changed, isRoom)
 	})
 	return result, err
 }

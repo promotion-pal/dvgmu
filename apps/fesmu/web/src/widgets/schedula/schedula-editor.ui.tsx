@@ -49,6 +49,8 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
     const disabled = busy || !canEdit;
     const assignmentDisabled = disabled || !!assigned;
     const fixedSubject = !!event.departmentId || !!assigned;
+    const unassigned = event.id && initial?.date && initial.startMinute !== undefined && !initial.roomId && !initial.instructorId &&
+        !event.roomAllocations.length && !event.assignedInstructors.length;
 
     const clearFeedback = () => {
         setError("");
@@ -167,6 +169,9 @@ export function SchedulaEditor({ catalog, event, fromWorkload, canEdit, canPubli
                     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
                     {dirty && <p className="text-sm text-muted-foreground">Сохраните изменения перед проверкой и публикацией.</p>}
+                    {canEdit && unassigned && <p className="text-sm">
+                        Если изменить пару, предварительный показ прекратится. Чтобы снова показать пару без назначений, отметьте её в окне «Отображение пар».
+                    </p>}
                     <div className="flex flex-wrap gap-2">
                         {canEdit && <Button type="submit" disabled={busy}>Сохранить черновик</Button>}
                         <Button type="button" variant="outline" onClick={check} disabled={busy || dirty}>Проверить сохранённое</Button>

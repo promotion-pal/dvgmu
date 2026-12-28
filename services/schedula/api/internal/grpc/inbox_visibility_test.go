@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
+
 	"dvgmu/schedula/internal/grpc"
 	"dvgmu/schedula/internal/service"
 	"dvgmu/schedula/internal/storage"
@@ -194,6 +197,124 @@ func TestScheduleInboxPreviewHiddenDuringLookup(t *testing.T) {
 	checkPreviewAlert(t, f.deliver(f.dir, "student")["student"], "2099-12-11", "Снято")
 }
 
+func (f *lessonInbox) openPreviewDraft(id string) *pb.Event {
+	f.t.Helper()
+	r, err := f.CalendarEventFetch(f.t.Context(), signed(&rpc.CalendarEventFetchRequest{EventId: id}, f.as("scheduler-2")))
+	if err != nil || r.Msg.GetEvent().GetStatus() != en.EventStatus_EVENT_STATUS_DRAFT {
+		f.t.Fatalf("open draft: %v %v", r, err)
+	}
+	return r.Msg.Event
+}
+
+func (f *lessonInbox) checkUnchangedPreview(before *pb.Event) {
+	f.t.Helper()
+	after := f.openPreviewDraft(before.Id)
+	if after.Revision != before.Revision || !proto.Equal(after.Details, before.Details) {
+		f.t.Fatalf("unchanged draft: %v -> %v", before, after)
+	}
+	f.checkPreview("student", before.Id)
+	home, err := f.ScheduleFetch(f.t.Context(), signed(&rpc.ScheduleFetchRequest{Personal: true, CheckPersonalLessons: true}, f.as("student")))
+	if err != nil || !home.Msg.HasPersonalLessons {
+		f.t.Fatalf("preview missing from home: %v %v", home, err)
+	}
+	f.deliver(f.dir)
+}
+
+func TestScheduleInboxPreviewUnchangedSave(t *testing.T) {
+	for _, kind := range []en.EventType{en.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST, en.EventType_EVENT_TYPE_EXAM} {
+		t.Run(kind.String(), func(t *testing.T) {
+			f := newPreviewInbox(t)
+			e := f.savePreview(nil, kind, "2099-12-11")
+			f.showPreview(true, e)
+			f.deliver(f.dir, "student")
+			before := f.openPreviewDraft(e.Id)
+			req := &rpc.EventSaveRequest{Id: before.Id, Revision: before.Revision, Details: before.Details}
+			for range 2 {
+				r, err := f.EventSave(t.Context(), signed(req, f.as("scheduler-2")))
+				if err != nil || len(r.Msg.Events) != 1 || r.Msg.Events[0].Revision != before.Revision {
+					t.Fatalf("unchanged save: %v %v", r, err)
+				}
+			}
+			req.Revision++
+			if _, err := f.EventSave(t.Context(), signed(req, f.as("scheduler-2"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+				t.Fatalf("wrong revision accepted for unchanged draft: %v", err)
+			}
+			f.checkUnchangedPreview(before)
+		})
+	}
+}
+
+func (f *lessonInbox) placePreviewSeries(dates ...string) []string {
+	t := f.t
+	t.Helper()
+	ctx, office := t.Context(), f.as("scheduler-2")
+	load, err := f.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
+		TermId: "term", SubjectId: "subject", DepartmentId: plannerDepartment, Type: en.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST,
+		Audiences: []*pb.Audience{{Group: "301", Course: 3, Subgroup: "1"}}, PlannedHours: 4, HoursPerClass: 2,
+	}}, office))
+	if err != nil {
+		t.Fatal(err)
+	}
+	placed, err := f.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
+		Day: &rpc.WorkloadDay{WorkloadId: load.Msg.Item.Id, Revision: load.Msg.Item.Revision, DepartmentId: plannerDepartment, Date: dates[0],
+			Repeat: &rpc.WorkloadRepeat{DateTo: dates[len(dates)-1], Weekday: 1, Recurrence: en.Recurrence_RECURRENCE_WEEKLY}},
+		SelectedDates: dates, StartMinute: 730, RequestId: "12345678-1000-4000-8000-000000000730",
+	}, office))
+	if err != nil || len(placed.Msg.EventIds) != len(dates) {
+		t.Fatalf("place: %v %v", placed, err)
+	}
+	return placed.Msg.EventIds
+}
+
+func TestScheduleInboxPreviewMixedSeries(t *testing.T) {
+	f := newPreviewInbox(t)
+	ctx, head := t.Context(), f.as("head")
+	const first, second = "2099-12-07", "2099-12-14"
+	ids := f.placePreviewSeries(first, second)
+	teachers := &rpc.ResourceSelection{Ids: []string{"teacher"}}
+	req := &rpc.DepartmentAssignRequest{
+		Board:   &rpc.DepartmentBoardFetchRequest{TermId: "term", DepartmentId: plannerDepartment, MinBreak: 10, SelectedDates: []string{first}},
+		Members: []*rpc.WorkloadRef{{Id: ids[0], Revision: 1}}, Resource: &rpc.DepartmentAssignRequest_Instructors{Instructors: teachers},
+	}
+	assign := func() {
+		t.Helper()
+		req.Preview, req.Confirmation = true, ""
+		preview, err := f.DepartmentAssign(ctx, signed(req, head))
+		if err != nil || preview.Msg.Blocker != "" {
+			t.Fatalf("assignment preview: %v %v", preview, err)
+		}
+		req.Preview, req.Confirmation = false, preview.Msg.Confirmation
+		if _, err := f.DepartmentAssign(ctx, signed(req, head)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assign()
+	before := f.openPreviewDraft(ids[1])
+	f.showPreview(true, before)
+	checkPreviewAlert(t, f.deliver(f.dir, "student")["student"], second, "Предварительное расписание")
+	teachers.Ids = nil
+	req.Board.SelectedDates = nil
+	req.Members = []*rpc.WorkloadRef{{Id: ids[0], Revision: 2}, {Id: ids[1], Revision: before.Revision}}
+	for _, ref := range req.Members {
+		ref.Revision++
+		if _, err := f.DepartmentAssign(ctx, signed(req, head)); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("wrong revision accepted for %s: %v", ref.Id, err)
+		}
+		ref.Revision--
+	}
+	if e := f.openPreviewDraft(ids[0]); e.Revision != 2 || e.Details.InstructorId != "teacher" {
+		t.Fatalf("invalid series update changed first date: %v", e)
+	}
+	assign()
+	f.checkUnchangedPreview(before)
+	req.Members[0].Revision++
+	assign()
+	if e := f.openPreviewDraft(ids[0]); e.Revision != 3 || e.Details.InstructorId != "" {
+		t.Fatalf("teacher removal and repeat: %v", e)
+	}
+	f.checkUnchangedPreview(before)
+}
+
 func TestScheduleInboxPreviewAssignmentThenPublication(t *testing.T) {
 	f := newPreviewInbox(t)
 	ctx, office := t.Context(), f.as("scheduler-2")
@@ -203,22 +324,7 @@ func TestScheduleInboxPreviewAssignmentThenPublication(t *testing.T) {
 	}, office)); err != nil {
 		t.Fatal(err)
 	}
-	load, err := f.WorkloadSave(ctx, signed(&rpc.WorkloadSaveRequest{Item: &rpc.WorkloadItem{
-		TermId: "term", SubjectId: "subject", DepartmentId: plannerDepartment, Type: en.EventType_EVENT_TYPE_COMPUTER_CLASS_TEST,
-		Audiences: []*pb.Audience{{Group: "301", Course: 3, Subgroup: "1"}}, PlannedHours: 4, HoursPerClass: 2,
-	}}, office))
-	if err != nil {
-		t.Fatal(err)
-	}
-	placed, err := f.WorkloadPlace(ctx, signed(&rpc.WorkloadPlaceRequest{
-		Day: &rpc.WorkloadDay{WorkloadId: load.Msg.Item.Id, Revision: load.Msg.Item.Revision, DepartmentId: plannerDepartment, Date: date,
-			Repeat: &rpc.WorkloadRepeat{DateTo: date, Weekday: 1, Recurrence: en.Recurrence_RECURRENCE_WEEKLY}},
-		SelectedDates: []string{date}, StartMinute: 730, RequestId: "12345678-1000-4000-8000-000000000730",
-	}, office))
-	if err != nil || len(placed.Msg.EventIds) != 1 {
-		t.Fatalf("place: %v %v", placed, err)
-	}
-	id := placed.Msg.EventIds[0]
+	id := f.placePreviewSeries(date)[0]
 	f.showPreview(true, &pb.Event{Id: id, Revision: 1})
 	checkPreviewAlert(t, f.deliver(f.dir, "student")["student"], date, "Предварительное расписание")
 	assign := &rpc.DepartmentAssignRequest{

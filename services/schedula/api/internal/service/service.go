@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 
 	"dvgmu/schedula/internal/curriculum"
@@ -146,7 +147,6 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		if e.Type == current.Type && e.ExpectedAttendance == current.ExpectedAttendance {
 			e.AttendanceOverride = current.AttendanceOverride
 		}
-		e.Revision = current.Revision + 1
 		workloads, err := tx.WorkloadsForEvent(ctx, e.ID)
 		if err != nil {
 			return err
@@ -185,6 +185,12 @@ func (s *Service) Save(ctx context.Context, in *rpc.EventSaveRequest, actor Acto
 		if err := validateDraftDates(ctx, tx, []models.Event{e}); err != nil {
 			return err
 		}
+		previous := eventProto(current, c)
+		if proto.Equal(previous.Details, eventProto(e, c).Details) {
+			result = []*pb.Event{previous}
+			return nil
+		}
+		e.Revision = current.Revision + 1
 		if err := tx.UpdateEvent(ctx, &e); err != nil {
 			return err
 		}
