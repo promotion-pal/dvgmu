@@ -2,18 +2,18 @@ name: dvgmu_apps${STAND:+_${STAND:-}}_facilities
 
 services:
   facilities_db:
-    container_name: dvgmu_test_facilities_db
+    container_name: dvgmu_prod_facilities_db
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${FACILITIES_DB_USER:-root}
       POSTGRES_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
-      POSTGRES_DB: ${FACILITIES_DB_NAME:-dvgmu_test_facilities_db}
+      POSTGRES_DB: ${FACILITIES_DB_NAME:-dvgmu_prod_facilities_db}
     volumes:
       - facilities_pgdata:/var/lib/postgresql/data
     networks:
       facilities-db:
         aliases:
-          - dvgmu_test_facilities_db
+          - dvgmu_prod_facilities_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   facilities_api:
-    container_name: dvgmu_test_facilities_api
+    container_name: dvgmu_prod_facilities_api
     build:
       context: "../.."
       dockerfile: "services/facilities/api/Dockerfile"
@@ -30,14 +30,14 @@ services:
       DB_HOST: facilities_db
       DB_USER: ${FACILITIES_DB_USER:-root}
       DB_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
-      DB_NAME: ${FACILITIES_DB_NAME:-dvgmu_test_facilities_db}
+      DB_NAME: ${FACILITIES_DB_NAME:-dvgmu_prod_facilities_db}
       FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?set FACILITIES_READ_TOKEN}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
     networks:
       facilities-db: {}
       dvgmu-backend:
         aliases:
-          - dvgmu_test_facilities_api
+          - dvgmu_prod_facilities_api
     depends_on:
       facilities_db:
         condition: service_healthy
@@ -57,4 +57,4 @@ networks:
 
 volumes:
   facilities_pgdata:
-    name: ${FACILITIES_DB_VOLUME:-dvgmu_test_facilities_pgdata}
+    name: ${FACILITIES_DB_VOLUME:-dvgmu_prod_facilities_pgdata}

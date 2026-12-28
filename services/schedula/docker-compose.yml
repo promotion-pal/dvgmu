@@ -2,18 +2,18 @@ name: dvgmu_apps${STAND:+_${STAND:-}}_schedula
 
 services:
   schedula_db:
-    container_name: dvgmu_test_schedula_db
+    container_name: dvgmu_prod_schedula_db
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${SCHEDULA_DB_USER:-root}
       POSTGRES_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
-      POSTGRES_DB: ${SCHEDULA_DB_NAME:-dvgmu_test_schedula_db}
+      POSTGRES_DB: ${SCHEDULA_DB_NAME:-dvgmu_prod_schedula_db}
     volumes:
       - schedula_pgdata:/var/lib/postgresql/data
     networks:
       schedula-db:
         aliases:
-          - dvgmu_test_schedula_db
+          - dvgmu_prod_schedula_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   schedula_api:
-    container_name: dvgmu_test_schedula_api
+    container_name: dvgmu_prod_schedula_api
     build:
       context: "../.."
       dockerfile: "services/schedula/api/Dockerfile"
@@ -30,10 +30,10 @@ services:
       DB_HOST: schedula_db
       DB_USER: ${SCHEDULA_DB_USER:-root}
       DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
-      DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_test_schedula_db}
-      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_test_facilities_api:4000}
+      DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_prod_schedula_db}
+      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_prod_facilities_api:4000}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
-      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_test_mdm_api:4000}
+      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_prod_mdm_api:4000}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?set GATEWAY_SHARED_SECRET}
       SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS:-}"
@@ -45,7 +45,7 @@ services:
       schedula-db: {}
       dvgmu-backend:
         aliases:
-          - dvgmu_test_schedula_api
+          - dvgmu_prod_schedula_api
     depends_on:
       schedula_db:
         condition: service_healthy
@@ -65,4 +65,4 @@ networks:
 
 volumes:
   schedula_pgdata:
-    name: ${SCHEDULA_DB_VOLUME:-dvgmu_test_schedula_pgdata}
+    name: ${SCHEDULA_DB_VOLUME:-dvgmu_prod_schedula_pgdata}

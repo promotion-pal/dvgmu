@@ -1,17 +1,17 @@
 services:
   dvgmu_tasks_db:
-    container_name: dvgmu_test_tasks_db
+    container_name: dvgmu_prod_tasks_db
     image: postgres:17
     environment:
       POSTGRES_USER: ${TASKS_POSTGRES_USER:-tasks}
       POSTGRES_PASSWORD: ${TASKS_POSTGRES_PASSWORD:?set TASKS_POSTGRES_PASSWORD}
-      POSTGRES_DB: ${TASKS_POSTGRES_DB:-dvgmu_test_tasks_db}
+      POSTGRES_DB: ${TASKS_POSTGRES_DB:-dvgmu_prod_tasks_db}
     volumes:
       - dvgmu_tasks_pgdata:/var/lib/postgresql/data
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_tasks_db
+          - dvgmu_prod_tasks_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -20,7 +20,7 @@ services:
       retries: 10
 
   dvgmu_tasks_api:
-    container_name: "dvgmu_test_tasks_api"
+    container_name: "dvgmu_prod_tasks_api"
     build:
       context: "../.."
       dockerfile: "services/tasks/Dockerfile"
@@ -38,18 +38,18 @@ services:
       TASKS_MDM_INTERNAL_TOKEN: ${TASKS_MDM_INTERNAL_TOKEN:-${INTERNAL_SERVICE_TOKEN:-}}
       TASKS_FACILITIES_URL: ${TASKS_FACILITIES_URL:-}
       TASKS_FACILITIES_READ_TOKEN: ${TASKS_FACILITIES_READ_TOKEN:-}
-      DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_test_tasks_db}
+      DB_HOST: ${TASKS_POSTGRES_HOST:-dvgmu_prod_tasks_db}
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-tasks}
       DB_PASSWORD: ${TASKS_POSTGRES_PASSWORD:?set TASKS_POSTGRES_PASSWORD}
-      DB_NAME: ${TASKS_POSTGRES_DB:-dvgmu_test_tasks_db}
+      DB_NAME: ${TASKS_POSTGRES_DB:-dvgmu_prod_tasks_db}
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
     networks:
       dvgmu-backend:
         aliases:
           - dvgmu_tasks_api
-          - dvgmu_test_tasks_api
+          - dvgmu_prod_tasks_api
 
 networks:
   dvgmu-backend:
@@ -58,4 +58,4 @@ networks:
 
 volumes:
   dvgmu_tasks_pgdata:
-    name: ${TASKS_DB_VOLUME:-dvgmu_test_tasks_pgdata}
+    name: ${TASKS_DB_VOLUME:-dvgmu_prod_tasks_pgdata}

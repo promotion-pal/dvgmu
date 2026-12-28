@@ -5,8 +5,8 @@ grpc:
   timeout: 5s
 
 database:
-  host: dvgmu_test_control_db
+  host: dvgmu_prod_control_db
   port: 5432
   user: root
-  dbname: dvgmu_test_control_db
+  dbname: dvgmu_prod_control_db
   sslmode: disable

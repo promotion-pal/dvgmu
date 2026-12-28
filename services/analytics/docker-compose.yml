@@ -1,20 +1,20 @@
 services:
   dvgmu_analytics_db:
-    container_name: dvgmu_test_analytics_db
+    container_name: dvgmu_prod_analytics_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
-      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_test_analytics_db}
+      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_prod_analytics_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_analytics_pgdata:/var/lib/postgresql/data
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_analytics_db
+          - dvgmu_prod_analytics_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   dvgmu_analytics_api:
-    container_name: dvgmu_test_analytics_api
+    container_name: dvgmu_prod_analytics_api
     build:
       context: ../..
       dockerfile: services/analytics/Dockerfile
@@ -33,18 +33,18 @@ services:
       dvgmu_analytics_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${ANALYTICS_DB_HOST:-dvgmu_test_analytics_db}
+      DB_HOST: ${ANALYTICS_DB_HOST:-dvgmu_prod_analytics_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${ANALYTICS_DB_USER:-root}
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
-      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_test_analytics_db}
+      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_prod_analytics_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_analytics_api
+          - dvgmu_prod_analytics_api
 
 networks:
   dvgmu-backend:
@@ -53,4 +53,4 @@ networks:
 
 volumes:
   dvgmu_analytics_pgdata:
-    name: ${ANALYTICS_DB_VOLUME:-dvgmu_test_analytics_pgdata}
+    name: ${ANALYTICS_DB_VOLUME:-dvgmu_prod_analytics_pgdata}

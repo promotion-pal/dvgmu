@@ -1,17 +1,17 @@
 services:
   dvgmu_control_db:
-    container_name: dvgmu_test_control_db
+    container_name: dvgmu_prod_control_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${CONTROL_DB_USER:-root}
       POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in .env}
-      POSTGRES_DB: ${CONTROL_DB_NAME:-dvgmu_test_control_db}
+      POSTGRES_DB: ${CONTROL_DB_NAME:-dvgmu_prod_control_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_control_db
+          - dvgmu_prod_control_db
     volumes:
       - control_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +21,7 @@ services:
       retries: 10
 
   dvgmu_control_api:
-    container_name: dvgmu_test_control_api
+    container_name: dvgmu_prod_control_api
     build:
       context: ../..
       dockerfile: services/control/Dockerfile
@@ -29,11 +29,11 @@ services:
       dvgmu_control_db:
         condition: service_healthy
     environment:
-      DB_HOST: dvgmu_test_control_db
+      DB_HOST: dvgmu_prod_control_db
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${CONTROL_DB_USER:-root}
       DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in .env}
-      DB_NAME: ${CONTROL_DB_NAME:-dvgmu_test_control_db}
+      DB_NAME: ${CONTROL_DB_NAME:-dvgmu_prod_control_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
@@ -41,7 +41,7 @@ services:
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_control_api
+          - dvgmu_prod_control_api
     restart: unless-stopped
 
 networks:
@@ -51,4 +51,4 @@ networks:
 
 volumes:
   control_pgdata:
-    name: ${CONTROL_DB_VOLUME:-dvgmu_test_control_pgdata}
+    name: ${CONTROL_DB_VOLUME:-dvgmu_prod_control_pgdata}

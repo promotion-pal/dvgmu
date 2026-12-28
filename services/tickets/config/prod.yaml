@@ -8,4 +8,4 @@ database:
   sslmode: disable
 
 mdm:
-  url: http://dvgmu_test_mdm_api:4000
+  url: http://dvgmu_prod_mdm_api:4000

@@ -1,19 +1,19 @@
 services:
   dvgmu_file_db:
-    container_name: dvgmu_test_file_db
+    container_name: dvgmu_prod_file_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${FILE_DB_USER:-root}
       POSTGRES_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
-      POSTGRES_DB: ${FILE_DB_NAME:-dvgmu_test_file_db}
+      POSTGRES_DB: ${FILE_DB_NAME:-dvgmu_prod_file_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_file_db
+          - dvgmu_prod_file_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   dvgmu_file_api:
-    container_name: dvgmu_test_file_api
+    container_name: dvgmu_prod_file_api
     build:
       context: ../..
       dockerfile: services/file/Dockerfile
@@ -31,15 +31,15 @@ services:
       dvgmu_file_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${FILE_DB_HOST:-dvgmu_test_file_db}
+      DB_HOST: ${FILE_DB_HOST:-dvgmu_prod_file_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${FILE_DB_USER:-root}
       DB_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
-      DB_NAME: ${FILE_DB_NAME:-dvgmu_test_file_db}
+      DB_NAME: ${FILE_DB_NAME:-dvgmu_prod_file_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
-      FILE_MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
+      FILE_MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
       TZ: ${TZ:-Asia/Vladivostok}
@@ -48,7 +48,7 @@ services:
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_file_api
+          - dvgmu_prod_file_api
     restart: unless-stopped
 
 networks:
@@ -58,4 +58,4 @@ networks:
 
 volumes:
   dvgmu_file_pgdata:
-    name: ${FILE_DB_VOLUME:-dvgmu_test_file_pgdata}
+    name: ${FILE_DB_VOLUME:-dvgmu_prod_file_pgdata}

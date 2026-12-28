@@ -1,20 +1,20 @@
 services:
   dvgmu_dormitory_db:
-    container_name: dvgmu_test_dormitory_db
+    container_name: dvgmu_prod_dormitory_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${DORMITORY_DB_USER:-root}
       POSTGRES_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
-      POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_test_dormitory_db}
+      POSTGRES_DB: ${DORMITORY_DB_NAME:-dvgmu_prod_dormitory_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_dormitory_pgdata:/var/lib/postgresql/data
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_dormitory_db
+          - dvgmu_prod_dormitory_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   dvgmu_dormitory_api:
-    container_name: dvgmu_test_dormitory_api
+    container_name: dvgmu_prod_dormitory_api
     build:
       context: ../..
       dockerfile: services/dormitory/Dockerfile
@@ -32,20 +32,20 @@ services:
       dvgmu_dormitory_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${DORMITORY_DB_HOST:-dvgmu_test_dormitory_db}
+      DB_HOST: ${DORMITORY_DB_HOST:-dvgmu_prod_dormitory_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${DORMITORY_DB_USER:-root}
       DB_PASSWORD: ${DORMITORY_DB_PASSWORD:-password}
-      DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_test_dormitory_db}
+      DB_NAME: ${DORMITORY_DB_NAME:-dvgmu_prod_dormitory_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
-      MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
     networks:
       dvgmu-backend:
         aliases:
-          - dvgmu_test_dormitory_api
+          - dvgmu_prod_dormitory_api
     restart: unless-stopped
 
 networks:
@@ -55,4 +55,4 @@ networks:
 
 volumes:
   dvgmu_dormitory_pgdata:
-    name: ${DORMITORY_DB_VOLUME:-dvgmu_test_dormitory_pgdata}
+    name: ${DORMITORY_DB_VOLUME:-dvgmu_prod_dormitory_pgdata}
