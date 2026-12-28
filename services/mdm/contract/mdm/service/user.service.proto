@@ -14,6 +14,7 @@ import "google/protobuf/timestamp.proto";
 service UserService {
   rpc UserFetch(UserFetchRequest) returns (UserFetchResponse);
   rpc UserFetchByID(UserFetchByIDRequest) returns (UserFetchByIDResponse);
+  rpc UserFetchByUUID(UserFetchByUUIDRequest) returns (UserFetchByUUIDResponse);
   rpc UserFetchByIDs(UserFetchByIDsRequest) returns (UserFetchByIDsResponse);
   rpc UserFullFetchByID(UserFullFetchByIDRequest) returns (UserFullFetchByIDResponse);
   rpc UserSearch(UserSearchRequest) returns (UserSearchResponse);
@@ -26,6 +27,7 @@ service UserService {
   rpc UserPermissionsSet(UserPermissionsSetRequest) returns (UserPermissionsSetResponse);
   rpc UserPermissionGroupsSet(UserPermissionGroupsSetRequest) returns (UserPermissionGroupsSetResponse);
   rpc PermissionGroupsFetch(PermissionGroupsFetchRequest) returns (PermissionGroupsFetchResponse);
+  rpc PermissionGroupMembersFetch(PermissionGroupMembersFetchRequest) returns (PermissionGroupMembersFetchResponse);
   rpc PermissionGroupSave(PermissionGroupSaveRequest) returns (PermissionGroupSaveResponse);
   rpc PermissionGroupDelete(PermissionGroupDeleteRequest) returns (PermissionGroupDeleteResponse);
   rpc StudentFetchByUserID(StudentFetchByUserIDRequest) returns (StudentFetchByUserIDResponse);
@@ -34,6 +36,7 @@ service UserService {
   rpc DormitoryUpsert(DormitoryUpsertRequest) returns (DormitoryUpsertResponse);
   rpc DormitoryFetchByUserIDs(DormitoryFetchByUserIDsRequest) returns (DormitoryFetchByUserIDsResponse);
   rpc EmployeeFetchByUserID(EmployeeFetchByUserIDRequest) returns (EmployeeFetchByUserIDResponse);
+  rpc EmployeeDirectoryFetch(EmployeeDirectoryFetchRequest) returns (EmployeeDirectoryFetchResponse);
   rpc EmployeeUpsert(EmployeeUpsertRequest) returns (EmployeeUpsertResponse);
   rpc EmployeeOrganizationFetch(EmployeeOrganizationFetchRequest) returns (EmployeeOrganizationFetchResponse);
   rpc EmployeeDepartmentSave(EmployeeDepartmentSaveRequest) returns (EmployeeDepartmentSaveResponse);
@@ -46,6 +49,8 @@ message UserFetchResponse { repeated contract.entity.User users = 1; }
 
 message UserFetchByIDRequest { int64 id = 1; }
 message UserFetchByIDResponse { contract.entity.User user = 1; }
+message UserFetchByUUIDRequest { string uuid = 1; }
+message UserFetchByUUIDResponse { contract.entity.User user = 1; }
 message UserFetchByIDsRequest { repeated int64 ids = 1; }
 message UserFetchByIDsResponse { repeated contract.entity.User users = 1; }
 message UserFullFetchByIDRequest { int64 id = 1; }
@@ -122,6 +127,8 @@ message UserPermissionGroupsSetRequest { int64 user_id = 1; repeated int64 group
 message UserPermissionGroupsSetResponse { contract.entity.User user = 1; }
 message PermissionGroupsFetchRequest {}
 message PermissionGroupsFetchResponse { repeated contract.entity.PermissionGroup groups = 1; }
+message PermissionGroupMembersFetchRequest { int64 group_id = 1; }
+message PermissionGroupMembersFetchResponse { bool found = 1; repeated string user_uuids = 2; }
 message PermissionGroupSaveRequest {
   int64 id = 1;
   string name = 2;
@@ -157,6 +164,9 @@ message DormitoryFetchByUserIDsRequest { repeated int64 user_ids = 1; }
 message DormitoryFetchByUserIDsResponse { repeated contract.entity.Dormitory dormitories = 1; }
 message EmployeeFetchByUserIDRequest { int64 user_id = 1; }
 message EmployeeFetchByUserIDResponse { contract.entity.Employee employee = 1; }
+message EmployeeDirectoryFetchRequest { int64 after_user_id = 1; int32 limit = 2; int64 department_id = 3; string user_uuid = 4; }
+message EmployeeDirectoryEntry { int64 user_id = 1; string user_uuid = 2; string full_name = 3; repeated int64 department_ids = 4; }
+message EmployeeDirectoryFetchResponse { repeated EmployeeDirectoryEntry employees = 1; int64 next_after_user_id = 2; }
 message EmployeeUpsertRequest {
   int64 user_id = 1;
   int64 position_id = 2;

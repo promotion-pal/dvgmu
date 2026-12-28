@@ -13,6 +13,9 @@ FILE_COMPOSE := docker compose --env-file .env -f services/file/docker-compose.d
 ANALYTICS_COMPOSE := docker compose --env-file .env -f services/analytics/docker-compose.dev.yml
 CONTROL_COMPOSE := docker compose --env-file .env -f services/control/docker-compose.dev.yml
 PURCHASE_COMPOSE := docker compose --env-file .env -f services/purchase/docker-compose.dev.yml
+FACILITIES_COMPOSE := docker compose --env-file .env -f services/facilities/docker-compose.dev.yml
+SCHEDULA_COMPOSE := docker compose --env-file .env -f services/schedula/docker-compose.dev.yml
+TASKS_COMPOSE := docker compose --env-file .env -f services/tasks/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
@@ -28,6 +31,9 @@ dev:
 	@$(TEST_COMPOSE) up -d --build
 	@$(AUTH_COMPOSE) up -d --build
 	@$(PURCHASE_COMPOSE) up -d --build
+	@$(FACILITIES_COMPOSE) up -d --build
+	@$(SCHEDULA_COMPOSE) up -d --build
+	@$(TASKS_COMPOSE) up -d --build
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
 	@$(FILE_COMPOSE) up -d --build
@@ -42,6 +48,9 @@ dev-stop:
 	@$(AUTH_COMPOSE) down
 	@$(GATEWAY_COMPOSE) down
 	@$(PURCHASE_COMPOSE) down
+	@$(SCHEDULA_COMPOSE) down
+	@$(TASKS_COMPOSE) down
+	@$(FACILITIES_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
 	@$(FILE_COMPOSE) down
 	@$(CONTROL_COMPOSE) down
@@ -64,6 +73,9 @@ prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/facilities/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/schedula/docker-compose.yml up -d --build
+	@$(PROD_COMPOSE) -f services/tasks/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/test/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
@@ -82,6 +94,9 @@ update:
 prod-down:
 	@$(LK_PROD_COMPOSE) down
 	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/schedula/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/tasks/docker-compose.yml down
+	@$(PROD_COMPOSE) -f services/facilities/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/purchase/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
 	@$(PROD_COMPOSE) -f services/test/docker-compose.yml down

@@ -39,9 +39,18 @@
 }
 
 .portal-sidebar[data-collapsed="true"] .portal-nav-row {
+  width: 2rem;
+  min-height: 2rem;
+  height: 2rem;
+  margin-inline: auto;
   justify-content: center;
   gap: 0;
-  padding-inline: 0;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+}
+
+.portal-sidebar[data-collapsed="true"] .portal-group-children {
+  display: none;
 }
 
 .portal-sidebar[data-collapsed="true"] .portal-account-button {
@@ -431,6 +440,8 @@ button.portal-nav-row {
   margin-left: auto;
 }
 
+.portal-header-actions .choice-dropdown-trigger + .choice-dropdown-trigger { margin-inline-start: 0.375rem; }
+
 .portal-theme-indicator {
   display: none;
 }
@@ -561,14 +572,64 @@ button.portal-nav-row {
 
 .portal-account-panel {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.875rem;
 }
 
-.portal-account-panel p {
-  margin: 0 0 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-weight: 650;
+.portal-account-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #e1e7f0;
+  border-radius: 1rem;
+  background: #f7f9fc;
+  padding: 0.875rem;
 }
+
+.portal-account-identity > span {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid #dfe5f2;
+  border-radius: 0.875rem;
+  background: #edf1fb;
+  color: #243b94;
+}
+
+.portal-account-identity > span svg { width: 1.25rem; height: 1.25rem; }
+.portal-account-identity > div { display: grid; min-width: 0; gap: 0.15rem; }
+.portal-account-identity small { color: #718099; font-size: 0.75rem; }
+.portal-account-identity strong { overflow-wrap: anywhere; color: #17233a; font-size: 0.9375rem; font-weight: 650; line-height: 1.4; }
+.portal-account-actions { display: grid; gap: 0.5rem; }
+.portal-account-action {
+  display: flex;
+  min-height: 3rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #e1e7f0;
+  border-radius: 0.875rem;
+  background: #fff;
+  padding: 0.625rem 0.75rem;
+  color: #24324a;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 550;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.portal-account-action > svg { width: 1.125rem; height: 1.125rem; flex: none; color: #243b94; }
+.portal-account-action > span { min-width: 0; flex: 1; }
+.portal-account-action > svg:last-child:not(:first-child) { width: 1rem; height: 1rem; color: #74839b; }
+.portal-account-action:hover { border-color: #cbd6e8; background: #f6f8fc; color: #14227e; }
+.portal-account-action-logout { color: #8d3434; }
+.portal-account-action-logout > svg { color: #a83b3b; }
+.portal-account-action-logout:hover { border-color: #f0caca; background: #fff7f7; color: #8d2020; }
+.portal-account-action-logout:hover > svg { color: #8d2020; }
 
 @media (max-width: 767px) {
   .portal-sidebar {
@@ -678,6 +739,17 @@ button.portal-nav-row {
 :where(html.dark) .portal-dialog-empty {
   color: #aab5c8;
 }
+
+:where(html.dark) .portal-account-identity { border-color: #354154; background: #1b2636; }
+:where(html.dark) .portal-account-identity > span { border-color: #3a4b64; background: #273550; color: #aabaff; }
+:where(html.dark) .portal-account-identity small { color: #aab5c8; }
+:where(html.dark) .portal-account-identity strong { color: #edf2fa; }
+:where(html.dark) .portal-account-action { border-color: #354154; background: #151f2f; color: #edf2fa; }
+:where(html.dark) .portal-account-action > svg { color: #aabaff; }
+:where(html.dark) .portal-account-action:hover { border-color: #465777; background: #283448; color: #fff; }
+:where(html.dark) .portal-account-action-logout { color: #ffc1ba; }
+:where(html.dark) .portal-account-action-logout > svg { color: #ffc1ba; }
+:where(html.dark) .portal-account-action-logout:hover { border-color: #74494b; background: #38252d; color: #ffe0dc; }
 
 :where(html.dark) .portal-sidebar-footer,
 :where(html.dark) .portal-group-children {

@@ -1,0 +1,70 @@
+.common-modal-content {
+  position: fixed;
+  border-color: #d6dfec;
+  border-radius: 1.375rem;
+  background: #fff;
+  color: #17233a;
+  box-shadow: 0 28px 80px -28px rgb(15 23 42 / 42%), 0 8px 20px rgb(15 23 42 / 10%);
+}
+.common-modal-content::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0.75rem auto auto 1.5rem;
+  width: 3.25rem;
+  height: 0.2rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #14227e, #8ca4ff);
+  content: "";
+  pointer-events: none;
+}
+.common-modal-header {
+  min-width: 0;
+  padding: 0.5rem 2.5rem 0.875rem 0;
+  border-bottom: 1px solid #e8edf4;
+}
+.common-modal-title {
+  color: #14213b;
+  font-size: 1.2rem;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+.common-modal-description { margin-top: 0.125rem; color: #687993; line-height: 1.5; }
+.common-modal-body { min-width: 0; color: #25334b; }
+.common-modal-content > button {
+  top: 1rem;
+  right: 1rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #718099;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.common-modal-content > button:hover { border-color: #e0e6ef; background: #f3f6fa; color: #14227e; }
+.common-modal-content > button:focus-visible { outline: 2px solid #14227e; outline-offset: 2px; }
+.common-modal-body form > div:last-child { gap: 0.625rem; }
+.common-modal-body [data-slot="button"] { min-height: 2.75rem; border-radius: 0.875rem; font-weight: 600; }
+.common-modal-body [data-slot="button"][data-variant="default"] { border-color: #14227e; background: #14227e; color: #fff; }
+.common-modal-body [data-slot="button"][data-variant="default"]:hover:not(:disabled) { background: #0e1a67; }
+.common-modal-body [data-slot="button"][data-variant="outline"] { border-color: #cdd7e6; background: #fff; color: #25334b; }
+.common-modal-body [data-slot="button"][data-variant="outline"]:hover:not(:disabled) { background: #f3f6fa; }
+.common-modal-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 0.75rem; }
+.common-modal-body :is(input, select, textarea):focus-visible { outline: 2px solid #233a9a; outline-offset: 1px; }
+
+html.dark .common-modal-content { border-color: #344760; background: #111f32; color: #e4ecf7; box-shadow: 0 28px 80px -28px rgb(0 0 0 / 72%), 0 8px 20px rgb(0 0 0 / 28%); }
+html.dark .common-modal-header { border-color: #293b53; }
+html.dark .common-modal-title { color: #f4f7fc; }
+html.dark .common-modal-description { color: #adbed4; }
+html.dark .common-modal-body { color: #d5dfed; }
+html.dark .common-modal-content > button { color: #b7c5d8; }
+html.dark .common-modal-content > button:hover { border-color: #394e69; background: #1b2b42; color: #e1e9ff; }
+html.dark .common-modal-content > button:focus-visible { outline-color: #9fb3ff; }
+html.dark .common-modal-body [data-slot="button"][data-variant="default"] { border-color: #354a9e; background: #354a9e; }
+html.dark .common-modal-body [data-slot="button"][data-variant="default"]:hover:not(:disabled) { background: #4058b5; }
+html.dark .common-modal-body [data-slot="button"][data-variant="outline"] { border-color: #3b506b; background: #132137; color: #dce5f2; }
+html.dark .common-modal-body [data-slot="button"][data-variant="outline"]:hover:not(:disabled) { background: #1b2b42; }
+
+@media (prefers-reduced-motion: reduce) {
+  .common-modal-content > button { transition: none; }
+}

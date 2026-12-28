@@ -10,20 +10,22 @@ import (
 )
 
 type Employee struct {
-	ID          int64                   `gorm:"primaryKey;autoIncrement"`
-	UserID      int64                   `gorm:"not null;uniqueIndex"`
-	PositionID  int64                   `gorm:"-"`
-	Status      enum.UserEmployeeStatus `gorm:"not null"`
-	Appointments []EmployeeAppointment  `gorm:"foreignKey:EmployeeID"`
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID           int64                   `gorm:"primaryKey;autoIncrement"`
+	UserID       int64                   `gorm:"not null;uniqueIndex"`
+	PositionID   int64                   `gorm:"-"`
+	Status       enum.UserEmployeeStatus `gorm:"not null"`
+	Appointments []EmployeeAppointment   `gorm:"foreignKey:EmployeeID"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 func (Employee) TableName() string { return "employees" }
 
 func (e *Employee) ToProto() *entity.Employee {
 	out := &entity.Employee{Id: e.ID, UserId: e.UserID, Status: e.Status, CreatedAt: timestamppb.New(e.CreatedAt), UpdatedAt: timestamppb.New(e.UpdatedAt)}
-	for i := range e.Appointments { out.Appointments = append(out.Appointments, e.Appointments[i].ToProto()) }
+	for i := range e.Appointments {
+		out.Appointments = append(out.Appointments, e.Appointments[i].ToProto())
+	}
 	return out
 }
 
@@ -68,35 +70,45 @@ func (s *EmployeeSector) ToProto() *entity.EmployeeSector {
 }
 
 type EmployeePosition struct {
-	ID               int64          `gorm:"primaryKey;autoIncrement"`
-	SectorID         int64          `gorm:"not null;uniqueIndex:idx_employee_position"`
-	Name             string         `gorm:"size:255;not null;uniqueIndex:idx_employee_position"`
-	PlannedWorkload  float64        `gorm:"type:numeric(9,3);not null;default:0"`
-	VacantWorkload   float64        `gorm:"type:numeric(9,3);not null;default:0"`
-	FilledWorkload   float64        `gorm:"type:numeric(9,3);not null;default:0"`
-	Sector           EmployeeSector `gorm:"foreignKey:SectorID"`
+	ID              int64          `gorm:"primaryKey;autoIncrement"`
+	SectorID        int64          `gorm:"not null;uniqueIndex:idx_employee_position"`
+	Name            string         `gorm:"size:255;not null;uniqueIndex:idx_employee_position"`
+	PlannedWorkload float64        `gorm:"type:numeric(9,3);not null;default:0"`
+	VacantWorkload  float64        `gorm:"type:numeric(9,3);not null;default:0"`
+	FilledWorkload  float64        `gorm:"type:numeric(9,3);not null;default:0"`
+	Sector          EmployeeSector `gorm:"foreignKey:SectorID"`
 }
 
 func (EmployeePosition) TableName() string { return "employee_positions" }
 func (p *EmployeePosition) ToProto() *entity.EmployeePosition {
-	return &entity.EmployeePosition{Id: p.ID, SectorId: p.SectorID, Name: p.Name, PlannedWorkload:p.PlannedWorkload, VacantWorkload:p.VacantWorkload, FilledWorkload:p.FilledWorkload}
+	return &entity.EmployeePosition{Id: p.ID, SectorId: p.SectorID, Name: p.Name, PlannedWorkload: p.PlannedWorkload, VacantWorkload: p.VacantWorkload, FilledWorkload: p.FilledWorkload}
 }
 
 type EmployeeAppointment struct {
-	ID int64 `gorm:"primaryKey;autoIncrement"`
-	EmployeeID int64 `gorm:"not null;index"`
-	PositionID int64 `gorm:"not null;index"`
-	Position EmployeePosition `gorm:"foreignKey:PositionID"`
-	Workload float64 `gorm:"type:numeric(9,3);not null;default:0"`
-	EmploymentStatus string `gorm:"size:160;not null;default:''"`
-	SourceDetails string `gorm:"size:500;not null;default:''"`
-	SourceRow *int `gorm:"uniqueIndex"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID               int64            `gorm:"primaryKey;autoIncrement"`
+	EmployeeID       int64            `gorm:"not null;index"`
+	PositionID       int64            `gorm:"not null;index"`
+	Position         EmployeePosition `gorm:"foreignKey:PositionID"`
+	Workload         float64          `gorm:"type:numeric(9,3);not null;default:0"`
+	EmploymentStatus string           `gorm:"size:160;not null;default:''"`
+	SourceDetails    string           `gorm:"size:500;not null;default:''"`
+	SourceRow        *int             `gorm:"uniqueIndex"`
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
+
+type EmployeeDirectoryEntry struct {
+	UserID        int64
+	UUID          string
+	FullName      string
+	DepartmentIDs []int64
+}
+
 func (EmployeeAppointment) TableName() string { return "employee_appointments" }
 func (a *EmployeeAppointment) ToProto() *entity.EmployeeAppointment {
-	out:=&entity.EmployeeAppointment{Id:a.ID,PositionId:a.PositionID,Workload:a.Workload,EmploymentStatus:a.EmploymentStatus,SourceDetails:a.SourceDetails}
-	if a.SourceRow!=nil { out.SourceRow=int32(*a.SourceRow) }
+	out := &entity.EmployeeAppointment{Id: a.ID, PositionId: a.PositionID, Workload: a.Workload, EmploymentStatus: a.EmploymentStatus, SourceDetails: a.SourceDetails}
+	if a.SourceRow != nil {
+		out.SourceRow = int32(*a.SourceRow)
+	}
 	return out
 }

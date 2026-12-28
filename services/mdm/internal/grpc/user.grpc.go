@@ -49,6 +49,25 @@ func (c *UserController) EmployeeFetchByUserID(ctx context.Context, req *connect
 	return connect.NewResponse(response), nil
 }
 
+func (c *UserController) EmployeeDirectoryFetch(ctx context.Context, req *connect.Request[servicepb.EmployeeDirectoryFetchRequest]) (*connect.Response[servicepb.EmployeeDirectoryFetchResponse], error) {
+	internal := req.Header().Get("X-Internal-Service-Token")
+	if c.internalServiceToken == "" || subtle.ConstantTimeCompare([]byte(internal), []byte(c.internalServiceToken)) != 1 {
+		if err := c.authorizeAnyPermission(req.Header(), enum.UserPermission_USER_PERMISSION_SCHEDULE_DRAFTS, enum.UserPermission_USER_PERMISSION_SCHEDULE_ASSIGNMENTS); err != nil {
+			return nil, err
+		}
+	}
+	items, err := c.employees.Directory(ctx, req.Msg.GetAfterUserId(), int(req.Msg.GetLimit()), req.Msg.GetDepartmentId(), req.Msg.GetUserUuid())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	response := &servicepb.EmployeeDirectoryFetchResponse{Employees: make([]*servicepb.EmployeeDirectoryEntry, 0, len(items))}
+	for _, item := range items {
+		response.Employees = append(response.Employees, &servicepb.EmployeeDirectoryEntry{UserId: item.UserID, UserUuid: item.UUID, FullName: item.FullName, DepartmentIds: item.DepartmentIDs})
+		response.NextAfterUserId = item.UserID
+	}
+	return connect.NewResponse(response), nil
+}
+
 func (c *UserController) EmployeeUpsert(ctx context.Context, req *connect.Request[servicepb.EmployeeUpsertRequest]) (*connect.Response[servicepb.EmployeeUpsertResponse], error) {
 	if err := c.authorize(req.Header(), 0, true, false); err != nil {
 		return nil, err
@@ -227,6 +246,17 @@ func (c *UserController) UserFetchByID(ctx context.Context, req *connect.Request
 	return connect.NewResponse(&servicepb.UserFetchByIDResponse{User: user.ToProto()}), nil
 }
 
+func (c *UserController) UserFetchByUUID(ctx context.Context, req *connect.Request[servicepb.UserFetchByUUIDRequest]) (*connect.Response[servicepb.UserFetchByUUIDResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	user, err := c.service.FetchByUUID(ctx, req.Msg.GetUuid())
+	if err != nil {
+		return nil, userError(err)
+	}
+	return connect.NewResponse(&servicepb.UserFetchByUUIDResponse{User: user.ToProto()}), nil
+}
+
 func (c *UserController) UserFetchByIDs(ctx context.Context, req *connect.Request[servicepb.UserFetchByIDsRequest]) (*connect.Response[servicepb.UserFetchByIDsResponse], error) {
 	if err := c.authorize(req.Header(), 0, false, true); err != nil {
 		return nil, err
@@ -313,6 +343,10 @@ func (c *UserController) StudentGroupMembersList(ctx context.Context, req *conne
 }
 
 func (c *UserController) authorizeAnyPermission(header http.Header, permissions ...enum.UserPermission) error {
+	internal := header.Get("X-Internal-Service-Token")
+	if c.internalServiceToken != "" && subtle.ConstantTimeCompare([]byte(internal), []byte(c.internalServiceToken)) == 1 {
+		return nil
+	}
 	if err := c.authorize(header, 0, false, false); err != nil {
 		return err
 	}
@@ -452,6 +486,17 @@ func (c *UserController) PermissionGroupsFetch(ctx context.Context, req *connect
 		response.Groups = append(response.Groups, groups[i].ToProto())
 	}
 	return connect.NewResponse(response), nil
+}
+
+func (c *UserController) PermissionGroupMembersFetch(ctx context.Context, req *connect.Request[servicepb.PermissionGroupMembersFetchRequest]) (*connect.Response[servicepb.PermissionGroupMembersFetchResponse], error) {
+	if err := c.authorize(req.Header(), 0, false, true); err != nil {
+		return nil, err
+	}
+	found, userUUIDs, err := c.service.PermissionGroupMembersFetch(ctx, req.Msg.GetGroupId())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&servicepb.PermissionGroupMembersFetchResponse{Found: found, UserUuids: userUUIDs}), nil
 }
 
 func (c *UserController) PermissionGroupSave(ctx context.Context, req *connect.Request[servicepb.PermissionGroupSaveRequest]) (*connect.Response[servicepb.PermissionGroupSaveResponse], error) {

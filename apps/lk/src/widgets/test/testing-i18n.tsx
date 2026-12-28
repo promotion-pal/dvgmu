@@ -148,9 +148,9 @@ const languageOptions = [
   { value: "zh", label: "中文" },
 ] as const;
 
-export function TestingLanguageControl() {
+export function TestingLanguageControl({ compact = false }: { compact?: boolean } = {}) {
   const { language, setLanguage, t } = useTestingLanguage();
-  return <ChoiceDropdown<TestingLanguage> label={t("language")} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
+  return <ChoiceDropdown<TestingLanguage> compact={compact} label={t("language")} value={language} options={languageOptions} icon={<Globe className="size-4" />} onChange={setLanguage} />;
 }
 
 export const LanguageControl = TestingLanguageControl;

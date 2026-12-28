@@ -11,5 +11,5 @@ const options = [
 export function ThemeMenu() {
   const theme = useThemePreference();
   const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
-  return <ChoiceDropdown<ThemePreference> label="Тема оформления" value={theme} options={options} icon={<Icon className="size-4" />} onChange={setThemePreference} />;
+  return <ChoiceDropdown<ThemePreference> compact label="Тема оформления" value={theme} options={options} icon={<Icon className="size-4" />} onChange={setThemePreference} />;
 }

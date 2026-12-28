@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, GraduationCap, UserRound, BriefcaseBusiness } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, GraduationCap, UserRound, BriefcaseBusiness } from "lucide-react";
 import { useUserProvider } from "@/widgets/session";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/shared/ui/card";
@@ -14,6 +14,7 @@ export function LoginPage() {
   const [identityType, setIdentityType] = useState<IdentityType | null>(null);
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -21,6 +22,7 @@ export function LoginPage() {
     setIdentityType(type);
     setLoginValue("");
     setPassword("");
+    setShowPassword(false);
     setError("");
   };
 
@@ -28,6 +30,7 @@ export function LoginPage() {
     setIdentityType(null);
     setLoginValue("");
     setPassword("");
+    setShowPassword(false);
     setError("");
   };
 
@@ -49,31 +52,36 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <div className="login-language"><LanguageControl /></div>
-      <Card className="login-card w-full max-w-md" size="lg">
-        <CardHeader className="login-card-header">
-          <span className="login-brand-mark" aria-hidden="true"><GraduationCap /></span>
-          <div className="login-heading-copy">
-            <h1 className="text-2xl font-semibold text-slate-900">Вход в личный кабинет</h1>
-            <CardDescription>{identityType ? (isEmployee ? "Войди с рабочей учётной записью университета." : "Войди с учётной записью студента.") : "Выбери, как ты входишь в личный кабинет."}</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="login-card-content">
-          {!identityType ? (
-            <div className="login-identity-options" aria-label="Кто входит в личный кабинет">
-              <button className="login-identity-option" onClick={() => selectIdentity("employee")} type="button">
-                <BriefcaseBusiness aria-hidden="true" />
-                <span><strong>Сотрудник</strong><small>Вход по рабочей почте</small></span>
-              </button>
-              <button className="login-identity-option" onClick={() => selectIdentity("student")} type="button">
-                <UserRound aria-hidden="true" />
-                <span><strong>Студент</strong><small>Вход по номеру зачётной книжки</small></span>
-              </button>
+      <div className="login-panel">
+        {identityType && (
+          <button className="login-identity-back" onClick={backToIdentitySelection} type="button">
+            <ArrowLeft aria-hidden="true" />
+            <span>К выбору типа входа</span>
+          </button>
+        )}
+        <Card className="login-card w-full" size="lg">
+          <CardHeader className="login-card-header">
+            <span className="login-brand-mark" aria-hidden="true">
+              {identityType === "employee" ? <BriefcaseBusiness /> : identityType === "student" ? <UserRound /> : <GraduationCap />}
+            </span>
+            <div className="login-heading-copy">
+              <h1 className="text-2xl font-semibold text-slate-900">Вход в личный кабинет</h1>
+                {!identityType && <CardDescription>Выбери, как ты входишь в личный кабинет.</CardDescription>}
             </div>
-          ) : (
-            <>
-              <button className="login-identity-back" onClick={backToIdentitySelection} type="button">
-                <ArrowLeft aria-hidden="true" /> Назад к выбору
-              </button>
+          </CardHeader>
+          <CardContent className="login-card-content">
+            {!identityType ? (
+              <div className="login-identity-options" aria-label="Кто входит в личный кабинет">
+                <button className="login-identity-option" onClick={() => selectIdentity("employee")} type="button">
+                  <BriefcaseBusiness aria-hidden="true" />
+                  <span><strong>Сотрудник</strong><small>Вход по рабочей почте</small></span>
+                </button>
+                <button className="login-identity-option" onClick={() => selectIdentity("student")} type="button">
+                  <UserRound aria-hidden="true" />
+                  <span><strong>Студент</strong><small>Вход по номеру зачётной книжки</small></span>
+                </button>
+              </div>
+            ) : (
               <form className="login-form" onSubmit={submit}>
                 <label className="login-label text-sm font-medium">
                   {isEmployee ? "Рабочая почта" : "Номер зачётной книжки"}
@@ -89,25 +97,36 @@ export function LoginPage() {
                 </label>
                 <label className="login-label text-sm font-medium">
                   Пароль
-                  <input
-                    autoComplete="current-password"
-                    className="login-input h-10 w-full rounded-md border border-slate-300 bg-white px-3 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Введите пароль"
-                    required
-                    type="password"
-                    value={password}
-                  />
+                  <span className="login-password-field">
+                    <input
+                      autoComplete="current-password"
+                      className="login-input h-10 w-full rounded-md border border-slate-300 bg-white px-3 outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Введите пароль"
+                      required
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                    />
+                    <button
+                      aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                      aria-pressed={showPassword}
+                      className="login-password-toggle"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      type="button"
+                    >
+                      {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    </button>
+                  </span>
                 </label>
                 {(error || providerError?.message) && <p className="text-sm text-red-700" role="alert">{error || providerError?.message}</p>}
                 <Button className="login-submit h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:bg-slate-400" disabled={loading} type="submit">
                   {loading ? "Вход…" : "Войти"}
                 </Button>
               </form>
-            </>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

@@ -1,0 +1,54 @@
+.tasks-dictionary-table :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+.tasks-dictionary-table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+@container page (width < 45rem) {
+  .tasks-dictionary-table,
+  .tasks-dictionary-table tbody,
+  .tasks-dictionary-table tbody tr {
+    display: block;
+    width: 100%;
+  }
+
+  .tasks-dictionary-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tasks-dictionary-table tbody tr {
+    padding: 0.75rem;
+  }
+
+  .tasks-dictionary-table tbody td {
+    display: grid;
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    padding: 0.25rem 0;
+  }
+
+  .tasks-dictionary-table td:not(:first-child)::before {
+    color: var(--muted-foreground);
+    content: attr(data-label);
+  }
+
+  .tasks-dictionary-table td:last-child > div {
+    justify-content: flex-start;
+  }
+}
+
+@container page (24rem <= width < 45rem) {
+  .tasks-dictionary-table tbody td:not(:first-child) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+  }
+}

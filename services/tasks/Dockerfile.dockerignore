@@ -1,0 +1,11 @@
+*
+!packages/
+!packages/go/
+!packages/go/**
+!services/
+!services/tasks/
+!services/tasks/**
+**/.git
+**/.env
+**/.env.*
+**/node_modules

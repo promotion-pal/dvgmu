@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { X } from "lucide-react";
+import { ClipboardList, X } from "lucide-react";
 import { Pagination } from "@/shared/components/pagination/pagination";
 import { useTestingLanguage } from "@/widgets/test/testing-i18n";
 
@@ -41,7 +41,7 @@ export function KPI({ label, value }: { label: string; value: string }) {
 
 export function EmptyPanel({ title, description }: { title: string; description: string }) {
   const { tr } = useTestingLanguage();
-  return <div className="rounded-xl bg-white px-4 py-6 text-center"><h2 className="m-0 text-sm font-semibold text-slate-900">{tr(title)}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{tr(description)}</p></div>;
+  return <div className="testing-empty-panel" role="status"><span aria-hidden="true" className="testing-empty-icon"><ClipboardList className="size-5" /></span><div><h2 className="m-0 text-sm font-semibold text-slate-900">{tr(title)}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{tr(description)}</p></div></div>;
 }
 
 export function questionNumber(index: number, padded: boolean) {

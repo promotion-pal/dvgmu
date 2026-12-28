@@ -81,7 +81,14 @@ export function DormitoryView({
   const floorIsTaken = occupiedDutyDates.includes(dutyDate);
   const occupiedDutyDatesKey = occupiedDutyDates.join("|");
   const managedFloor = roomFloor(Number(selectedUser?.dormitory?.room));
-  const managedOccupiedDates = calendar.filter((slot) => slot.floor === managedFloor && slot.building === selectedUser?.dormitory?.building).map((slot) => dateKey(slot.dutyDate));
+  const managedBuilding = selectedUser?.dormitory?.building;
+  const managedOccupiedDates = managedBuilding === undefined ? [] : canViewRegistrations
+    ? managedRegistrations
+      .filter((view) => view.dormitory?.building === managedBuilding && roomFloor(Number(view.dormitory?.room)) === managedFloor)
+      .map((view) => dateKey(view.registration?.dutyDate))
+    : calendar
+      .filter((slot) => slot.floor === managedFloor && slot.building === managedBuilding)
+      .map((slot) => dateKey(slot.dutyDate));
   const editFloor = roomFloor(Number(editingRegistration?.dormitory?.room));
   const currentEditDate = dateKey(editingRegistration?.registration?.dutyDate);
   const editOccupiedDates = calendar.filter((slot) => slot.floor === editFloor && slot.building === editingRegistration?.dormitory?.building).map((slot) => dateKey(slot.dutyDate)).filter((key) => key !== currentEditDate);
@@ -176,7 +183,7 @@ export function DormitoryView({
             </div>
           </CardHeader>
           <CardContent className="px-4 pt-3 pb-4 sm:px-5 sm:pt-3 sm:pb-5">
-            <CommonControlState isLoading={calendarLoading || (canViewRegistrations && managedRegistrationsLoading)} isError={calendarError || (canViewRegistrations && managedRegistrationsError)} isEmpty={canViewRegistrations ? visibleManagedRegistrations.length === 0 : calendar.length === 0} error={<CommonServiceError service="общежития" onRetry={() => void reload()} />} empty={<div className="dormitory-schedule-empty"><span className="dormitory-schedule-empty-icon"><CalendarDays aria-hidden="true" /></span><div><p>В этом месяце пока нет записей</p><span>Новые дежурства появятся здесь после назначения.</span></div></div>} styleWrapper="min-h-0">
+            <CommonControlState isLoading={calendarLoading || (canViewRegistrations && managedRegistrationsLoading)} isError={calendarError || (canViewRegistrations && managedRegistrationsError)} isEmpty={canViewRegistrations ? visibleManagedRegistrations.length === 0 : calendar.length === 0} error={<CommonServiceError service="общежития" onRetry={() => void reload()} />} empty={<div className="dormitory-schedule-empty"><span className="dormitory-schedule-empty-icon"><CalendarDays aria-hidden="true" /></span><div><p>На {scheduleMonthLabel} пока нет назначений</p><span>Запись на следующий месяц доступна в блоке «Записаться на дежурство».</span></div></div>} styleWrapper="min-h-0">
               {canViewRegistrations ? <DutyScheduleTable registrations={visibleManagedRegistrations} canEdit={canEdit} canGenerateDocs={canGenerateDocs} openEdit={(value) => { setEditDate(dateKey(value.registration?.dutyDate)); openEdit(value); }} /> :
                 <div className="grid gap-2 sm:grid-cols-2">{calendar.map((slot) => <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3" key={`${slot.building}-${dateKey(slot.dutyDate)}-${slot.floor}`}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><p className="m-0 text-sm font-semibold text-slate-900">{formatDutyDate(slot.dutyDate)}</p><p className="m-0 mt-1 text-xs text-slate-500">Общежитие {slot.building} · этаж {slot.floor} · комната {slot.room}</p></div></div>)}</div>}
             </CommonControlState>
@@ -198,7 +205,7 @@ export function DormitoryView({
             <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
               <CommonControlState isLoading={studentLoading} isError={studentError} isEmpty={!student || !residence} error={<CommonServiceError service="MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
                 <form className="space-y-4" onSubmit={submitDuty}>
-                  <div className={labelClass}><p className="m-0 mb-1.5">Дата дежурства</p><CalendarPicker value={dutyDate} min={dateRange.min} max={dateRange.max} disabledDates={occupiedDutyDates} onChange={setDutyDate} label="Дата дежурства" /></div>
+                  <div className={labelClass}><p className="m-0 mb-1.5">Дата дежурства</p><CalendarPicker value={dutyDate} min={dateRange.min} max={dateRange.max} disabledDates={occupiedDutyDates} onChange={setDutyDate} label="Дата дежурства" /><p className="m-0 mt-2 text-xs leading-5 text-slate-500">Оранжевые даты уже заняты дежурным на вашем этаже. На один этаж в день назначается один человек.</p></div>
                   {residence && <p className="m-0 text-sm text-slate-600">Корпус {residence.building}, комната {residence.room}</p>}
                   {floorIsTaken && <p className="m-0 text-sm text-amber-700" role="status">На доступные даты следующего месяца уже есть дежурные на вашем этаже.</p>}
                   <Button className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500" size="lg" type="submit" disabled={!student || !residence || !dutyDate || floorIsTaken || saving}>{saving ? "Записываю…" : "Записаться"}</Button>

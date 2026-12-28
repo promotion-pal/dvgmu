@@ -38,6 +38,9 @@ const (
 	// UserServiceUserFetchByIDProcedure is the fully-qualified name of the UserService's UserFetchByID
 	// RPC.
 	UserServiceUserFetchByIDProcedure = "/contract.service.UserService/UserFetchByID"
+	// UserServiceUserFetchByUUIDProcedure is the fully-qualified name of the UserService's
+	// UserFetchByUUID RPC.
+	UserServiceUserFetchByUUIDProcedure = "/contract.service.UserService/UserFetchByUUID"
 	// UserServiceUserFetchByIDsProcedure is the fully-qualified name of the UserService's
 	// UserFetchByIDs RPC.
 	UserServiceUserFetchByIDsProcedure = "/contract.service.UserService/UserFetchByIDs"
@@ -71,6 +74,9 @@ const (
 	// UserServicePermissionGroupsFetchProcedure is the fully-qualified name of the UserService's
 	// PermissionGroupsFetch RPC.
 	UserServicePermissionGroupsFetchProcedure = "/contract.service.UserService/PermissionGroupsFetch"
+	// UserServicePermissionGroupMembersFetchProcedure is the fully-qualified name of the UserService's
+	// PermissionGroupMembersFetch RPC.
+	UserServicePermissionGroupMembersFetchProcedure = "/contract.service.UserService/PermissionGroupMembersFetch"
 	// UserServicePermissionGroupSaveProcedure is the fully-qualified name of the UserService's
 	// PermissionGroupSave RPC.
 	UserServicePermissionGroupSaveProcedure = "/contract.service.UserService/PermissionGroupSave"
@@ -95,6 +101,9 @@ const (
 	// UserServiceEmployeeFetchByUserIDProcedure is the fully-qualified name of the UserService's
 	// EmployeeFetchByUserID RPC.
 	UserServiceEmployeeFetchByUserIDProcedure = "/contract.service.UserService/EmployeeFetchByUserID"
+	// UserServiceEmployeeDirectoryFetchProcedure is the fully-qualified name of the UserService's
+	// EmployeeDirectoryFetch RPC.
+	UserServiceEmployeeDirectoryFetchProcedure = "/contract.service.UserService/EmployeeDirectoryFetch"
 	// UserServiceEmployeeUpsertProcedure is the fully-qualified name of the UserService's
 	// EmployeeUpsert RPC.
 	UserServiceEmployeeUpsertProcedure = "/contract.service.UserService/EmployeeUpsert"
@@ -116,6 +125,7 @@ const (
 type UserServiceClient interface {
 	UserFetch(context.Context, *connect.Request[service.UserFetchRequest]) (*connect.Response[service.UserFetchResponse], error)
 	UserFetchByID(context.Context, *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error)
+	UserFetchByUUID(context.Context, *connect.Request[service.UserFetchByUUIDRequest]) (*connect.Response[service.UserFetchByUUIDResponse], error)
 	UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error)
 	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
@@ -128,6 +138,7 @@ type UserServiceClient interface {
 	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
 	UserPermissionGroupsSet(context.Context, *connect.Request[service.UserPermissionGroupsSetRequest]) (*connect.Response[service.UserPermissionGroupsSetResponse], error)
 	PermissionGroupsFetch(context.Context, *connect.Request[service.PermissionGroupsFetchRequest]) (*connect.Response[service.PermissionGroupsFetchResponse], error)
+	PermissionGroupMembersFetch(context.Context, *connect.Request[service.PermissionGroupMembersFetchRequest]) (*connect.Response[service.PermissionGroupMembersFetchResponse], error)
 	PermissionGroupSave(context.Context, *connect.Request[service.PermissionGroupSaveRequest]) (*connect.Response[service.PermissionGroupSaveResponse], error)
 	PermissionGroupDelete(context.Context, *connect.Request[service.PermissionGroupDeleteRequest]) (*connect.Response[service.PermissionGroupDeleteResponse], error)
 	StudentFetchByUserID(context.Context, *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error)
@@ -136,6 +147,7 @@ type UserServiceClient interface {
 	DormitoryUpsert(context.Context, *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error)
 	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
 	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
+	EmployeeDirectoryFetch(context.Context, *connect.Request[service.EmployeeDirectoryFetchRequest]) (*connect.Response[service.EmployeeDirectoryFetchResponse], error)
 	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
 	EmployeeOrganizationFetch(context.Context, *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error)
 	EmployeeDepartmentSave(context.Context, *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error)
@@ -164,6 +176,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+UserServiceUserFetchByIDProcedure,
 			connect.WithSchema(userServiceMethods.ByName("UserFetchByID")),
+			connect.WithClientOptions(opts...),
+		),
+		userFetchByUUID: connect.NewClient[service.UserFetchByUUIDRequest, service.UserFetchByUUIDResponse](
+			httpClient,
+			baseURL+UserServiceUserFetchByUUIDProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UserFetchByUUID")),
 			connect.WithClientOptions(opts...),
 		),
 		userFetchByIDs: connect.NewClient[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse](
@@ -238,6 +256,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("PermissionGroupsFetch")),
 			connect.WithClientOptions(opts...),
 		),
+		permissionGroupMembersFetch: connect.NewClient[service.PermissionGroupMembersFetchRequest, service.PermissionGroupMembersFetchResponse](
+			httpClient,
+			baseURL+UserServicePermissionGroupMembersFetchProcedure,
+			connect.WithSchema(userServiceMethods.ByName("PermissionGroupMembersFetch")),
+			connect.WithClientOptions(opts...),
+		),
 		permissionGroupSave: connect.NewClient[service.PermissionGroupSaveRequest, service.PermissionGroupSaveResponse](
 			httpClient,
 			baseURL+UserServicePermissionGroupSaveProcedure,
@@ -286,6 +310,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("EmployeeFetchByUserID")),
 			connect.WithClientOptions(opts...),
 		),
+		employeeDirectoryFetch: connect.NewClient[service.EmployeeDirectoryFetchRequest, service.EmployeeDirectoryFetchResponse](
+			httpClient,
+			baseURL+UserServiceEmployeeDirectoryFetchProcedure,
+			connect.WithSchema(userServiceMethods.ByName("EmployeeDirectoryFetch")),
+			connect.WithClientOptions(opts...),
+		),
 		employeeUpsert: connect.NewClient[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse](
 			httpClient,
 			baseURL+UserServiceEmployeeUpsertProcedure,
@@ -321,33 +351,36 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // userServiceClient implements UserServiceClient.
 type userServiceClient struct {
-	userFetch                 *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
-	userFetchByID             *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
-	userFetchByIDs            *connect.Client[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse]
-	userFullFetchByID         *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
-	userSearch                *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
-	studentDirectorySearch    *connect.Client[service.StudentDirectorySearchRequest, service.StudentDirectorySearchResponse]
-	studentGroupsList         *connect.Client[service.StudentGroupsListRequest, service.StudentGroupsListResponse]
-	studentGroupMembersList   *connect.Client[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse]
-	userCreate                *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
-	userUpdate                *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
-	userRolesSet              *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
-	userPermissionsSet        *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
-	userPermissionGroupsSet   *connect.Client[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse]
-	permissionGroupsFetch     *connect.Client[service.PermissionGroupsFetchRequest, service.PermissionGroupsFetchResponse]
-	permissionGroupSave       *connect.Client[service.PermissionGroupSaveRequest, service.PermissionGroupSaveResponse]
-	permissionGroupDelete     *connect.Client[service.PermissionGroupDeleteRequest, service.PermissionGroupDeleteResponse]
-	studentFetchByUserID      *connect.Client[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse]
-	studentFetchByRecordBook  *connect.Client[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse]
-	studentUpsert             *connect.Client[service.StudentUpsertRequest, service.StudentUpsertResponse]
-	dormitoryUpsert           *connect.Client[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse]
-	dormitoryFetchByUserIDs   *connect.Client[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse]
-	employeeFetchByUserID     *connect.Client[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse]
-	employeeUpsert            *connect.Client[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse]
-	employeeOrganizationFetch *connect.Client[service.EmployeeOrganizationFetchRequest, service.EmployeeOrganizationFetchResponse]
-	employeeDepartmentSave    *connect.Client[service.EmployeeDepartmentSaveRequest, service.EmployeeDepartmentSaveResponse]
-	employeeSectorSave        *connect.Client[service.EmployeeSectorSaveRequest, service.EmployeeSectorSaveResponse]
-	employeePositionSave      *connect.Client[service.EmployeePositionSaveRequest, service.EmployeePositionSaveResponse]
+	userFetch                   *connect.Client[service.UserFetchRequest, service.UserFetchResponse]
+	userFetchByID               *connect.Client[service.UserFetchByIDRequest, service.UserFetchByIDResponse]
+	userFetchByUUID             *connect.Client[service.UserFetchByUUIDRequest, service.UserFetchByUUIDResponse]
+	userFetchByIDs              *connect.Client[service.UserFetchByIDsRequest, service.UserFetchByIDsResponse]
+	userFullFetchByID           *connect.Client[service.UserFullFetchByIDRequest, service.UserFullFetchByIDResponse]
+	userSearch                  *connect.Client[service.UserSearchRequest, service.UserSearchResponse]
+	studentDirectorySearch      *connect.Client[service.StudentDirectorySearchRequest, service.StudentDirectorySearchResponse]
+	studentGroupsList           *connect.Client[service.StudentGroupsListRequest, service.StudentGroupsListResponse]
+	studentGroupMembersList     *connect.Client[service.StudentGroupMembersListRequest, service.StudentGroupMembersListResponse]
+	userCreate                  *connect.Client[service.UserCreateRequest, service.UserCreateResponse]
+	userUpdate                  *connect.Client[service.UserUpdateRequest, service.UserUpdateResponse]
+	userRolesSet                *connect.Client[service.UserRolesSetRequest, service.UserRolesSetResponse]
+	userPermissionsSet          *connect.Client[service.UserPermissionsSetRequest, service.UserPermissionsSetResponse]
+	userPermissionGroupsSet     *connect.Client[service.UserPermissionGroupsSetRequest, service.UserPermissionGroupsSetResponse]
+	permissionGroupsFetch       *connect.Client[service.PermissionGroupsFetchRequest, service.PermissionGroupsFetchResponse]
+	permissionGroupMembersFetch *connect.Client[service.PermissionGroupMembersFetchRequest, service.PermissionGroupMembersFetchResponse]
+	permissionGroupSave         *connect.Client[service.PermissionGroupSaveRequest, service.PermissionGroupSaveResponse]
+	permissionGroupDelete       *connect.Client[service.PermissionGroupDeleteRequest, service.PermissionGroupDeleteResponse]
+	studentFetchByUserID        *connect.Client[service.StudentFetchByUserIDRequest, service.StudentFetchByUserIDResponse]
+	studentFetchByRecordBook    *connect.Client[service.StudentFetchByRecordBookRequest, service.StudentFetchByRecordBookResponse]
+	studentUpsert               *connect.Client[service.StudentUpsertRequest, service.StudentUpsertResponse]
+	dormitoryUpsert             *connect.Client[service.DormitoryUpsertRequest, service.DormitoryUpsertResponse]
+	dormitoryFetchByUserIDs     *connect.Client[service.DormitoryFetchByUserIDsRequest, service.DormitoryFetchByUserIDsResponse]
+	employeeFetchByUserID       *connect.Client[service.EmployeeFetchByUserIDRequest, service.EmployeeFetchByUserIDResponse]
+	employeeDirectoryFetch      *connect.Client[service.EmployeeDirectoryFetchRequest, service.EmployeeDirectoryFetchResponse]
+	employeeUpsert              *connect.Client[service.EmployeeUpsertRequest, service.EmployeeUpsertResponse]
+	employeeOrganizationFetch   *connect.Client[service.EmployeeOrganizationFetchRequest, service.EmployeeOrganizationFetchResponse]
+	employeeDepartmentSave      *connect.Client[service.EmployeeDepartmentSaveRequest, service.EmployeeDepartmentSaveResponse]
+	employeeSectorSave          *connect.Client[service.EmployeeSectorSaveRequest, service.EmployeeSectorSaveResponse]
+	employeePositionSave        *connect.Client[service.EmployeePositionSaveRequest, service.EmployeePositionSaveResponse]
 }
 
 // UserFetch calls contract.service.UserService.UserFetch.
@@ -358,6 +391,11 @@ func (c *userServiceClient) UserFetch(ctx context.Context, req *connect.Request[
 // UserFetchByID calls contract.service.UserService.UserFetchByID.
 func (c *userServiceClient) UserFetchByID(ctx context.Context, req *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error) {
 	return c.userFetchByID.CallUnary(ctx, req)
+}
+
+// UserFetchByUUID calls contract.service.UserService.UserFetchByUUID.
+func (c *userServiceClient) UserFetchByUUID(ctx context.Context, req *connect.Request[service.UserFetchByUUIDRequest]) (*connect.Response[service.UserFetchByUUIDResponse], error) {
+	return c.userFetchByUUID.CallUnary(ctx, req)
 }
 
 // UserFetchByIDs calls contract.service.UserService.UserFetchByIDs.
@@ -420,6 +458,11 @@ func (c *userServiceClient) PermissionGroupsFetch(ctx context.Context, req *conn
 	return c.permissionGroupsFetch.CallUnary(ctx, req)
 }
 
+// PermissionGroupMembersFetch calls contract.service.UserService.PermissionGroupMembersFetch.
+func (c *userServiceClient) PermissionGroupMembersFetch(ctx context.Context, req *connect.Request[service.PermissionGroupMembersFetchRequest]) (*connect.Response[service.PermissionGroupMembersFetchResponse], error) {
+	return c.permissionGroupMembersFetch.CallUnary(ctx, req)
+}
+
 // PermissionGroupSave calls contract.service.UserService.PermissionGroupSave.
 func (c *userServiceClient) PermissionGroupSave(ctx context.Context, req *connect.Request[service.PermissionGroupSaveRequest]) (*connect.Response[service.PermissionGroupSaveResponse], error) {
 	return c.permissionGroupSave.CallUnary(ctx, req)
@@ -460,6 +503,11 @@ func (c *userServiceClient) EmployeeFetchByUserID(ctx context.Context, req *conn
 	return c.employeeFetchByUserID.CallUnary(ctx, req)
 }
 
+// EmployeeDirectoryFetch calls contract.service.UserService.EmployeeDirectoryFetch.
+func (c *userServiceClient) EmployeeDirectoryFetch(ctx context.Context, req *connect.Request[service.EmployeeDirectoryFetchRequest]) (*connect.Response[service.EmployeeDirectoryFetchResponse], error) {
+	return c.employeeDirectoryFetch.CallUnary(ctx, req)
+}
+
 // EmployeeUpsert calls contract.service.UserService.EmployeeUpsert.
 func (c *userServiceClient) EmployeeUpsert(ctx context.Context, req *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error) {
 	return c.employeeUpsert.CallUnary(ctx, req)
@@ -489,6 +537,7 @@ func (c *userServiceClient) EmployeePositionSave(ctx context.Context, req *conne
 type UserServiceHandler interface {
 	UserFetch(context.Context, *connect.Request[service.UserFetchRequest]) (*connect.Response[service.UserFetchResponse], error)
 	UserFetchByID(context.Context, *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error)
+	UserFetchByUUID(context.Context, *connect.Request[service.UserFetchByUUIDRequest]) (*connect.Response[service.UserFetchByUUIDResponse], error)
 	UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error)
 	UserFullFetchByID(context.Context, *connect.Request[service.UserFullFetchByIDRequest]) (*connect.Response[service.UserFullFetchByIDResponse], error)
 	UserSearch(context.Context, *connect.Request[service.UserSearchRequest]) (*connect.Response[service.UserSearchResponse], error)
@@ -501,6 +550,7 @@ type UserServiceHandler interface {
 	UserPermissionsSet(context.Context, *connect.Request[service.UserPermissionsSetRequest]) (*connect.Response[service.UserPermissionsSetResponse], error)
 	UserPermissionGroupsSet(context.Context, *connect.Request[service.UserPermissionGroupsSetRequest]) (*connect.Response[service.UserPermissionGroupsSetResponse], error)
 	PermissionGroupsFetch(context.Context, *connect.Request[service.PermissionGroupsFetchRequest]) (*connect.Response[service.PermissionGroupsFetchResponse], error)
+	PermissionGroupMembersFetch(context.Context, *connect.Request[service.PermissionGroupMembersFetchRequest]) (*connect.Response[service.PermissionGroupMembersFetchResponse], error)
 	PermissionGroupSave(context.Context, *connect.Request[service.PermissionGroupSaveRequest]) (*connect.Response[service.PermissionGroupSaveResponse], error)
 	PermissionGroupDelete(context.Context, *connect.Request[service.PermissionGroupDeleteRequest]) (*connect.Response[service.PermissionGroupDeleteResponse], error)
 	StudentFetchByUserID(context.Context, *connect.Request[service.StudentFetchByUserIDRequest]) (*connect.Response[service.StudentFetchByUserIDResponse], error)
@@ -509,6 +559,7 @@ type UserServiceHandler interface {
 	DormitoryUpsert(context.Context, *connect.Request[service.DormitoryUpsertRequest]) (*connect.Response[service.DormitoryUpsertResponse], error)
 	DormitoryFetchByUserIDs(context.Context, *connect.Request[service.DormitoryFetchByUserIDsRequest]) (*connect.Response[service.DormitoryFetchByUserIDsResponse], error)
 	EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error)
+	EmployeeDirectoryFetch(context.Context, *connect.Request[service.EmployeeDirectoryFetchRequest]) (*connect.Response[service.EmployeeDirectoryFetchResponse], error)
 	EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error)
 	EmployeeOrganizationFetch(context.Context, *connect.Request[service.EmployeeOrganizationFetchRequest]) (*connect.Response[service.EmployeeOrganizationFetchResponse], error)
 	EmployeeDepartmentSave(context.Context, *connect.Request[service.EmployeeDepartmentSaveRequest]) (*connect.Response[service.EmployeeDepartmentSaveResponse], error)
@@ -533,6 +584,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceUserFetchByIDProcedure,
 		svc.UserFetchByID,
 		connect.WithSchema(userServiceMethods.ByName("UserFetchByID")),
+		connect.WithHandlerOptions(opts...),
+	)
+	userServiceUserFetchByUUIDHandler := connect.NewUnaryHandler(
+		UserServiceUserFetchByUUIDProcedure,
+		svc.UserFetchByUUID,
+		connect.WithSchema(userServiceMethods.ByName("UserFetchByUUID")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceUserFetchByIDsHandler := connect.NewUnaryHandler(
@@ -607,6 +664,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("PermissionGroupsFetch")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServicePermissionGroupMembersFetchHandler := connect.NewUnaryHandler(
+		UserServicePermissionGroupMembersFetchProcedure,
+		svc.PermissionGroupMembersFetch,
+		connect.WithSchema(userServiceMethods.ByName("PermissionGroupMembersFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServicePermissionGroupSaveHandler := connect.NewUnaryHandler(
 		UserServicePermissionGroupSaveProcedure,
 		svc.PermissionGroupSave,
@@ -655,6 +718,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("EmployeeFetchByUserID")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceEmployeeDirectoryFetchHandler := connect.NewUnaryHandler(
+		UserServiceEmployeeDirectoryFetchProcedure,
+		svc.EmployeeDirectoryFetch,
+		connect.WithSchema(userServiceMethods.ByName("EmployeeDirectoryFetch")),
+		connect.WithHandlerOptions(opts...),
+	)
 	userServiceEmployeeUpsertHandler := connect.NewUnaryHandler(
 		UserServiceEmployeeUpsertProcedure,
 		svc.EmployeeUpsert,
@@ -691,6 +760,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUserFetchHandler.ServeHTTP(w, r)
 		case UserServiceUserFetchByIDProcedure:
 			userServiceUserFetchByIDHandler.ServeHTTP(w, r)
+		case UserServiceUserFetchByUUIDProcedure:
+			userServiceUserFetchByUUIDHandler.ServeHTTP(w, r)
 		case UserServiceUserFetchByIDsProcedure:
 			userServiceUserFetchByIDsHandler.ServeHTTP(w, r)
 		case UserServiceUserFullFetchByIDProcedure:
@@ -715,6 +786,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceUserPermissionGroupsSetHandler.ServeHTTP(w, r)
 		case UserServicePermissionGroupsFetchProcedure:
 			userServicePermissionGroupsFetchHandler.ServeHTTP(w, r)
+		case UserServicePermissionGroupMembersFetchProcedure:
+			userServicePermissionGroupMembersFetchHandler.ServeHTTP(w, r)
 		case UserServicePermissionGroupSaveProcedure:
 			userServicePermissionGroupSaveHandler.ServeHTTP(w, r)
 		case UserServicePermissionGroupDeleteProcedure:
@@ -731,6 +804,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceDormitoryFetchByUserIDsHandler.ServeHTTP(w, r)
 		case UserServiceEmployeeFetchByUserIDProcedure:
 			userServiceEmployeeFetchByUserIDHandler.ServeHTTP(w, r)
+		case UserServiceEmployeeDirectoryFetchProcedure:
+			userServiceEmployeeDirectoryFetchHandler.ServeHTTP(w, r)
 		case UserServiceEmployeeUpsertProcedure:
 			userServiceEmployeeUpsertHandler.ServeHTTP(w, r)
 		case UserServiceEmployeeOrganizationFetchProcedure:
@@ -756,6 +831,10 @@ func (UnimplementedUserServiceHandler) UserFetch(context.Context, *connect.Reque
 
 func (UnimplementedUserServiceHandler) UserFetchByID(context.Context, *connect.Request[service.UserFetchByIDRequest]) (*connect.Response[service.UserFetchByIDResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserFetchByID is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UserFetchByUUID(context.Context, *connect.Request[service.UserFetchByUUIDRequest]) (*connect.Response[service.UserFetchByUUIDResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.UserFetchByUUID is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) UserFetchByIDs(context.Context, *connect.Request[service.UserFetchByIDsRequest]) (*connect.Response[service.UserFetchByIDsResponse], error) {
@@ -806,6 +885,10 @@ func (UnimplementedUserServiceHandler) PermissionGroupsFetch(context.Context, *c
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.PermissionGroupsFetch is not implemented"))
 }
 
+func (UnimplementedUserServiceHandler) PermissionGroupMembersFetch(context.Context, *connect.Request[service.PermissionGroupMembersFetchRequest]) (*connect.Response[service.PermissionGroupMembersFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.PermissionGroupMembersFetch is not implemented"))
+}
+
 func (UnimplementedUserServiceHandler) PermissionGroupSave(context.Context, *connect.Request[service.PermissionGroupSaveRequest]) (*connect.Response[service.PermissionGroupSaveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.PermissionGroupSave is not implemented"))
 }
@@ -836,6 +919,10 @@ func (UnimplementedUserServiceHandler) DormitoryFetchByUserIDs(context.Context, 
 
 func (UnimplementedUserServiceHandler) EmployeeFetchByUserID(context.Context, *connect.Request[service.EmployeeFetchByUserIDRequest]) (*connect.Response[service.EmployeeFetchByUserIDResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeFetchByUserID is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) EmployeeDirectoryFetch(context.Context, *connect.Request[service.EmployeeDirectoryFetchRequest]) (*connect.Response[service.EmployeeDirectoryFetchResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.UserService.EmployeeDirectoryFetch is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) EmployeeUpsert(context.Context, *connect.Request[service.EmployeeUpsertRequest]) (*connect.Response[service.EmployeeUpsertResponse], error) {

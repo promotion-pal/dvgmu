@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Activity, BarChart3, ClipboardList, MessageSquareText, RefreshCw, Search } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, ClipboardList, MessageSquareText, RefreshCw, Search } from "lucide-react";
 import { AnalyticType, InformationSecurityInfoType, InformationSecurityOs, InformationSecurityResource, type AnalyticType as AnalyticTypeValue } from "@fesmu/contract/analytics/enum/analytic.enum_pb";
 import type { Analytic, AnalyticRating } from "@fesmu/contract/analytics/entity/analytic.entity_pb";
 import { Card } from "@/shared/ui/card";
 import { CommonWrapperPage } from "@/shared/components/wrapper";
 import { useAnalytics } from "@/widgets/analytics";
+import "./analytics.page.css";
 
 const typeInfo: Record<number, { label: string; short: string; color: string }> = {
   [AnalyticType.TOILET]: { label: "Санузлы", short: "Санузлы", color: "bg-sky-50 text-sky-700" },
@@ -68,65 +69,93 @@ export function AnalyticsPage() {
     const issueResponses = ratings.filter((rating) => getIssueLabels(rating, type).length > 0).length;
     return { type, ...info, formCount: forms.length, ratings, average: getRatingsAverage(ratings, type), metrics: getRatingBreakdown(ratings, type), issueResponses, issueSummary: getIssueSummary(type) };
   });
+  const summariesWithResponses = typeSummaries.filter((summary) => summary.ratings.length > 0);
+  const summariesWithoutResponses = typeSummaries.filter((summary) => summary.ratings.length === 0 && summary.formCount > 0);
 
   return (
-    <CommonWrapperPage
-      title="Аналитика"
-      actions={<button onClick={() => void refetch()} type="button" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить данные</button>}
-    >
+    <CommonWrapperPage className="analytics-page-shell" contentClassName="analytics-page-content">
+      <header className="analytics-page-heading">
+        <div className="analytics-heading-copy">
+          <span className="analytics-heading-icon"><BarChart3 aria-hidden="true" /></span>
+          <div>
+            <h1>Аналитика</h1>
+          </div>
+        </div>
+        <button onClick={() => void refetch()} type="button" disabled={loading} className="analytics-refresh-button">
+          <RefreshCw aria-hidden="true" className={loading ? "animate-spin" : ""} />
+          Обновить данные
+        </button>
+      </header>
 
-        <section className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))" }} aria-label="Сводка по опросам">
-          <SummaryCard icon={ClipboardList} label="Всего анкет" value={loading ? "—" : String(analytics.length)} tone="blue" />
-          <SummaryCard icon={MessageSquareText} label="Получено ответов" value={loading ? "—" : String(totalRatings)} tone="violet" />
-          <SummaryCard icon={Activity} label="Анкет с ответами" value={loading ? "—" : `${activeSurveys} из ${analytics.length}`} tone="emerald" />
-          <SummaryCard icon={Activity} label="Ответов с проблемами / сигналами" value={loading ? "—" : String(problemResponses)} tone="rose" />
+      <nav className="analytics-quick-links" aria-label="Разделы аналитики">
+        <a href="#analytics-overview"><BarChart3 aria-hidden="true" />Обзор</a>
+        <a href="#analytics-directions"><Activity aria-hidden="true" />Итоги по разделам</a>
+        <a href="#analytics-surveys"><ClipboardList aria-hidden="true" />Опросы и ответы</a>
+      </nav>
+
+        <section id="analytics-overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Сводка по опросам">
+          <SummaryCard icon={ClipboardList} label="Всего анкет" detail="Создано в системе" value={loading ? "—" : String(analytics.length)} tone="blue" />
+          <SummaryCard icon={MessageSquareText} label="Получено ответов" detail="За выбранный период" value={loading ? "—" : String(totalRatings)} tone="violet" />
+          <SummaryCard icon={Activity} label="Анкет с ответами" detail="Есть хотя бы один ответ" value={loading ? "—" : `${activeSurveys} из ${analytics.length}`} tone="emerald" />
+          <SummaryCard icon={AlertTriangle} label="Проблемные ответы" detail="Требуют внимания" value={loading ? "—" : String(problemResponses)} tone="rose" />
         </section>
 
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Период ответов">
-          <div><h2 className="m-0 text-sm font-semibold text-slate-900">Период ответов</h2><p className="mb-0 mt-1 text-xs text-slate-500">Сводки и список учитывают дату получения ответа.</p></div>
-          <div className="flex flex-wrap items-center gap-2">
-            {[ ["all", "Весь период"], ["today", "Сегодня"], ["week", "7 дней"], ["custom", "Свои даты"] ].map(([value, label]) => <button key={value} type="button" onClick={() => setDatePreset(value as typeof datePreset)} aria-pressed={datePreset === value} className={`rounded-full px-3 py-1.5 text-xs font-medium ${datePreset === value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>{label}</button>)}
-            {datePreset === "custom" && <><label className="flex items-center gap-2 text-xs text-slate-500">С <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-700" /></label><label className="flex items-center gap-2 text-xs text-slate-500">До <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm text-slate-700" /></label></>}
+        <section className="analytics-period-panel flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Период ответов">
+          <div className="min-w-0"><h2 className="m-0 text-sm font-semibold text-slate-900">Период ответов</h2><p className="mb-0 mt-1 text-xs leading-5 text-slate-500">Сводки и список учитывают дату получения ответа.</p></div>
+          <div className="analytics-date-filters">
+            {[ ["all", "Весь период"], ["today", "Сегодня"], ["week", "7 дней"], ["custom", "Свои даты"] ].map(([value, label]) => <button key={value} type="button" onClick={() => setDatePreset(value as typeof datePreset)} aria-pressed={datePreset === value} className={`analytics-filter-button ${datePreset === value ? "is-active" : ""}`}>{label}</button>)}
+            <label className={`analytics-date-field ${datePreset !== "custom" ? "is-disabled" : ""}`}>С <input type="date" value={dateFrom} max={dateTo || undefined} disabled={datePreset !== "custom"} onChange={(event) => setDateFrom(event.target.value)} /></label>
+            <label className={`analytics-date-field ${datePreset !== "custom" ? "is-disabled" : ""}`}>До <input type="date" value={dateTo} min={dateFrom || undefined} disabled={datePreset !== "custom"} onChange={(event) => setDateTo(event.target.value)} /></label>
           </div>
         </section>
 
-        <section aria-labelledby="analytics-directions-title">
-          <div className="mb-3"><h2 id="analytics-directions-title" className="m-0 text-lg font-semibold text-slate-900">Итоги по разделам</h2><p className="mb-0 mt-1 text-sm text-slate-500">Общие результаты всех анкет раздела за выбранный период.</p></div>
-          <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {typeSummaries.map((summary) => <Card key={summary.type} className="min-w-0 gap-0 p-4 sm:p-5">
+        <section id="analytics-directions" aria-labelledby="analytics-directions-title">
+          <div className="analytics-section-heading"><h2 id="analytics-directions-title">Итоги по разделам</h2><p>Общие результаты всех анкет раздела за выбранный период.</p></div>
+          <div className="grid items-stretch gap-4 sm:grid-cols-2">
+            {summariesWithResponses.map((summary) => <Card key={summary.type} className="analytics-summary-card h-full min-w-0 gap-0 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="m-0 text-base font-semibold text-slate-900">{summary.label}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{summary.formCount} анкет · {summary.ratings.length} ответов</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${summary.color}`}>{summary.short}</span></div>
               {summary.ratings.length > 0 && <>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div className="analytics-metric-tile min-w-0 p-3">
                   <div className="flex items-center justify-between gap-2"><p className="m-0 text-xs text-slate-600">Средняя оценка</p>{summary.average === null ? <span className="text-xs text-slate-400">—</span> : <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold ring-1 ring-inset ${averageTone(summary.average)}`}>{summary.average.toFixed(1)} / 5</span>}</div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Средняя оценка по шкале от 1 до 5" aria-valuemin={0} aria-valuemax={5} aria-valuenow={summary.average ?? 0}><div className={`h-full rounded-full ${summary.average === null ? "bg-slate-300" : summary.average <= 2 ? "bg-rose-500" : summary.average <= 3 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${summary.average === null ? 0 : Math.min(100, Math.max(0, summary.average / 5 * 100))}%` }} /></div>
                 </div>
-                <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div className="analytics-metric-tile min-w-0 p-3">
                   <div className="flex items-center justify-between gap-2"><p className="m-0 text-xs text-slate-600">{summary.issueSummary.title}</p><span className="shrink-0 text-sm font-semibold text-rose-700">{summary.issueResponses} <span className="font-normal text-slate-400">/ {summary.ratings.length}</span></span></div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label="Доля проблемных ответов" aria-valuemin={0} aria-valuemax={summary.ratings.length} aria-valuenow={summary.issueResponses}><div className="h-full rounded-full bg-rose-500" style={{ width: `${summary.ratings.length ? Math.min(100, summary.issueResponses / summary.ratings.length * 100) : 0}%` }} /></div>
                 </div>
               </div>
-              {summary.metrics.length > 0 && <div className="mt-4 border-t border-slate-100 pt-3"><h4 className="m-0 text-xs font-semibold text-slate-700">Оценки по каждому пункту</h4><dl className="mb-0 mt-2 grid gap-2 sm:grid-cols-2">{summary.metrics.map((metric) => <div key={metric.label} className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2"><dt className="min-w-0 text-xs text-slate-600">{metric.label}</dt><dd className="mb-0 shrink-0 text-right"><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${metric.tone}`}>{metric.value}</span><span className="mt-0.5 block text-[10px] text-slate-400">{metric.detail}</span></dd></div>)}</dl></div>}
+              {summary.metrics.length > 0 && <div className="analytics-breakdown"><h4>Оценки по каждому пункту</h4><dl>{summary.metrics.map((metric) => <div key={metric.label}><dt>{metric.label}</dt><dd><span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${metric.tone}`}>{metric.value}</span><span>{metric.detail}</span></dd></div>)}</dl></div>}
               <p className="mb-0 mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-600">{summary.issueSummary.description}</p>
               </>}
             </Card>)}
           </div>
+          {summariesWithoutResponses.length > 0 && <div className="analytics-unanswered-block">
+            <div className="analytics-unanswered-heading"><h3>Анкеты без ответов</h3><span>{summariesWithoutResponses.length}</span></div>
+            <div className="analytics-unanswered-grid">
+              {summariesWithoutResponses.map((summary) => <article className="analytics-unanswered-card" key={summary.type}>
+                <span className={`analytics-unanswered-type ${summary.color}`}>{summary.short}</span>
+                <div className="min-w-0 flex-1"><h4>{summary.label}</h4><p>Анкет: {summary.formCount}</p></div>
+                <span className="analytics-unanswered-count">0 <small>ответов</small></span>
+              </article>)}
+            </div>
+          </div>}
         </section>
 
-        <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
-          <Card className="min-w-0 overflow-hidden p-0">
+        <section id="analytics-surveys" className="grid min-w-0 gap-4 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.7fr)]">
+          <Card className="analytics-panel min-w-0 overflow-hidden p-0">
             <div className="border-b border-slate-100 p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="m-0 text-base font-semibold text-slate-900">Опросы</h2>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filtered.length}</span>
+              <div className="analytics-list-heading">
+                <h2>Опросы</h2>
+                <span>{filtered.length}</span>
               </div>
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-400 focus-within:bg-white">
-                <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
+              <label className="analytics-search">
+                <Search aria-hidden="true" />
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Название, корпус или QR" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" aria-label="Поиск по опросам" />
               </label>
-              <div className="hide-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1" aria-label="Фильтр по типу опроса">
+              <div className="analytics-type-filters hide-scrollbar" aria-label="Фильтр по типу опроса">
                 {filters.map((filter) => (
-                  <button key={filter.value} onClick={() => setActiveType(filter.value)} type="button" className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${activeType === filter.value ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+                  <button key={filter.value} onClick={() => setActiveType(filter.value)} type="button" aria-pressed={activeType === filter.value} className={`analytics-type-filter ${activeType === filter.value ? "is-active" : ""}`}>
                     {filter.label}
                   </button>
                 ))}
@@ -153,7 +182,7 @@ export function AnalyticsPage() {
 
           <div className="min-w-0 space-y-4">
             {selected ? <SurveyDetails analytic={selected} /> : (
-              <Card className="grid min-h-72 place-items-center p-6 text-center">
+              <Card className="analytics-panel grid min-h-72 place-items-center p-6 text-center">
                 <div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500"><BarChart3 className="size-5" /></span><h2 className="mb-1 mt-4 text-base font-semibold text-slate-900">Выберите опрос</h2><p className="m-0 text-sm text-slate-500">Здесь появится сводка и ответы респондентов.</p></div>
               </Card>
             )}
@@ -170,7 +199,7 @@ function SurveyListItem({ analytic, active, onSelect }: { analytic: Analytic; ac
   const issueLabel = analytic.type === AnalyticType.TECHNICAL_SUPPLY ? "нехваток" : analytic.type === AnalyticType.INFORMATION_SECURITY ? "сигналов" : "проблем";
   return (
     <li>
-      <button onClick={onSelect} type="button" aria-pressed={active} className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 ${active ? "bg-blue-50/70" : "bg-white"}`}>
+      <button onClick={onSelect} type="button" aria-pressed={active} className={`analytics-survey-row flex w-full items-start gap-3 px-4 py-3.5 text-left transition ${active ? "bg-slate-50" : "bg-white"}`}>
         <span className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg text-xs font-semibold ${type.color}`}>{type.short.slice(0, 2).toUpperCase()}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-slate-900">{analytic.name || "Без названия"}</span>
@@ -193,8 +222,8 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
 
   return (
     <>
-      <Card className="gap-0 overflow-hidden p-0">
-        <div className="border-b border-slate-100 p-5 sm:p-6">
+      <Card className="analytics-panel gap-0 overflow-hidden p-0">
+        <div className="analytics-detail-header border-b border-slate-100 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -224,15 +253,14 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
           </div>
         </div>
 
-        <div className="p-5 sm:p-6">
+        <div className="analytics-detail-body p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div><h3 className="m-0 text-base font-semibold text-slate-900">Ответы</h3><p className="mb-0 mt-1 text-xs text-slate-500">Последние ответы отображаются первыми</p></div>
           </div>
           {analytic.ratings.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center">
               <MessageSquareText aria-hidden="true" className="mx-auto size-5 text-slate-400" />
-              <p className="mb-0 mt-2 text-sm font-medium text-slate-700">Пока нет ответов</p>
-              <p className="mb-0 mt-1 text-xs text-slate-500">Данные появятся после прохождения опроса.</p>
+              <p className="mb-0 mt-2 text-sm font-medium text-slate-700">Ответы появятся после прохождения опроса.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -259,7 +287,7 @@ function RatingCard({ rating, type }: { rating: AnalyticRating; type: AnalyticTy
   const respondent = [rating.respondentLastName, rating.respondentFirstName, rating.respondentMiddleName].filter(Boolean).join(" ");
   const context = [rating.respondentDepartment, rating.respondentOffice && `каб. ${rating.respondentOffice}`].filter(Boolean).join(" · ");
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+    <article className="analytics-response-card rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
       <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="m-0 text-sm font-semibold text-slate-800">{respondent || "Анонимный ответ"}</p>
@@ -427,9 +455,22 @@ function formatDateRange(fromSeconds: bigint, toSeconds: bigint): string {
   );
 }
 
-function SummaryCard({ icon: Icon, label, value, tone }: { icon: typeof ClipboardList; label: string; value: string; tone: "blue" | "violet" | "emerald" | "rose" }) {
-  const toneClass = { blue: "bg-blue-50 text-blue-700", violet: "bg-violet-50 text-violet-700", emerald: "bg-emerald-50 text-emerald-700", rose: "bg-rose-50 text-rose-700" }[tone];
-  return <Card style={{ flexDirection: "row", alignItems: "center" }} className="gap-3.5 p-4 sm:p-5"><span className={`grid size-10 shrink-0 place-items-center rounded-xl ${toneClass}`}><Icon aria-hidden="true" className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-xs text-slate-500">{label}</span><span className="mt-0.5 block text-xl font-semibold leading-6 text-slate-900">{value}</span></span></Card>
+function SummaryCard({ icon: Icon, label, detail, value, tone }: { icon: typeof ClipboardList; label: string; detail: string; value: string; tone: "blue" | "violet" | "emerald" | "rose" }) {
+  const iconClass = tone === "rose" ? "bg-rose-50 text-rose-700" : "bg-[#14227e] text-white";
+  return (
+    <Card className="analytics-kpi-card min-h-32 gap-0 p-4 sm:p-5">
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="m-0 text-sm font-medium text-slate-600">{label}</p>
+          <p className="mb-0 mt-2 text-3xl font-semibold leading-none tracking-tight text-slate-900">{value}</p>
+          <p className="mb-0 mt-2 text-xs text-slate-500">{detail}</p>
+        </div>
+        <span className={`grid size-11 shrink-0 place-items-center rounded-full ${iconClass}`}>
+          <Icon aria-hidden="true" className="size-5" />
+        </span>
+      </div>
+    </Card>
+  );
 }
 
 function Meta({ label, value, tone }: { label: string; value: string; tone?: string }) {

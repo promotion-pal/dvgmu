@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
-import { ArrowRight, BarChart3, BookOpen, CheckSquare, ChevronRight, GraduationCap, Grid2X2, LayoutGrid, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Star, Terminal, UsersRound, X } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Building2, CalendarDays, CalendarRange, CheckSquare, ChevronRight, ClipboardList, FileText, GraduationCap, Grid2X2, LayoutGrid, ListChecks, ListTodo, LogOut, Menu, PackageCheck, PanelLeftClose, PanelLeftOpen, Search, Star, Terminal, UsersRound, X } from "lucide-react";
 import { ROUTER } from "@/shared/config/path";
 import { HOME_LINKS_CHANGE_EVENT, SIDEBAR_PANEL_EVENT, readHomeLinks, rememberHomeSection, saveHomeLinks, type SidebarPanelRequest } from "@/shared/lib/home-navigation";
 import { userRoleLabel } from "@/widgets/users/users.utils";
 import { CommonModal } from "@/shared/components/modal";
 import { ThemeMenu } from "./theme-menu.ui";
 import { TestingLanguageControl } from "@/widgets/test/testing-i18n";
-import { hasServiceAccess, SERVICE_ACCESS, useUserProvider } from "@/widgets/session";
-import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, userHasPermission } from "@/widgets/session";
+import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { taskCallOptions, taskClient } from "@/features/tasks/api";
+import type { TaskAccess } from "@/features/tasks/task-access";
 import "./sidebar.css";
 
 type HomeSection = {
@@ -41,6 +43,14 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
+  const canManageSchedule = user?.roles.includes(UserRole.ADMIN) === true;
+  const canViewScheduleFeedback = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_FEEDBACK);
+  const canPlanSchedule = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_DRAFTS) || userHasPermission(user, UserPermission.SCHEDULE_ASSIGNMENTS);
+  const canManageScheduleCatalog = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_CATALOG);
+  const canManageScheduleWorkload = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_DRAFTS);
+  const canAccessTasks = hasServiceAccess(user, SERVICE_ACCESS.tasks);
+  const [taskAccess, setTaskAccess] = useState<TaskAccess>();
+  const taskUserKey = userId?.toString() ?? "guest";
   const accountKey = userId?.toString() ?? "guest";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -50,16 +60,73 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
+  const manuallyCollapsedGroups = useRef(new Set<string>());
   const isDesktopCollapsed = collapsed && !isMobile;
   const sidebarWidth = isDesktopCollapsed ? 76 : isMobile ? Math.min(320, viewportWidth - 16) : 288;
   const activeHref = `${location.pathname}${location.search}`;
+
+  useEffect(() => {
+    setTaskAccess(undefined);
+    if (!canAccessTasks) return;
+    const controller = new AbortController();
+    taskClient.getMyTaskAccess({}, { ...taskCallOptions, signal: controller.signal }).then(
+      (access) => { if (!controller.signal.aborted) setTaskAccess(access); },
+      () => { if (!controller.signal.aborted) setTaskAccess(undefined); },
+    );
+    return () => controller.abort();
+  }, [canAccessTasks, taskUserKey]);
 
   const availableSections = useMemo(() => {
     const sections: HomeSection[] = [];
     if (hasServiceAccess(user, SERVICE_ACCESS.purchase)) {
       sections.push({ title: "Закупки", description: "Мои закупки", href: ROUTER.PURCHASE, icon: Grid2X2, group: "Платформа" });
     }
-    sections.push({ title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, group: "Платформа" });
+    if (hasServiceAccess(user, SERVICE_ACCESS.facilities)) {
+      sections.push({ title: "Кабинеты", description: "Справочник помещений и корпусов", href: ROUTER.FACILITIES, icon: Building2, group: "Инфраструктура" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.inventory)) {
+      sections.push({ title: "Инвентаризация", description: "Учёт объектов по кабинетам", href: ROUTER.INVENTORY, icon: PackageCheck, group: "Инфраструктура" });
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.schedule)) {
+      sections.push({ title: "Календарь занятий", description: "Просмотр расписания занятий", href: ROUTER.SCHEDULA, icon: CalendarDays, group: "Обучение" });
+      if (!isStudent && canViewScheduleFeedback) {
+        sections.push({ title: "Отзывы о занятиях", description: "Отзывы и обратная связь по занятиям", href: ROUTER.SCHEDULA_FEEDBACK, icon: FileText, group: "Обучение" });
+      }
+      if (!isStudent && canPlanSchedule) {
+        sections.push({ title: "Шахматка", description: "Планирование и распределение занятий", href: ROUTER.SCHEDULA_PLANNER, icon: CalendarRange, group: "Обучение" });
+      }
+      if (!isStudent && canManageScheduleCatalog) {
+        sections.push({ title: "Учебные годы и праздники", description: "Настройка учебных периодов и календаря", href: ROUTER.SCHEDULA_TERMS, icon: CalendarDays, group: "Обучение" });
+      }
+      if (!isStudent && canManageScheduleWorkload) {
+        sections.push({ title: "Реестр нагрузки", description: "Нагрузка и занятия подразделений", href: ROUTER.SCHEDULA_WORKLOAD, icon: ClipboardList, group: "Обучение" });
+      }
+      if (!isStudent && (canManageScheduleCatalog || canManageScheduleWorkload)) {
+        sections.push({ title: "Дисциплины кафедр", description: "Справочник дисциплин кафедр", href: ROUTER.SCHEDULA_SUBJECTS, icon: BookOpen, group: "Обучение" });
+      }
+    }
+    if (canAccessTasks) {
+      sections.push(
+        { title: "Заявки", description: "Каталог услуг и подача заявок", href: ROUTER.TASKS, icon: ListChecks, group: "Сервис заявок" },
+        { title: "Мои заявки", description: "Статусы и история ваших обращений", href: ROUTER.MY_TASKS, icon: ClipboardList, group: "Сервис заявок" },
+        { title: "На проверке", description: "Проверка результатов заявок", href: ROUTER.TASK_REVIEW, icon: ClipboardList, group: "Сервис заявок" },
+      );
+      if (taskAccess?.canExecute) {
+        sections.push({ title: "Назначено мне", description: "Заявки, назначенные вам", href: ROUTER.ASSIGNED_TASKS, icon: ListTodo, group: "Сервис заявок" });
+      }
+      if (taskAccess?.canViewQueues) {
+        sections.push({ title: "Рабочие очереди", description: "Заявки в доступных очередях", href: ROUTER.WORK_QUEUES, icon: ListChecks, group: "Сервис заявок" });
+      }
+      if (taskAccess?.canViewAnalytics) {
+        sections.push({ title: "Аналитика заявок", description: "Сроки и результаты работы с заявками", href: ROUTER.TASK_SLA_REPORT, icon: BarChart3, group: "Сервис заявок" });
+      }
+    }
+    if (hasServiceAccess(user, SERVICE_ACCESS.users) && canAccessTasks) {
+      sections.push({ title: "Справочники заявок", description: "Услуги, направления, очереди и настройки", href: ROUTER.TASK_DICTIONARIES, icon: ClipboardList, group: "Сервис заявок" });
+    }
+    if (!isStudent) {
+      sections.push({ title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, group: "Платформа" });
+    }
     if (hasServiceAccess(user, SERVICE_ACCESS.testingCurrent)) {
       const href = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
       sections.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href, icon: CheckSquare, group: "Обучение" });
@@ -82,7 +149,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
     sections.push({ title: "Мои справки", description: "Заявки на справки в деканат", href: ROUTER.MY_DOCUMENT_REQUESTS, icon: BookOpen, group: "Рабочая область" });
     sections.push({ title: "Руководство", description: "Инструкции и материалы портала", href: ROUTER.DOCUMENTS, icon: BookOpen, group: "Рабочая область" });
     return sections.filter(({ href }) => !temporarilyHidden.has(href));
-  }, [isStudent, user]);
+  }, [canAccessTasks, canManageScheduleCatalog, canManageScheduleWorkload, canPlanSchedule, canViewScheduleFeedback, isStudent, taskAccess, user]);
 
   const sectionsByHref = new Map(availableSections.map((section) => [section.href, section]));
   const favoriteSections = favorites.flatMap((href) => {
@@ -114,6 +181,15 @@ export function Sidebar({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!isMobile || !mobileOpen || panel !== null) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isMobile, mobileOpen, panel]);
+
+  useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname, location.search, location.hash]);
 
@@ -134,7 +210,11 @@ export function Sidebar({ children }: { children: ReactNode }) {
   }, [accountKey]);
 
   useEffect(() => {
-    if (!activeGroup || expandedGroups.includes(activeGroup.label)) return;
+    manuallyCollapsedGroups.current.clear();
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!activeGroup || expandedGroups.includes(activeGroup.label) || manuallyCollapsedGroups.current.has(activeGroup.label)) return;
     setExpandedGroups((current) => [...current, activeGroup.label]);
   }, [activeGroup, expandedGroups]);
 
@@ -167,7 +247,14 @@ export function Sidebar({ children }: { children: ReactNode }) {
     if (nextPanel === "search") setQuery("");
     setPanel(nextPanel);
   };
-  const closePanel = () => setPanel(null);
+  const closePanel = () => {
+    setPanel(null);
+    setQuery("");
+  };
+  const followPanelLink = () => {
+    closePanel();
+    setMobileOpen(false);
+  };
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -203,7 +290,14 @@ export function Sidebar({ children }: { children: ReactNode }) {
                 ))}
                 {!isDesktopCollapsed && <h2 className="portal-section-title">Разделы</h2>}
                 <div className="portal-section-groups">
-                  {groups.map((group) => <SectionGroup key={group.label} group={group} collapsed={isDesktopCollapsed} expanded={expandedGroups.includes(group.label)} onToggle={() => setExpandedGroups((current) => current.includes(group.label) ? current.filter((item) => item !== group.label) : [...current, group.label])} onNavigate={() => setMobileOpen(false)} />)}
+                  {groups.map((group) => <SectionGroup key={group.label} group={group} collapsed={isDesktopCollapsed} expanded={expandedGroups.includes(group.label)} onToggle={() => setExpandedGroups((current) => {
+                    if (current.includes(group.label)) {
+                      manuallyCollapsedGroups.current.add(group.label);
+                      return current.filter((item) => item !== group.label);
+                    }
+                    manuallyCollapsedGroups.current.delete(group.label);
+                    return [...current, group.label];
+                  })} onNavigate={() => setMobileOpen(false)} />)}
                 </div>
               </div>
               <footer className="portal-sidebar-footer">
@@ -228,7 +322,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
             />
             <div className="portal-main-content">{children}</div>
           </div>
-          <SidebarPanelDialog panel={panel} onClose={closePanel} onOpenPanel={openPanel} query={query} setQuery={setQuery} sections={availableSections} filteredSections={filteredSections} favoriteSections={favoriteSections} favorites={favorites} onToggleFavorite={toggleFavorite} logout={() => void logout()} userName={user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : "Профиль"} />
+          <SidebarPanelDialog panel={panel} onClose={closePanel} onNavigate={followPanelLink} onOpenPanel={openPanel} query={query} setQuery={setQuery} sections={availableSections} filteredSections={filteredSections} favoriteSections={favoriteSections} favorites={favorites} onToggleFavorite={toggleFavorite} logout={() => void logout()} userName={user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : "Профиль"} />
         </div>
       </MotionConfig>
     </LazyMotion>
@@ -289,7 +383,7 @@ export function ApplicationHeader({ collapsed = false, isMobile = false, onToggl
         <button className="portal-icon-button" type="button" aria-label="Все разделы" onClick={() => onOpenPanel("directory")}><Grid2X2 aria-hidden="true" /></button>
         <button className="portal-icon-button" type="button" aria-label="Найти раздел" onClick={() => onOpenPanel?.("search")}><Search aria-hidden="true" /></button>
       </>}
-      <TestingLanguageControl />
+      <TestingLanguageControl compact />
       <ThemeMenu />
     </div>
   </header>;
@@ -298,6 +392,7 @@ export function ApplicationHeader({ collapsed = false, isMobile = false, onToggl
 function SidebarPanelDialog({
   panel,
   onClose,
+  onNavigate,
   onOpenPanel,
   query,
   setQuery,
@@ -311,6 +406,7 @@ function SidebarPanelDialog({
 }: {
   panel: SidebarPanel;
   onClose: () => void;
+  onNavigate: () => void;
   onOpenPanel: (panel: Exclude<SidebarPanel, null>) => void;
   query: string;
   setQuery: (query: string) => void;
@@ -325,15 +421,17 @@ function SidebarPanelDialog({
   const title = panel === "search" ? "Найти раздел" : panel === "directory" ? "Все разделы" : panel === "favorites" ? "Избранное" : panel === "account" ? "Профиль" : "";
   const shownSections = panel === "favorites" ? favoriteSections : panel === "search" ? filteredSections : sections;
   const grouped = [...new Set(shownSections.map(({ group }) => group))].map((label) => ({ label, items: shownSections.filter((item) => item.group === label) }));
-  return <CommonModal open={panel !== null} onOpenChange={(open) => { if (!open) onClose(); }} title={title} description={panel === "account" ? undefined : "Портал ДВГМУ"} className="portal-dialog">
+  return <CommonModal open={panel !== null} onOpenChange={(open) => { if (!open) onClose(); }} title={title} description={panel === "account" ? undefined : "Портал ДВГМУ"} width={panel === "account" ? 420 : 672} className="portal-dialog">
     {panel === "search" && <label className="portal-dialog-search"><Search aria-hidden="true" /><input autoFocus type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти сервис или действие" aria-label="Найти сервис или действие" /><kbd>⌘ K</kbd></label>}
     {panel === "account" ? <div className="portal-account-panel">
-      <p>{userName}</p>
-      <Link to={ROUTER.PROFILE} className="portal-dialog-action" onClick={onClose}>Открыть профиль<ArrowRight aria-hidden="true" /></Link>
-      <button type="button" className="portal-dialog-action" onClick={() => { onClose(); logout(); }}><LogOut aria-hidden="true" />Выйти</button>
+      <div className="portal-account-identity"><span aria-hidden="true"><UsersRound /></span><div><small>Вы вошли как</small><strong>{userName}</strong></div></div>
+      <div className="portal-account-actions">
+        <Link to={ROUTER.PROFILE} className="portal-account-action" onClick={onNavigate}><UsersRound aria-hidden="true" /><span>Открыть профиль</span><ArrowRight aria-hidden="true" /></Link>
+        <button type="button" className="portal-account-action portal-account-action-logout" onClick={() => { onNavigate(); logout(); }}><LogOut aria-hidden="true" /><span>Выйти из аккаунта</span></button>
+      </div>
     </div> : <div className="portal-dialog-list">
       {panel === "favorites" && <button type="button" className="portal-dialog-link" onClick={() => onOpenPanel("directory")}>Добавить разделы в избранное<ArrowRight aria-hidden="true" /></button>}
-      {grouped.map((group) => <section key={group.label} className="portal-dialog-group"><h3>{group.label}</h3>{group.items.map((section) => <DialogSection key={section.href} section={section} favorite={favorites.includes(section.href)} showFavorite={panel !== "favorites"} onToggleFavorite={() => onToggleFavorite(section.href)} onNavigate={onClose} />)}</section>)}
+      {grouped.map((group) => <section key={group.label} className="portal-dialog-group"><h3>{group.label}</h3>{group.items.map((section) => <DialogSection key={section.href} section={section} favorite={favorites.includes(section.href)} showFavorite={panel !== "favorites"} onToggleFavorite={() => onToggleFavorite(section.href)} onNavigate={onNavigate} />)}</section>)}
       {!shownSections.length && <p className="portal-dialog-empty">{panel === "favorites" ? "Избранных разделов пока нет." : query ? "Разделы не найдены." : "Нет доступных разделов."}</p>}
     </div>}
   </CommonModal>;

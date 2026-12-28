@@ -16,3 +16,6 @@ modules:
   - path: services/analytics/contract
   - path: services/control/contract
   - path: services/purchase/contract
+  - path: services/facilities/api/contract
+  - path: services/schedula/api/contract
+  - path: services/tasks/contract

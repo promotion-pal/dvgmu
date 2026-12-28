@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BarChart3, Building2, ClipboardCheck, FileText, GraduationCap, Search, ShoppingCart, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Building2, ClipboardCheck, FileText, GraduationCap, ListChecks, PackageCheck, Search, ShoppingCart, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { ROUTER } from "@/shared/config/path";
+import { appConfig } from "@/shared/config/app";
 import { campusTime } from "@/shared/lib/campus-time";
 import { HOME_LINKS_CHANGE_EVENT, readHomeLinks, requestSidebarPanel } from "@/shared/lib/home-navigation";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider } from "@/widgets/session";
@@ -78,6 +79,10 @@ export default function HomeOverviewPage() {
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
   const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
+  const canUseSchedule = hasServiceAccess(user, SERVICE_ACCESS.schedule);
+  const canUseTasks = hasServiceAccess(user, SERVICE_ACCESS.tasks);
+  const canViewFacilities = hasServiceAccess(user, SERVICE_ACCESS.facilities);
+  const canViewInventory = hasServiceAccess(user, SERVICE_ACCESS.inventory);
   const canViewDormitory = hasServiceAccess(user, SERVICE_ACCESS.dormitory);
   const canViewDean = hasServiceAccess(user, SERVICE_ACCESS.dean);
   const accountKey = userId?.toString() ?? "guest";
@@ -101,6 +106,18 @@ export default function HomeOverviewPage() {
       ? generalModules.filter(({ href }) => href === ROUTER.DOCUMENTS || href === ROUTER.MY_DOCUMENT_REQUESTS)
       : generalModules.filter(({ href }) => href !== ROUTER.PURCHASE || hasServiceAccess(user, SERVICE_ACCESS.purchase));
 
+    if (canUseSchedule) {
+      result.push({ title: "Расписание", description: "Расписание занятий и личный календарь", href: ROUTER.SCHEDULA, icon: BookOpen, color: "#1d4ed8" });
+    }
+    if (canUseTasks) {
+      result.push({ title: "Сервис заявок", description: "Каталог услуг и ваши обращения", href: ROUTER.TASKS, icon: ListChecks, color: "#0369a1" });
+    }
+    if (canViewFacilities) {
+      result.push({ title: "Кабинеты", description: "Справочник помещений и корпусов", href: ROUTER.FACILITIES, icon: Building2, color: "#2563eb" });
+    }
+    if (canViewInventory) {
+      result.push({ title: "Инвентаризация", description: "Учёт объектов по помещениям", href: ROUTER.INVENTORY, icon: PackageCheck, color: "#7c3aed" });
+    }
     if (canUseCurrentTesting) {
       result.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`, icon: ClipboardCheck, color: "#2563eb" });
     }
@@ -120,7 +137,7 @@ export default function HomeOverviewPage() {
       result.push({ title: "Пользователи", description: "Профили и роли", href: ROUTER.USERS, icon: UsersRound, color: "#475569" });
     }
     return result;
-  }, [canUseCurrentTesting, canUseExamTesting, canViewDean, canViewDormitory, isStudent, user]);
+  }, [canUseCurrentTesting, canUseExamTesting, canUseSchedule, canUseTasks, canViewDean, canViewDormitory, canViewFacilities, canViewInventory, isStudent, user]);
 
   const sectionsByHref = new Map(sections.map((section) => [section.href, section]));
   const favoriteSections = favorites.flatMap((href) => {
@@ -131,12 +148,13 @@ export default function HomeOverviewPage() {
     const section = sectionsByHref.get(href);
     return section ? [section] : [];
   });
+  const infrastructureSections = sections.filter(({ href }) => href === ROUTER.FACILITIES || href === ROUTER.INVENTORY);
   const currentTestingHref = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
   const preferredQuickLinks = isStudent
-    ? [ROUTER.MY_DOCUMENT_REQUESTS, currentTestingHref, ROUTER.DOCUMENTS]
+    ? [ROUTER.SCHEDULA, ROUTER.MY_DOCUMENT_REQUESTS, currentTestingHref, ROUTER.DOCUMENTS]
     : user?.roles.includes(UserRole.ADMIN)
-      ? [ROUTER.USERS, ROUTER.ANALYTICS, ROUTER.DORMITORY, ROUTER.PURCHASE]
-      : [ROUTER.DORMITORY, ROUTER.ANALYTICS, ROUTER.PURCHASE, ROUTER.TESTING];
+      ? [ROUTER.SCHEDULA, ROUTER.USERS, ROUTER.ANALYTICS, ROUTER.DORMITORY, ROUTER.PURCHASE]
+      : [ROUTER.SCHEDULA, ROUTER.DORMITORY, ROUTER.ANALYTICS, ROUTER.PURCHASE, ROUTER.TESTING];
   const quickLinks = [...new Set([...preferredQuickLinks, ...sections.map(({ href }) => href)])]
     .flatMap((href) => {
       const section = sectionsByHref.get(href);
@@ -176,6 +194,16 @@ export default function HomeOverviewPage() {
             </button>
           </div>
         </section>
+        {infrastructureSections.length > 0 && (
+          <section aria-labelledby="home-infrastructure-heading">
+            <div className="home-section-heading">
+              <h2 id="home-infrastructure-heading">Инфраструктура</h2>
+            </div>
+            <div className="home-saved-links">
+              {infrastructureSections.map((section) => <SectionLink key={section.href} section={section} />)}
+            </div>
+          </section>
+        )}
       </div>
 
       <section className="home-recent-section" aria-labelledby="home-recent-heading">
@@ -198,6 +226,17 @@ export default function HomeOverviewPage() {
           <Link to={ROUTER.PROFILE}>Профиль<ArrowRight aria-hidden="true" /></Link>
         </section>
       )}
+
+      <footer className="home-footer">
+        <Link className="home-footer-brand" to={ROUTER.INDEX} aria-label="На главную">
+          <strong>{appConfig.fullName}</strong>
+          <span>{appConfig.year}</span>
+          <span className="home-footer-version">{appConfig.version}</span>
+        </Link>
+        <nav aria-label="Документация" className="home-footer-links">
+          <Link to={ROUTER.DOCUMENTS}><BookOpen aria-hidden="true" />Перейти к документации</Link>
+        </nav>
+      </footer>
     </main>
   );
 }

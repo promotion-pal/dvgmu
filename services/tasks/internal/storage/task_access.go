@@ -1,0 +1,53 @@
+package storage
+
+import (
+	"context"
+
+	"dvgmu/tasks/internal/domain/models"
+	"gorm.io/gorm"
+)
+
+// An assignment survives revocation. Check its own direction on every read and change.
+const assignedExecutor = `(tasks.assignee_uuid = ? AND EXISTS (
+ SELECT 1 FROM effective_direction_access executor
+ WHERE executor.direction_id = tasks.direction_id
+ AND executor.user_uuid = tasks.assignee_uuid AND executor.role = 'executor' AND task_stage_allows(tasks.id,tasks.assignee_uuid)
+))`
+
+type TaskAccess struct {
+	CanExecute    bool
+	CanViewQueues bool
+}
+
+func taskAccess(db *gorm.DB, actor string) (TaskAccess, error) {
+	var rights TaskAccess
+	err := db.Raw(`SELECT
+ EXISTS (SELECT 1 FROM effective_direction_access WHERE user_uuid = ? AND role = ?) AS can_execute,
+ EXISTS (SELECT 1 FROM effective_queue_view_access WHERE user_uuid = ?) AS can_view_queues`,
+		actor, models.DirectionExecutor, actor).Scan(&rights).Error
+	return rights, err
+}
+
+func (s *TaskStorage) Access(ctx context.Context, actor string) (TaskAccess, error) {
+	return taskAccess(s.db.WithContext(ctx), actor)
+}
+
+const confidentialTitle = "Конфиденциальное обращение"
+
+// A queue is only a dispatch surface. Full details are served separately
+// through GetMine and GetAssigned, even for users with multiple roles.
+func dispatchable(query *gorm.DB, actor string) *gorm.DB {
+	return query.Where(`(NOT tasks.confidential OR (tasks.completed_at IS NULL AND EXISTS (
+ SELECT 1 FROM effective_direction_access d WHERE d.direction_id=tasks.direction_id
+ AND d.user_uuid=? AND d.role='assigner')))`, actor)
+}
+
+func dispatchSummary(item models.TaskListItem) models.TaskListItem {
+	return models.TaskListItem{Confidential: true, UUID: item.UUID, Number: item.Number, Title: confidentialTitle, CreatedAt: item.CreatedAt}
+}
+
+func stageAllows(tx *gorm.DB, taskID int64, user string) (bool, error) {
+	var allowed bool
+	err := tx.Raw("SELECT task_stage_allows(?,?::uuid)", taskID, user).Scan(&allowed).Error
+	return allowed, err
+}

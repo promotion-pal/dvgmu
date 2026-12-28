@@ -1,0 +1,52 @@
+name: dvgmu_apps${STAND:+_${STAND:-}}_facilities
+
+services:
+  facilities_db:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_db
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${FACILITIES_DB_USER:-root}
+      POSTGRES_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
+      POSTGRES_DB: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
+    volumes:
+      - facilities_pgdata:/var/lib/postgresql/data
+    networks: [facilities-db]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  facilities_api:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_facilities_api
+    build:
+      context: "../.."
+      dockerfile: "services/facilities/api/Dockerfile"
+    environment:
+      DB_HOST: facilities_db
+      DB_USER: ${FACILITIES_DB_USER:-root}
+      DB_PASSWORD: ${FACILITIES_DB_PASSWORD:?set FACILITIES_DB_PASSWORD}
+      DB_NAME: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
+      FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?set FACILITIES_READ_TOKEN}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
+    networks: [facilities-db, dvgmu-backend]
+    depends_on:
+      facilities_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  facilities-db:
+    internal: true
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend
+
+volumes:
+  facilities_pgdata:

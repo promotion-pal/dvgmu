@@ -1,0 +1,558 @@
+/* Dialog and popover portals mount under body, so expose the task tokens on
+   the root only while the task module is active. */
+:root:has(.tasks-theme) {
+  --select-chevron: url("../../assets/chevron-down.svg");
+  --background: #fff;
+  --foreground: #000c1f;
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: #fff;
+  --popover-foreground: var(--foreground);
+  --brand: #0f1c7a;
+  --ring: var(--brand);
+  --primary: #0f1c7a;
+  --primary-foreground: #fff;
+  --primary-hover: #0c54a0;
+  --primary-pressed: #092c63;
+  --muted: #f2f4f7;
+  --muted-foreground: #505b6b;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --action-hover: color-mix(in srgb, var(--brand) 5%, var(--muted));
+  --accent: var(--action-hover);
+  --accent-foreground: var(--brand);
+  --border: #64748b;
+  --divider: #e6e7e9;
+  --transfer: #924120;
+  --success: #156343;
+  --warning: #735500;
+  --destructive: #b42318;
+  --radius: 0.625rem;
+  --float-shadow: 0 0.625rem 2.5rem rgb(1 14 36 / 0.08);
+  --gutter: clamp(0.75rem, 2.5vw, 2rem);
+  --chart-1: var(--brand);
+  --chart-2: #285264;
+  --chart-3: #705297;
+  --chart-4: var(--success);
+  --chart-5: var(--warning);
+}
+
+:root.dark:has(.tasks-theme) {
+  --background: #08111f;
+  --foreground: #f7faff;
+  --popover: #162439;
+  --action-hover: color-mix(in srgb, var(--brand) 10%, var(--muted));
+  --muted: #162439;
+  --muted-foreground: #b3c2d5;
+  --brand: #b4cfff;
+  --primary: #283593;
+  --border: #94a3b8;
+  --divider: #293850;
+  --transfer: #f1ad8a;
+  --success: #85e0b0;
+  --warning: #f5d078;
+  --destructive: #ffb4ab;
+  --chart-2: #8dd4e6;
+  --chart-3: #d3b5f6;
+}
+
+.tasks-theme {
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+}
+
+@layer base {
+  .tasks-theme * {
+    border-color: var(--divider);
+    outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
+  }
+
+  .tasks-theme .border {
+    border-color: var(--border);
+  }
+}
+
+@layer components {
+  .tasks-theme .h1 {
+  font-size: clamp(1.5rem, 1rem + 1.5vw, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  }
+
+  .tasks-theme .h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.375;
+  letter-spacing: -0.025em;
+  }
+
+  .tasks-theme .h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+  }
+
+  .tasks-theme .h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  }
+
+  .tasks-theme .h5 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.625;
+  color: var(--muted-foreground);
+  }
+
+  .tasks-theme .h6 {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.625;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--muted-foreground) 90%, transparent);
+  }
+
+  .tasks-theme .subtitle {
+  font-size: 1.125rem;
+  }
+
+.tasks-theme :is(input, textarea, select, button) {
+  min-inline-size: 0;
+  letter-spacing: inherit;
+}
+
+.tasks-theme :where(h1, h2, h3, h4, label, dt, dd, th, td) {
+  overflow-wrap: anywhere;
+}
+
+.tasks-theme :is(button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary) {
+  cursor: pointer;
+}
+
+.tasks-theme button:disabled {
+  cursor: not-allowed;
+}
+
+.tasks-theme input:is([type="checkbox"], [type="radio"]) {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+.tasks-theme input:is([type="checkbox"], [type="radio"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.tasks-theme .wrapper {
+  width: 100%;
+  padding: 1.25rem 1rem;
+  border: 3px solid color-mix(in srgb, var(--border) 10%, transparent);
+  border-radius: 1rem;
+}
+
+.tasks-theme .wrapper-card {
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background-color: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
+.tasks-theme .wrapper-accent {
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.tasks-theme .line {
+  width: 100%;
+  height: 3px;
+  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--background) 20%, transparent);
+  padding-inline: 1.25rem;
+}
+
+.tasks-theme .icon-inline {
+  display: flex;
+  align-items: center;
+}
+
+.tasks-theme .scroll-hidden {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tasks-theme .scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+}
+
+.tasks-theme :focus-visible:not(.shadow-floating[tabindex="-1"]) {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--background);
+}
+
+.tasks-theme .shadow-floating[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+.dark .tasks-theme .text-primary {
+  color: var(--brand);
+}
+
+@layer utilities {
+  .tasks-theme .text-xs {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+}
+
+.tasks-theme [data-slot="dialog-content"],
+.tasks-theme [data-slot="popover-content"],
+.tasks-theme [data-slot="select-content"],
+.tasks-theme [data-slot="dropdown-menu-content"],
+.tasks-theme [data-slot="dropdown-menu-sub-content"] {
+  overflow-wrap: anywhere;
+  max-block-size: calc(100vh - 1rem);
+  max-block-size: min(var(--radix-popper-available-height, 100dvb), calc(100dvb - 1rem));
+}
+
+.tasks-theme :is([data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+  max-inline-size: calc(100vw - 1rem);
+}
+
+.tasks-theme :is([data-slot="dialog-content"], [data-slot="popover-content"]) > * {
+  min-inline-size: 0;
+}
+
+.tasks-theme [data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) > [data-slot="dialog-header"] {
+  padding-inline-end: 2.5rem;
+}
+
+.tasks-theme [data-slot="select-item"],
+.tasks-theme [data-slot="dropdown-menu-item"] {
+  min-block-size: 2.75rem;
+  white-space: normal;
+}
+
+.tasks-theme [data-slot="select-value"] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.tasks-theme [data-slot="table-container"] {
+  background:
+    linear-gradient(to right, var(--card) 50%, transparent) left / 2rem 100% local,
+    linear-gradient(to left, var(--card) 50%, transparent) right / 2rem 100% local,
+    linear-gradient(to right, color-mix(in srgb, var(--brand) 22%, transparent), transparent) left / 0.75rem 100% scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--brand) 22%, transparent), transparent) right / 0.75rem 100% scroll;
+  background-repeat: no-repeat;
+}
+
+.tasks-theme :is([data-slot="button"]:not([data-size^="icon"]), [data-slot="select-trigger"]) {
+  block-size: auto;
+}
+
+.tasks-theme [data-slot="button"][data-size="default"] {
+  min-block-size: 2.25rem;
+}
+
+.tasks-theme [data-slot="button"][data-size="xs"] {
+  min-block-size: 1.5rem;
+}
+
+.tasks-theme [data-slot="button"][data-size="sm"] {
+  min-block-size: 2rem;
+}
+
+.tasks-theme [data-slot="button"][data-size="lg"] {
+  min-block-size: 2.5rem;
+}
+
+.tasks-theme [data-slot="popover-content"] [data-option] {
+  scroll-margin-block: 0.25rem;
+}
+
+.tasks-theme [data-slot="popover-content"] input[type="search"] {
+  flex: none;
+}
+
+.tasks-theme .portal-page {
+  container: page / inline-size;
+}
+
+.tasks-theme :is(.portal-action-row, .portal-action-card):not(:disabled, [aria-disabled="true"], label:has(:disabled)):is(:hover, :focus-visible, :has(:focus-visible)) {
+  background-color: var(--action-hover);
+}
+
+.tasks-theme .portal-action-row [data-slot="button"][data-variant="ghost"]:is(:hover, :focus-visible) {
+  background-color: var(--background);
+}
+
+.tasks-theme .portal-filters :is(
+  [data-slot="select-trigger"],
+  [data-slot="input"]:where(:not([type="search"])),
+  input:not([type], .sr-only),
+  input[type="text"],
+  input[type="date"],
+  [data-slot="popover-trigger"],
+  select
+) {
+  --filter-padding: 1rem;
+  min-block-size: 2.75rem;
+  border-radius: var(--radius-control, 1.375rem);
+  padding-inline: var(--filter-padding);
+  background-color: var(--background);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--foreground);
+}
+
+.tasks-theme .portal-filters :is([data-slot="popover-trigger"], [data-slot="select-trigger"]) {
+  gap: 0.375rem;
+  text-align: start;
+}
+
+.tasks-theme .portal-filters input[type="date"] {
+  color-scheme: light;
+  accent-color: var(--foreground);
+  color: var(--foreground);
+  -webkit-text-fill-color: var(--foreground);
+}
+
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit,
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit-text,
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit-month-field,
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit-day-field,
+.tasks-theme .portal-filters input[type="date"]::-webkit-datetime-edit-year-field {
+  color: var(--foreground);
+  -webkit-text-fill-color: var(--foreground);
+}
+
+.dark .tasks-theme .portal-filters input[type="date"] {
+  color-scheme: dark;
+}
+
+.tasks-theme :is(input[type="search"], select, summary) {
+  color-scheme: light;
+}
+
+.dark .tasks-theme :is(input[type="search"], select, summary) {
+  color-scheme: dark;
+}
+
+.tasks-theme input[type="search"] {
+  min-block-size: 2.75rem;
+  border-radius: var(--radius-control, 1.375rem);
+  padding-inline: 2.5rem 1rem;
+  background: var(--background) url("../../assets/search.svg") left 1rem center / 1rem 1rem no-repeat;
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.tasks-theme input[type="search"]::placeholder {
+  color: var(--muted-foreground);
+}
+
+.tasks-theme select:not([multiple], [size]:not([size="1"]), [aria-hidden="true"]) {
+  --chevron-inset: var(--filter-padding, 0.5rem);
+  appearance: none;
+  padding-inline-end: calc(var(--chevron-inset) + 1rem + 0.375rem);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right var(--chevron-inset) center;
+  background-size: 1rem 1rem;
+  text-overflow: ellipsis;
+}
+
+.tasks-theme .portal-filters :is([data-slot="select-trigger"], [data-slot="popover-trigger"], select):enabled:hover {
+  background-color: var(--action-hover);
+}
+
+.tasks-theme .portal-filters > [data-slot="button"][aria-expanded="true"] {
+  background: var(--background);
+  color: var(--brand);
+}
+
+.tasks-theme :is(.portal-pair, .portal-kpis) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.tasks-theme :is(.portal-pair, .portal-kpis) > * {
+  min-width: 0;
+}
+
+@container page (min-width: 30rem) {
+  .tasks-theme .portal-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container page (min-width: 45rem) {
+  .tasks-theme .portal-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tasks-theme .portal-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media not (forced-colors: active) {
+  .tasks-theme details > summary {
+    position: relative;
+    list-style: none;
+    padding-inline-end: 2.5rem;
+    overflow-wrap: anywhere;
+  }
+  .tasks-theme summary::-webkit-details-marker {
+    display: none;
+  }
+  .tasks-theme details > summary::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 1rem;
+    top: 50%;
+    width: 1rem;
+    height: 1rem;
+    background: url("../../assets/chevron-down.svg") center / contain no-repeat;
+    transform: translateY(-50%);
+    transition: transform 150ms;
+  }
+  .tasks-theme details[open] > summary::after {
+    transform: translateY(-50%) rotate(180deg);
+  }
+}
+
+.tasks-theme [data-slot="table"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-theme [data-slot="table"] :is(th, td) {
+  min-inline-size: min(7rem, 40vw);
+}
+
+.tasks-theme [data-slot="table"] :is(th, td):has([role="checkbox"]),
+.tasks-theme [data-slot="table"] :is(th, td):empty {
+  min-inline-size: 2rem;
+}
+
+.tasks-theme [data-slot="table-header"] {
+  background: var(--muted);
+}
+
+.tasks-theme [data-slot="dialog-content"] :is(form, fieldset) {
+  min-inline-size: 0;
+}
+
+/* Dialog and popover portals mount under body, outside the page wrapper. */
+body:has(.tasks-theme) :is([data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+  overflow-wrap: anywhere;
+  max-block-size: calc(100vh - 1rem);
+  max-block-size: min(var(--radix-popper-available-height, 100dvb), calc(100dvb - 1rem));
+}
+
+body:has(.tasks-theme) :is([data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+  max-inline-size: calc(100vw - 1rem);
+}
+
+body:has(.tasks-theme) :is([data-slot="dialog-content"], [data-slot="popover-content"]) > * {
+  min-inline-size: 0;
+}
+
+body:has(.tasks-theme) [data-slot="dialog-content"]:has(> [data-slot="dialog-close"]) > [data-slot="dialog-header"] {
+  padding-inline-end: 2.5rem;
+}
+
+body:has(.tasks-theme) [data-slot="dialog-content"] :is(form, fieldset) {
+  min-inline-size: 0;
+}
+
+body:has(.tasks-theme) :focus-visible:not(.shadow-floating[tabindex="-1"]) {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px var(--background);
+}
+
+body:has(.tasks-theme) .shadow-floating[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+.dark body:has(.tasks-theme) [data-slot="dialog-content"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  background-color: var(--background);
+}
+
+body:has(.tasks-theme) :is([data-slot="popover-content"], [data-slot="dropdown-menu-content"]) {
+  overflow-y: auto;
+}
+
+body:has(.tasks-theme) :is([data-slot="select-item"], [data-slot="dropdown-menu-item"]) {
+  min-block-size: 2.75rem;
+  white-space: normal;
+}
+
+body:has(.tasks-theme) [data-slot="select-value"] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+body:has(.tasks-theme) [data-slot="popover-content"] [data-option] {
+  scroll-margin-block: 0.25rem;
+}
+
+body:has(.tasks-theme) [data-slot="popover-content"] input[type="search"] {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  body:has(.tasks-theme) :is([data-slot="button"], [data-slot="select-trigger"]) {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.tasks-theme) *,
+  body:has(.tasks-theme) *::before,
+  body:has(.tasks-theme) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .tasks-theme details > summary {
+    display: list-item;
+  }
+  .tasks-theme input[type="search"] {
+    background-image: none;
+    padding-inline-start: 1rem;
+  }
+  body:has(.tasks-theme) :focus-visible {
+    outline-color: Highlight !important;
+  }
+  body:has(.tasks-theme) :is(button, [data-slot="button"]) {
+    border: 1px solid ButtonText;
+  }
+}
+
+.dark .tasks-theme [data-slot="dialog-content"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  background-color: var(--background);
+}

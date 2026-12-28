@@ -12,6 +12,7 @@ import { ROUTER } from "@/shared/config/path";
 import { useAppLanguage } from "@/widgets/test/testing-i18n";
 
 const PublicExamTestPage = lazy(() => import("../page/test.page").then(({ PublicExamTestPage: page }) => ({ default: page })));
+const PublicSchedulaArchivePage = lazy(() => import("../page/schedula.page").then(({ PublicSchedulaArchivePage: page }) => ({ default: page })));
 
 function App() {
   const { language } = useAppLanguage();
@@ -28,6 +29,7 @@ function RoutedApp() {
   const { pathname } = useLocation();
   if (pathname === ROUTER.AUTH) return <AuthenticatedApp />;
   if (pathname === ROUTER.EXAM_ACCESS) return <PublicLayout><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю тесты…</main>}><PublicExamTestPage /></Suspense></PublicLayout>;
+  if (pathname === ROUTER.SCHEDULA_PUBLIC) return <PublicLayout><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-100 text-sm text-slate-500">Загружаю расписание…</main>}><PublicSchedulaArchivePage /></Suspense></PublicLayout>;
   if (pathname === ROUTER.DOCUMENTS || pathname === ROUTER.DOCUMENTS_LEGACY) return <PublicPageRoute page={<DocumentsPage />} />;
   if (pathname === ROUTER.SUPPORT) return <PublicPageRoute page={<SupportPage />} />;
   return <AuthenticatedApp />;

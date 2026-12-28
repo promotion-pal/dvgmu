@@ -1,0 +1,60 @@
+name: dvgmu_apps${STAND:+_${STAND:-}}_schedula
+
+services:
+  schedula_db:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_schedula_db
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${SCHEDULA_DB_USER:-root}
+      POSTGRES_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
+      POSTGRES_DB: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
+    volumes:
+      - schedula_pgdata:/var/lib/postgresql/data
+    networks: [schedula-db]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  schedula_api:
+    container_name: dvgmu_apps${STAND:+_${STAND:-}}_schedula_api
+    build:
+      context: "../.."
+      dockerfile: "services/schedula/api/Dockerfile"
+    environment:
+      DB_HOST: schedula_db
+      DB_USER: ${SCHEDULA_DB_USER:-root}
+      DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
+      DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
+      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_facilities_api:4000}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
+      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_mdm_api:4000}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?set GATEWAY_SHARED_SECRET}
+      SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS:-}"
+      SCHEDULA_LECTURE_HALL_IDS: "${SCHEDULA_LECTURE_HALL_IDS:-}"
+      ROOM_CALENDAR_PORTAL: "${ROOM_CALENDAR_PORTAL:-}"
+      ROOM_CALENDAR_TOKEN: "${ROOM_CALENDAR_TOKEN:-}"
+      SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?set SCHEDULA_INTERNAL_TOKEN}
+    networks: [schedula-db, dvgmu-backend]
+    depends_on:
+      schedula_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  schedula-db:
+    internal: true
+  dvgmu-backend:
+    external: true
+    name: dvgmu-backend
+
+volumes:
+  schedula_pgdata:

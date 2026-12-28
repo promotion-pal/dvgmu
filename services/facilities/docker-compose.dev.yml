@@ -1,0 +1,48 @@
+services:
+  dvgmu_facilities_db:
+    container_name: dvgmu_facilities_db
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
+    environment:
+      POSTGRES_USER: ${FACILITIES_DB_USER:-root}
+      POSTGRES_PASSWORD: ${FACILITIES_DB_PASSWORD:-password}
+      POSTGRES_DB: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    networks: [dvgmu-dev]
+    volumes: [facilities_pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_facilities_api:
+    container_name: dvgmu_facilities_api
+    build:
+      context: ../..
+      dockerfile: services/facilities/api/Dockerfile
+    command: ["./facilities", "--config=config/local.yaml"]
+    depends_on:
+      dvgmu_facilities_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: dvgmu_facilities_db
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
+      DB_USER: ${FACILITIES_DB_USER:-root}
+      DB_PASSWORD: ${FACILITIES_DB_PASSWORD:-password}
+      DB_NAME: ${FACILITIES_DB_NAME:-dvgmu_facilities_db}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?Set FACILITIES_READ_TOKEN in .env}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?Set FACILITIES_INTERNAL_TOKEN in .env}
+    networks:
+      dvgmu-dev:
+        aliases: [dvgmu_facilities_api]
+    restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
+
+volumes:
+  facilities_pgdata:

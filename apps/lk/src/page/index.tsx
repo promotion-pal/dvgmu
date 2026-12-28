@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, FileText, KeyRound, LoaderCircle, RefreshCw } from "lucide-react";
-import { Navigate, Route, Routes, useParams, useSearchParams } from "react-router";
+import { Navigate, Outlet, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, type ServiceAccessRule } from "@/widgets/session";
 import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
@@ -26,8 +26,28 @@ import { DocumentsPage } from "./documents.page";
 import { DeanCertificatesPage } from "./dean";
 import { MyDocumentRequestsPage } from "./my-document-requests.page";
 import HomeOverviewPage from "./home-overview.page";
+import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
+import FacilitiesPage from "./facilities.page";
+import InventoryPage from "./inventory.page";
+import { QuickTaskDraftProvider } from "@/features/tasks/quick-task-request";
+import "./tasks/tasks-theme.css";
+const SchedulaPage = lazy(() => import("./schedula.page").then(({ SchedulaPage: page }) => ({ default: page })));
+const SchedulaPlannerPage = lazy(() => import("./schedula.page").then(({ SchedulaPlannerPage: page }) => ({ default: page })));
+const SchedulaWorkloadPage = lazy(() => import("./schedula.page").then(({ SchedulaWorkloadPage: page }) => ({ default: page })));
+const SchedulaTermsPage = lazy(() => import("./schedula.page").then(({ SchedulaTermsPage: page }) => ({ default: page })));
+const SchedulaFeedbackPage = lazy(() => import("./schedula.page").then(({ SchedulaFeedbackPage: page }) => ({ default: page })));
 
 const TestingPage = lazy(() => import("./test.page").then(({ TestingPage: page }) => ({ default: page })));
+const TasksCatalogPage = lazy(() => import("./tasks.page").then(({ default: page }) => ({ default: page })));
+const MyTasksPage = lazy(() => import("./tasks/MyTasks").then(({ default: page }) => ({ default: page })));
+const MyTaskPage = lazy(() => import("./tasks/MyTask").then(({ default: page }) => ({ default: page })));
+const AssignedTasksPage = lazy(() => import("./tasks/AssignedTasks").then(({ default: page }) => ({ default: page })));
+const AssignedTaskPage = lazy(() => import("./tasks/AssignedTask").then(({ default: page }) => ({ default: page })));
+const TaskReviewPage = lazy(() => import("./tasks/TaskReview").then(({ default: page }) => ({ default: page })));
+const WorkQueuesPage = lazy(() => import("./tasks/WorkQueues").then(({ default: page }) => ({ default: page })));
+const TaskSlaReportPage = lazy(() => import("./tasks/TaskSlaReport").then(({ default: page }) => ({ default: page })));
+const TaskDictionariesPage = lazy(() => import("./tasks/Dictionaries").then(({ default: page }) => ({ default: page })));
+const TaskServiceEditorPage = lazy(() => import("./tasks/ServiceEditor").then(({ default: page }) => ({ default: page })));
 export function PageRoutes() {
   return (
     <Routes>
@@ -35,6 +55,42 @@ export function PageRoutes() {
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
       <Route path={ROUTER.USERS} element={<UsersPage />} />
       <Route path={ROUTER.PURCHASE} element={<PurchasePage />} />
+      <Route element={<ServiceAccess policy={SERVICE_ACCESS.facilities} deniedTitle="Нет доступа к кабинетам" />}>
+        <Route path={ROUTER.FACILITIES} element={<FacilitiesPage />} />
+      </Route>
+      <Route element={<ServiceAccess policy={SERVICE_ACCESS.inventory} deniedTitle="Нет доступа к инвентаризации" />}>
+        <Route path={ROUTER.INVENTORY} element={<InventoryPage />} />
+      </Route>
+      <Route element={<ServiceAccess policy={SERVICE_ACCESS.tasks} deniedTitle="Нет доступа к заявкам" />}>
+        <Route element={<TasksModuleLayout />}>
+          <Route path={ROUTER.TASKS} element={<Suspense fallback={<SectionPage title="Загружаем услуги…" />}><TasksCatalogPage /></Suspense>} />
+          <Route path={ROUTER.MY_TASKS} element={<Suspense fallback={<SectionPage title="Загружаем заявки…" />}><MyTasksPage /></Suspense>} />
+          <Route path={ROUTER.MY_TASK} element={<Suspense fallback={<SectionPage title="Загружаем заявку…" />}><MyTaskPage /></Suspense>} />
+          <Route element={<TaskAccessGate requires="canExecute" />}>
+            <Route path={ROUTER.ASSIGNED_TASKS} element={<Suspense fallback={<SectionPage title="Загружаем назначенные заявки…" />}><AssignedTasksPage /></Suspense>} />
+            <Route path={ROUTER.ASSIGNED_TASK} element={<Suspense fallback={<SectionPage title="Загружаем заявку…" />}><AssignedTaskPage /></Suspense>} />
+          </Route>
+          <Route path={ROUTER.TASK_REVIEW} element={<Suspense fallback={<SectionPage title="Загружаем проверку…" />}><TaskReviewPage /></Suspense>} />
+          <Route element={<TaskAccessGate requires="canViewQueues" />}>
+            <Route path={ROUTER.WORK_QUEUES} element={<Suspense fallback={<SectionPage title="Загружаем очереди…" />}><WorkQueuesPage /></Suspense>} />
+            <Route path={ROUTER.QUEUE_TASK} element={<Suspense fallback={<SectionPage title="Загружаем очередь…" />}><WorkQueuesPage /></Suspense>} />
+          </Route>
+          <Route element={<TaskAccessGate requires="canViewAnalytics" />}>
+            <Route path={ROUTER.TASK_SLA_REPORT} element={<Suspense fallback={<SectionPage title="Загружаем аналитику заявок…" />}><TaskSlaReportPage /></Suspense>} />
+          </Route>
+          <Route element={<ServiceAccess policy={SERVICE_ACCESS.users} deniedTitle="Нет доступа к настройке заявок" />}>
+            <Route path={ROUTER.TASK_DICTIONARIES} element={<Suspense fallback={<SectionPage title="Загружаем справочники…" />}><TaskDictionariesPage /></Suspense>} />
+            <Route path={ROUTER.TASK_SERVICE_NEW} element={<Suspense fallback={<SectionPage title="Загружаем услугу…" />}><TaskServiceEditorPage /></Suspense>} />
+            <Route path={ROUTER.TASK_SERVICE_EDIT} element={<Suspense fallback={<SectionPage title="Загружаем услугу…" />}><TaskServiceEditorPage /></Suspense>} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path={ROUTER.SCHEDULA} element={<Suspense fallback={<SectionPage title="Загружаю расписание…" />}><SchedulaPage /></Suspense>} />
+      <Route path={ROUTER.SCHEDULA_PLANNER} element={<Suspense fallback={<SectionPage title="Загружаю планировщик…" />}><SchedulaPlannerPage /></Suspense>} />
+      <Route path={ROUTER.SCHEDULA_WORKLOAD} element={<Suspense fallback={<SectionPage title="Загружаю нагрузку…" />}><SchedulaWorkloadPage /></Suspense>} />
+      <Route path={ROUTER.SCHEDULA_SUBJECTS} element={<Suspense fallback={<SectionPage title="Загружаю нагрузку…" />}><SchedulaWorkloadPage /></Suspense>} />
+      <Route path={ROUTER.SCHEDULA_TERMS} element={<Suspense fallback={<SectionPage title="Загружаю справочники…" />}><SchedulaTermsPage /></Suspense>} />
+      <Route path={ROUTER.SCHEDULA_FEEDBACK} element={<Suspense fallback={<SectionPage title="Загружаю отзывы…" />}><SchedulaFeedbackPage /></Suspense>} />
       <Route path={ROUTER.ANALYTICS} element={<AnalyticsPage />} />
       <Route path={ROUTER.TESTING} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestingPage key="current-testing" /></Suspense></ServiceAccess>} />
       <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><SessionAnalysisRoute /></ServiceAccess>} />
@@ -66,12 +122,17 @@ function ServiceAccess({
   policy,
   deniedTitle,
 }: {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   policy: ServiceAccessRule;
   deniedTitle: string;
 }) {
   const user = useUserProvider((state) => state.user);
-  return hasServiceAccess(user, policy) ? children : <SectionPage title={deniedTitle} />;
+  return hasServiceAccess(user, policy) ? (children ?? <Outlet />) : <SectionPage title={deniedTitle} />;
+}
+
+function TasksModuleLayout() {
+  const userId = useUserProvider((state) => state.userId);
+  return <TaskAccessProvider key={userId?.toString() ?? "tasks-guest"}><QuickTaskDraftProvider><div className="tasks-theme"><Outlet /></div></QuickTaskDraftProvider></TaskAccessProvider>;
 }
 
 function DeanStudentsPage() {

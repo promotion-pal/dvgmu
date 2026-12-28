@@ -4,6 +4,7 @@ import { DropdownMenu } from "radix-ui";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { appText } from "@/widgets/test/testing-i18n";
+import "./menu.css";
 
 export interface CommonPopoverItem {
   label: string;
@@ -28,9 +29,10 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
       <DropdownMenu.Trigger asChild>
         <Button
           aria-label={triggerLabel}
+          title={appText(triggerLabel)}
           variant={showTriggerLabel ? "outline" : "ghost"}
           size={showTriggerLabel ? "default" : "icon-sm"}
-          className={showTriggerLabel ? "shrink-0" : comfortable ? "size-11 shrink-0" : "size-7 shrink-0"}
+          className={cn("common-popover-trigger", showTriggerLabel ? "common-popover-trigger-labeled shrink-0" : comfortable ? "size-11 shrink-0" : "size-10 shrink-0")}
           onClick={(event) => event.stopPropagation()}
           type="button"
         >
@@ -39,18 +41,18 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" collisionPadding={8} className={cn("z-50 min-w-32 rounded-md border border-slate-200 bg-white p-1 shadow-md", comfortable && "testing-menu")}>
+        <DropdownMenu.Content align="end" collisionPadding={8} className={cn("common-popover-content z-50 min-w-52 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-md", comfortable && "testing-menu")}>
           {items.map((item, index) => (
             <DropdownMenu.Item
               key={`${item.label}-${index}`}
               aria-disabled={item.disabled || undefined}
-              className={cn("flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-slate-100 disabled:pointer-events-none disabled:opacity-50", item.style)}
+              className={cn("common-popover-item flex cursor-pointer select-none items-center gap-2 rounded-xl px-2.5 py-2 text-sm outline-none focus:bg-slate-100 disabled:pointer-events-none disabled:opacity-50", item.style)}
               disabled={item.disabled}
               onClick={(event) => event.stopPropagation()}
               onSelect={item.onClick}
             >
               {item.icon && (
-                <span className="grid size-4 shrink-0 place-items-center text-current [&_svg]:size-4 [&_svg]:shrink-0">
+                <span className="common-popover-icon grid size-8 shrink-0 place-items-center text-current [&_svg]:size-4 [&_svg]:shrink-0">
                   {item.icon}
                 </span>
               )}

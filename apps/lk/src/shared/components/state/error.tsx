@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { RefreshCwIcon, ServerCrashIcon, TriangleAlertIcon } from "lucide-react";
+import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
 
 import {
   Empty,
@@ -10,27 +10,30 @@ import {
   EmptyTitle,
 } from "@/shared/ui/empty";
 import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 
 interface CommonErrorProps {
   title?: string;
   description?: ReactNode;
   onRetry?: () => void;
+  className?: string;
 }
 
 export function CommonError({
   title = "Что-то пошло не так",
   description = "Не удалось загрузить данные. Попробуйте обновить страницу.",
   onRetry,
+  className,
 }: CommonErrorProps = {}) {
   return (
-    <Empty className="border border-dashed rounded-xl">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
-          <TriangleAlertIcon />
+    <Empty role="alert" className={cn("rounded-2xl border border-divider bg-card px-5 py-7 shadow-sm", className)}>
+      <EmptyHeader className="gap-2.5">
+        <EmptyMedia variant="icon" className="size-12 rounded-2xl bg-destructive/10 text-destructive">
+          <AlertCircleIcon />
         </EmptyMedia>
 
         <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
+        <EmptyDescription className="max-w-xl leading-6">{description}</EmptyDescription>
       </EmptyHeader>
 
       {onRetry && (
@@ -49,36 +52,33 @@ interface CommonServiceErrorProps {
   service?: string;
   hint?: ReactNode;
   onRetry?: () => void;
+  className?: string;
 }
 
 export function CommonServiceError({
   service,
   hint,
   onRetry,
+  className,
 }: CommonServiceErrorProps = {}) {
   return (
-    <Empty className="border border-dashed rounded-xl border-amber-500/30 bg-amber-500/5">
-      <EmptyHeader>
-        <EmptyMedia
-          variant="icon"
-          className="bg-amber-500/15 text-amber-600 dark:text-amber-400"
-        >
-          <ServerCrashIcon />
+    <Empty role="alert" className={cn("rounded-2xl border border-divider bg-card px-5 py-7 shadow-sm", className)}>
+      <EmptyHeader className="gap-2.5">
+        <EmptyMedia variant="icon" className="size-12 rounded-2xl bg-destructive/10 text-destructive">
+          <AlertCircleIcon />
         </EmptyMedia>
 
         <EmptyTitle>Сервис недоступен</EmptyTitle>
 
-        <EmptyDescription>
-          Не удалось подключиться к сервису
-          {service ? ` ${service}` : ""}. Возможно, он перезапускается или
-          временно не отвечает — попробуйте позже.
+        <EmptyDescription className="max-w-xl leading-6">
+          Не удалось загрузить данные{service ? ` ${service}` : ""}. Попробуйте повторить запрос.
         </EmptyDescription>
       </EmptyHeader>
 
-      <EmptyContent>
+      <EmptyContent className="gap-2.5">
         {hint && (
-          <p className="text-xs text-muted-foreground max-w-sm text-center">
-            {hint}
+          <p className="rounded-lg border border-divider bg-muted/50 px-3 py-1.5 font-mono text-xs text-muted-foreground">
+            Код ошибки: {hint}
           </p>
         )}
 

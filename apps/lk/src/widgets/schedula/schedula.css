@@ -1,0 +1,172 @@
+:is(html[data-schedula-page], [data-schedula], .staged-planner) {
+    --background: #fff;
+    --foreground: #000c1f;
+    --card: var(--background);
+    --card-foreground: var(--foreground);
+    --popover: #fff;
+    --popover-foreground: var(--foreground);
+    --brand: #0f1c7a;
+    --ring: var(--brand);
+    --primary: #0f1c7a;
+    --primary-foreground: #fff;
+    --primary-hover: #0c54a0;
+    --primary-pressed: #092c63;
+    --muted: #f2f4f7;
+    --muted-foreground: #505b6b;
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+    --action-hover: color-mix(in srgb, var(--brand) 5%, var(--muted));
+    --accent: var(--action-hover);
+    --accent-foreground: var(--brand);
+    --border: #64748b;
+    --input: var(--border);
+    --divider: #e6e7e9;
+    --transfer: #924120;
+    --success: #156343;
+    --warning: #735500;
+    --destructive: #b42318;
+    --radius: .625rem;
+    --float-shadow: 0 .625rem 2.5rem rgb(1 14 36 / .08);
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:where(html.dark[data-schedula-page], html.dark [data-schedula], html.dark .staged-planner) {
+    --background: #08111f;
+    --foreground: #f7faff;
+    --popover: #162439;
+    --action-hover: color-mix(in srgb, var(--brand) 10%, var(--muted));
+    --muted: #162439;
+    --muted-foreground: #b3c2d5;
+    --brand: #b4cfff;
+    --primary: #283593;
+    --border: #94a3b8;
+    --input: var(--border);
+    --divider: #293850;
+    --transfer: #f1ad8a;
+    --success: #85e0b0;
+    --warning: #f5d078;
+    --destructive: #ffb4ab;
+}
+
+@layer base {
+    :where(html[data-schedula-page] *, [data-schedula] *, .staged-planner *) {
+        border-color: var(--divider);
+    }
+
+    :where([data-schedula], .staged-planner) :is(button:not(:disabled), [role=button]:not([aria-disabled=true]), summary) {
+        cursor: pointer;
+    }
+
+    :where([data-schedula], .staged-planner) :where(button:disabled) {
+        cursor: not-allowed;
+    }
+
+    :where([data-schedula], .staged-planner) input:is([type=checkbox], [type=radio]) {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+        accent-color: var(--brand);
+    }
+
+    :where([data-schedula], .staged-planner) :where(input, textarea, select, button) {
+        min-inline-size: 0;
+        letter-spacing: inherit;
+    }
+
+    :where([data-schedula], .staged-planner) :where(h1, h2, h3, h4, label, dt, dd, th, td) {
+        overflow-wrap: anywhere;
+    }
+}
+
+:is([data-schedula], .staged-planner) {
+    font-family: "Inter Variable", system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: -.02em;
+    color: var(--foreground);
+
+    :is([data-schedula-field], label:has(> :is(input:not(.sr-only, [type=hidden], [type=radio], [type=checkbox]), .portal-date-input, textarea, select)),
+        .flex-col:has(> [data-slot=popover-trigger], > [data-slot=select-trigger])) {
+        min-width: 0;
+        max-width: 100%;
+        align-content: end;
+        &.flex-col { justify-content: end; }
+        gap: .25rem;
+        &, > label, > span:first-child {
+            font-size: .875rem;
+            font-weight: 500;
+            line-height: 1.25rem;
+            color: var(--foreground);
+        }
+    }
+
+    .portal-filters :is(label:has(> input, > .portal-date-input), .flex-col > span:first-child, [data-schedula-field] > label) {
+        color: var(--muted-foreground);
+    }
+
+    :where(input:not(.sr-only, [type=search], [type=hidden], [type=radio], [type=checkbox]), select, textarea,
+        [data-schedula-field] > [data-slot=popover-trigger], .flex-col > [data-slot=popover-trigger], [data-slot=select-trigger]) {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: auto;
+        min-height: 2.75rem;
+        padding: .25rem .625rem;
+        border-radius: var(--radius-md);
+        border-color: var(--border);
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.5;
+        &:disabled {
+            background-color: var(--muted);
+            color: var(--muted-foreground);
+            opacity: 1;
+        }
+        &[aria-invalid=true] { border-color: var(--destructive); }
+    }
+
+    textarea[data-slot] {
+        height: auto;
+        min-height: 5rem;
+        padding-block: .5rem;
+    }
+
+    label:has(> :is([data-slot=checkbox], [data-slot=radio-group-item]):enabled:not(.sr-only)):not(.stage-option) {
+        cursor: pointer;
+        border-radius: var(--radius-md);
+        &:is(:hover, :has(:focus-visible)) {
+            background-color: var(--action-hover);
+        }
+    }
+
+    summary {
+        cursor: pointer;
+        border-radius: var(--radius-md);
+        &:is(:hover, :focus-visible) {
+            background-color: var(--action-hover);
+            color: var(--brand);
+        }
+    }
+}
+
+:where(html[data-schedula-page] .text-xs, [data-schedula] .text-xs, .staged-planner .text-xs) {
+    font-size: .875rem;
+    line-height: 1.4;
+}
+
+[data-schedula][role=dialog] {
+    font-size: .875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    > * { min-width: 0; }
+    [data-slot=dialog-title] {
+        font-size: 1.125rem;
+        font-weight: 650;
+        line-height: 1.35;
+        letter-spacing: -.018em;
+    }
+    &:has(> [data-slot=dialog-close]) > [data-slot=dialog-header] [data-slot=dialog-title] { padding-inline-end: 2rem; }
+    [data-slot=dialog-description], label, [role=radiogroup] { font-size: .875rem; line-height: 1.5; }
+    legend, h3 { font-size: .9375rem; font-weight: 600; line-height: 1.4; }
+    :is(small, p.text-xs, .stage-placement-muted) { font-size: .875rem; line-height: 1.5; }
+}

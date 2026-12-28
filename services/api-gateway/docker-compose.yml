@@ -15,17 +15,23 @@ services:
       ANALYTICS_URL: ${ANALYTICS_URL:-http://dvgmu_analytics_api:${API_INTERNAL_PORT:-4000}}
       CONTROL_URL: ${CONTROL_URL:-http://dvgmu_control_api:${API_INTERNAL_PORT:-4000}}
       PURCHASE_URL: ${PURCHASE_URL:-http://dvgmu_purchase_api:${API_INTERNAL_PORT:-4000}}
+      SCHEDULA_URL: ${SCHEDULA_URL:-http://dvgmu_apps_schedula_api:4000}
+      TASKS_URL: ${TASKS_URL:-http://dvgmu_tasks_api:4000}
+      FACILITIES_URL: ${FACILITIES_URL:-http://dvgmu_facilities_api:4000}
+      FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?Set FACILITIES_READ_TOKEN in .env}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?Set FACILITIES_INTERNAL_TOKEN in .env}
+      SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?Set SCHEDULA_INTERNAL_TOKEN}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
-      GATEWAY_ALLOWED_ORIGINS: ${ORIGINS:-https://api.mentor.fesmu.ru}
+      GATEWAY_ALLOWED_ORIGINS: ${ORIGINS:-https://test.core.fesmu.ru}
     networks:
       - traefik-network
       - dvgmu-backend
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.routers.dvgmu-api.rule=Host(`${APP_DOMAIN:-api.mentor.fesmu.ru}`) && PathPrefix(`/api`)
+      - traefik.http.routers.dvgmu-api.rule=Host(`${APP_DOMAIN:-test.core.fesmu.ru}`) && PathPrefix(`/api`)
       - traefik.http.routers.dvgmu-api.priority=100
       - traefik.http.routers.dvgmu-api.entrypoints=websecure
       - traefik.http.routers.dvgmu-api.tls=true

@@ -1,0 +1,53 @@
+services:
+  dvgmu_schedula_db:
+    container_name: dvgmu_schedula_db
+    image: ${POSTGRES_IMAGE:-postgres:17}
+    command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
+    environment:
+      POSTGRES_USER: ${SCHEDULA_DB_USER:-root}
+      POSTGRES_PASSWORD: ${SCHEDULA_DB_PASSWORD:-password}
+      POSTGRES_DB: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
+      DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
+    networks: [dvgmu-dev]
+    volumes: [schedula_pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dvgmu_schedula_api:
+    container_name: dvgmu_apps_schedula_api
+    build:
+      context: ../..
+      dockerfile: services/schedula/api/Dockerfile
+    command: ["./schedula", "--config=config/local.yaml"]
+    depends_on:
+      dvgmu_schedula_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: dvgmu_schedula_db
+      DB_PORT: "${DB_INTERNAL_PORT:-5432}"
+      DB_USER: ${SCHEDULA_DB_USER:-root}
+      DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:-password}
+      DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db}
+      GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
+      PACKAGE_MDM: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+      PACKAGE_FACILITIES: ${FACILITIES_URL:-http://dvgmu_facilities_api:4000}
+      FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?Set FACILITIES_INTERNAL_TOKEN in .env}
+      SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?Set SCHEDULA_INTERNAL_TOKEN in .env}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
+      SCHEDULA_TIME_ZONE: Asia/Vladivostok
+    networks:
+      dvgmu-dev:
+        aliases: [dvgmu_apps_schedula_api]
+    restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
+
+volumes:
+  schedula_pgdata:

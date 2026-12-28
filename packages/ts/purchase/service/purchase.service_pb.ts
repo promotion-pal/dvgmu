@@ -100,3 +100,4 @@ export const PurchaseService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_purchase_service_purchase_service, 0);
+

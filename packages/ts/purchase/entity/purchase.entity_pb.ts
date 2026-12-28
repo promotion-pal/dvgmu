@@ -43,3 +43,4 @@ export type Purchase = Message<"contract.purchase.entity.Purchase"> & {
  */
 export const PurchaseSchema: GenMessage<Purchase> = /*@__PURE__*/
   messageDesc(file_purchase_entity_purchase_entity, 0);
+

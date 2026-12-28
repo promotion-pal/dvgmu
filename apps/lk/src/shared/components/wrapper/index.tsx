@@ -50,6 +50,8 @@ export function CommonWrapperPage({
   );
 }
 
+export const CommonWrapper = CommonWrapperPage;
+
 function CommonWrapperTitle({ title, description, eyebrow, icon, iconClassName, actions, className }: CommonWrapperTitleProps) {
   return (
     <header className={cn("flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center", className)}>

@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package contract.service.v1;
+
+import "fesmu/enum/v1/inventory.enum.proto";
+import "fesmu/entity/v1/inventory.entity.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/field_mask.proto";
+
+option go_package = "service_v1;service_pb";
+
+service InventoryService {
+    rpc InventoryFetch (InventoryFetchRequest) returns (InventoryFetchResponse);
+    rpc InventoryRoomFetch (InventoryRoomFetchRequest) returns (InventoryRoomFetchResponse);
+    rpc InventoryEmployeeSearch (InventoryEmployeeSearchRequest) returns (InventoryEmployeeSearchResponse);
+    rpc InventoryCreate (InventoryCreateRequest) returns (InventoryCreateResponse);
+    rpc InventoryByID (InventoryByIDRequest) returns (InventoryByIDResponse);
+    rpc InventoryUpdate (InventoryUpdateRequest) returns (InventoryUpdateResponse);
+    rpc InventoryDelete (InventoryDeleteRequest) returns (InventoryDeleteResponse);
+}
+
+message InventoryFetchRequest {
+    optional int64 infrastructure_id = 1 [deprecated = true];
+    bool unmapped = 2;
+    optional string room_id = 3;
+}
+
+message InventoryRoomFetchRequest {}
+
+message InventoryRoom {
+    string id = 1;
+    string name = 2;
+    string site_id = 3;
+    string site_name = 4;
+    optional int32 floor = 5;
+    string room_number = 6;
+}
+
+message InventoryRoomFetchResponse {
+    repeated InventoryRoom rooms = 1;
+}
+
+message InventoryFetchResponse {
+    repeated contract.entity.v1.Inventory list = 1;
+}
+
+message InventoryCreateRequest {
+    string title = 1;
+    string description = 2;
+
+    string inventory_number = 3;
+    string serial_number = 4;
+
+    optional double purchase_price = 5;
+    google.protobuf.Timestamp purchase_date = 6;
+
+    int64 infrastructure_id = 7 [deprecated = true];
+    int64 responsible_user_id = 8;
+
+    contract.enum.v1.InventoryStatus status = 9;
+    contract.enum.v1.InventoryType type = 10;
+    optional string room_id = 11;
+}
+
+message InventoryCreateResponse {
+    bool success = 1;
+    string message = 2;
+    int64 inventory_id = 3;
+}
+
+message InventoryByIDRequest {
+    int64 id = 1;
+}
+
+message InventoryByIDResponse {
+    contract.entity.v1.Inventory entity = 1;
+}
+
+message InventoryUpdateRequest {
+    int64 id = 1;
+
+    string title = 2;
+    string description = 3;
+
+    string inventory_number = 4;
+    string serial_number = 5;
+
+    optional double purchase_price = 6;
+    google.protobuf.Timestamp purchase_date = 7;
+
+    int64 infrastructure_id = 8 [deprecated = true];
+    int64 responsible_user_id = 9;
+
+    contract.enum.v1.InventoryStatus status = 10;
+    contract.enum.v1.InventoryType type = 11;
+    optional string room_id = 12;
+    google.protobuf.FieldMask update_mask = 13;
+}
+
+message InventoryUpdateResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message InventoryDeleteRequest {
+    int64 id = 1;
+}
+
+message InventoryDeleteResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message InventoryEmployeeSearchRequest {
+    string query = 1;
+    int32 offset = 2;
+}
+
+message InventoryEmployee {
+    int64 user_id = 1;
+    string full_name = 2;
+}
+
+message InventoryEmployeeSearchResponse {
+    repeated InventoryEmployee employees = 1;
+    int32 next_offset = 2;
+}

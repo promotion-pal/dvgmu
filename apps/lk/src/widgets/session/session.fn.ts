@@ -174,7 +174,10 @@ export interface ServiceAccessRule {
 
 export const SERVICE_ACCESS = {
   tasks: { permissions: [UserPermission.TASK_READ, UserPermission.TASK_CREATE] },
+  facilities: { permissions: [UserPermission.FACILITIES_READ, UserPermission.FACILITIES_MANAGE], roles: [UserRole.ADMIN] },
+  inventory: { permissions: [UserPermission.INVENTORY_READ, UserPermission.INVENTORY_MANAGE], roles: [UserRole.ADMIN] },
   purchase: { permissions: [UserPermission.PURCHASE_READ, UserPermission.PURCHASE_CREATE] },
+  schedule: { permissions: [UserPermission.SCHEDULE_VIEW, UserPermission.SCHEDULE_PERSONAL, UserPermission.SCHEDULE_DRAFTS, UserPermission.SCHEDULE_PUBLICATION, UserPermission.SCHEDULE_CHANGES, UserPermission.SCHEDULE_ASSIGNMENTS, UserPermission.SCHEDULE_CATALOG, UserPermission.SCHEDULE_REPORTS, UserPermission.SCHEDULE_FEEDBACK, UserPermission.SCHEDULE_TESTING, UserPermission.SCHEDULE_TRANSFER_REVIEW], roles: [UserRole.EMPLOYEE], allowStudents: true },
   testingCurrent: { permissions: [UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
   testingExam: { permissions: [UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE, UserPermission.TEST_EXAM_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },
   testing: { permissions: [UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE, UserPermission.TEST_CURRENT_MANAGE, UserPermission.TEST_EXAM_MANAGE], roles: [UserRole.ADMIN], allowStudents: true },

@@ -16,6 +16,7 @@ type EmployeeRepository interface {
 	SaveDepartment(context.Context, int64, string) (*models.EmployeeDepartment, error)
 	SaveSector(context.Context, int64, int64, string) (*models.EmployeeSector, error)
 	SavePosition(context.Context, int64, int64, string) (*models.EmployeePosition, error)
+	Directory(context.Context, int64, int, int64, string) ([]models.EmployeeDirectoryEntry, error)
 }
 
 type EmployeeService struct{ repository EmployeeRepository }
@@ -29,6 +30,13 @@ func (s *EmployeeService) FetchByUserID(ctx context.Context, userID int64) (*mod
 		return nil, utils.ErrInvalidUser
 	}
 	return s.repository.FetchByUserID(ctx, userID)
+}
+
+func (s *EmployeeService) Directory(ctx context.Context, afterUserID int64, limit int, departmentID int64, userUUID string) ([]models.EmployeeDirectoryEntry, error) {
+	if afterUserID < 0 || departmentID < 0 || limit < 1 || limit > 200 {
+		return nil, utils.ErrInvalidUser
+	}
+	return s.repository.Directory(ctx, afterUserID, limit, departmentID, strings.TrimSpace(userUUID))
 }
 
 func (s *EmployeeService) Upsert(ctx context.Context, userID, positionID int64, status enum.UserEmployeeStatus) (*models.Employee, error) {

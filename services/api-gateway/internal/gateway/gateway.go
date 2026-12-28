@@ -26,6 +26,12 @@ type Config struct {
 	AnalyticsURL   string
 	ControlURL     string
 	PurchaseURL    string
+	SchedulaURL    string
+	SchedulaToken  string
+	TasksURL       string
+	FacilitiesURL   string
+	FacilitiesReadToken string
+	FacilitiesInternalToken string
 	JWTSecret      string
 	JWTIssuer      string
 	AllowedOrigins []string
@@ -49,6 +55,12 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 	if config.JWTIssuer == "" {
 		return nil, utils.ErrJWTIssuerRequired
 	}
+	if config.SchedulaURL != "" && len(config.SchedulaToken) < 32 {
+		return nil, fmt.Errorf("schedula internal token must contain at least 32 characters")
+	}
+	if config.FacilitiesURL != "" && (len(config.FacilitiesReadToken) < 32 || len(config.FacilitiesInternalToken) < 32 || config.FacilitiesReadToken == config.FacilitiesInternalToken) {
+		return nil, fmt.Errorf("facilities gateway tokens must be distinct and contain at least 32 characters")
+	}
 	proxies := map[string]http.Handler{}
 	for prefix, target := range map[string]string{
 		"/api/auth/":      config.AuthURL,
@@ -60,6 +72,9 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 		"/api/analytics/": config.AnalyticsURL,
 		"/api/control/":   config.ControlURL,
 		"/api/purchase/":  config.PurchaseURL,
+		"/api/schedula/":  config.SchedulaURL,
+		"/api/tasks/":    config.TasksURL,
+		"/api/facilities/": config.FacilitiesURL,
 	} {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {
@@ -107,9 +122,15 @@ func (g *Gateway) cors(next http.Handler) http.Handler {
 func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if (prefix == "/api/auth/" && isPublicAuthRoute(r)) ||
+			(prefix == "/api/schedula/" && isPublicSchedulaRoute(r)) ||
 			(prefix == "/api/analytics/" && isPublicAnalyticsRoute(r)) ||
 			(prefix == "/api/control/" && isPublicControlRoute(r)) ||
 			(prefix == "/api/test/" && isPublicTestRoute(r)) {
+			if prefix == "/api/schedula/" {
+				r.Header.Del("Authorization")
+				r.Header.Del("Cookie")
+				r.Header.Set("Authorization", "Bearer "+g.config.SchedulaToken)
+			}
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -123,7 +144,7 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 			http.Error(w, "invalid or expired authentication cookie", http.StatusUnauthorized)
 			return
 		}
-		for _, key := range []string{"X-Authenticated-User-ID", "X-Authenticated-User-UUID", "X-Authenticated-Roles", "X-Authenticated-Permissions", "X-Gateway-Secret"} {
+		for _, key := range []string{"X-Authenticated-User-ID", "X-Authenticated-User-UUID", "X-Authenticated-Roles", "X-Authenticated-Permissions", "X-Gateway-Secret", "X-Schedula-User"} {
 			r.Header.Del(key)
 		}
 		r.Header.Set("X-Authenticated-User-ID", strconv.FormatInt(claims.UserID, 10))
@@ -132,11 +153,47 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 		r.Header.Set("X-Authenticated-Permissions", strings.Join(claims.Permissions, ","))
 		r.Header.Set("X-Gateway-Secret", g.config.SharedSecret)
 		r.Header.Del("Authorization")
+		if prefix == "/api/schedula/" {
+			r.Header.Set("Authorization", "Bearer "+g.config.SchedulaToken)
+			r.Header.Set("X-Schedula-User", claims.Subject)
+		}
+		if prefix == "/api/facilities/" {
+			permissions := strings.Split(r.Header.Get("X-Authenticated-Permissions"), ",")
+			admin := slices.Contains(claims.Roles, "USER_ROLE_ADMIN") || slices.Contains(claims.Roles, "ADMIN")
+			inventoryCall := strings.Contains(r.URL.Path, "/InventoryService/")
+			readPermission, managePermission := "USER_PERMISSION_FACILITIES_READ", "USER_PERMISSION_FACILITIES_MANAGE"
+			if inventoryCall {
+				readPermission, managePermission = "USER_PERMISSION_INVENTORY_READ", "USER_PERMISSION_INVENTORY_MANAGE"
+			}
+			manage := admin || slices.Contains(permissions, managePermission)
+			read := manage || admin || slices.Contains(permissions, readPermission)
+			if !read {
+				http.Error(w, "нет доступа к инфраструктуре", http.StatusForbidden)
+				return
+			}
+			token := g.config.FacilitiesReadToken
+			if manage { token = g.config.FacilitiesInternalToken }
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
 		if prefix != "/api/auth/" {
 			r.Header.Del("Cookie")
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func isPublicSchedulaRoute(r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	switch r.URL.Path {
+	case "/api/schedula/contract.schedula.service.SchedulaService/PublicScheduleFetch",
+		"/api/schedula/contract.schedula.service.SchedulaService/TermFetch",
+		"/api/schedula/contract.schedula.service.SchedulaService/HolidayFetch":
+		return true
+	default:
+		return false
+	}
 }
 
 func isPublicControlRoute(r *http.Request) bool {

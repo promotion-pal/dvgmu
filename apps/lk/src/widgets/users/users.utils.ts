@@ -57,6 +57,21 @@ export const permissionOptions = [
   { value: UserPermission.TEST_RESULTS_APPROVE, label: "Просмотр результатов экзаменов" },
   { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами" },
   { value: UserPermission.CLINIC_CONTENT_MANAGE, label: "Управление содержимым клиники" },
+  { value: UserPermission.SCHEDULE_VIEW, label: "Просмотр расписания" },
+  { value: UserPermission.SCHEDULE_PERSONAL, label: "Личное расписание сотрудника" },
+  { value: UserPermission.SCHEDULE_DRAFTS, label: "Редактирование черновиков расписания" },
+  { value: UserPermission.SCHEDULE_PUBLICATION, label: "Публикация расписания" },
+  { value: UserPermission.SCHEDULE_CHANGES, label: "Изменения расписания" },
+  { value: UserPermission.SCHEDULE_ASSIGNMENTS, label: "Назначение занятий кафедры" },
+  { value: UserPermission.SCHEDULE_CATALOG, label: "Справочники расписания" },
+  { value: UserPermission.SCHEDULE_REPORTS, label: "Отчёты расписания" },
+  { value: UserPermission.SCHEDULE_FEEDBACK, label: "Обратная связь по расписанию" },
+  { value: UserPermission.SCHEDULE_TESTING, label: "Проверка расписания" },
+  { value: UserPermission.SCHEDULE_TRANSFER_REVIEW, label: "Согласование переносов расписания" },
+  { value: UserPermission.FACILITIES_READ, label: "Просмотр кабинетов" },
+  { value: UserPermission.FACILITIES_MANAGE, label: "Управление кабинетами" },
+  { value: UserPermission.INVENTORY_READ, label: "Просмотр инвентаря" },
+  { value: UserPermission.INVENTORY_MANAGE, label: "Управление инвентарём" },
 ] as const;
 
 export function userPermissionLabel(permission: UserPermission): string {

@@ -12,7 +12,9 @@ import (
 type UserRepository interface {
 	UserFetch(context.Context) ([]models.User, error)
 	UserByID(context.Context, int64) (*models.User, error)
+	UserByUUID(context.Context, string) (*models.User, error)
 	UserByIDs(context.Context, []int64) ([]models.User, error)
+	PermissionGroupMembersFetch(context.Context, int64) (bool, []string, error)
 	UserSearch(context.Context, string, int, enum.UserRole) ([]models.User, error)
 	UserCreate(context.Context, *models.User) error
 	UserEmailExists(context.Context, string) (bool, error)
@@ -115,6 +117,20 @@ func (s *UserService) FetchByID(ctx context.Context, id int64) (*models.User, er
 		return nil, utils.ErrUserNotFound
 	}
 	return s.repository.UserByID(ctx, id)
+}
+
+func (s *UserService) FetchByUUID(ctx context.Context, uuid string) (*models.User, error) {
+	if strings.TrimSpace(uuid) == "" {
+		return nil, utils.ErrUserNotFound
+	}
+	return s.repository.UserByUUID(ctx, strings.TrimSpace(uuid))
+}
+
+func (s *UserService) PermissionGroupMembersFetch(ctx context.Context, id int64) (bool, []string, error) {
+	if id <= 0 {
+		return false, nil, nil
+	}
+	return s.repository.PermissionGroupMembersFetch(ctx, id)
 }
 
 func (s *UserService) FetchByIDs(ctx context.Context, ids []int64) ([]models.User, error) {

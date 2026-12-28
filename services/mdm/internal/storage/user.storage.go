@@ -42,6 +42,34 @@ func (s *UserStorage) UserByID(ctx context.Context, id int64) (*models.User, err
 	return &user, nil
 }
 
+func (s *UserStorage) UserByUUID(ctx context.Context, uuid string) (*models.User, error) {
+	var user models.User
+	err := s.userQuery(ctx).First(&user, "uuid = ?", uuid).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, utils.ErrUserNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("fetch user by UUID: %w", err)
+	}
+	return &user, nil
+}
+
+func (s *UserStorage) PermissionGroupMembersFetch(ctx context.Context, id int64) (bool, []string, error) {
+	var groupExists bool
+	if err := s.db.WithContext(ctx).Model(&models.PermissionGroup{}).Select("count(*) > 0").Where("id = ?", id).Scan(&groupExists).Error; err != nil {
+		return false, nil, fmt.Errorf("check permission group: %w", err)
+	}
+	if !groupExists {
+		return false, nil, nil
+	}
+	var uuids []string
+	err := s.db.WithContext(ctx).Table("users").Select("users.uuid").Joins("JOIN user_permission_groups ON user_permission_groups.user_id = users.id").Where("user_permission_groups.permission_group_id = ? AND users.status = ?", id, enum.UserStatus_USER_STATUS_ACTIVE).Order("users.uuid").Scan(&uuids).Error
+	if err != nil {
+		return false, nil, fmt.Errorf("fetch permission group members: %w", err)
+	}
+	return true, uuids, nil
+}
+
 func (s *UserStorage) UserByIDs(ctx context.Context, ids []int64) ([]models.User, error) {
 	if len(ids) == 0 {
 		return []models.User{}, nil

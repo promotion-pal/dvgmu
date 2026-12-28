@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, UsersRound, X } from "lucide-react";
+import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldCheck, UsersRound, X } from "lucide-react";
 import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { EmployeeDepartment } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -16,6 +16,7 @@ import { PromFieldSwitch } from "@/shared/ui/form/switch/prom.form.switch";
 import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/shared/ui/form/text/prom.form.pattern";
 import { promMaskFIO } from "@/shared/ui/form/text/prom.form.mask";
 import { dormitoryBuildings, permissionOptions, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
+import "./users.ui.css";
 
 interface UsersViewProps {
   isAdmin: boolean;
@@ -118,6 +119,8 @@ export function UsersView({
   const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleUsers = filteredUsers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const roleTone = (role: UserRole) => role === UserRole.ADMIN ? "admin" : role === UserRole.EMPLOYEE ? "employee" : role === UserRole.STUDENT ? "student" : "other";
+  const roleChip = (role: UserRole) => <span className="users-role-chip" data-role={roleTone(role)} key={role}>{userRoleLabel(role)}</span>;
   const renderUserActions = (candidate: User) => <CommonPopover items={[
     ...(candidate.roles.includes(UserRole.STUDENT) ? [{
       label: "Задать пароль",
@@ -134,8 +137,8 @@ export function UsersView({
   }]} />;
   if (!isAdmin) {
     return (
-      <main className="min-h-screen bg-slate-100 px-3 py-5 sm:px-6 sm:py-10">
-        <Card className="mx-auto w-full max-w-3xl p-6">
+      <main className="users-page-shell min-h-screen px-3 py-5 sm:px-6 sm:py-10">
+        <Card className="users-access-card mx-auto w-full max-w-3xl p-6">
           <h1 className="text-xl font-semibold text-slate-900">Пользователи</h1>
           <p className="mt-2 text-sm text-slate-600">Для управления профилями нужна роль ADMIN.</p>
         </Card>
@@ -144,21 +147,22 @@ export function UsersView({
   }
 
   return (
-    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-100 px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
-      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-5">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><UsersRound aria-hidden="true" className="size-5" /></span>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Пользователи</h1>
-              <p className="mt-0.5 text-sm text-slate-500">Профили и роли из MDM</p>
-            </div>
+    <main className="users-page-shell min-h-screen w-full min-w-0 max-w-full overflow-x-clip px-3 py-5 text-slate-800 sm:px-6 sm:py-10">
+      <div className="users-page-content mx-auto w-full min-w-0 max-w-7xl space-y-5">
+        <header className="users-page-heading">
+          <div className="users-heading-copy">
+            <span className="users-heading-icon"><UsersRound aria-hidden="true" /></span>
+            <div><h1>Пользователи</h1><p>Профили, роли и права доступа из MDM</p></div>
+          </div>
+          <div className="users-heading-actions">
+            <Button type="button" variant="outline" disabled={loading} aria-label="Обновить список пользователей" onClick={onReload}><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} /><span className="hidden sm:inline">Обновить</span></Button>
+            <Button type="button" className="users-create-button" onClick={onOpenCreate}><Plus aria-hidden="true" className="size-4" />Создать пользователя</Button>
           </div>
         </header>
 
-        <div className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist" aria-label="Разделы управления пользователями">
-          <button type="button" role="tab" aria-selected={activeTab === "users"} onClick={() => setActiveTab("users")} className={`rounded-lg px-4 py-2 text-sm font-medium ${activeTab === "users" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>Пользователи</button>
-          <button type="button" role="tab" aria-selected={activeTab === "organization"} onClick={() => { setActiveTab("organization"); onReloadEmployeeOrganization(); }} className={`rounded-lg px-4 py-2 text-sm font-medium ${activeTab === "organization" ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}>Структура подразделений</button>
+        <div className="users-tabs" role="tablist" aria-label="Разделы управления пользователями">
+          <button type="button" role="tab" aria-selected={activeTab === "users"} onClick={() => setActiveTab("users")}>Пользователи</button>
+          <button type="button" role="tab" aria-selected={activeTab === "organization"} onClick={() => { setActiveTab("organization"); onReloadEmployeeOrganization(); }}>Структура подразделений</button>
         </div>
 
         {activeTab === "organization" && <Card className="w-full min-w-0 overflow-hidden">
@@ -207,11 +211,11 @@ export function UsersView({
         {activeTab === "users" && notice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
         {activeTab === "users" && saveError && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">{saveError}</p>}
 
-        {activeTab === "users" && <Card className="w-full min-w-0 overflow-hidden">
-          <CardHeader className="min-w-0 border-b border-slate-100 px-3 py-3 sm:px-6 sm:py-4">
+        {activeTab === "users" && <Card className="users-directory-card w-full min-w-0 overflow-hidden">
+          <CardHeader className="users-directory-header min-w-0 border-b border-slate-100 px-3 py-3 sm:px-6 sm:py-4">
             <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <h2 className="m-0 text-base font-semibold text-slate-900">Список профилей</h2>
-              <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-1.5" aria-label="Фильтр по роли">
+              <h2 className="users-directory-title m-0 text-base font-semibold text-slate-900">Список профилей</h2>
+              <div className="users-role-filters grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-1.5" aria-label="Фильтр по роли">
                 {profileStats.map((stat) => (
                   <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => { setRoleFilter(stat.role); setPage(1); }} className={`inline-flex w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:w-auto sm:justify-center ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
                     {stat.label}<strong className="text-sm font-semibold">{stat.count}</strong>
@@ -222,14 +226,12 @@ export function UsersView({
                 items={[
                   { label: "Группы доступов", icon: <KeyRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadPermissionGroups(); setGroupManagerOpen(true); } },
                   { label: "Структура сотрудников", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); } },
-                  { label: loading ? "Обновление…" : "Обновить список", icon: <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />, disabled: loading, onClick: onReload },
-                  { label: "Создать пользователя", icon: <Plus aria-hidden="true" className="size-4" />, onClick: onOpenCreate },
                 ]}
               />
             </div>
           </CardHeader>
-          <CardContent className="w-full min-w-0 space-y-3 overflow-hidden px-3 py-3 sm:px-6 sm:py-4">
-            <label className="flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+          <CardContent className="users-directory-content w-full min-w-0 space-y-3 overflow-hidden px-3 py-3 sm:px-6 sm:py-4">
+            <label className="users-search flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
               <Search aria-hidden="true" className="size-4 shrink-0 text-slate-400" />
               <input value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setPage(1); }} placeholder="Поиск по ФИО, почте или UUID" aria-label="Поиск пользователей по ФИО, почте или UUID" className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />
               {searchQuery && <button type="button" aria-label="Очистить поиск" onClick={() => { setSearchQuery(""); setPage(1); }} className="grid size-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700"><X className="size-4" /></button>}
@@ -244,22 +246,22 @@ export function UsersView({
             >
               {filteredUsers.length === 0 ? <p className="py-5 text-sm text-slate-500">По заданным условиям пользователи не найдены.</p> : <>
               <div className="space-y-2 md:hidden">
-                {visibleUsers.map((candidate) => <article key={candidate.id.toString()} className="flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
-                  <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="mt-2 flex flex-wrap gap-1">{candidate.roles.map((role) => <span key={role} className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{userRoleLabel(role)}</span>)}</div></div>
+                {visibleUsers.map((candidate) => <article key={candidate.id.toString()} className="users-mobile-user flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
+                  <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="users-role-list mt-2">{candidate.roles.map(roleChip)}</div></div>
                   <div className="shrink-0">{renderUserActions(candidate)}</div>
                 </article>)}
               </div>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <div className="users-table-wrap hidden overflow-x-auto md:block">
+                <table className="users-table w-full min-w-[760px] border-collapse text-left text-sm">
                   <thead><tr className="border-b border-slate-100 text-xs text-slate-500"><th className="px-2 py-2 font-medium">UUID</th><th className="px-2 py-2 font-medium">ФИО</th><th className="px-2 py-2 font-medium">Электронная почта</th><th className="px-2 py-2 font-medium">Роль</th><th className="px-2 py-2 text-center font-medium">Действия</th></tr></thead>
                   <tbody>
                     {visibleUsers.map((candidate) => (
                       <tr className="border-b border-slate-50 last:border-0" key={candidate.id.toString()}>
-                        <td className="whitespace-nowrap px-2 py-3 font-mono text-xs text-slate-500">{candidate.uuid}</td>
-                        <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ")}</td>
+                        <td className="users-table-uuid whitespace-nowrap px-2 py-3 font-mono text-xs text-slate-500">{candidate.uuid}</td>
+                        <td className="whitespace-nowrap px-2 py-3 font-medium text-slate-800">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</td>
                         <td className="px-2 py-3 text-slate-600">{candidate.email || "—"}</td>
-                        <td className="px-2 py-3 text-slate-600">{candidate.roles.map(userRoleLabel).join(", ") || "—"}</td>
-                        <td className="px-2 py-3 text-center">{renderUserActions(candidate)}</td>
+                        <td className="px-2 py-3"><div className="users-role-list">{candidate.roles.length > 0 ? candidate.roles.map(roleChip) : <span className="users-no-role">Роль не назначена</span>}</div></td>
+                        <td className="users-table-actions px-2 py-3 text-center">{renderUserActions(candidate)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -376,33 +378,30 @@ function PermissionForm({ user, groups, onSave, onClose }: {
     setGroupIds((current) => checked ? [...current, groupId] : current.filter((value) => value !== groupId));
   };
   return (
-    <div className="space-y-4">
-      {isAdmin && <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">Роль ADMIN автоматически предоставляет все разрешения.</p>}
+    <div className="users-permission-form">
+      {isAdmin && <div className="users-permission-admin-note"><span aria-hidden="true"><ShieldCheck className="size-5" /></span><p>Роль ADMIN автоматически предоставляет все разрешения.</p></div>}
       {!isAdmin && <>
-        {groups.length === 0 ? <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">Групп пока нет. Создайте группу через кнопку «Группы доступов».</p> : groups.map((group) => (
-          <label className="block cursor-pointer rounded-xl border border-slate-200 p-4 hover:bg-slate-50" key={group.id.toString()}>
-            <span className="flex items-start gap-3">
-              <input className="mt-1 size-4 accent-blue-700" type="checkbox" checked={groupIds.includes(group.id)} onChange={(event) => toggleGroup(group.id, event.target.checked)} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-slate-900">{group.name}</span>
-                {group.description && <span className="mt-1 block text-sm text-slate-600">{group.description}</span>}
-                <span className="mt-2 block text-xs text-slate-500">{group.permissions.map((value) => permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение").join(" · ") || "Без разрешений"}</span>
-              </span>
-            </span>
-          </label>
-        ))}
-        {(user.permission?.directPermissions.length ?? 0) > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="m-0 font-medium">Индивидуальные доступы старого формата</p>
-          <p className="m-0 mt-1">{user.permission?.directPermissions.map((value) => permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение").join(" · ")}</p>
-          <label className="mt-3 flex items-start gap-2"><input className="mt-0.5 size-4 accent-amber-700" type="checkbox" checked={clearDirectPermissions} onChange={(event) => setClearDirectPermissions(event.target.checked)} /><span>Убрать индивидуальные доступы при сохранении групп</span></label>
+        <div className="users-permission-summary"><div><strong>Группы доступа</strong><span>Выберите, какие наборы разрешений назначить пользователю.</span></div><span className="users-permission-count">{groupIds.length} из {groups.length}</span></div>
+        {groups.length === 0 ? <p className="users-permission-empty">Групп пока нет. Создайте группу через раздел «Группы доступов».</p> : <div className="users-permission-options">{groups.map((group) => {
+          const selected = groupIds.includes(group.id);
+          return <label className="users-permission-option" data-selected={selected} key={group.id.toString()}>
+            <input className="users-permission-checkbox" type="checkbox" checked={selected} onChange={(event) => toggleGroup(group.id, event.target.checked)} />
+            <span className="users-permission-option-copy"><span className="users-permission-option-title">{group.name}</span>{group.description && <span className="users-permission-option-description">{group.description}</span>}<span className="users-permission-tags">{group.permissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</span></span>
+            <span className="users-permission-option-count">{group.permissions.length}</span>
+          </label>;
+        })}</div>}
+        {(user.permission?.directPermissions.length ?? 0) > 0 && <div className="users-direct-permissions">
+          <div><p className="m-0 font-semibold">Индивидуальные доступы</p><p className="m-0 mt-1">У пользователя сохранены разрешения прежнего формата.</p></div>
+          <div className="users-permission-tags">{user.permission?.directPermissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</div>
+          <label className="users-clear-direct"><input className="size-4 accent-amber-700" type="checkbox" checked={clearDirectPermissions} onChange={(event) => setClearDirectPermissions(event.target.checked)} /><span>Удалить индивидуальные разрешения при сохранении групп</span></label>
         </div>}
-        <p className="m-0 text-xs text-slate-500">Новые разрешения назначайте группами. Разрешение на запись на дежурство для студентов предоставляется автоматически.</p>
+        <p className="users-permission-help">Разрешение на запись на дежурство для студентов предоставляется автоматически.</p>
       </>}
       {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="users-permission-actions">
         <Button variant="outline" type="button" onClick={onClose}>Отмена</Button>
         <Button type="button" disabled={savingGroups || isAdmin} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
-          {savingGroups ? "Сохраняю…" : "Сохранить группы"}
+          {savingGroups ? "Сохраняю…" : "Сохранить доступы"}
         </Button>
       </div>
     </div>
@@ -427,16 +426,16 @@ function PermissionGroupManager({ groups, onSave, onDelete }: {
   const togglePermission = (permission: UserPermission, checked: boolean) => setPermissions((current) => checked ? [...current, permission] : current.filter((value) => value !== permission));
 
   return (
-    <div className="space-y-4">
+    <div className="users-group-manager">
       {!creating ? <>
-        <div className="flex justify-end"><Button onClick={startCreate}><Plus aria-hidden="true" className="size-4" />Создать группу</Button></div>
-        {groups.length === 0 ? <p className="rounded-lg bg-slate-50 px-4 py-5 text-center text-sm text-slate-600">Группы доступов ещё не созданы.</p> : <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-          {groups.map((group) => <div key={group.id.toString()} className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="min-w-0"><p className="m-0 font-medium text-slate-900">{group.name}</p><p className="m-0 mt-1 text-sm text-slate-500">{group.description || "Описание не задано"}</p><p className="m-0 mt-1 text-xs text-slate-500">Разрешений: {group.permissions.length}</p></div>
-            <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => startEdit(group)}><Pencil aria-hidden="true" className="size-4" />Изменить</Button><Button type="button" variant="outline" onClick={async () => { setError(""); try { await onDelete(group.id); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } }}><span className="text-red-700">Удалить</span></Button></div>
-          </div>)}
+        <div className="users-group-manager-toolbar"><div><strong>Группы разрешений</strong><span>Объединяйте права и назначайте их сразу нескольким пользователям.</span></div><Button onClick={startCreate}><Plus aria-hidden="true" className="size-4" />Создать группу</Button></div>
+        {groups.length === 0 ? <p className="users-permission-empty">Группы доступов ещё не созданы.</p> : <div className="users-group-list">
+          {groups.map((group) => <article key={group.id.toString()} className="users-group-card">
+            <div className="users-group-card-main"><span className="users-group-card-icon"><KeyRound aria-hidden="true" className="size-4" /></span><div className="min-w-0"><div className="users-group-card-title"><h3>{group.name}</h3><span>{group.permissions.length} прав</span></div><p>{group.description || "Описание не задано"}</p><div className="users-permission-tags">{group.permissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</div></div></div>
+            <div className="users-group-card-actions"><Button type="button" variant="outline" onClick={() => startEdit(group)}><Pencil aria-hidden="true" className="size-4" />Изменить</Button><Button className="users-group-delete-button" type="button" variant="outline" onClick={async () => { setError(""); try { await onDelete(group.id); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } }}>Удалить</Button></div>
+          </article>)}
         </div>}
-      </> : <form className="space-y-4" onSubmit={async (event) => {
+      </> : <form className="users-group-edit-form" onSubmit={async (event) => {
         event.preventDefault(); setSaving(true); setError("");
         try { await onSave({ id: editing?.id, name: name.trim(), description: description.trim(), permissions }); setCreating(false); }
         catch (cause) { setError(permissionGroupErrorMessage(cause)); }
@@ -444,9 +443,9 @@ function PermissionGroupManager({ groups, onSave, onDelete }: {
       }}>
         <label className="block text-sm font-medium text-slate-700">Название группы<input className={`${userInputClass} mt-1.5`} value={name} maxLength={160} onChange={(event) => setName(event.target.value)} placeholder="Например, Начальник отдела" required /></label>
         <label className="block text-sm font-medium text-slate-700">Описание<input className={`${userInputClass} mt-1.5`} value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="За что отвечает группа" /></label>
-        <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium text-slate-700">Разрешения</legend><div className="grid gap-2 sm:grid-cols-2">{permissionOptions.map((option) => <label key={option.value} className="flex items-start gap-2 rounded-lg border border-slate-100 p-3 text-sm text-slate-700"><input className="mt-0.5 size-4 accent-blue-700" type="checkbox" checked={permissions.includes(option.value)} onChange={(event) => togglePermission(option.value, event.target.checked)} /><span>{option.label}</span></label>)}</div></fieldset>
+        <fieldset className="users-permission-fieldset"><legend>Разрешения <span>{permissions.length} выбрано</span></legend><div className="users-permission-options users-permission-options-grid">{permissionOptions.map((option) => { const selected = permissions.includes(option.value); return <label key={option.value} className="users-permission-option users-permission-option-compact" data-selected={selected}><input className="users-permission-checkbox" type="checkbox" checked={selected} onChange={(event) => togglePermission(option.value, event.target.checked)} /><span className="users-permission-option-copy"><span className="users-permission-option-title">{option.label}</span></span></label>; })}</div></fieldset>
         {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setCreating(false)}>Назад</Button><Button type="submit" disabled={saving || !name.trim()}>{saving ? "Сохраняю…" : "Сохранить группу"}</Button></div>
+        <div className="users-permission-actions"><Button type="button" variant="outline" onClick={() => setCreating(false)}>Назад</Button><Button type="submit" disabled={saving || !name.trim()}>{saving ? "Сохраняю…" : "Сохранить группу"}</Button></div>
       </form>}
       {error && !creating && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
     </div>
