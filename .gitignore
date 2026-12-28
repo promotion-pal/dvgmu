@@ -26,6 +26,15 @@ dist-ssr/
 coverage/
 services/tickets/db/postgres/
 services/mdm/db/postgres/
+# Legacy MDM PostgreSQL bind-mount data. Keep SQL migrations under db/migrations tracked.
+/services/mdm/db/PG_VERSION
+/services/mdm/db/base/
+/services/mdm/db/global/
+/services/mdm/db/pg_*/
+/services/mdm/db/pg_hba.conf
+/services/mdm/db/pg_ident.conf
+/services/mdm/db/postgresql.*
+/services/mdm/db/postmaster.*
 services/analytics/db/postgres/
 services/auth/db/postgres/
 services/dormitory/db/postgres/
