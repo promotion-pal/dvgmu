@@ -30,7 +30,7 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-:where(html.dark[data-schedula-page], html.dark [data-schedula], html.dark .staged-planner) {
+:is(html.dark[data-schedula-page], html.dark [data-schedula], html.dark .staged-planner) {
     --background: #08111f;
     --foreground: #f7faff;
     --popover: #162439;
