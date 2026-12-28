@@ -424,7 +424,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     <Button size="icon" aria-label="Предыдущий период"
                         disabled={page?.paged ? !page.previous : !oneDay && !weekRange}
                         onClick={() => page?.paged ? selectPage(page.previous) : move(oneDay ? -1 : -7)}><ChevronLeftIcon /></Button>
-                    <span className="w-64" aria-live="polite">
+                    <span className="w-44 lg:w-64" aria-live="polite">
                         {firstDay && lastDay && firstDay <= lastDay && (firstDay === lastDay ? dateLabel(firstDay) : `${dateLabel(firstDay)} – ${dateLabel(lastDay)}`)}
                     </span>
                     <Button size="icon" aria-label="Следующий период"
