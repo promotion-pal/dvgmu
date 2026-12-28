@@ -34,7 +34,7 @@ func (m *testMailbox) Send(_ context.Context, msg utils.Message) error {
 }
 
 func TestChannelValidation(t *testing.T) {
-	if !validEmail("student@example.org") || validEmail("a@example.org\r\nBcc: other@example.org") || validEmail("invalid") {
+	if !utils.ValidEmail("student@example.org") || utils.ValidEmail("a@example.org\r\nBcc: other@example.org") || utils.ValidEmail("invalid") {
 		t.Fatal("email validation")
 	}
 	s := &Server{bot: &maxBot{secret: "testing"}}

@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"math/big"
 	"net"
-	"net/mail"
 	"net/textproto"
 	"strings"
 
@@ -31,11 +30,6 @@ func (s *Server) digest(value string) []byte {
 	mac := hmac.New(sha256.New, []byte(s.Reader))
 	mac.Write([]byte(value))
 	return mac.Sum(nil)
-}
-
-func validEmail(address string) bool {
-	a, err := mail.ParseAddress(address)
-	return len(address) <= 254 && err == nil && a.Address == address && !strings.ContainsAny(address, "\r\n")
 }
 
 func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
@@ -136,7 +130,7 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 }
 
 func (s *Server) startLink(ctx context.Context, user, channel, address string) (string, error) {
-	if channel == "email" && (s.email == nil || !validEmail(address)) || channel == "max" && s.bot == nil {
+	if channel == "email" && (s.email == nil || !utils.ValidEmail(address)) || channel == "max" && s.bot == nil {
 		return "", invalid()
 	}
 	var raw [24]byte

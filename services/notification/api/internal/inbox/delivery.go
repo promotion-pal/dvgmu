@@ -36,7 +36,7 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 	if env("EMAIL_ENABLED") == "true" {
 		mode := env("SMTP_TLS_MODE")
 		local := mode == "local" && cfg.Password == "" && (cfg.Host == "mailpit" || cfg.Host == "localhost" || cfg.Host == "127.0.0.1")
-		if cfg.Host != "" && validEmail(cfg.From) && (mode == "" || mode == "starttls" || mode == "tls" || local) {
+		if cfg.Host != "" && utils.ValidEmail(cfg.From) && (mode == "" || mode == "starttls" || mode == "tls" || local) {
 			p := utils.NewEmailProvider(cfg.Host, cfg.Port, cfg.From, cfg.Password, false)
 			p.Username, p.Name, p.Mode = env("SMTP_USERNAME"), env("SMTP_FROM_NAME"), mode
 			if p.Username == "" && cfg.Host == "smtp.yandex.ru" && strings.HasSuffix(strings.ToLower(cfg.From), "@yandex.ru") {
@@ -68,7 +68,7 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 }
 
 func (s *Server) sendMail(ctx context.Context, address, title, body string) error {
-	if !validEmail(address) {
+	if !utils.ValidEmail(address) {
 		return fmt.Errorf("recipient not permitted")
 	}
 	template := `<html lang="ru"><body style="background:#f2f5fa;padding:24px;font:16px Arial;color:#192f50">
@@ -126,7 +126,7 @@ SELECT d.inbox_id,d.attempts,i.source,i.body,
 	}
 	status, reason := "sent", ""
 	switch {
-	case address == "" || (channel == "email" && !validEmail(address)):
+	case address == "" || (channel == "email" && !utils.ValidEmail(address)):
 		status = "cancelled"
 	case attempt > s.limit:
 		status, reason = "failed", "lease_expired"
