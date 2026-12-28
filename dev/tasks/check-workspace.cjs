@@ -237,29 +237,30 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
               return r.fulfill({status:204});
             }
             return r.fulfill({json:{
-              groups:[{groupId:"7",role:"registrar",scope:"1",synced:true}], exceptions:grants,
+              groups:[{groupId:"7",role:"registrar",scope:"1",synced:true}, ...grants], exceptions:[],
               effective:[{userUuid,groupId:"7",role:"registrar",scope:"1"}]
             }});
           });
           await page.getByRole("link",{name:"Управление доступом"}).click();
-          await page.getByRole("button",{name:"Добавить сотрудника"}).click();
-          await modal.getByPlaceholder("Фамилия или почта").fill("Тестов");
-          await modal.getByRole("button",{name:/Тестов Иван/}).click();
-          await modal.getByText(/Доступ через группу «Тестовая группа»/).waitFor();
+          assert.equal(await page.getByRole("button",{name:"Добавить сотрудника"}).count(),0);
+          await page.getByRole("button",{name:"Добавить группу"}).click();
+          await modal.getByPlaceholder("Название группы").fill("Тестовая");
+          await modal.getByRole("button",{name:/Тестовая группа/}).click();
+          assert(await modal.getByLabel("Регистратор",{exact:true}).isChecked());
           await modal.getByLabel("Исполнитель",{exact:true}).check();
           assert.equal(await modal.getByLabel("Оплата",{exact:true}).count(),0);
           await modal.getByLabel("Общая",{exact:true}).check();
           const saveAccess = modal.getByRole("button",{name:"Сохранить",exact:true});
-          assert(await saveAccess.isDisabled());
+          assert(await saveAccess.isEnabled());
           await modal.getByPlaceholder("Почему нужен доступ").fill("Тест");
           assert(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth));
           await saveAccess.click();
           await modal.waitFor({state:"hidden"});
-          assert.deepEqual(grants.map(g=>[g.role,g.scope,g.userUuid]), [
-            ["executor","1",userUuid],["view","common",userUuid]
+          assert.deepEqual(grants.map(g=>[g.role,g.scope,g.groupId,g.userUuid]), [
+            ["executor","1","7",undefined],["view","common","7",undefined]
           ]);
-          const pencil = page.getByRole("button",{name:/Изменить доступ — Тестов Иван/});
-          const inline = page.getByRole("region",{name:/Права — Тестов Иван/});
+          const pencil = page.getByRole("button",{name:/Изменить доступ — Тестовая группа/});
+          const inline = page.getByRole("region",{name:/Права — Тестовая группа/});
           await page.getByText("Исполнитель",{exact:true}).first().waitFor();
           await pencil.click();
           assert.equal(await modal.count(),0);
@@ -274,7 +275,6 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           await inline.getByText("Сохранить изменения",{exact:true}).click();
           await inline.waitFor({state:"hidden"});
           assert.deepEqual(grants.map(g=>g.role),["assigner"]);
-          await page.getByRole("button",{name:"Группы",exact:true}).click();
           await page.getByRole("button",{name:/Изменить доступ — Тестовая группа/}).click();
           assert.equal(await modal.count(),0);
           const groupPanel = page.getByRole("region",{name:"Права — Тестовая группа"});

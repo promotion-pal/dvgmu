@@ -9,10 +9,10 @@ export const groupAccessUrl = ENV.API + "/task-group-access";
 export type Target = { groupId?: string; userUuid?: string };
 export type Grant = Target & {
   scope: string; role: string; expiresAt: string | null; reason: string;
-  grantedBy?: string; grantedAt?: string; source: "legacy" | "group" | "individual"; synced: boolean; expired: boolean;
+  grantedBy?: string; grantedAt?: string; source: "group"; synced: boolean; expired: boolean;
 };
 type Details = {
-  groups: Grant[]; exceptions: Grant[];
+  groups: Grant[];
   effective: { groupId?: string; userUuid: string; scope: string; role: string }[];
 };
 
@@ -34,7 +34,7 @@ export function useGroupDirectory() {
         if (!response.ok) throw Error();
         const data: Details = await response.json();
         if (signal.aborted) return;
-        if (!Array.isArray(data.effective) || !Array.isArray(data.groups) || !Array.isArray(data.exceptions)) throw Error();
+        if (!Array.isArray(data.effective) || !Array.isArray(data.groups)) throw Error();
         setGroups(new Map(directory.groups.map(g => [String(g.id), g.name])));
         setDetails(data);
         setLoadError(false);

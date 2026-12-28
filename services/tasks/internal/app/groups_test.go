@@ -13,7 +13,6 @@ import (
 
 	"dvgmu/tasks"
 	"dvgmu/tasks/internal/access"
-	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -35,7 +34,7 @@ func TestTaskGrantValidation(t *testing.T) {
 		}
 	}
 	for _, input := range []accessChange{
-		{GrantTarget: GrantTarget{UserUUID: testUser, Scope: "it", Role: "view"}, Reason: "   "},
+		{GrantTarget: GrantTarget{UserUUID: testUser, Scope: "it", Role: "view"}, Reason: "Test"},
 		{GrantTarget: GrantTarget{GroupID: 1, UserUUID: testUser, Scope: "1", Role: "assigner"}, Reason: "test"},
 		{GrantTarget: GrantTarget{GroupID: 1, Scope: "01", Role: "executor"}},
 		{GrantTarget: GrantTarget{GroupID: 1, Scope: "1", Role: "unknown"}},
@@ -86,6 +85,20 @@ func TestTaskAccessSources(t *testing.T) {
 		data, err := tasks.MigrationsFS.ReadFile("db/migrations/task/" + f.Name())
 		check(err)
 		up, _, _ := strings.Cut(string(data), "-- +goose Down")
+		if f.Name() == "00073_revoke_personal_grants.sql" {
+			check(tx.Exec("INSERT INTO direction_access(direction_id,role,user_uuid) VALUES(1,'executor',?)", testUser).Error)
+			check(tx.Exec("INSERT INTO queue_view_access(queue_code,user_uuid) VALUES('cert-common',?)", testUser).Error)
+			check(tx.Exec("INSERT INTO queue_assign_access(queue_code,user_uuid) VALUES('cert-common',?)", testUser).Error)
+			check(tx.Exec("INSERT INTO task_group_grants(group_id,scope,role) VALUES(7,'1','registrar')").Error)
+			check(tx.Exec(up).Error)
+			var ok bool
+			check(tx.Raw("SELECT NOT EXISTS(SELECT FROM task_individual_grants) AND NOT EXISTS(SELECT FROM queue_assign_access) AND EXISTS(SELECT FROM task_group_grants WHERE group_id=7)").Scan(&ok).Error)
+			if !ok {
+				t.Fatal("migration did not isolate personal grants")
+			}
+			check(tx.Exec("DELETE FROM task_group_grants WHERE group_id=7").Error)
+			continue
+		}
 		check(tx.Exec(up).Error)
 	}
 	mdm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -125,22 +138,22 @@ func TestTaskAccessSources(t *testing.T) {
 		return details
 	}
 	batch := func(queue string, remove bool) string {
-		return fmt.Sprintf(`{"changes":[{"scope":"1","role":"executor","userUuid":%q,"reason":"Тест","remove":%t},{"scope":%q,"role":"view","userUuid":%q,"reason":"Тест","remove":%t}]}`, testUser, remove, queue, testUser, remove)
+		return fmt.Sprintf(`{"changes":[{"scope":"1","role":"executor","groupId":"7","reason":"Тест","remove":%t},{"scope":%q,"role":"view","groupId":"7","reason":"Тест","remove":%t}]}`, remove, queue, remove)
 	}
 	update(batch("unknown", false), 400)
 	check(tx.Exec("INSERT INTO directions(code,name) VALUES ('another','Другой отдел')").Error)
 	check(tx.Exec("INSERT INTO queues(code,name,direction_id) SELECT 'another','Другая очередь',id FROM directions WHERE code='another'").Error)
 	update(batch("another", false), 400)
-	update(fmt.Sprintf(`{"directionId":"1","changes":[{"scope":"another","role":"view","userUuid":%q,"reason":"Тест"}]}`, testUser), 400)
-	if len(read().Exceptions) != 0 {
+	update(`{"directionId":"1","changes":[{"scope":"another","role":"view","groupId":"7","reason":"Тест"}]}`, 400)
+	if len(read().Groups) != 0 {
 		t.Fatal("partial access after invalid queue")
 	}
 	update(batch("cert-common", false), 204)
-	if len(read().Exceptions) != 2 {
+	if len(read().Groups) != 2 {
 		t.Fatal("missing batch grants")
 	}
 	update(batch("cert-common", true), 204)
-	if len(read().Exceptions) != 0 {
+	if len(read().Groups) != 0 {
 		t.Fatal("batch revoke failed")
 	}
 	update(`{"scope":"cert-common","role":"view","groupId":"99"}`, 404)
@@ -158,11 +171,10 @@ func TestTaskAccessSources(t *testing.T) {
 	}
 	_, err = taskStore.Assign(ctx, testActor, testUser, testUser, 1, false, "", handler.active)
 	check(err)
-	update(fmt.Sprintf(`{"scope":"1","role":"executor","userUuid":%q,"reason":"Замещение"}`, testUser), 204)
+	update(fmt.Sprintf(`{"scope":"1","role":"executor","userUuid":%q,"reason":"Замещение"}`, testUser), 400)
 	details := read()
-	if len(details.Effective) != 9 || len(details.Groups) != 8 || len(details.Exceptions) != 1 ||
-		details.Exceptions[0].GrantedBy != testActor || details.Exceptions[0].Reason != "Замещение" ||
-		details.Exceptions[0].Source != "individual" || details.Groups[0].GroupID != 7 || !details.Groups[0].Synced {
+	if len(details.Effective) != 8 || len(details.Groups) != 8 || len(details.Exceptions) != 0 ||
+		details.Groups[0].GroupID != 7 || !details.Groups[0].Synced {
 		t.Fatalf("missing source: %+v", details)
 	}
 	rights := func(execute, view bool) {
@@ -174,19 +186,11 @@ func TestTaskAccessSources(t *testing.T) {
 		}
 	}
 	update(`{"scope":"1","role":"executor","groupId":"7","remove":true}`, 204)
-	rights(true, true)
+	rights(false, true)
 	registry, err := taskStore.Access(ctx, testUser)
 	check(err)
 	if !registry.CanViewRegistry || !registry.CanExportRegistry {
 		t.Fatal("missing registry grants")
-	}
-	check(handler.reconcile(ctx))
-	check(tx.Exec("UPDATE direction_access SET expires_at=now()").Error)
-	check(storage.NewDirectionStorage(tx).GrantAccess(ctx, models.DirectionAccess{DirectionID: 1, Role: models.DirectionExecutor, UserUUID: testUser}))
-	rights(false, true)
-	details = read()
-	if !details.Exceptions[0].Expired || details.Exceptions[0].Reason != "Замещение" {
-		t.Fatalf("legacy RPC changed expired exception: %+v", details.Exceptions)
 	}
 	update(`{"scope":"1","role":"executor","groupId":"7"}`, 204)
 	check(tx.Exec("UPDATE task_group_members SET valid_until=now(); UPDATE task_group_sync SET valid_until=now()").Error)
@@ -211,14 +215,6 @@ func TestTaskAccessSources(t *testing.T) {
 	if assigned != 1 {
 		t.Fatal("assignment survived revocation of the final source")
 	}
-	queue := storage.NewQueueStorage(tx)
-	check(queue.GrantAccess(ctx, models.QueueViewPermission, "cert-common", testUser))
-	rights(false, true)
-	if read().Exceptions[1].Source != "legacy" {
-		t.Fatal("missing legacy source")
-	}
-	update(fmt.Sprintf(`{"scope":"cert-common","role":"view","userUuid":%q,"reason":"Подмена"}`, testUser), 204)
-	check(tx.Exec("UPDATE queue_view_access SET expires_at=now()").Error)
-	check(queue.GrantAccess(ctx, models.QueueViewPermission, "cert-common", testUser))
+	update(fmt.Sprintf(`{"scope":"cert-common","role":"view","userUuid":%q,"reason":"Подмена"}`, testUser), 400)
 	rights(false, false)
 }

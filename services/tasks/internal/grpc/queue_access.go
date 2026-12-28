@@ -27,10 +27,7 @@ func (c *QueueAccessController) GrantQueueViewAccess(ctx context.Context, req *c
 	if err := c.requireAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
-	if err := c.service.Grant(ctx, models.QueueViewPermission, req.Msg.QueueCode, req.Msg.UserUuid); err != nil {
-		return nil, c.rpcError(err)
-	}
-	return connect.NewResponse(&api.GrantQueueViewAccessResponse{}), nil
+	return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("назначайте права через группы MDM"))
 }
 
 func (c *QueueAccessController) ListQueueViewAccess(ctx context.Context, req *connect.Request[api.ListQueueViewAccessRequest]) (*connect.Response[api.ListQueueViewAccessResponse], error) {
@@ -58,10 +55,7 @@ func (c *QueueAccessController) GrantQueueAssignAccess(ctx context.Context, req 
 	if err := c.requireAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
-	if err := c.service.Grant(ctx, models.QueueAssignPermission, req.Msg.QueueCode, req.Msg.UserUuid); err != nil {
-		return nil, c.rpcError(err)
-	}
-	return connect.NewResponse(&api.GrantQueueAssignAccessResponse{}), nil
+	return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("назначайте права через группы MDM"))
 }
 
 func (c *QueueAccessController) ListQueueAssignAccess(ctx context.Context, req *connect.Request[api.ListQueueAssignAccessRequest]) (*connect.Response[api.ListQueueAssignAccessResponse], error) {

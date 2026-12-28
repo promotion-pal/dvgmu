@@ -27,10 +27,7 @@ func (c *DirectionAccessController) GrantDirectionAccess(ctx context.Context, re
 	if err := c.requireAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
-	if err := c.service.Grant(ctx, req.Msg.DirectionId, directionAccessRole(req.Msg.Role), req.Msg.UserUuid); err != nil {
-		return nil, c.rpcError(err)
-	}
-	return connect.NewResponse(&api.GrantDirectionAccessResponse{}), nil
+	return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("назначайте права через группы MDM"))
 }
 
 func (c *DirectionAccessController) ListDirectionAccess(ctx context.Context, req *connect.Request[api.ListDirectionAccessRequest]) (*connect.Response[api.ListDirectionAccessResponse], error) {

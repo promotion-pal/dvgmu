@@ -1,12 +1,11 @@
 import { useId, useState } from "react";
-import { useGroupDirectory, groupAccessUrl, type Target, type Grant } from "./use-group-directory";
+import { useGroupDirectory, groupAccessUrl, type Grant } from "./use-group-directory";
 import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import type { useAccessDirectory } from "./use-access-directory";
-import { UserAccessList } from "./user-access-list";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
@@ -38,9 +37,7 @@ export function GroupAccess({ scope, role, directoryState }: {
 
   const inScope = (row: { scope: string; role: string }) => row.scope === scope && row.role === role;
   const grants = details.groups.filter(inScope);
-  const exceptions = details.exceptions.filter(inScope);
-  const effective = details.effective.filter(inScope);
-  const personal = new Map(exceptions.map(g => [g.userUuid!, g]));
+  const effective = details.effective.filter(row => row.groupId && inScope(row));
   const groupName = (id: string) => groups.get(id) ?? "Группа #" + id;
   function person(id: string) {
     const user = directoryState.users.get(id);
@@ -50,12 +47,11 @@ export function GroupAccess({ scope, role, directoryState }: {
   for (const { userUuid, groupId } of effective) {
     const user = directoryState.users.get(userUuid);
     if (user && user.status !== UserStatus.ACTIVE) continue;
-    const exception = personal.get(userUuid);
-    const source = groupId ? groupName(groupId) : "Индивидуально · " + (exception?.reason || "прежнее назначение");
+    const source = groupName(groupId!);
     sources.set(userUuid, [...(sources.get(userUuid) ?? []), source]);
   }
 
-  async function change(target: Target, remove: boolean, reason: string, until: string) {
+  async function change(target: { groupId: string }, remove: boolean, reason: string, until: string) {
     if (busy) return false;
     const expiresAt = !remove && until ? new Date(until) : null;
     if (expiresAt && !(expiresAt.getTime() > Date.now())) {
@@ -63,13 +59,11 @@ export function GroupAccess({ scope, role, directoryState }: {
       return false;
     }
     if (remove) {
-      const remaining = effective.filter(row => (target.groupId
-        ? row.groupId === target.groupId
-        : !row.groupId && row.userUuid === target.userUuid) && (sources.get(row.userUuid)?.length ?? 0) > 1);
+      const remaining = effective.filter(row => row.groupId === target.groupId && (sources.get(row.userUuid)?.length ?? 0) > 1);
       const note = remaining.length ? " Сохранят доступ по другим основаниям — " +
         remaining.slice(0, 5).map(row => person(row.userUuid)).join(", ") +
         (remaining.length > 5 ? " и ещё " + (remaining.length - 5) : "") + "." : "";
-      const name = target.groupId ? groupName(target.groupId) : person(target.userUuid!);
+      const name = groupName(target.groupId);
       if (!window.confirm("Отозвать назначение «" + name + "»?" + note)) return false;
     }
     setBusy(true);
@@ -81,7 +75,7 @@ export function GroupAccess({ scope, role, directoryState }: {
       });
       if (response.status !== 204) throw Error();
       setRevision(n => n + 1);
-      if (target.groupId && !remove) {
+      if (!remove) {
         setGroupId("");
         setReason("");
         setUntil("");
@@ -99,7 +93,6 @@ export function GroupAccess({ scope, role, directoryState }: {
     return (
       <div className="wrap-anywhere text-sm text-muted-foreground">
         {grant.reason && <p>{grant.reason}</p>}
-        {grant.source === "legacy" && <p>Прежнее назначение без основания</p>}
         {grant.grantedBy && <p>Выдал {person(grant.grantedBy)}{grant.grantedAt && " · " + formatDate(grant.grantedAt)}</p>}
         {grant.expiresAt
           ? <p>{grant.expired ? "Истекло " : "До "}{formatDate(grant.expiresAt)}</p>
@@ -152,7 +145,7 @@ export function GroupAccess({ scope, role, directoryState }: {
           <div key={grant.groupId} className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border-t p-2">
             <div className="min-w-0 wrap-anywhere">{groupName(grant.groupId!)}{info(grant)}</div>
             <Button disabled={busy} variant="outline" size="sm" aria-label={`Отозвать назначение группы «${groupName(grant.groupId!)}»`}
-              onClick={() => void change({ groupId: grant.groupId }, true, "", "")}>Отозвать</Button>
+              onClick={() => void change({ groupId: grant.groupId! }, true, "", "")}>Отозвать</Button>
           </div>
         ))}
       </section>
@@ -170,13 +163,6 @@ export function GroupAccess({ scope, role, directoryState }: {
         </ul>
         {!sources.size && <p className="text-muted-foreground">Действующих назначений нет.</p>}
       </section>
-      <details className="space-y-3 rounded-2xl border bg-card px-4 py-1 open:pb-4">
-        <summary className="portal-action-row -mx-4 min-h-11 rounded-xl px-4 py-3 text-lg font-semibold">Индивидуальные исключения · {exceptions.length}</summary>
-        <UserAccessList directoryState={directoryState} uuids={[...personal.keys()]}
-          initial={uuid => ({ reason: personal.get(uuid)?.reason ?? "", until: inputDate(personal.get(uuid)?.expiresAt) })}
-          info={uuid => info(personal.get(uuid)!)}
-          change={(userUuid, action, reason, until) => change({ userUuid }, action === "revoke", reason, until)} />
-      </details>
     </div>
   );
 }
