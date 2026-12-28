@@ -20,6 +20,19 @@ async function navigationFixture(t: TestContext) {
     return { vite, ROUTE };
 }
 
+test("favorite edits preserve changes made in another tab and can be retried", async (t) => {
+    const { vite, ROUTE } = await navigationFixture(t);
+    const { applyFavoriteChanges } = await vite.ssrLoadModule("/src/widgets/layout/portal-preferences.ts");
+    const { SCHEDULA, EXAM_TEST, LIBRARY } = ROUTE;
+    const initial = [SCHEDULA, EXAM_TEST, LIBRARY.CATALOG];
+    const first = applyFavoriteChanges(initial, { [SCHEDULA]: false });
+    const edits = { [EXAM_TEST]: false, [LIBRARY.MANUALS]: true };
+    const second = applyFavoriteChanges(first, edits);
+    assert.deepEqual(second, [LIBRARY.CATALOG, LIBRARY.MANUALS]);
+    assert.deepEqual(applyFavoriteChanges(second, edits), second);
+    assert.deepEqual(applyFavoriteChanges(first, { [SCHEDULA]: true }), [...first, SCHEDULA]);
+});
+
 test("navigation shows Schedula and hides the legacy timetable even with full access", async (t) => {
     const { vite, ROUTE } = await navigationFixture(t);
     const { visibleGroups } = await vite.ssrLoadModule("/src/widgets/layout/sidebar/nav.ts") as typeof SidebarNavigation;

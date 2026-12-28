@@ -359,18 +359,16 @@ export function useNavigationModel() {
   const [query, setQuery] = useState("");
   const actionsKey = key + ":quick-actions";
   const uuid = useUserProvider(state => state.user?.uuid ?? "");
-  const preferences = usePortalPreferences(key, uuid, role);
-  const preferredActions = preferences.quickActions ?? [];
   const resolve = (urls: string[]) => urls.flatMap((url) => links.get(url) ?? []);
   const normalizeLinks = (urls: string[]) => [...new Set(urls.map(url => sectionUrl(url, items)))];
-  const favorites = normalizeLinks(preferences.favorites ?? (preferences.ready ? defaults(role, items) : []));
+  const normalizeFavorites = (urls?: string[]) => normalizeLinks(urls ?? defaults(role, items));
+  const preferences = usePortalPreferences(key, uuid, role, normalizeFavorites);
+  const preferredActions = preferences.quickActions ?? [];
+  const favorites = preferences.ready || preferences.favorites ? normalizeFavorites(preferences.favorites) : [];
   const recent = normalizeLinks(useStoredList(historyKey) ?? []);
 
   function toggleFavorite(url: string) {
-    const next = favorites.includes(url)
-      ? favorites.filter((item) => item !== url)
-      : [...favorites, url];
-    preferences.update({ favorites: next });
+    preferences.update({ favorites: { [url]: !favorites.includes(url) } });
   }
 
   return {
