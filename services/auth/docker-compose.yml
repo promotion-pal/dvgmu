@@ -2,18 +2,18 @@ services:
   dvgmu_auth_db:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
-    container_name: dvgmu_prod_auth_db
+    container_name: dvgmu_auth_db_prod
     environment:
       POSTGRES_USER: ${AUTH_DB_USER:-root}
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
-      POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_prod_auth_db}
+      POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_auth_db_prod}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_auth_pgdata:/var/lib/postgresql/data
     networks:
       auth-data:
         aliases:
-          - dvgmu_prod_auth_db
+          - dvgmu_auth_db_prod
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
       interval: 5s
@@ -22,7 +22,7 @@ services:
     restart: unless-stopped
 
   dvgmu_auth:
-    container_name: dvgmu_prod_auth_api
+    container_name: dvgmu_auth_prod
     build:
       context: ../..
       dockerfile: services/auth/Dockerfile
@@ -55,11 +55,11 @@ services:
       AUTH_ADFS_TIMEOUT: ${AUTH_ADFS_TIMEOUT:-10s}
       AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
-      DB_HOST: ${AUTH_DB_HOST:-dvgmu_prod_auth_db}
+      DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db_prod}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${AUTH_DB_USER:-root}
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
-      DB_NAME: ${AUTH_DB_NAME:-dvgmu_prod_auth_db}
+      DB_NAME: ${AUTH_DB_NAME:-dvgmu_auth_db_prod}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
@@ -67,12 +67,12 @@ services:
       auth-data: {}
       dvgmu-prod-backend:
         aliases:
-          - dvgmu_prod_auth_api
+          - dvgmu_auth_prod
     restart: unless-stopped
 
 volumes:
   dvgmu_auth_pgdata:
-    name: ${AUTH_DB_VOLUME:-dvgmu_prod_auth_pgdata}
+    name: ${AUTH_DB_VOLUME:-dvgmu_auth_prod_pgdata}
 
 networks:
   auth-data:

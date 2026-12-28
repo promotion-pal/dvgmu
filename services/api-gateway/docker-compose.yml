@@ -6,7 +6,7 @@ services:
       dockerfile: services/api-gateway/Dockerfile
     environment:
       GATEWAY_PORT: "${API_INTERNAL_PORT:-4000}"
-      AUTH_URL: ${AUTH_URL:-http://dvgmu_prod_auth_api:${API_INTERNAL_PORT:-4000}}
+      AUTH_URL: ${AUTH_URL:-http://dvgmu_auth_prod:${API_INTERNAL_PORT:-4000}}
       MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
       TICKETS_URL: ${TICKETS_URL:-http://dvgmu_prod_ticket_api:${API_INTERNAL_PORT:-4000}}
       TEST_URL: ${TEST_URL:-http://dvgmu_prod_test_api:${API_INTERNAL_PORT:-4000}}
