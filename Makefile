@@ -21,7 +21,48 @@ LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
-.PHONY: proto dev dev-stop dev-reset prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status purchase-dev purchase-dev-stop purchase-migrate-status
+.PHONY: help proto dev dev-stop dev-reset prod-up prod-down prod-reset update lk-prod-up lk-prod-down set-admin set-login set-admin-dev set-login-dev panel-up panel-prod-up panel-down panel-prod-down panel-logs panel-ps tickets-migrate-diff tickets-migrate-lint tickets-migrate-status mdm-migrate-diff mdm-migrate-lint mdm-migrate-status dormitory-migrate-status purchase-dev purchase-dev-stop purchase-migrate-status
+
+help:
+	@printf '%s\n' \
+	  'Команды проекта:' \
+	  '' \
+	  '  Разработка:' \
+	  '    make dev                    Запустить сервисы и портал в dev-режиме' \
+	  '    make dev-stop               Остановить dev-сервисы' \
+	  '    make dev-reset              Удалить dev-контейнеры, данные и образы' \
+	  '' \
+	  '  Production:' \
+	  '    make prod-up                Собрать и запустить production-сервисы' \
+	  '    make prod-down              Остановить production-сервисы' \
+	  '    make prod-reset             Сбросить production-БД и пересоздать сервисы' \
+	  '    make update                 Обновить Git и перезапустить production' \
+	  '    make lk-prod-up             Запустить production-портал' \
+	  '    make lk-prod-down           Остановить production-портал' \
+	  '' \
+	  '  Пользователи:' \
+	  '    make set-admin              Назначить администратора в production MDM' \
+	  '    make set-login              Задать пароль пользователю production' \
+	  '    make set-admin-dev          Назначить администратора в dev MDM' \
+	  '    make set-login-dev          Задать пароль пользователю dev' \
+	  '' \
+	  '  Панель Plane:' \
+	  '    make panel-up               Запустить Plane локально' \
+	  '    make panel-prod-up          Запустить Plane в production' \
+	  '    make panel-down             Остановить локальную Plane' \
+	  '    make panel-prod-down        Остановить production Plane' \
+	  '    make panel-logs             Показать логи Plane' \
+	  '    make panel-ps               Показать состояние Plane' \
+	  '' \
+	  '  Миграции и protobuf:' \
+	  '    make tickets-migrate-diff   Создать миграцию Tickets' \
+	  '    make tickets-migrate-lint   Проверить миграции Tickets' \
+	  '    make tickets-migrate-status Показать статус миграций Tickets' \
+	  '    make mdm-migrate-diff       Создать миграцию MDM' \
+	  '    make mdm-migrate-lint       Проверить миграции MDM' \
+	  '    make mdm-migrate-status     Показать статус миграций MDM' \
+	  '    make dormitory-migrate-status Показать статус миграций Dormitory' \
+	  '    make proto                  Пересобрать protobuf-контракты'
 
 dev:
 	@docker network inspect dvgmu-dev >/dev/null 2>&1 || docker network create dvgmu-dev >/dev/null
