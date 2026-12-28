@@ -3,6 +3,7 @@ grpc:
   port: 4000
   timeout: 5s
   allowed_origins:
+    - https://dev.core.fesmu.ru
     - https://test.core.fesmu.ru
 database:
   host: dvgmu_test_db

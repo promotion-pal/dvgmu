@@ -4,7 +4,7 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
-      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://test.core.fesmu.ru}
+      GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${TICKETS_DB_USER:-root}
       POSTGRES_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       POSTGRES_DB: ${TICKETS_DB_NAME:-dvgmu_tickets_db}

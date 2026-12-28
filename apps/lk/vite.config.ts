@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
   return {
     envDir,
     preview: {
-      allowedHosts: ['test.core.fesmu.ru'],
+      allowedHosts: ['dev.core.fesmu.ru', 'test.core.fesmu.ru'],
     },
     define: {
       __APP_VERSION__: JSON.stringify(env.VERSION || 'dev'),
