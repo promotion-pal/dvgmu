@@ -26,6 +26,20 @@ INSERT INTO user_permissions(user_id,permission)
 SELECT id,'certificate.post' FROM users WHERE email='dean@fesmu.local';
 INSERT INTO students(user_id,"group",record_book,status,education_form)
 SELECT id,'115-ЛД','1026981',1,1 FROM users WHERE email='p.andreeva@fesmu.local';
+-- Идентификаторы групп совпадают с catalog.sql отдельного демостенда.
+INSERT INTO user_permission_groups(id,name) VALUES
+  (193001,'Диспетчеры заявок'),
+  (193002,'АХЧ — исполнители'),
+  (193003,'Командировки — кафедра'),
+  (193004,'Деканат — командировки и справки'),
+  (193005,'Командировки — бухгалтерия');
+SELECT setval(pg_get_serial_sequence('user_permission_groups','id'),max(id)) FROM user_permission_groups;
+INSERT INTO user_permission_group_users(user_id, group_id)
+SELECT u.id, g.id FROM (VALUES
+  ('admin@fesmu.local',193001), ('staff@fesmu.local',193002),
+  ('chair@fesmu.local',193003), ('dean@fesmu.local',193004),
+  ('finance@fesmu.local',193005)
+) AS g(email,id) JOIN users u USING(email);
 INSERT INTO tasks_demo_initialized DEFAULT VALUES;
 \endif
 COMMIT;
