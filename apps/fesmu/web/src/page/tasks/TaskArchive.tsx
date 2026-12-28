@@ -8,7 +8,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { dictionaryPage, dictionaryCard } from "./dictionary-shared";
-import { readId, readTaskFilters } from "./read-task-filters";
+import { clearSearchDefaults, readId, readTaskFilters } from "./read-task-filters";
 import { StatusBadge } from "./status-badge";
 import { TaskFilters } from "./task-filters";
 import { TaskTime } from "./task-time";
@@ -57,7 +57,10 @@ export function TaskArchive() {
             onClick={() => update("action", key)}>{title}</Button>
         ))}
       </div>
-      <form className="flex flex-wrap gap-2" onReset={() => setParams({})} onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={event => {
+        clearSearchDefaults(event.currentTarget);
+        setParams({});
+      }} onSubmit={event => {
         event.preventDefault();
         update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim());
       }}>

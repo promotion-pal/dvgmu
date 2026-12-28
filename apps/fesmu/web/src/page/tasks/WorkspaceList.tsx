@@ -12,7 +12,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { dictionaryPage, dictionaryCard, selectClass } from "./dictionary-shared";
-import { readDate, readId, readTaskFilters } from "./read-task-filters";
+import { clearSearchDefaults, readDate, readId, readTaskFilters } from "./read-task-filters";
 import { TaskFilters } from "./task-filters";
 import { TaskTime } from "./task-time";
 import { useTaskRequest } from "./use-task-request";
@@ -49,7 +49,10 @@ export function WorkspaceList({ registry = false }: { registry?: boolean }) {
   return (
     <div className={dictionaryPage + " space-y-4"}>
       <h1 className="h1">{registry ? "Все заявки" : "Распределение заявок"}</h1>
-      <form className="flex flex-wrap gap-2" onReset={() => setParams({})} onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={event => {
+        clearSearchDefaults(event.currentTarget);
+        setParams({});
+      }} onSubmit={event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         const next = new URLSearchParams(params);
