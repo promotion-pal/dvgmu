@@ -54,7 +54,7 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 			b.hook = s.portal + "/hooks/max"
 		}
 		if b.secret == "" {
-			b.secret = hex.EncodeToString(s.digest("webhook:"+b.token))[:48]
+			b.secret = hex.EncodeToString(s.digest("webhook:" + b.token))[:48]
 		}
 		hook, err := url.Parse(b.hook)
 		if b.token == "" || err != nil || hook.Scheme != "https" || hook.Hostname() == "" || !regexp.MustCompile("^[a-zA-Z0-9-]{16,256}$").MatchString(b.secret) {
@@ -62,7 +62,7 @@ func (s *Server) StartDelivery(cfg config.SMTPConfig) {
 			return
 		}
 		s.bot = b
-		go b.subscribe()
+		go s.subscribe()
 		go s.worker("max")
 	}
 }
@@ -110,7 +110,7 @@ func (s *Server) deliver(ctx context.Context, channel string) (bool, error) {
 SELECT d.inbox_id,d.attempts,i.source,i.body,
  CASE WHEN p.source IS NOT NULL AND (i.archive_at IS NULL OR i.archive_at>now()) THEN coalesce(c.address,'') ELSE '' END
  FROM claimed d JOIN inbox i ON i.id=d.inbox_id
- LEFT JOIN notification_channels c ON c.recipient=i.recipient AND c.channel=d.channel AND c.verified_at=d.verified_at
+ LEFT JOIN notification_channels c ON c.recipient=i.recipient AND c.channel=d.channel AND c.verified_at=d.verified_at AND c.paused_at IS NULL
  LEFT JOIN notification_preferences p ON p.recipient=i.recipient AND p.source=i.source AND p.channel=d.channel`, channel).Scan(&id, &attempt, &source, &body, &address)
 	if err == sql.ErrNoRows {
 		return false, nil
@@ -125,6 +125,7 @@ SELECT d.inbox_id,d.attempts,i.source,i.body,
 		body = "В расписании есть изменения. Проверьте актуальные занятия в личном кабинете."
 	}
 	status, reason := "sent", ""
+	delay := 30 * time.Second << min(attempt-1, 7)
 	switch {
 	case address == "" || (channel == "email" && !utils.ValidEmail(address)):
 		status = "cancelled"
@@ -133,17 +134,43 @@ SELECT d.inbox_id,d.attempts,i.source,i.body,
 	case channel == "email":
 		err = s.sendMail(ctx, address, "Новое уведомление", body)
 	default:
-		err = s.bot.send(ctx, address, "ДВГМУ · "+body+"\n"+s.portal+"/lk/notifications")
+		tx, beginErr := s.DB.BeginTx(ctx, nil)
+		if beginErr != nil {
+			return true, beginErr
+		}
+		defer tx.Rollback()
+		started := time.Now()
+		err = s.sendMax(ctx, tx, address, "ДВГМУ · "+body+"\n"+s.portal+"/lk/notifications", false)
+		if commitErr := tx.Commit(); commitErr != nil {
+			return true, commitErr
+		}
+		if limited, ok := err.(*maxDelay); ok {
+			_, err = s.DB.ExecContext(ctx, `UPDATE notification_deliveries SET attempts=attempts-1,
+ next_at=now()+$4*interval '1 second' WHERE inbox_id=$1 AND channel=$2 AND attempts=$3 AND status='pending'`,
+				id, channel, attempt, limited.wait.Seconds())
+			return true, err
+		}
+		if failure, ok := err.(*maxError); ok && failure.denied {
+			return true, s.maxStatus(ctx, address, started, "chat_denied")
+		}
 	}
 	if err != nil {
 		status, reason = "pending", "provider_error"
+		if failure, ok := err.(*maxError); ok {
+			switch failure.status {
+			case 429:
+				delay, reason = failure.retryAfter, "rate_limited"
+			case 403:
+				status, reason = "failed", "max_forbidden"
+			}
+		}
 		if attempt >= s.limit {
 			status = "failed"
 		}
-		slog.Warn("external notification failed", "channel", channel, "id", id, "attempt", attempt)
+		slog.Warn("external notification failed", "channel", channel, "id", id, "attempt", attempt, "reason", reason)
 	}
 	_, err = s.DB.ExecContext(ctx, `UPDATE notification_deliveries SET status=$4,last_error=nullif($5,''),
  sent_at=CASE WHEN $4='sent' THEN now() END,next_at=now()+$6*interval '1 second'
- WHERE inbox_id=$1 AND channel=$2 AND attempts=$3`, id, channel, attempt, status, reason, float64(30 * (int64(1) << min(attempt-1, 7))))
+ WHERE inbox_id=$1 AND channel=$2 AND attempts=$3 AND status='pending'`, id, channel, attempt, status, reason, delay.Seconds())
 	return true, err
 }

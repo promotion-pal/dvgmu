@@ -78,6 +78,7 @@ func TestDeliveryPostgres(t *testing.T) {
 	defer api.Close()
 	s := &Server{DB: db, Reader: "read", email: box, limit: 3, portal: "https://example.test",
 		bot: &maxBot{base: api.URL, name: "test", secret: "secret", token: "test-token"}}
+	s.bot.ready.Store(true)
 	call := func(fields map[string]any) map[string]any {
 		t.Helper()
 		msg, err := structpb.NewStruct(fields)
@@ -99,7 +100,9 @@ func TestDeliveryPostgres(t *testing.T) {
 	if s.confirm(ctx, user, "email", code) == nil {
 		t.Fatal("token reused")
 	}
-	link := call(map[string]any{"action": "start", "channel": "max"})["link"].(string)
+	defer db.Exec("DELETE FROM notification_max_limits WHERE address_hash=$1", s.digest("max-rate:123"))
+	pending := call(map[string]any{"action": "start", "channel": "max"})
+	link := pending["link"].(string)
 	payload := strings.TrimPrefix(link, "https://max.ru/test?start=")
 	for range 2 {
 		body := fmt.Sprintf(`{"update_type":"bot_started","user":{"user_id":123},"payload":"%s"}`, payload)
@@ -114,9 +117,15 @@ func TestDeliveryPostgres(t *testing.T) {
 	if len(codes) != 1 {
 		t.Fatal("expected one challenge")
 	}
-	call(map[string]any{"action": "confirm", "channel": "max", "code": <-codes})
+	linked := call(map[string]any{"action": "confirm", "channel": "max", "code": <-codes})
 	for _, ch := range []string{"email", "max"} {
 		call(map[string]any{"action": "toggle", "channel": ch, "source": "tasks", "enabled": true})
+	}
+	for _, action := range []string{"cancel", "disconnect"} {
+		stale := call(map[string]any{"action": action, "channel": "max", "version": pending["maxVersion"]})
+		if stale["stale"] != true || stale["max"] != "123" || stale["max_tasks"] != true {
+			t.Fatal("stale tab removed a verified channel or preference")
+		}
 	}
 	var id int64
 	for range 2 {
@@ -142,7 +151,7 @@ func TestDeliveryPostgres(t *testing.T) {
 	if len(box.messages) != 2 || !strings.Contains(box.messages[1].Body, "&lt;test&gt;") {
 		t.Fatal("unexpected mail")
 	}
-	call(map[string]any{"action": "disconnect", "channel": "max"})
+	call(map[string]any{"action": "disconnect", "channel": "max", "version": linked["maxVersion"]})
 	run("max")
 	var count int
 	err = db.QueryRow(`SELECT count(*) FROM notification_deliveries WHERE inbox_id=$1 AND

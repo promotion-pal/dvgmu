@@ -41,7 +41,7 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 	action := fields["action"].GetStringValue()
 	channel := fields["channel"].GetStringValue()
 	source := fields["source"].GetStringValue()
-	out := map[string]any{"emailEnabled": s.email != nil, "maxEnabled": s.bot != nil}
+	out := map[string]any{"emailEnabled": s.email != nil, "maxConfigured": s.bot != nil, "maxEnabled": s.bot != nil && s.bot.ready.Load()}
 	if action != "get" && channel != "email" && channel != "max" {
 		return nil, invalid()
 	}
@@ -49,26 +49,28 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 	case "get":
 	case "start":
 		slog.Info("ChannelSettings link requested", "email", channel == "email")
-		var token, name string
-		if channel == "max" {
-			if s.bot == nil {
-				return nil, invalid()
-			}
-			name, err = s.bot.username(ctx)
-			if err != nil {
-				return nil, connect.NewError(connect.CodeUnavailable, errors.New("бот MAX недоступен"))
-			}
-		}
-		token, err = s.startLink(ctx, user, channel, strings.TrimSpace(fields["address"].GetStringValue()))
+		var link string
+		link, err = s.startLink(ctx, user, channel, strings.TrimSpace(fields["address"].GetStringValue()))
 		if err == nil && channel == "max" {
-			out["link"] = "https://max.ru/" + name + "?start=" + token
+			out["link"] = link
 		}
 	case "confirm":
 		err = s.confirm(ctx, user, channel, fields["code"].GetStringValue())
-	case "disconnect":
-		_, err = s.DB.ExecContext(ctx, `WITH removed AS (
- UPDATE notification_link_tokens SET attempts=5 WHERE recipient=$1 AND channel=$2)
- DELETE FROM notification_channels WHERE recipient=$1 AND channel=$2`, user, channel)
+	case "cancel", "disconnect":
+		query := `UPDATE notification_link_tokens SET attempts=5 WHERE recipient=$1 AND channel=$2
+ AND extract(epoch FROM created_at)::text=$3 AND attempts<5 AND created_at>now()-interval '10 minutes'`
+		if action == "disconnect" {
+			query = `DELETE FROM notification_channels WHERE recipient=$1 AND channel=$2 AND extract(epoch FROM verified_at)::text=$3`
+		}
+		var result sql.Result
+		result, err = s.DB.ExecContext(ctx, query, user, channel, fields["version"].GetStringValue())
+		if err == nil {
+			var n int64
+			n, err = result.RowsAffected()
+			if n == 0 {
+				out["stale"] = true
+			}
+		}
 	case "toggle":
 		if !sources[source] {
 			return nil, invalid()
@@ -96,25 +98,42 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 		slog.Warn("ChannelSettings storage failure", "type", fmt.Sprintf("%T", err))
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("Не удалось сохранить настройки уведомлений."))
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT channel,address,coalesce(source,''),false FROM notification_channels
+	rows, err := s.DB.QueryContext(ctx, `SELECT channel,address,coalesce(source,''),paused_at IS NOT NULL,
+ extract(epoch FROM verified_at)::text,0,0 FROM notification_channels
  LEFT JOIN notification_preferences USING(recipient,channel) WHERE recipient=$1
- UNION ALL SELECT channel,'','',true FROM notification_link_tokens
- WHERE recipient=$1 AND attempts<5 AND created_at>now()-interval '10 minutes'`, user)
+ UNION ALL SELECT channel,'','',false,extract(epoch FROM created_at)::text,
+ CASE WHEN attempts<5 THEN ceil(extract(epoch FROM created_at+interval '10 minutes'-now()))::int ELSE 0 END,
+ greatest(0,ceil(extract(epoch FROM created_at+interval '1 minute'-now()))::int)
+ FROM notification_link_tokens t
+ WHERE recipient=$1 AND NOT EXISTS (SELECT 1 FROM notification_channels c WHERE c.recipient=t.recipient AND c.channel=t.channel)
+ AND (created_at>now()-interval '1 minute' OR (attempts<5 AND created_at>now()-interval '10 minutes'))`, user)
 	if err != nil {
 		return nil, failed(err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var ch, address, category string
-		var pending bool
-		if err := rows.Scan(&ch, &address, &category, &pending); err != nil {
+		var ch, address, category, version string
+		var paused bool
+		var expires, retry int
+		if err := rows.Scan(&ch, &address, &category, &paused, &version, &expires, &retry); err != nil {
 			return nil, failed(err)
 		}
-		if pending {
+		if retry > 0 {
+			out[ch+"RetryIn"] = retry
+		}
+		if expires == 0 && address == "" {
+			continue
+		}
+		out[ch+"Version"] = version
+		if expires > 0 {
 			out[ch+"Pending"] = true
+			out[ch+"ExpiresIn"] = expires
 			continue
 		}
 		out[ch] = address
+		if paused {
+			out[ch+"Paused"] = true
+		}
 		if category != "" {
 			out[ch+"_"+category] = true
 		}
@@ -130,7 +149,10 @@ func (s *Server) settings(ctx context.Context, req *connect.Request[structpb.Str
 }
 
 func (s *Server) startLink(ctx context.Context, user, channel, address string) (string, error) {
-	if channel == "email" && (s.email == nil || !utils.ValidEmail(address)) || channel == "max" && s.bot == nil {
+	if channel == "max" && (s.bot == nil || !s.bot.ready.Load()) {
+		return "", connect.NewError(connect.CodeFailedPrecondition, errors.New("Подключение MAX временно недоступно. Повторите позже."))
+	}
+	if channel == "email" && (s.email == nil || !utils.ValidEmail(address)) {
 		return "", invalid()
 	}
 	var raw [24]byte
@@ -151,8 +173,13 @@ func (s *Server) startLink(ctx context.Context, user, channel, address string) (
 	if err != nil {
 		return "", err
 	}
-	result, err := s.DB.ExecContext(ctx, `INSERT INTO notification_link_tokens(recipient,channel,digest,address)
- SELECT $1::uuid,$2::text,$3::bytea,$4::text WHERE NOT EXISTS (SELECT 1 FROM notification_channels WHERE recipient=$1 AND channel=$2)
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	result, err := tx.ExecContext(ctx, `INSERT INTO notification_link_tokens(recipient,channel,digest,address)
+ VALUES ($1,$2,$3,$4)
  ON CONFLICT(recipient,channel) DO UPDATE SET challenge=NULL,digest=$3,address=$4,created_at=now(),attempts=0
  WHERE notification_link_tokens.created_at < now()-interval '1 minute'`, user, channel, hash, addressForToken)
 	if err != nil {
@@ -161,18 +188,32 @@ func (s *Server) startLink(ctx context.Context, user, channel, address string) (
 	if n, _ := result.RowsAffected(); n != 1 {
 		return "", connect.NewError(connect.CodeResourceExhausted, errors.New("повторите через минуту"))
 	}
-	if channel == "email" {
-		slog.Info("ChannelSettings SMTP started")
-		err = s.sendMail(ctx, address, "Код подтверждения", "Код для подключения уведомлений: "+token+". Действует 10 минут. Никому его не сообщайте.")
+	// A concurrent confirmation may have deleted the previous token while the insert waited.
+	var linked bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM notification_channels WHERE recipient=$1 AND channel=$2)", user, channel).Scan(&linked); err != nil {
+		return "", err
 	}
+	if linked {
+		return "", connect.NewError(connect.CodeAlreadyExists, errors.New("аккаунт уже подключён"))
+	}
+	if channel == "max" {
+		name, err := s.bot.username(ctx)
+		if err != nil || !s.bot.ready.Load() {
+			return "", connect.NewError(connect.CodeFailedPrecondition, errors.New("Бот MAX временно недоступен. Повторите позже."))
+		}
+		return "https://max.ru/" + name + "?start=" + token, tx.Commit()
+	}
+	if err = tx.Commit(); err != nil {
+		return "", err
+	}
+	slog.Info("ChannelSettings SMTP started")
+	err = s.sendMail(ctx, address, "Код подтверждения", "Код для подключения уведомлений: "+token+". Действует 10 минут. Никому его не сообщайте.")
 	if err != nil {
 		_, _ = s.DB.ExecContext(ctx, "UPDATE notification_link_tokens SET attempts=5 WHERE recipient=$1 AND channel=$2 AND digest=$3", user, channel, hash)
 		return "", mailFailure(err)
 	}
-	if channel == "email" {
-		slog.Info("ChannelSettings SMTP accepted")
-	}
-	return token, nil
+	slog.Info("ChannelSettings SMTP accepted")
+	return "", nil
 }
 
 func (s *Server) confirm(ctx context.Context, user, channel, code string) error {

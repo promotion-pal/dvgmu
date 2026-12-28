@@ -1,4 +1,4 @@
-import { ChannelSettings } from "./ChannelSettings";
+import { ChannelSettings, type MaxLink } from "./ChannelSettings";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Archive, Bell, CalendarDays, Check, CheckCheck, ClipboardList, FileText, ReceiptText } from "lucide-react";
@@ -186,6 +186,12 @@ export function NotificationBell() {
 
 export function NotificationHistory() {
   const [view, setView] = useState<HistoryView | "settings">("all");
+  const [link, setLink] = useState<MaxLink>();
+  useEffect(() => {
+    if (!link) return;
+    const timer = window.setTimeout(() => setLink(undefined), link.expiresAt - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [link]);
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-4 p-4 sm:p-6">
       <h1 className="h1">Уведомления</h1>
@@ -199,7 +205,7 @@ export function NotificationHistory() {
         ))}
       </div>
       <div className="min-w-0 rounded-2xl border bg-card p-4 text-card-foreground sm:p-6">
-        {view === "settings" ? <ChannelSettings /> : <Feed view={view} />}
+        {view === "settings" ? <ChannelSettings link={link} setLink={setLink} /> : <Feed view={view} />}
       </div>
     </section>
   );
