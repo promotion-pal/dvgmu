@@ -58,7 +58,7 @@ export function TestSelectionPanel({ type, tests, onCancel, onCreate, onIssue }:
   const title = subject !== null ? "Выберите тесты" : course !== null ? "Выберите дисциплину" : faculty !== null ? "Выберите курс" : "Выберите факультет";
   return <Card className="testing-panel space-y-4">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="m-0 text-lg font-semibold">{tr(title)}</h2>
+      <div><h2 className="m-0 text-xl font-semibold">{tr(title)}</h2>
       <p className="mb-0 mt-1 testing-help">{[faculty !== null ? educationFacultyOptionLabels[faculty] : null, course !== null ? educationCourseTitle(course) : null, subject].filter(Boolean).map((value) => tr(value!)).join(" · ")}</p></div>
       <Button type="button" variant="outline" onClick={back}><ArrowLeft className="size-4" />{tr("Назад")}</Button>
     </header>
@@ -66,7 +66,7 @@ export function TestSelectionPanel({ type, tests, onCancel, onCreate, onIssue }:
       {(faculty === null ? faculties.map((item) => ({ key: String(item.value), label: item.label, select: () => setFaculty(item.value) }))
         : course === null ? courses.map((value) => ({ key: String(value), label: educationCourseTitle(value), select: () => setCourse(value) }))
         : subjects.map((value) => ({ key: value, label: value, select: () => chooseSubject(value) }))).map((item) =>
-        <button key={item.key} type="button" onClick={item.select} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left text-sm font-medium hover:border-violet-300 hover:bg-violet-50"><span>{tr(item.label)}</span><ChevronRight className="size-4 shrink-0 text-slate-400" /></button>)}
+        <button key={item.key} type="button" onClick={item.select} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left text-base font-medium hover:border-violet-300 hover:bg-violet-50"><span>{tr(item.label)}</span><ChevronRight className="size-4 shrink-0 text-slate-400" /></button>)}
       {(faculty === null ? faculties.length : course === null ? courses.length : subjects.length) === 0 && <p className="text-sm text-slate-500">{tr("Нет доступных записей.")}</p>}
     </div> : <>
       <label className="block space-y-1.5 font-medium">{tr("Поиск по названию")}

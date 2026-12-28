@@ -64,7 +64,7 @@ export function CommonWrapperHeader({ title, description, eyebrow, icon, iconCla
         {icon && <span className={cn(banner ? "common-wrapper-banner-icon" : "grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 sm:size-11", iconClassName)}>{icon}</span>}
         <div className="min-w-0">
           {eyebrow && <p className={cn("mb-1 text-sm font-medium text-blue-700", banner && "common-wrapper-banner-eyebrow")}>{localizeReactNode(eyebrow)}</p>}
-          <h1 className={cn("m-0 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-3xl", banner && "common-wrapper-banner-title")}>{localizeReactNode(title)}</h1>
+          <h1 className={cn("m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-2xl lg:text-2xl", banner && "common-wrapper-banner-title")}>{localizeReactNode(title)}</h1>
           {description && <p className={cn("mb-0 mt-1 text-sm leading-6 text-slate-500", banner && "common-wrapper-banner-description")}>{localizeReactNode(description)}</p>}
         </div>
       </div>

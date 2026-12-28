@@ -68,7 +68,7 @@
 
 .login-brand-mark svg { inline-size: 1.5rem; block-size: 1.5rem; }
 .login-heading-copy { min-inline-size: 0; }
-.login-heading-copy h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 1.875rem); line-height: 1.2; letter-spacing: -0.035em; }
+.login-heading-copy h1 { margin: 0; font-size: 2rem; line-height: 1.2; letter-spacing: -0.035em; }
 .login-heading-copy [data-slot="card-description"] { margin-block-start: 0.5rem; color: #56647a; font-size: 1rem; line-height: 1.55; }
 .login-card-content { gap: 1.25rem; padding: 0 1.5rem 1.5rem; }
 .login-card-content form { display: grid; gap: 1.125rem; }
@@ -91,8 +91,8 @@
 .login-identity-option:focus-visible, .login-identity-back:focus-visible { outline: 2px solid #244bd2; outline-offset: 3px; }
 .login-identity-option > svg { inline-size: 1.375rem; block-size: 1.375rem; flex: none; color: #244bd2; }
 .login-identity-option span { display: grid; gap: 0.2rem; }
-.login-identity-option strong { font-size: 0.95rem; font-weight: 650; }
-.login-identity-option small { color: #68758a; font-size: 0.8rem; }
+.login-identity-option strong { font-size: 1rem; font-weight: 650; }
+.login-identity-option small { color: #68758a; font-size: 0.75rem; }
 .login-identity-back {
   display: inline-flex;
   inline-size: fit-content;

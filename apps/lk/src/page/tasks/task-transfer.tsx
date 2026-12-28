@@ -61,7 +61,7 @@ export function TaskTransfer({ uuid, pending, onTransfer }: {
 
   return (
     <section aria-labelledby="queue-task-transfer" className={`${dictionaryCard} space-y-3`}>
-      <h2 id="queue-task-transfer" className="text-lg font-semibold">Передача заявки</h2>
+      <h2 id="queue-task-transfer" className="text-xl font-semibold">Передача заявки</h2>
       {targets.queues.length ? (
         <form className="grid max-w-lg gap-3" onSubmit={submit}>
           <label className="grid gap-1.5 text-sm font-medium">

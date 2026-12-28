@@ -73,6 +73,23 @@ export const permissionOptions = [
   { value: UserPermission.INVENTORY_MANAGE, label: "Управление инвентарём" },
 ] as const;
 
+const permissionModuleGroups = [
+  { label: "Задачи", values: [UserPermission.TASK_READ, UserPermission.TASK_CREATE, UserPermission.TASK_UPDATE, UserPermission.TASK_DELETE] },
+  { label: "Закупки", values: [UserPermission.PURCHASE_READ, UserPermission.PURCHASE_CREATE, UserPermission.PURCHASE_UPDATE, UserPermission.PURCHASE_DELETE] },
+  { label: "Общежитие", values: [UserPermission.DORMITORY_MANAGE, UserPermission.DORMITORY_EDIT, UserPermission.DORMITORY_GENERATE_DOCS, UserPermission.DORMITORY_VIEW, UserPermission.DORMITORY_REGISTER] },
+  { label: "Деканат", values: [UserPermission.DEAN_STUDENTS_VIEW] },
+  { label: "Тестирование", values: [UserPermission.TEST_CURRENT_MANAGE, UserPermission.TEST_RESULTS_APPROVE, UserPermission.TEST_MANAGE] },
+  { label: "Клиника", values: [UserPermission.CLINIC_CONTENT_MANAGE] },
+  { label: "Расписание", values: [UserPermission.SCHEDULE_VIEW, UserPermission.SCHEDULE_PERSONAL, UserPermission.SCHEDULE_DRAFTS, UserPermission.SCHEDULE_PUBLICATION, UserPermission.SCHEDULE_CHANGES, UserPermission.SCHEDULE_ASSIGNMENTS, UserPermission.SCHEDULE_CATALOG, UserPermission.SCHEDULE_REPORTS, UserPermission.SCHEDULE_FEEDBACK, UserPermission.SCHEDULE_TESTING, UserPermission.SCHEDULE_TRANSFER_REVIEW] },
+  { label: "Кабинеты", values: [UserPermission.FACILITIES_READ, UserPermission.FACILITIES_MANAGE] },
+  { label: "Инвентарь", values: [UserPermission.INVENTORY_READ, UserPermission.INVENTORY_MANAGE] },
+] as const;
+
+export const permissionModules = permissionModuleGroups.map(({ label, values }) => ({
+  label,
+  options: permissionOptions.filter((option) => (values as readonly UserPermission[]).includes(option.value)),
+}));
+
 export function userPermissionLabel(permission: UserPermission): string {
   return permissionOptions.find((option) => option.value === permission)?.label ?? "Неизвестное разрешение";
 }

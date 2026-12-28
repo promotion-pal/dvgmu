@@ -29,6 +29,29 @@ type Student struct {
 	UpdatedAt time.Time
 }
 
+// CanonicalGroupCode adds the faculty prefix to legacy three-digit group codes
+// when the record book provides a valid faculty code. Five-digit group codes
+// and nonstandard values are returned unchanged.
+func (s *Student) CanonicalGroupCode() string {
+	group := strings.TrimSpace(s.Group)
+	if len(group) != 3 {
+		return group
+	}
+	for _, char := range group {
+		if char < '0' || char > '9' {
+			return group
+		}
+	}
+	facultyCode, _, err := s.ParseRecordBookCode()
+	if err != nil {
+		return group
+	}
+	if _, err := FacultyName(facultyCode); err != nil {
+		return group
+	}
+	return fmt.Sprintf("%02d%s", facultyCode, group)
+}
+
 func (s *Student) ToProto() *entity.Student {
 	faculty, _ := s.ParseFaculty()
 	_, admissionYear, _ := s.ParseRecordBookCode()
@@ -42,7 +65,7 @@ func (s *Student) ToProto() *entity.Student {
 	return &entity.Student{
 		Id:            s.ID,
 		UserId:        s.UserID,
-		Group:         s.Group,
+		Group:         s.CanonicalGroupCode(),
 		RecordBook:    s.RecordBook,
 		Status:        s.Status,
 		EducationForm: s.EducationForm,

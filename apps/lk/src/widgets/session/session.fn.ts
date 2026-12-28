@@ -170,10 +170,11 @@ export interface ServiceAccessRule {
   permissions?: readonly UserPermission[];
   roles?: readonly UserRole[];
   allowStudents?: boolean;
+  allowAuthenticatedUsers?: boolean;
 }
 
 export const SERVICE_ACCESS = {
-  tasks: { permissions: [UserPermission.TASK_READ, UserPermission.TASK_CREATE] },
+  tasks: { permissions: [UserPermission.TASK_READ, UserPermission.TASK_CREATE], allowAuthenticatedUsers: true },
   facilities: { permissions: [UserPermission.FACILITIES_READ, UserPermission.FACILITIES_MANAGE], roles: [UserRole.ADMIN] },
   inventory: { permissions: [UserPermission.INVENTORY_READ, UserPermission.INVENTORY_MANAGE], roles: [UserRole.ADMIN] },
   purchase: { permissions: [UserPermission.PURCHASE_READ, UserPermission.PURCHASE_CREATE] },
@@ -186,6 +187,7 @@ export const SERVICE_ACCESS = {
 } as const satisfies Record<string, ServiceAccessRule>;
 
 export function hasServiceAccess(user: User | null, rule: ServiceAccessRule): boolean {
+  if (user && rule.allowAuthenticatedUsers) return true;
   const isAdmin = user?.roles.includes(UserRole.ADMIN) === true;
   const studentAccess = rule.allowStudents && !isAdmin && user?.roles.includes(UserRole.STUDENT) === true;
   const roleAccess = rule.roles?.some((role) => user?.roles.includes(role) === true) ?? false;

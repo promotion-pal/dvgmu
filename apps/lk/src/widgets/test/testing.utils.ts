@@ -97,7 +97,7 @@ export function testCategoryTitle(type: TestType) {
   if (type === TestType.GIA) return "ГИА";
   if (type === TestType.EXAM) return "Экзаменационные тесты";
   if (type === TestType.PRE_EXAM) return "Предэкзаменационное тестирование";
-  return "Текущий контроль";
+  return "Текущее тестирование";
 }
 export function questionCountTitle(count: number) {
   const lastTwoDigits = count % 100;

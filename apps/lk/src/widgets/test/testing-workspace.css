@@ -31,11 +31,11 @@
 }
 .testing-workspace :is(h2, h3, h4) { line-height: 1.35; }
 .testing-workspace :is(.text-xs, .text-\[10px\], .text-\[11px\]) {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 .testing-workspace :is(.text-sm, .text-base) { font-size: 1rem; line-height: 1.5; }
-.testing-workspace :is(h2, h3, h4).text-lg { font-size: 1.5rem; }
+.testing-workspace :is(h2, h3, h4).text-lg { font-size: 1.25rem; }
 .testing-workspace :is(h2, h3, h4).text-base { font-size: 1.25rem; }
 .testing-workspace :is(button:not([role="option"]), select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) {
   min-block-size: 2.75rem;
@@ -202,7 +202,7 @@
   border-block-end: 1px solid var(--testing-page-border);
   padding-block-end: 1rem;
 }
-.testing-page > div > header h1 { color: inherit; font-size: clamp(1.5rem, 3cqi, 2rem); line-height: 1.25; }
+.testing-page > div > header h1 { color: inherit; font-size: 2rem; line-height: 1.25; }
 .testing-page > div > header p { color: #505b6b; font-size: 1rem; line-height: 1.5; }
 :root.dark .testing-page > div > header p { color: #b3c2d5; }
 .testing-page > div > header [data-slot="button"] { min-block-size: 2.75rem; }
@@ -225,7 +225,7 @@
   align-items: flex-start;
   gap: 0.375rem 0.5rem;
   margin-block-start: 0.625rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 .testing-workspace .testing-metadata-item {
   max-inline-size: 100%;
@@ -433,7 +433,7 @@
   min-inline-size: 0;
   margin: 0;
   color: var(--testing-ink);
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 650;
   line-height: 1.35;
 }
@@ -450,7 +450,7 @@
   border-radius: 999px;
   background: #fff;
   color: #51617d;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -474,7 +474,7 @@
 }
 .testing-workspace .testing-student-card-top { display: flex; min-inline-size: 0; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
 .testing-workspace .testing-student-card-title { display: flex; min-inline-size: 0; flex: 1 1 15rem; align-items: flex-start; gap: 0.75rem; }
-.testing-workspace .testing-student-card-title h3 { margin: 0; color: var(--testing-ink); font-size: 1rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.testing-workspace .testing-student-card-title h3 { margin: 0; color: var(--testing-ink); font-size: 1.25rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .testing-workspace .testing-student-card-title p { margin: 0.25rem 0 0; color: var(--testing-secondary); font-size: 0.875rem; line-height: 1.45; }
 .testing-workspace .testing-student-card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
 .testing-workspace .testing-student-mode {
@@ -490,7 +490,7 @@
   font-weight: 600;
 }
 .testing-workspace .testing-student-time-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-.testing-workspace .testing-student-meta { display: flex; flex-wrap: wrap; gap: 0.375rem 0.75rem; color: var(--testing-secondary); font-size: 0.8125rem; }
+.testing-workspace .testing-student-meta { display: flex; flex-wrap: wrap; gap: 0.375rem 0.75rem; color: var(--testing-secondary); font-size: 0.75rem; }
 .testing-workspace .testing-student-card [data-slot="button"] { min-block-size: 2.75rem; border-radius: 0.875rem; font-weight: 650; }
 :root.dark .testing-workspace .testing-empty-panel { border-color: #344760; background: linear-gradient(135deg, #0d1a2c 0%, #101e34 100%); }
 :root.dark .testing-workspace :is(.testing-empty-icon, .testing-student-group-icon) { background: #1c2b50; color: #c1d2ff; }

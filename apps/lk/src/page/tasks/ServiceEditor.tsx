@@ -166,7 +166,7 @@ export default function TaskServiceEditor() {
                     <DocumentTemplates serviceId={service.id} templateId={templateId} />
                   ) : section === "result" ? (
                     <div className={dictionaryCard + " grid justify-items-start gap-4 wrap-anywhere"}>
-                      <h2 className="text-lg font-semibold">
+                      <h2 className="text-xl font-semibold">
                         {service.certificateJournal
                           ? "Регистрация в журнале справок"
                           : c?.pdfTemplate

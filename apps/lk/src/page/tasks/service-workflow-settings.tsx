@@ -167,7 +167,7 @@ function SettingsForm({ title, children, canDisable, disabledLabel, onDisable, o
 
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby={heading}>
-      <h2 className="text-lg font-semibold" id={heading}>{title}</h2>
+      <h2 className="text-xl font-semibold" id={heading}>{title}</h2>
       <form aria-labelledby={heading} onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

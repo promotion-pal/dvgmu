@@ -36,7 +36,7 @@ export function TaskClarifications({ task, mode, canRequest, pending, run }: {
 
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-label="Уточнения по заявке">
-      <h2 className="text-lg font-semibold">Уточнения</h2>
+      <h2 className="text-xl font-semibold">Уточнения</h2>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем уточнения…</p>}
       {(state.status === "error" || state.status === "missing") && (
         <CommonError title="Не удалось загрузить уточнения" onRetry={retry} />

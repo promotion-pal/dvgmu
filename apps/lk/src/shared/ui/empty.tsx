@@ -26,7 +26,7 @@ function EmptyMedia({ className, variant: _variant, ...props }: ComponentProps<"
 }
 
 function EmptyTitle({ className, ...props }: ComponentProps<"h3">) {
-  return <h3 data-slot="empty-title" className={cn("text-base font-semibold text-slate-900", className)} {...props} />;
+  return <h3 data-slot="empty-title" className={cn("text-lg font-semibold text-slate-900", className)} {...props} />;
 }
 
 function EmptyDescription({ className, ...props }: ComponentProps<"p">) {

@@ -10,6 +10,7 @@ import { clearLegacyAuthStorage } from "@/widgets/auth";
 import { AUTH_EXPIRED_EVENT } from "@/shared/lib/connect-transport";
 import { ROUTER } from "@/shared/config/path";
 import { useAppLanguage } from "@/widgets/test/testing-i18n";
+import { InboxProvider } from "@/widgets/notifications";
 
 const PublicExamTestPage = lazy(() => import("../page/test.page").then(({ PublicExamTestPage: page }) => ({ default: page })));
 const PublicSchedulaArchivePage = lazy(() => import("../page/schedula.page").then(({ PublicSchedulaArchivePage: page }) => ({ default: page })));
@@ -37,7 +38,10 @@ function RoutedApp() {
 
 function PublicPageRoute({ page }: { page: React.ReactNode }) {
   const status = useUserProvider((state) => state.status);
-  return status === "ready" ? <Sidebar>{page}</Sidebar> : <PublicLayout>{page}</PublicLayout>;
+  const userId = useUserProvider((state) => state.userId);
+  return status === "ready"
+    ? <InboxProvider key={userId?.toString()}><Sidebar>{page}</Sidebar></InboxProvider>
+    : <PublicLayout>{page}</PublicLayout>;
 }
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -82,11 +86,7 @@ function AuthenticatedApp() {
     return <Navigate to={target} replace />;
   }
 
-  return (
-    <Sidebar>
-      <PageRoutes />
-    </Sidebar>
-  );
+  return <InboxProvider key={userId?.toString()}><Sidebar><PageRoutes /></Sidebar></InboxProvider>;
 }
 
 export default App

@@ -16,7 +16,7 @@ export function ServiceTemplateFields({ value, onChange, ...context }: BindingCo
 
   return (
     <section className={dictionaryCard + " grid gap-3"}>
-      <h2 className="text-lg font-semibold">Шаблон документа</h2>
+      <h2 className="text-xl font-semibold">Шаблон документа</h2>
       <label className={label}>Опубликованная версия
         <select className={selectClass} value={value ? String(value.versionId) : ""} onChange={event => {
           const choice = choices.find(item => String(item.versionId) === event.target.value);

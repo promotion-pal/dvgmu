@@ -110,7 +110,7 @@ export function ServiceRouteFields({
   return (
     <section className={dictionaryCard + " grid gap-4"} aria-labelledby="task-service-routing">
       <div className="grid gap-1">
-        <h2 id="task-service-routing" className="text-lg font-semibold">
+        <h2 id="task-service-routing" className="text-xl font-semibold">
           Очередь по умолчанию
         </h2>
         <p className="text-sm text-muted-foreground">

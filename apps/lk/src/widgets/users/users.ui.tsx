@@ -1,22 +1,46 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { Building2, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldCheck, UsersRound, X } from "lucide-react";
+import { Building2, CheckIcon, ChevronDownIcon, KeyRound, Pencil, Plus, RefreshCw, Search, ShieldCheck, UsersRound, X } from "lucide-react";
 import type { PermissionGroup, User, UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import type { EmployeeDepartment } from "@fesmu/contract/mdm/entity/employee.entity_pb";
+import type { EmployeeDepartment, EmployeePosition } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { UserDormitoryBuilding, UserEmployeeStatus, UserPermission, UserRole, UserStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonModal } from "@/shared/components/modal";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { CommonPopover } from "@/shared/components/menu";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Pagination } from "@/shared/components/pagination/pagination";
 import { Card, CardContent, CardHeader } from "@/shared/ui/card";
+import { Switch } from "@/shared/ui/switch";
+import { cn } from "@/shared/lib/utils";
 import { PromFieldInput } from "@/shared/ui/form/text/prom.form.text";
-import { PromFieldSelect } from "@/shared/ui/form/select/prom.form.select";
+import { PromFieldSearchSelect, PromFieldSelect } from "@/shared/ui/form/select/prom.form.select";
 import { PromFieldSwitch } from "@/shared/ui/form/switch/prom.form.switch";
 import { promAllowedPatternEmail, promAllowedPatternNaturalNumbers, promAllowedPatternPhoneInput } from "@/shared/ui/form/text/prom.form.pattern";
 import { promMaskFIO } from "@/shared/ui/form/text/prom.form.mask";
-import { dormitoryBuildings, permissionOptions, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
+import { dormitoryBuildings, permissionModules, permissionOptions, suggestedFesmuEmail, userInputClass, userRoleLabel, userRoles, type CreateUserInput } from "./users.utils";
 import "./users.ui.css";
+
+const summarizePositions = (positions: EmployeePosition[]) => positions.reduce((totals, position) => ({
+  count: totals.count + 1,
+  planned: totals.planned + position.plannedWorkload,
+  filled: totals.filled + position.filledWorkload,
+  vacant: totals.vacant + position.vacantWorkload,
+}), { count: 0, planned: 0, filled: 0, vacant: 0 });
+
+const formatWorkload = (value: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(Math.round((value + Number.EPSILON) * 100) / 100);
+const pluralizeRu = (count: number, one: string, few: string, many: string) => {
+  const lastTwo = count % 100;
+  const last = count % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+};
+const formatVacancy = (value: number) => value < -0.005
+  ? `Сверх штата ${formatWorkload(Math.abs(value))}`
+  : `Свободно ${formatWorkload(Math.max(0, value))}`;
 
 interface UsersViewProps {
   isAdmin: boolean;
@@ -49,6 +73,49 @@ interface UsersViewProps {
   onOpenCreate: () => void;
   onCloseModal: () => void;
   onModalOpenChange: (open: boolean) => void;
+}
+
+function SearchableOrganizationSelect({
+  value,
+  options,
+  placeholder,
+  onChange,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase("ru-RU");
+  const filteredOptions = useMemo(() => normalizedQuery
+    ? options.filter((option) => option.label.toLocaleLowerCase("ru-RU").includes(normalizedQuery))
+    : options, [normalizedQuery, options]);
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setQuery(""); }}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" title={selected?.label} className={cn(userInputClass, "flex justify-between gap-3 text-left font-normal")}>
+          <span className={cn("truncate", !selected && "text-slate-400")}>{selected?.label ?? placeholder}</span>
+          <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={10} className="w-[var(--radix-popover-trigger-width)] min-w-72 p-2">
+        <Input autoFocus placeholder="Поиск по названию" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <div className="mt-2 max-h-72 overflow-y-auto">
+          {filteredOptions.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
+          {filteredOptions.map((option) => (
+            <button key={option.value} type="button" onClick={() => { onChange(option.value); setOpen(false); setQuery(""); }} className="flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground">
+              <CheckIcon aria-hidden="true" className={cn("mt-0.5 size-4 shrink-0", option.value === value ? "opacity-100" : "opacity-0")} />
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 export function UsersView({
@@ -139,7 +206,7 @@ export function UsersView({
     return (
       <main className="users-page-shell min-h-screen px-3 py-5 sm:px-6 sm:py-10">
         <Card className="users-access-card mx-auto w-full max-w-3xl p-6">
-          <h1 className="text-xl font-semibold text-slate-900">Пользователи</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Пользователи</h1>
           <p className="mt-2 text-sm text-slate-600">Для управления профилями нужна роль ADMIN.</p>
         </Card>
       </main>
@@ -152,11 +219,20 @@ export function UsersView({
         <header className="users-page-heading">
           <div className="users-heading-copy">
             <span className="users-heading-icon"><UsersRound aria-hidden="true" /></span>
-            <div><h1>Пользователи</h1><p>Профили, роли и права доступа из MDM</p></div>
+            <div><h1>Пользователи</h1></div>
           </div>
           <div className="users-heading-actions">
-            <Button type="button" variant="outline" disabled={loading} aria-label="Обновить список пользователей" onClick={onReload}><RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} /><span className="hidden sm:inline">Обновить</span></Button>
-            <Button type="button" className="users-create-button" onClick={onOpenCreate}><Plus aria-hidden="true" className="size-4" />Создать пользователя</Button>
+            <CommonPopover
+              triggerLabel="Дополнительные действия"
+              triggerVariant="default"
+              triggerClassName="users-create-button users-actions-menu-trigger"
+              items={[
+                { label: "Создать пользователя", icon: <Plus aria-hidden="true" className="size-4" />, onClick: onOpenCreate },
+                { label: "Группы доступов", icon: <KeyRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadPermissionGroups(); setGroupManagerOpen(true); } },
+                { label: "Структура сотрудников", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); } },
+                { label: "Обновить список пользователей", icon: <RefreshCw aria-hidden="true" className={`size-4 ${loading ? "animate-spin" : ""}`} />, disabled: loading, onClick: onReload },
+              ]}
+            />
           </div>
         </header>
 
@@ -169,27 +245,46 @@ export function UsersView({
           <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-5" /></span>
-              <div><h2 className="m-0 text-base font-semibold text-slate-900">Структура подразделений</h2><p className="m-0 mt-1 text-sm text-slate-500">Отделы, секторы и должности сотрудников</p></div>
+              <div><h2 className="m-0 text-xl font-semibold text-slate-900">Структура подразделений</h2><p className="m-0 mt-1 text-sm text-slate-500">Отделы, секторы и должности сотрудников</p></div>
             </div>
             <Button type="button" variant="outline" onClick={() => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); }}><Plus aria-hidden="true" className="mr-2 size-4" />Настроить</Button>
           </CardHeader>
           <CardContent className="p-4 sm:p-6">
-            {employeeDepartments.length === 0 ? <p className="m-0 text-sm text-slate-500">Структура пока не заполнена.</p> : <div className="space-y-2">
-              {employeeDepartments.map((department) => <details key={String(department.id)} className="group overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700"><Building2 aria-hidden="true" className="size-4" /></span>
-                  <span className="min-w-0 flex-1 text-sm font-semibold text-slate-900">{department.name}</span>
-                  <span className="text-xs text-slate-500">{department.sectors.length} сект.</span>
-                  <span aria-hidden="true" className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
-                </summary>
-                <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 pl-16">
-                  {department.sectors.length === 0 ? <p className="m-0 text-xs text-slate-500">Секторов пока нет</p> : <ul className="m-0 space-y-3 p-0">
-                    {department.sectors.map((sector) => <li key={String(sector.id)} className="list-none text-sm text-slate-700"><span className="font-medium">{sector.name}</span>
-                      {sector.positions.length > 0 && <ul className="mt-1 space-y-1 pl-4 text-xs text-slate-500">{sector.positions.map((position) => <li key={String(position.id)}>{position.name}</li>)}</ul>}
-                    </li>)}
-                  </ul>}
-                </div>
-              </details>)}
+            {employeeDepartments.length === 0 ? <p className="m-0 text-sm text-slate-500">Структура пока не заполнена.</p> : <div className="employee-structure-list">
+              {employeeDepartments.map((department) => {
+                const departmentPositions = department.sectors.flatMap((sector) => sector.positions);
+                const departmentTotals = summarizePositions(departmentPositions);
+                return <details key={String(department.id)} className="employee-department group">
+                  <summary className="employee-department-summary">
+                    <span className="employee-structure-icon"><Building2 aria-hidden="true" className="size-4" /></span>
+                    <span className="employee-structure-name">{department.name}</span>
+                    <span className="employee-structure-count">{department.sectors.length} {pluralizeRu(department.sectors.length, "сектор", "сектора", "секторов")}</span>
+                    <span className="employee-structure-count">{departmentTotals.count} {pluralizeRu(departmentTotals.count, "должность", "должности", "должностей")}</span>
+                    <span className="employee-structure-total"><strong>{formatWorkload(departmentTotals.planned)}</strong> ставок</span>
+                    <span className={departmentTotals.vacant < -0.005 ? "employee-structure-overstaffed" : "employee-structure-vacancy"}>{formatVacancy(departmentTotals.vacant)}</span>
+                    <span aria-hidden="true" className="employee-structure-chevron">⌄</span>
+                  </summary>
+                  <div className="employee-sector-list">
+                    {department.sectors.length === 0 ? <p className="employee-structure-empty">Секторов пока нет</p> : department.sectors.map((sector) => {
+                      const sectorTotals = summarizePositions(sector.positions);
+                      return <section key={String(sector.id)} className="employee-sector">
+                        <div className="employee-sector-heading">
+                          <h3>{sector.name}</h3>
+                          <div className="employee-sector-summary"><span>{sectorTotals.count} {pluralizeRu(sectorTotals.count, "должность", "должности", "должностей")}</span><span>{formatWorkload(sectorTotals.planned)} ставок</span><span className={sectorTotals.vacant < -0.005 ? "employee-structure-overstaffed" : "employee-structure-vacancy"}>{formatVacancy(sectorTotals.vacant)}</span></div>
+                        </div>
+                        {sector.positions.length === 0 ? <p className="employee-structure-empty">Должностей пока нет</p> : <ul className="employee-position-list">
+                          {sector.positions.map((position) => <li key={String(position.id)} className="employee-position-row">
+                            <span className="employee-position-name">{position.name}</span>
+                            <span className="employee-position-metric">Ставок <strong>{formatWorkload(position.plannedWorkload)}</strong></span>
+                            <span className="employee-position-metric">Занято <strong>{formatWorkload(position.filledWorkload)}</strong></span>
+                            <span className={`employee-position-metric ${position.vacantWorkload < -0.005 ? "employee-position-overstaffed" : "employee-position-vacancy"}`}>{formatVacancy(position.vacantWorkload)}</span>
+                          </li>)}
+                        </ul>}
+                      </section>;
+                    })}
+                  </div>
+                </details>;
+              })}
             </div>}
           </CardContent>
         </Card>}
@@ -200,10 +295,10 @@ export function UsersView({
               <p className="text-sm font-semibold">Добавить отдел</p><input className={userInputClass} value={departmentName} onChange={(e)=>setDepartmentName(e.target.value)} placeholder="Название отдела" maxLength={160}/><Button type="submit">Сохранить отдел</Button>
             </form>
             <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!selectedDepartment||!sectorName.trim())return;await onSaveEmployeeSector(BigInt(selectedDepartment),sectorName.trim());setSectorName("");onReloadEmployeeOrganization();}}>
-              <p className="text-sm font-semibold">Добавить сектор</p><select className={userInputClass} value={selectedDepartment} onChange={(e)=>setSelectedDepartment(e.target.value)}><option value="">Выберите отдел</option>{employeeDepartments.map((department)=><option key={String(department.id)} value={String(department.id)}>{department.name}</option>)}</select><input className={userInputClass} value={sectorName} onChange={(e)=>setSectorName(e.target.value)} placeholder="Название сектора" maxLength={160}/><Button type="submit">Сохранить сектор</Button>
+              <p className="text-sm font-semibold">Добавить сектор</p><SearchableOrganizationSelect value={selectedDepartment} onChange={setSelectedDepartment} placeholder="Выберите отдел" options={employeeDepartments.map((department)=>({value:String(department.id),label:department.name}))}/><input className={userInputClass} value={sectorName} onChange={(e)=>setSectorName(e.target.value)} placeholder="Название сектора" maxLength={160}/><Button type="submit">Сохранить сектор</Button>
             </form>
             <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!selectedSector||!positionName.trim())return;await onSaveEmployeePosition(BigInt(selectedSector),positionName.trim());setPositionName("");onReloadEmployeeOrganization();}}>
-              <p className="text-sm font-semibold">Добавить должность</p><select className={userInputClass} value={selectedSector} onChange={(e)=>setSelectedSector(e.target.value)}><option value="">Выберите сектор</option>{sectorOptions.map((sector)=><option key={String(sector.id)} value={String(sector.id)}>{sector.label}</option>)}</select><input className={userInputClass} value={positionName} onChange={(e)=>setPositionName(e.target.value)} placeholder="Название должности" maxLength={160}/><Button type="submit">Сохранить должность</Button>
+              <p className="text-sm font-semibold">Добавить должность</p><SearchableOrganizationSelect value={selectedSector} onChange={setSelectedSector} placeholder="Выберите сектор" options={sectorOptions.map((sector)=>({value:String(sector.id),label:sector.label}))}/><input className={userInputClass} value={positionName} onChange={(e)=>setPositionName(e.target.value)} placeholder="Название должности" maxLength={160}/><Button type="submit">Сохранить должность</Button>
             </form>
           </div>
         </CommonModal>
@@ -214,7 +309,7 @@ export function UsersView({
         {activeTab === "users" && <Card className="users-directory-card w-full min-w-0 overflow-hidden">
           <CardHeader className="users-directory-header min-w-0 border-b border-slate-100 px-3 py-3 sm:px-6 sm:py-4">
             <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <h2 className="users-directory-title m-0 text-base font-semibold text-slate-900">Список профилей</h2>
+              <h2 className="users-directory-title m-0 text-xl font-semibold text-slate-900">Список профилей</h2>
               <div className="users-role-filters grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-1.5" aria-label="Фильтр по роли">
                 {profileStats.map((stat) => (
                   <button key={stat.label} type="button" aria-pressed={roleFilter === stat.role} onClick={() => { setRoleFilter(stat.role); setPage(1); }} className={`inline-flex w-full min-w-0 items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition sm:w-auto sm:justify-center ${roleFilter === stat.role ? `${stat.color} ring-1 ring-current/20` : "bg-slate-50 text-slate-500 hover:bg-slate-100"}`}>
@@ -222,12 +317,6 @@ export function UsersView({
                   </button>
                 ))}
               </div>
-              <CommonPopover
-                items={[
-                  { label: "Группы доступов", icon: <KeyRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadPermissionGroups(); setGroupManagerOpen(true); } },
-                  { label: "Структура сотрудников", icon: <UsersRound aria-hidden="true" className="size-4" />, onClick: () => { onReloadEmployeeOrganization(); setEmployeeStructureOpen(true); } },
-                ]}
-              />
             </div>
           </CardHeader>
           <CardContent className="users-directory-content w-full min-w-0 space-y-3 overflow-hidden px-3 py-3 sm:px-6 sm:py-4">
@@ -247,7 +336,7 @@ export function UsersView({
               {filteredUsers.length === 0 ? <p className="py-5 text-sm text-slate-500">По заданным условиям пользователи не найдены.</p> : <>
               <div className="space-y-2 md:hidden">
                 {visibleUsers.map((candidate) => <article key={candidate.id.toString()} className="users-mobile-user flex min-w-0 items-start gap-2 rounded-xl border border-slate-100 bg-white p-3">
-                  <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="users-role-list mt-2">{candidate.roles.map(roleChip)}</div></div>
+                  <div className="min-w-0 flex-1"><h3 className="m-0 break-words text-lg font-semibold text-slate-900">{[candidate.lastName, candidate.firstName, candidate.patronymic].filter(Boolean).join(" ") || "ФИО не указано"}</h3><p className="mb-0 mt-1 break-all text-xs text-slate-500">{candidate.email || "Почта не указана"}</p><div className="users-role-list mt-2">{candidate.roles.map(roleChip)}</div></div>
                   <div className="shrink-0">{renderUserActions(candidate)}</div>
                 </article>)}
               </div>
@@ -296,7 +385,6 @@ export function UsersView({
         open={groupManagerOpen}
         onOpenChange={setGroupManagerOpen}
         title="Группы доступов"
-        description="Создавайте профили разрешений и назначайте их пользователям."
         className="max-h-[calc(100dvh-1rem)] max-w-3xl overflow-y-auto p-4 sm:p-6"
       >
         <PermissionGroupManager groups={permissionGroups} onSave={onSavePermissionGroup} onDelete={onDeletePermissionGroup} />
@@ -428,7 +516,7 @@ function PermissionGroupManager({ groups, onSave, onDelete }: {
   return (
     <div className="users-group-manager">
       {!creating ? <>
-        <div className="users-group-manager-toolbar"><div><strong>Группы разрешений</strong><span>Объединяйте права и назначайте их сразу нескольким пользователям.</span></div><Button onClick={startCreate}><Plus aria-hidden="true" className="size-4" />Создать группу</Button></div>
+        <div className="users-group-manager-toolbar"><div><strong>Группы разрешений</strong></div><Button onClick={startCreate}><Plus aria-hidden="true" className="size-4" />Создать группу</Button></div>
         {groups.length === 0 ? <p className="users-permission-empty">Группы доступов ещё не созданы.</p> : <div className="users-group-list">
           {groups.map((group) => <article key={group.id.toString()} className="users-group-card">
             <div className="users-group-card-main"><span className="users-group-card-icon"><KeyRound aria-hidden="true" className="size-4" /></span><div className="min-w-0"><div className="users-group-card-title"><h3>{group.name}</h3><span>{group.permissions.length} прав</span></div><p>{group.description || "Описание не задано"}</p><div className="users-permission-tags">{group.permissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</div></div></div>
@@ -443,7 +531,7 @@ function PermissionGroupManager({ groups, onSave, onDelete }: {
       }}>
         <label className="block text-sm font-medium text-slate-700">Название группы<input className={`${userInputClass} mt-1.5`} value={name} maxLength={160} onChange={(event) => setName(event.target.value)} placeholder="Например, Начальник отдела" required /></label>
         <label className="block text-sm font-medium text-slate-700">Описание<input className={`${userInputClass} mt-1.5`} value={description} maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="За что отвечает группа" /></label>
-        <fieldset className="users-permission-fieldset"><legend>Разрешения <span>{permissions.length} выбрано</span></legend><div className="users-permission-options users-permission-options-grid">{permissionOptions.map((option) => { const selected = permissions.includes(option.value); return <label key={option.value} className="users-permission-option users-permission-option-compact" data-selected={selected}><input className="users-permission-checkbox" type="checkbox" checked={selected} onChange={(event) => togglePermission(option.value, event.target.checked)} /><span className="users-permission-option-copy"><span className="users-permission-option-title">{option.label}</span></span></label>; })}</div></fieldset>
+        <fieldset className="users-permission-fieldset"><legend>Разрешения <span>{permissions.length} выбрано</span></legend><div className="users-permission-modules">{permissionModules.map((module) => <section key={module.label} className="users-permission-module"><h3>{module.label}</h3><div className="users-permission-options">{module.options.map((option) => { const selected = permissions.includes(option.value); return <div key={option.value} className="users-permission-option users-permission-option-compact" data-selected={selected}><span className="users-permission-option-title" id={`permission-${option.value}`}>{option.label}</span><Switch aria-label={option.label} aria-labelledby={`permission-${option.value}`} checked={selected} onCheckedChange={(checked) => togglePermission(option.value, checked)} /></div>; })}</div></section>)}</div></fieldset>
         {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
         <div className="users-permission-actions"><Button type="button" variant="outline" onClick={() => setCreating(false)}>Назад</Button><Button type="submit" disabled={saving || !name.trim()}>{saving ? "Сохраняю…" : "Сохранить группу"}</Button></div>
       </form>}
@@ -680,7 +768,7 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
 
       {role === UserRole.STUDENT && (
         <section className="border-t border-slate-100 pt-5">
-          <h3 className="mb-4 text-sm font-semibold text-slate-800">Профиль студента</h3>
+          <h3 className="mb-4 text-lg font-semibold text-slate-800">Профиль студента</h3>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
             <PromFieldInput<UserFormValues> name="studentGroup" label="Учебная группа" className={userInputClass} placeholder="Например, 1ЛД-01" required maxLength={32} rules={{ required: "Укажите учебную группу", validate: (value) => typeof value === "string" && Boolean(value.trim()) || "Укажите учебную группу" }} />
             <PromFieldInput<UserFormValues> name="recordBook" label="Номер зачётной книжки" className={userInputClass} inputMode="numeric" pattern="[0-9]{7}" maxLength={7} placeholder="7 цифр" required allowedPattern={promAllowedPatternNaturalNumbers} rules={{ required: "Укажите номер зачётной книжки", pattern: { value: /^\d{7}$/, message: "Номер зачётной книжки должен состоять из 7 цифр" } }} />
@@ -701,9 +789,9 @@ function CreateUserForm({ saving, error, onSubmit, onSuccess, initialValues, sho
 
       {role === UserRole.EMPLOYEE && (
         <section className="border-t border-slate-100 pt-5">
-          <h3 className="mb-4 text-sm font-semibold text-slate-800">Профиль сотрудника</h3>
+          <h3 className="mb-4 text-lg font-semibold text-slate-800">Профиль сотрудника</h3>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-            <PromFieldSelect<UserFormValues> name="employeePosition" label="Добавить должность (отдел · сектор · должность)" className={`${userInputClass} sm:col-span-2`} options={employeeDepartments.flatMap((department) => department.sectors.flatMap((sector) => sector.positions.map((position) => ({ value: String(position.id), label: `${department.name} · ${sector.name} · ${position.name} (штат ${position.plannedWorkload}, занято ${position.filledWorkload}, свободно ${position.vacantWorkload})` }))))} placeholder="Выберите должность" rules={{ required: "Выберите должность" }} />
+            <PromFieldSearchSelect<UserFormValues> name="employeePosition" label="Добавить должность" className="sm:col-span-2" options={employeeDepartments.flatMap((department) => department.sectors.flatMap((sector) => sector.positions.map((position) => ({ value: String(position.id), label: `${department.name} · ${sector.name} · ${position.name} (штат ${position.plannedWorkload}, занято ${position.filledWorkload}, свободно ${position.vacantWorkload})` }))))} placeholder="Выберите должность" rules={{ required: "Выберите должность" }} />
             <PromFieldSelect<UserFormValues> name="employeeStatus" label="Статус" className={userInputClass} options={[
               { value: UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE, label: "Работает" }, { value: UserEmployeeStatus.USER_PRESENCE_STATUS_VACATION, label: "В отпуске" },
               { value: UserEmployeeStatus.USER_PRESENCE_STATUS_SICK_LEAVE, label: "На больничном" }, { value: UserEmployeeStatus.USER_PRESENCE_STATUS_PARENTAL_LEAVE, label: "В декретном отпуске" },

@@ -93,9 +93,9 @@
         &.flex-col { justify-content: end; }
         gap: .25rem;
         &, > label, > span:first-child {
-            font-size: .875rem;
+            font-size: 0.875rem;
             font-weight: 500;
-            line-height: 1.25rem;
+            line-height: 1.45;
             color: var(--foreground);
         }
     }
@@ -150,23 +150,23 @@
 }
 
 :where(html[data-schedula-page] .text-xs, [data-schedula] .text-xs, .staged-planner .text-xs) {
-    font-size: .875rem;
+    font-size: 0.875rem;
     line-height: 1.4;
 }
 
 [data-schedula][role=dialog] {
-    font-size: .875rem;
+    font-size: 0.875rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
     > * { min-width: 0; }
     [data-slot=dialog-title] {
-        font-size: 1.125rem;
+        font-size: 1.5rem;
         font-weight: 650;
         line-height: 1.35;
         letter-spacing: -.018em;
     }
     &:has(> [data-slot=dialog-close]) > [data-slot=dialog-header] [data-slot=dialog-title] { padding-inline-end: 2rem; }
-    [data-slot=dialog-description], label, [role=radiogroup] { font-size: .875rem; line-height: 1.5; }
-    legend, h3 { font-size: .9375rem; font-weight: 600; line-height: 1.4; }
-    :is(small, p.text-xs, .stage-placement-muted) { font-size: .875rem; line-height: 1.5; }
+    [data-slot=dialog-description], label, [role=radiogroup] { font-size: 0.875rem; line-height: 1.5; }
+    legend, h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+    :is(small, p.text-xs, .stage-placement-muted) { font-size: 0.875rem; line-height: 1.5; }
 }

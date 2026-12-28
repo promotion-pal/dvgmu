@@ -46,7 +46,7 @@ export function AutoPrioritySettings(props: Props) {
   const { state, retry } = useTaskRequest(loadRules, String(props.serviceId));
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="auto-priority-heading">
-      <h2 id="auto-priority-heading" className="text-lg font-semibold">Автоприоритет</h2>
+      <h2 id="auto-priority-heading" className="text-xl font-semibold">Автоприоритет</h2>
       <p className="text-sm text-muted-foreground">
         Бэкенд проверяет правила сверху вниз. Если все условия правила совпали, применяется выбранный приоритет.
         Если совпадений нет, используется приоритет услуги по умолчанию.
@@ -107,7 +107,7 @@ function RulesEditor({ serviceId, initial, fields, priorities }: Props & { initi
       {entries.map(({ id, rule }, index) => (
         <div key={id} role="group" aria-label={`Правило ${index + 1}`} className="grid gap-3 rounded-lg border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Правило {index + 1}</h3>
+            <h3 className="text-lg font-semibold">Правило {index + 1}</h3>
             <div className="flex flex-wrap gap-1">
               <Button type="button" size="sm" variant="ghost" disabled={index === 0} onClick={() => move(index, -1)}>Выше</Button>
               <Button type="button" size="sm" variant="ghost" disabled={index === entries.length - 1} onClick={() => move(index, 1)}>Ниже</Button>

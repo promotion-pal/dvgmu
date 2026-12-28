@@ -89,9 +89,26 @@ func Students(users mdmconnect.UserServiceClient) service.GroupsFetch {
 				if err != nil {
 					return nil, directoryUnavailable()
 				}
-				for _, group := range response.Msg.GetGroups() {
+				codes := response.Msg.GetGroups()
+				if len(codes) == 0 {
+					continue
+				}
+				members, err := users.StudentGroupMembersList(ctx, connect.NewRequest(&mdm.StudentGroupMembersListRequest{
+					Faculty:    faculty,
+					Course:     course,
+					GroupCodes: codes,
+				}))
+				if err != nil {
+					return nil, directoryUnavailable()
+				}
+				counts := make(map[string]int32, len(codes))
+				for _, member := range members.Msg.GetStudents() {
+					counts[strings.ToLower(strings.TrimSpace(member.GetGroupCode()))]++
+				}
+				for _, group := range codes {
 					if strings.TrimSpace(group) != "" {
-						result = append(result, service.Group{Code: strings.TrimSpace(group), Course: int32(course), Faculty: reviewFaculty(int32(faculty))})
+						code := strings.TrimSpace(group)
+						result = append(result, service.Group{Code: code, Course: int32(course), Count: counts[strings.ToLower(code)], Faculty: int32(faculty)})
 					}
 				}
 			}

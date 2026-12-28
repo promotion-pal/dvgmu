@@ -1,13 +1,11 @@
 import { useId, useRef, useState } from "react";
 import { PencilIcon, PlusIcon, ArrowLeftIcon } from "lucide-react";
-import { UserStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { listTaskQueues } from "@/features/tasks/api";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Badge } from "@/shared/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/shared/ui/dialog";
 import { DictionaryData, DictionaryEmpty } from "./dictionary-shared";
-import { useAccessDirectory } from "./use-access-directory";
 import { useGroupDirectory, type Grant } from "./use-group-directory";
 import { AccessEditor, type Option, type Person } from "./direction-access-editor";
 
@@ -27,7 +25,6 @@ const roles = [
 const normalize = (text: string) => text.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
 
 export function DirectionAccess({ directionId }: { directionId: bigint }) {
-  const directory = useAccessDirectory();
   const access = useGroupDirectory();
   return (
     <DictionaryData load={listTaskQueues}>
@@ -36,7 +33,6 @@ export function DirectionAccess({ directionId }: { directionId: bigint }) {
           key={String(directionId)}
           scope={String(directionId)}
           queues={queues.filter(q => q.directionId === directionId)}
-          directory={directory}
           access={access}
         />
       )}
@@ -47,15 +43,12 @@ export function DirectionAccess({ directionId }: { directionId: bigint }) {
 function AccessList({
   scope,
   queues,
-  directory,
   access,
 }: {
   scope: string;
   queues: Awaited<ReturnType<typeof listTaskQueues>>;
-  directory: ReturnType<typeof useAccessDirectory>;
   access: ReturnType<typeof useGroupDirectory>;
 }) {
-  const [group, setGroup] = useState(false);
   const [search, setSearch] = useState("");
   const [picker, setPicker] = useState("");
   const [expanded, setExpanded] = useState<string>();
@@ -64,23 +57,14 @@ function AccessList({
   const [editing, setEditing] = useState<Person | null>();
   const [busy, setBusy] = useState(false);
   const { details, groups, loadError, setRevision } = access;
-  const { users, directoryError, retryDirectory } = directory;
-  if (loadError || directoryError)
+  if (loadError)
     return (
       <div role="alert" className="space-y-3">
-        <p>Не удалось загрузить список сотрудников или права доступа.</p>
-        <Button
-          variant="outline"
-          onClick={() => {
-            retryDirectory();
-            setRevision((n) => n + 1);
-          }}
-        >
-          Повторить
-        </Button>
+        <p>Не удалось загрузить группы MDM или права доступа.</p>
+        <Button variant="outline" onClick={() => setRevision((n) => n + 1)}>Повторить</Button>
       </div>
     );
-  if (!details || !directory.directory) return <p role="status">Загружаем права…</p>;
+  if (!details) return <p role="status">Загружаем права…</p>;
   const options: Option[] = [
     ...roles.map(([role, label, hint]) => ({
       role,
@@ -95,45 +79,24 @@ function AccessList({
   ];
   const groupName = (id: string) => groups.get(id) ?? "Группа № " + id;
   const people = new Map<string, Person>();
-  if (group) groups.forEach((name, id) => people.set(id, { name, id }));
-  else
-    users.forEach((u, id) =>
-      people.set(id, {
-        id,
-        name: [u.lastName, u.firstName, u.patronymic].filter(Boolean).join(" ") || id,
-        email: u.email,
-        disabled: u.status !== UserStatus.ACTIVE,
-      }),
-    );
-  const grants = group ? details.groups : details.exceptions;
-  const personal = new Map<string, Grant[]>();
-  const sources = new Map<string, Map<string, string[]>>();
+  groups.forEach((name, id) => people.set(id, { name, id }));
+  const byGroup = new Map<string, Grant[]>();
   const ids = new Set<string>();
   const queueCodes = new Set(queues.map(q => q.code));
   const inDirection = (g: {role:string;scope:string}) => g.role === "view" ? queueCodes.has(g.scope) : g.scope === scope;
-  for (const g of grants) {
-    const id = group ? g.groupId! : g.userUuid!;
-    if (!inDirection(g)) continue;
-    if (g.role !== "view") ids.add(id);
-    if (!personal.has(id)) personal.set(id, []);
-    personal.get(id)!.push(g);
+  for (const g of details.groups) {
+    if (!g.groupId || !inDirection(g)) continue;
+    if (g.role !== "view") ids.add(g.groupId);
+    if (!byGroup.has(g.groupId)) byGroup.set(g.groupId, []);
+    byGroup.get(g.groupId)!.push(g);
   }
-  if (!group)
-    for (const g of details.effective) {
-      if (!g.groupId || !inDirection(g)) continue;
-      if (g.role !== "view") ids.add(g.userUuid);
-      if (!sources.has(g.userUuid)) sources.set(g.userUuid, new Map());
-      const inherited = sources.get(g.userUuid)!;
-      const key = g.role === "view" ? "view:" + g.scope : g.role;
-      inherited.set(key, [...(inherited.get(key) ?? []), groupName(g.groupId)]);
-    }
   const matches = (p: Person, q: string) => normalize([p.name, p.email, p.id].join(" ")).includes(normalize(q));
   const rows = [...ids]
-    .map((id) => people.get(id) ?? { id, name: group ? groupName(id) : id, disabled: true, email: "" })
+    .map((id) => people.get(id) ?? { id, name: groupName(id), disabled: true, email: "" })
     .filter((p) => matches(p, search))
     .sort((a, b) => a.name.localeCompare(b.name, "ru"));
   const choices = [...people.values()].filter((p) => !p.disabled && matches(p, picker)).slice(0, 40);
-  const add = group ? "Добавить группу" : "Добавить сотрудника";
+  const add = "Добавить группу";
   const close = () => {
     dirty.current = false;
     setExpanded(undefined);
@@ -150,10 +113,8 @@ function AccessList({
       <AccessEditor
         key={person.id}
         person={person}
-        group={group}
         options={options}
-        grants={personal.get(person.id) ?? []}
-        inherited={sources.get(person.id)}
+        grants={byGroup.get(person.id) ?? []}
         inline={inline}
         busy={busy}
         setBusy={setBusy}
@@ -168,23 +129,7 @@ function AccessList({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-full bg-muted p-1">
-          {["Сотрудники", "Группы"].map((label, i) => (
-            <Button
-              key={label}
-              size="sm"
-              variant={group === !!i ? "default" : "ghost"}
-              aria-pressed={group === !!i}
-              onClick={() => {
-                if (group === !!i || !leaveRow()) return;
-                setGroup(!!i);
-                setSearch("");
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <h3 className="h4">Группы MDM</h3>
         <Button
           disabled={busy}
           onClick={() => {
@@ -198,7 +143,7 @@ function AccessList({
       <Input
         type="search"
         aria-label="Поиск по списку"
-        placeholder={group ? "Поиск по названию группы" : "Поиск по ФИО или почте"}
+        placeholder={"Поиск по названию группы"}
         value={search}
         disabled={busy}
         onChange={(e) => {
@@ -209,19 +154,14 @@ function AccessList({
       />
       {!rows.length ? (
         <DictionaryEmpty>
-          {search
-            ? "Ничего не найдено."
-            : group
-              ? "Групп с доступом пока нет."
-              : "Сотрудникам пока не назначили роли в этом направлении."}
+          {search ? "Ничего не найдено." : "Групп с доступом пока нет."}
         </DictionaryEmpty>
       ) : (
         <ul className="divide-y rounded-2xl border">
           {rows.map((p) => {
             const open = expanded === p.id;
             const panelId = rowPrefix + "-" + p.id;
-            const direct = personal.get(p.id) ?? [];
-            const inherited = sources.get(p.id);
+            const direct = byGroup.get(p.id) ?? [];
             return (
               <li key={p.id} className="min-w-0 p-3 wrap-anywhere sm:p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
@@ -233,25 +173,14 @@ function AccessList({
                   <div className="col-span-2 grid min-w-0 gap-1 text-sm md:col-span-1">
                     {roles.map(([role, label]) => {
                       const own = direct.find((g) => g.role === role);
-                      const via = inherited?.get(role);
-                      if (!own && !via) return null;
+                      if (!own) return null;
                       return (
                         <div key={role} className="flex flex-wrap items-center gap-2">
                           <Badge variant="secondary">{label}</Badge>
-                          {own && (
-                            <span className="text-muted-foreground">
-                              {own.expired
-                                ? "Срок истёк"
-                                : group && !own.synced
-                                  ? "Группа не синхронизирована"
-                                  : own.expiresAt
-                                    ? "До " + new Date(own.expiresAt).toLocaleString("ru-RU")
-                                    : via
-                                      ? "Лично"
-                                      : ""}
-                            </span>
-                          )}
-                          {via && <span className="text-muted-foreground">Через группу «{via.join("», «")}»</span>}
+                          <span className="text-muted-foreground">
+                            {own.expired ? "Срок истёк" : !own.synced ? "Группа не синхронизирована"
+                              : own.expiresAt ? "До " + new Date(own.expiresAt).toLocaleString("ru-RU") : ""}
+                          </span>
                         </div>
                       );
                     })}
@@ -306,9 +235,7 @@ function AccessList({
             <DialogDescription>
               {editing
                 ? "Роли действуют для всех услуг этого направления."
-                : group
-                  ? "Выберите группу из каталога."
-                  : "Найдите сотрудника по фамилии или почте."}
+                : "Выберите группу из каталога MDM."}
             </DialogDescription>
           </DialogHeader>
           {editing ? (
@@ -334,8 +261,8 @@ function AccessList({
             <div className="grid min-w-0 gap-2">
               <Input
                 type="search"
-                placeholder={group ? "Название группы" : "Фамилия или почта"}
-                aria-label={group ? "Название группы" : "Фамилия или почта"}
+                placeholder={"Название группы"}
+                aria-label={"Название группы"}
                 value={picker}
                 onChange={(e) => setPicker(e.target.value)}
               />

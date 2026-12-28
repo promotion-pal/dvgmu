@@ -169,7 +169,7 @@ export function WorkloadRegistry({ catalog, term, terms, selectedRowId, refreshC
                 return <li key={item.id} className="grid gap-3 p-4 text-sm @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-center">
                     <div className="grid min-w-0 gap-1">
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <h2 className="text-base font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
+                            <h2 className="text-xl font-semibold wrap-anywhere">{subject?.name ?? item.subjectId}</h2>
                             <span className="text-xs text-muted-foreground">{eventTypes[item.type]}</span>
                             {!!term.academicYear && <span className="text-xs text-muted-foreground">
                                 {!!item.semester && `${item.semester}-й семестр · `}{dateLabel(item.dateFrom, true)} — {dateLabel(item.dateTo, true)}
@@ -276,7 +276,7 @@ function WorkloadForm({ catalog, term, terms, initial, onBack, onSaved }: FormPr
     };
 
     return <form onSubmit={submit} className="max-w-4xl space-y-4">
-        <h2 className="text-lg font-semibold">{initial ? "Изменить нагрузку" : "Новая нагрузка"}</h2>
+        <h2 className="text-xl font-semibold">{initial ? "Изменить нагрузку" : "Новая нагрузка"}</h2>
         <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
             {initial ? <div className="space-y-1 text-sm"><p className="text-muted-foreground">{term.academicYear ? "Учебный год" : "Семестр"}</p><p className="font-medium">{term.name}</p></div> :
                 <SchedulaSelect label="Учебный год" value={termId} disabled={busy} options={terms.map(({ id, name }) => ({ value: id, label: name }))}

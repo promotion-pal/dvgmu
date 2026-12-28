@@ -43,7 +43,7 @@ const OptionRow: FC<{ selected: boolean; onClick: () => void; children: ReactNod
         type="button" data-option aria-pressed={selected}
         onClick={onClick}
         className={cn(
-            "flex min-h-11 w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground",
+            "flex min-h-11 w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-base hover:bg-accent hover:text-accent-foreground",
             selected && "font-medium",
         )}
     >

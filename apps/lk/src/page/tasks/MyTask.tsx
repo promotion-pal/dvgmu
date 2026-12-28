@@ -211,7 +211,7 @@ function Progress({ events }: { events: MyTaskHistoryEvent[] }) {
   if (!steps.length) return null;
   return (
     <section aria-label="Ход выполнения" className="space-y-2">
-      <h2 className="text-lg font-semibold">Ход выполнения</h2>
+      <h2 className="text-xl font-semibold">Ход выполнения</h2>
       <ol className="flex flex-wrap gap-3">
         {steps.map((event, index) => (
           <li

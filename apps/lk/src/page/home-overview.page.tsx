@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BarChart3, BookOpen, Building2, ClipboardCheck, FileText, ListChecks, PackageCheck, Search, ShoppingCart, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -8,6 +8,8 @@ import { campusTime } from "@/shared/lib/campus-time";
 import { HOME_LINKS_CHANGE_EVENT, readHomeLinks, requestSidebarPanel } from "@/shared/lib/home-navigation";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider } from "@/widgets/session";
 import { userRoleLabel } from "@/widgets/users/users.utils";
+import { DaySchedule } from "@/widgets/overview/day-schedule";
+import { HomeHighlights } from "@/widgets/overview/home-highlights";
 import "./home-overview.css";
 
 type HomeSection = {
@@ -76,6 +78,7 @@ export default function HomeOverviewPage() {
   const { user, userId } = useUserProvider();
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
+  const [hasPersonalLessons, setHasPersonalLessons] = useState<boolean>();
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
   const canUseSchedule = hasServiceAccess(user, SERVICE_ACCESS.schedule);
@@ -119,7 +122,7 @@ export default function HomeOverviewPage() {
       result.push({ title: "Инвентаризация", description: "Учёт объектов по помещениям", href: ROUTER.INVENTORY, icon: PackageCheck, color: "#7c3aed" });
     }
     if (canUseCurrentTesting) {
-      result.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`, icon: ClipboardCheck, color: "#2563eb" });
+      result.push({ title: "Текущее тестирование", description: "Назначенные тесты и история результатов", href: `${ROUTER.TESTING}?category=current`, icon: ClipboardCheck, color: "#2563eb" });
     }
     if (canViewDormitory) {
       result.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Building2, color: "#15803d" });
@@ -144,8 +147,8 @@ export default function HomeOverviewPage() {
     const section = sectionsByHref.get(href);
     return section ? [section] : [];
   });
-  const infrastructureSections = sections.filter(({ href }) => href === ROUTER.FACILITIES_MAP || href === ROUTER.FACILITIES || href === ROUTER.INVENTORY);
-  const currentTestingHref = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
+  const onPersonalLessons = useCallback((value: boolean) => setHasPersonalLessons(current => current ?? value), []);
+  const currentTestingHref = `${ROUTER.TESTING}?category=current`;
   const preferredQuickLinks = isStudent
     ? [ROUTER.SCHEDULA, ROUTER.MY_DOCUMENT_REQUESTS, currentTestingHref, ROUTER.DOCUMENTS]
     : user?.roles.includes(UserRole.ADMIN)
@@ -172,6 +175,11 @@ export default function HomeOverviewPage() {
       )}
 
       <div className="home-overview-columns">
+        <section aria-label={isStudent && hasPersonalLessons !== false ? "Расписание студента" : "Важное"}>
+          {isStudent && hasPersonalLessons !== false
+            ? <DaySchedule onHasLessons={onPersonalLessons} />
+            : <HomeHighlights sections={favoriteSections} />}
+        </section>
         <section aria-labelledby="home-favorites-heading">
           <div className="home-section-heading">
             <h2 id="home-favorites-heading">Избранное</h2>
@@ -190,16 +198,6 @@ export default function HomeOverviewPage() {
             </button>
           </div>
         </section>
-        {infrastructureSections.length > 0 && (
-          <section aria-labelledby="home-infrastructure-heading">
-            <div className="home-section-heading">
-              <h2 id="home-infrastructure-heading">Инфраструктура</h2>
-            </div>
-            <div className="home-saved-links">
-              {infrastructureSections.map((section) => <SectionLink key={section.href} section={section} />)}
-            </div>
-          </section>
-        )}
       </div>
 
       <section className="home-recent-section" aria-labelledby="home-recent-heading">

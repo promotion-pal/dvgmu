@@ -50,7 +50,7 @@ export function SchedulaCoursePlans({ catalog, term, initialPlanId, onBack, refr
     const editingPlan = !!faculty && data?.canManage && (plxDrafts || plan || planId === "new");
     const closePlan = () => { setFacultyId(plan?.facultyId ?? faculty?.id); setPlanId(undefined); setPlxDrafts(undefined); };
     return <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">Учебные планы · {term.name}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">Учебные планы · {term.name}</h2>
             {!editingPlan && !editingFaculty && !openingPlx && <Button variant="outline" size="sm" onClick={onBack}>К реестру</Button>}</div>
         {loadError ? <CommonServiceError service="schedula" hint={loadError} onRetry={reload} /> : !data ? <p role="status">Загружаем учебные планы…</p> :
             editingFaculty ? <FacultyForm term={term} faculty={facultyId ? faculty : undefined} onCancel={() => setEditingFaculty(false)}

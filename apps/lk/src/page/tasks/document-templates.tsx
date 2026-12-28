@@ -481,7 +481,7 @@ function Editor({ initial, services, sources, certificateServiceIds, onCreated, 
         if (direction && document.execCommand(direction)) e.preventDefault();
       }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{snapshot ? "Опубликованная версия" : "Черновик шаблона"}</h2>
+        <h2 className="text-xl font-semibold">{snapshot ? "Опубликованная версия" : "Черновик шаблона"}</h2>
         <div className="flex flex-wrap gap-2">
           {!snapshot && <>
             <Button type="button" variant="outline" size="icon" disabled={busy || !history.undo.length}

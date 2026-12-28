@@ -101,7 +101,7 @@ export function AnalyticsPage() {
         </section>
 
         <section className="analytics-period-panel flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Период ответов">
-          <div className="min-w-0"><h2 className="m-0 text-sm font-semibold text-slate-900">Период ответов</h2><p className="mb-0 mt-1 text-xs leading-5 text-slate-500">Сводки и список учитывают дату получения ответа.</p></div>
+          <div className="min-w-0"><h2 className="m-0 text-xl font-semibold text-slate-900">Период ответов</h2><p className="mb-0 mt-1 text-xs leading-5 text-slate-500">Сводки и список учитывают дату получения ответа.</p></div>
           <div className="analytics-date-filters">
             {[ ["all", "Весь период"], ["today", "Сегодня"], ["week", "7 дней"], ["custom", "Свои даты"] ].map(([value, label]) => <button key={value} type="button" onClick={() => setDatePreset(value as typeof datePreset)} aria-pressed={datePreset === value} className={`analytics-filter-button ${datePreset === value ? "is-active" : ""}`}>{label}</button>)}
             <label className={`analytics-date-field ${datePreset !== "custom" ? "is-disabled" : ""}`}>С <input type="date" value={dateFrom} max={dateTo || undefined} disabled={datePreset !== "custom"} onChange={(event) => setDateFrom(event.target.value)} /></label>
@@ -113,7 +113,7 @@ export function AnalyticsPage() {
           <div className="analytics-section-heading"><h2 id="analytics-directions-title">Итоги по разделам</h2><p>Общие результаты всех анкет раздела за выбранный период.</p></div>
           <div className="grid items-stretch gap-4 sm:grid-cols-2">
             {summariesWithResponses.map((summary) => <Card key={summary.type} className="analytics-summary-card h-full min-w-0 gap-0 p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="m-0 text-base font-semibold text-slate-900">{summary.label}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{summary.formCount} анкет · {summary.ratings.length} ответов</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${summary.color}`}>{summary.short}</span></div>
+              <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="m-0 text-lg font-semibold text-slate-900">{summary.label}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{summary.formCount} анкет · {summary.ratings.length} ответов</p></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${summary.color}`}>{summary.short}</span></div>
               {summary.ratings.length > 0 && <>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 <div className="analytics-metric-tile min-w-0 p-3">
@@ -183,7 +183,7 @@ export function AnalyticsPage() {
           <div className="min-w-0 space-y-4">
             {selected ? <SurveyDetails analytic={selected} /> : (
               <Card className="analytics-panel grid min-h-72 place-items-center p-6 text-center">
-                <div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500"><BarChart3 className="size-5" /></span><h2 className="mb-1 mt-4 text-base font-semibold text-slate-900">Выберите опрос</h2><p className="m-0 text-sm text-slate-500">Здесь появится сводка и ответы респондентов.</p></div>
+                <div><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-slate-500"><BarChart3 className="size-5" /></span><h2 className="mb-1 mt-4 text-xl font-semibold text-slate-900">Выберите опрос</h2><p className="m-0 text-sm text-slate-500">Здесь появится сводка и ответы респондентов.</p></div>
               </Card>
             )}
           </div>
@@ -205,7 +205,7 @@ function SurveyListItem({ analytic, active, onSelect }: { analytic: Analytic; ac
           <span className="block truncate text-sm font-semibold text-slate-900">{analytic.name || "Без названия"}</span>
           <span className="mt-1 block truncate text-xs text-slate-500">QR {analytic.qr.toString()} · {type.label}</span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">{analytic.ratings.length} отв.</span>{analytic.ratings.length > 0 && <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${average === null ? "bg-rose-50 text-rose-700" : averageTone(average)}`}>{average === null ? `${issueCount} ${issueLabel}` : `${average.toFixed(1)} / 5 · ${issueCount} ${issueLabel}`}</span>}</span>
+        <span className="flex shrink-0 flex-col items-end gap-1"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">{analytic.ratings.length} отв.</span>{analytic.ratings.length > 0 && <span className={`rounded-full px-2 py-1 text-xs font-semibold ${average === null ? "bg-rose-50 text-rose-700" : averageTone(average)}`}>{average === null ? `${issueCount} ${issueLabel}` : `${average.toFixed(1)} / 5 · ${issueCount} ${issueLabel}`}</span>}</span>
       </button>
     </li>
   );
@@ -255,7 +255,7 @@ function SurveyDetails({ analytic }: { analytic: Analytic }) {
 
         <div className="analytics-detail-body p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div><h3 className="m-0 text-base font-semibold text-slate-900">Ответы</h3><p className="mb-0 mt-1 text-xs text-slate-500">Последние ответы отображаются первыми</p></div>
+            <div><h3 className="m-0 text-lg font-semibold text-slate-900">Ответы</h3><p className="mb-0 mt-1 text-xs text-slate-500">Последние ответы отображаются первыми</p></div>
           </div>
           {analytic.ratings.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-5 py-8 text-center">
@@ -474,5 +474,5 @@ function SummaryCard({ icon: Icon, label, detail, value, tone }: { icon: typeof 
 }
 
 function Meta({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return <div className="min-w-0"><dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</dt><dd className="mb-0 mt-1 break-words text-sm font-semibold text-slate-700">{tone ? <span className={`inline-flex rounded-full px-2.5 py-1 ring-1 ring-inset ${tone}`}>{value}</span> : value}</dd></div>;
+  return <div className="min-w-0"><dt className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</dt><dd className="mb-0 mt-1 break-words text-sm font-semibold text-slate-700">{tone ? <span className={`inline-flex rounded-full px-2.5 py-1 ring-1 ring-inset ${tone}`}>{value}</span> : value}</dd></div>;
 }

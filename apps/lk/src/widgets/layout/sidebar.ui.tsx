@@ -9,6 +9,7 @@ import { userRoleLabel } from "@/widgets/users/users.utils";
 import { CommonModal } from "@/shared/components/modal";
 import { ThemeMenu } from "./theme-menu.ui";
 import { TestingLanguageControl } from "@/widgets/test/testing-i18n";
+import { NotificationBell } from "@/widgets/notifications";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, userHasPermission } from "@/widgets/session";
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { taskCallOptions, taskClient } from "@/features/tasks/api";
@@ -26,7 +27,6 @@ type SidebarPanel = SidebarPanelRequest | null;
 
 const temporarilyHidden = new Set<string>([
   ROUTER.PURCHASE,
-  ROUTER.DORMITORY,
   ROUTER.DEAN_CERTIFICATES,
   ROUTER.DEAN_STUDENTS,
   ROUTER.DEAN_EDUCATION,
@@ -36,6 +36,7 @@ const temporarilyHidden = new Set<string>([
 
 export function Sidebar({ children }: { children: ReactNode }) {
   const { user, status, userId } = useUserProvider();
+  const fetchFullByID = useUserProvider((state) => state.fetchFullByID);
   const location = useLocation();
   const logout = useUserProvider((state) => state.logout);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
@@ -46,6 +47,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const canManageScheduleWorkload = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_DRAFTS);
   const canAccessTasks = hasServiceAccess(user, SERVICE_ACCESS.tasks);
   const [taskAccess, setTaskAccess] = useState<TaskAccess>();
+  const [hasDormitoryProfile, setHasDormitoryProfile] = useState(false);
   const taskUserKey = userId?.toString() ?? "guest";
   const accountKey = userId?.toString() ?? "guest";
   const [collapsed, setCollapsed] = useState(false);
@@ -71,6 +73,23 @@ export function Sidebar({ children }: { children: ReactNode }) {
     );
     return () => controller.abort();
   }, [canAccessTasks, taskUserKey]);
+
+  useEffect(() => {
+    if (status !== "ready" || !user) {
+      setHasDormitoryProfile(false);
+      return;
+    }
+    let active = true;
+    void fetchFullByID(user.id).then(
+      (profile) => {
+        if (active) setHasDormitoryProfile(Boolean(profile.dormitory?.building || profile.dormitory?.room));
+      },
+      () => {
+        if (active) setHasDormitoryProfile(false);
+      },
+    );
+    return () => { active = false; };
+  }, [fetchFullByID, status, user?.id]);
 
   const availableSections = useMemo(() => {
     const sections: HomeSection[] = [];
@@ -134,10 +153,12 @@ export function Sidebar({ children }: { children: ReactNode }) {
       sections.push({ title: "Аналитика", description: "Опросы и отзывы подразделений", href: ROUTER.ANALYTICS, icon: BarChart3, group: "Платформа" });
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.testingCurrent)) {
-      const href = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
-      sections.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href, icon: CheckSquare, group: "Обучение" });
+      const href = `${ROUTER.TESTING}?category=current`;
+      sections.push({ title: "Текущее тестирование", description: "Назначенные тесты и история результатов", href, icon: CheckSquare, group: "Обучение" });
     }
-    if (hasServiceAccess(user, SERVICE_ACCESS.dormitory)) {
+    const canManageDormitory = userHasPermission(user, UserPermission.DORMITORY_VIEW)
+      || userHasPermission(user, UserPermission.DORMITORY_MANAGE);
+    if (hasServiceAccess(user, SERVICE_ACCESS.dormitory) && (hasDormitoryProfile || canManageDormitory)) {
       sections.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Grid2X2, group: "Общежитие" });
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.dean)) {
@@ -151,7 +172,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
     sections.push({ title: "Мои справки", description: "Заявки на справки в деканат", href: ROUTER.MY_DOCUMENT_REQUESTS, icon: BookOpen, group: "Рабочая область" });
     sections.push({ title: "Руководство", description: "Инструкции и материалы портала", href: ROUTER.DOCUMENTS, icon: BookOpen, group: "Рабочая область" });
     return sections.filter(({ href }) => !temporarilyHidden.has(href));
-  }, [canAccessTasks, canManageScheduleCatalog, canManageScheduleWorkload, canPlanSchedule, canViewScheduleFeedback, isStudent, taskAccess, user]);
+  }, [canAccessTasks, canManageScheduleCatalog, canManageScheduleWorkload, canPlanSchedule, canViewScheduleFeedback, hasDormitoryProfile, isStudent, taskAccess, user]);
 
   const sectionsByHref = new Map(availableSections.map((section) => [section.href, section]));
   const favoriteSections = favorites.flatMap((href) => {
@@ -384,6 +405,7 @@ export function ApplicationHeader({ collapsed = false, isMobile = false, onToggl
       {onOpenPanel && <>
         <button className="portal-icon-button" type="button" aria-label="Все разделы" onClick={() => onOpenPanel("directory")}><Grid2X2 aria-hidden="true" /></button>
         <button className="portal-icon-button" type="button" aria-label="Найти раздел" onClick={() => onOpenPanel?.("search")}><Search aria-hidden="true" /></button>
+        <NotificationBell />
       </>}
       <TestingLanguageControl compact />
       <ThemeMenu />

@@ -183,7 +183,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-violet-50 px-2.5 py-1 font-medium text-violet-800">{session ? tr(testCategoryTitle(session.type)) : tr("Сессия")}</span>{session && <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{session.mode === SessionMode.SUPERVISED ? tr("Под контролем") : tr("Самостоятельно")}</span>}</div>
-          <h2 className="mb-0 mt-1 text-lg font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
+          <h2 className="mb-0 mt-1 text-xl font-semibold text-slate-900">{session?.testTitle ?? "Анализ сессии"}</h2>
           {session && <p className="mb-0 mt-0.5 text-sm text-slate-500">{tr(disciplineTitle(session.discipline, session.subject))} · {tr(educationFacultyOptionLabels[session.faculty] ?? "Факультет не указан")} · {tr(educationCourseTitle(session.course))}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -214,9 +214,9 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
       </div>
       {isAdmin && <Card className="space-y-3 p-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="m-0 text-base font-semibold text-slate-900">{tr("Статистика тестирования")}</h3>
+          <h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Статистика тестирования")}</h3>
           <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-600">{tr("Группа")}
-            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-base font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
           </label>
         </header>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -227,7 +227,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
       </Card>}
       <Card className="space-y-3 p-4">
         <header>
-          <h3 className="m-0 text-base font-semibold text-slate-900">{tr("Аналитика вопросов")}</h3>
+          <h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Аналитика вопросов")}</h3>
           <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Доля правильных ответов показывает сложность вопроса. Часто выбранный неверный вариант может быть сильным отвлекающим; варианты, которые почти не выбирают, стоит пересмотреть.")}</p>
         </header>
         {statistics.questionAnalysis.length > 0 ? <div className="space-y-2">
@@ -252,11 +252,11 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
       </Card>
       <Card className="overflow-hidden p-0">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты завершённых попыток.")}</p></div>
+          <div><h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Студенты и результаты")}</h3><p className="mb-0 mt-0.5 text-xs text-slate-500">{canManageSession ? tr("Завершённую попытку можно сбросить, чтобы студент прошёл сессию повторно.") : tr("Результаты завершённых попыток.")}</p></div>
           <div className="flex flex-wrap items-center gap-2">{!isAdmin && <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Группа")}
-            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
+            <select aria-label={tr("Фильтр по группе")} className="h-9 min-w-36 rounded-lg border border-slate-200 bg-white px-2.5 text-base font-medium text-slate-700" value={groupFilter} onChange={(event) => { setGroupFilter(event.target.value); setResultsPage(1); }}><option value="">{tr("Все группы")}</option>{groups.map((group) => <option key={group} value={group}>{group}</option>)}</select>
           </label>}{isAdmin && <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">{tr("Результат")}
-            <select aria-label={tr("Фильтр по результату")} className="h-9 min-w-40 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700" value={adminResultFilter} onChange={(event) => { setAdminResultFilter(event.target.value as typeof adminResultFilter); setResultsPage(1); }}>
+            <select aria-label={tr("Фильтр по результату")} className="h-9 min-w-40 rounded-lg border border-slate-200 bg-white px-2.5 text-base font-medium text-slate-700" value={adminResultFilter} onChange={(event) => { setAdminResultFilter(event.target.value as typeof adminResultFilter); setResultsPage(1); }}>
               <option value="all">{tr("Все результаты")}</option><option value="passed">{tr("Сдали")}</option><option value="failed">{tr("Не сдали")}</option><option value="unfinished">{tr("Не завершили")}</option>
             </select>
           </label>}<span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{filteredLearners.length}/{groupFilteredLearners.length}</span></div>
@@ -267,7 +267,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;
             return <article className="testing-panel space-y-2" key={learner.userId.toString()}>
-              <h4 className="m-0 text-base font-semibold">{learner.fullName}</h4>
+              <h4 className="m-0 text-sm font-semibold">{learner.fullName}</h4>
               <dl className="m-0 grid gap-2 sm:grid-cols-2">
                 <div><dt className="testing-help">{tr("Зачётка")}</dt><dd className="m-0 font-medium">{learner.recordBook || "—"}</dd></div>
                 <div><dt className="testing-help">{tr("Группа")}</dt><dd className="m-0 font-medium">{learner.groupCode || "—"}</dd></div>
@@ -300,7 +300,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
           {!filteredLearners.length && <p className="m-0 testing-help">{tr("В этой группе нет записей.")}</p>}
         </div>
         <div className="testing-results-table testing-table-region" tabIndex={0} role="region" aria-label={tr("Студенты и результаты")}><table className="w-full text-left text-sm">
-          <thead><tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-500"><th scope="col" className="px-4 py-2.5 sm:px-5">{tr("Студент")}</th><th scope="col" className="px-4 py-2.5">{tr("Зачётка")}</th><th scope="col" className="px-4 py-2.5">{tr("Группа")}</th><th scope="col" className="px-4 py-2.5">{tr("Статус")}</th><th scope="col" className="px-4 py-2.5">{tr("Результат")}</th><th scope="col" className="w-14 px-4 py-2.5"><span className="sr-only">{tr("Действия")}</span></th></tr></thead>
+          <thead><tr className="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500"><th scope="col" className="px-4 py-2.5 sm:px-5">{tr("Студент")}</th><th scope="col" className="px-4 py-2.5">{tr("Зачётка")}</th><th scope="col" className="px-4 py-2.5">{tr("Группа")}</th><th scope="col" className="px-4 py-2.5">{tr("Статус")}</th><th scope="col" className="px-4 py-2.5">{tr("Результат")}</th><th scope="col" className="w-14 px-4 py-2.5"><span className="sr-only">{tr("Действия")}</span></th></tr></thead>
           <tbody>{visibleLearners.map((learner) => {
             const status = attemptStatusPresentation(learner.attempt?.status);
             const completed = learner.attempt?.status === AttemptStatus.COMPLETED;

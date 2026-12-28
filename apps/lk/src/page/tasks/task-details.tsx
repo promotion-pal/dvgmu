@@ -45,7 +45,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
       <div className="grid items-start gap-5 border-t pt-5 @min-[46rem]/page:grid-cols-[minmax(0,1fr)_17rem] @min-[46rem]/page:grid-rows-[auto_1fr]">
         <section aria-label="Данные заявки" className="min-w-0 space-y-5 wrap-anywhere">
           <div className="space-y-2">
-            <h2 className="text-lg font-semibold">Описание</h2>
+            <h2 className="text-xl font-semibold">Описание</h2>
             <p className="whitespace-pre-wrap">{task.description || "Заявитель не добавил описание."}</p>
           </div>
           {(task.roomId || !!fields?.length) && (
@@ -56,7 +56,7 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
           )}
           {task.result && (
             <div className="space-y-2">
-              <h2 className="text-lg font-semibold">Результат</h2>
+              <h2 className="text-xl font-semibold">Результат</h2>
               <p className="whitespace-pre-wrap">{task.result}</p>
             </div>
           )}
@@ -145,13 +145,13 @@ export function TaskDetails({ data: { task, serviceName, statusName, statusColor
         </dl>
         {!hideCertificateDetails && task.description && (
           <div className="space-y-1 border-t pt-4">
-            <h2 className="text-lg font-semibold">Описание</h2>
+            <h2 className="text-xl font-semibold">Описание</h2>
             <p className="text-sm whitespace-pre-wrap wrap-anywhere">{task.description}</p>
           </div>
         )}
         {!!fields?.length && (
           <div className="space-y-3 border-t pt-4">
-            <h2 className="text-lg font-semibold">Дополнительные поля</h2>
+            <h2 className="text-xl font-semibold">Дополнительные поля</h2>
             <dl className="portal-pair">
               {fields.map(({ code, name, text }) => <Detail key={code} label={name}>{text}</Detail>)}
             </dl>

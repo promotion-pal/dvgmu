@@ -19,10 +19,8 @@ const key = ({ role, scope }: Pick<Option, "scope" | "role">) => (role === "view
 export function AccessEditor({
   inline,
   person,
-  group,
   options,
   grants,
-  inherited,
   busy,
   setBusy,
   close,
@@ -30,10 +28,8 @@ export function AccessEditor({
 }: {
   inline: boolean;
   person: Person;
-  group: boolean;
   options: Option[];
   grants: Grant[];
-  inherited?: Map<string, string[]>;
   busy: boolean;
   setBusy: (value: boolean) => void;
   close: () => void;
@@ -55,9 +51,7 @@ export function AccessEditor({
   const stale =
     grants.length !== original.size ||
     grants.some((g) => original.get(key(g))?.grantedAt !== g.grantedAt || !original.has(key(g)));
-  const noRole =
-    ![...selected].some((k) => !k.startsWith("view:")) &&
-    !options.some((o) => o.role !== "view" && inherited?.has(o.role));
+  const noRole = ![...selected].some((k) => !k.startsWith("view:"));
   const onlyQueues = noRole && adding && !removing.length;
   function toggle(previous: Set<string>, id: string) {
     const next = new Set(previous);
@@ -98,7 +92,7 @@ export function AccessEditor({
             return {
               scope: o.scope,
               role: o.role,
-              ...(group ? { groupId: person.id } : { userUuid: person.id }),
+              groupId: person.id,
               remove,
               reason: remove ? "" : reason.trim(),
               expiresAt: remove ? null : expires,
@@ -107,11 +101,7 @@ export function AccessEditor({
         }),
       });
       if (response.status !== 204) {
-        setError(
-          response.status === 422
-            ? "Сотрудник неактивен. Проверьте его профиль."
-            : "Не удалось сохранить права. Проверьте настройки и попробуйте ещё раз.",
-        );
+        setError("Не удалось сохранить права. Проверьте настройки и попробуйте ещё раз.");
         return;
       }
       toast.success("Права сохранены");
@@ -124,8 +114,7 @@ export function AccessEditor({
   }
   function row(o: Option) {
     const id = key(o),
-      old = original.get(id),
-      via = inherited?.get(id);
+      old = original.get(id);
     const checked = selected.has(id);
     const inactive = person.disabled || o.disabled;
     return (
@@ -145,16 +134,13 @@ export function AccessEditor({
               {o.disabled ? " · отключена" : ""}
             </span>
             {o.hint && <span className="block text-muted-foreground">{o.hint}</span>}
-            {via && (
-              <span className="block text-primary">Доступ через группу «{via.join("», «")}» сохранится</span>
-            )}
             {old && (
               <span className="block text-muted-foreground">
                 {!checked
                   ? "Будет отозвано"
                   : old.expired
                     ? "Срок истёк"
-                    : group && !old.synced
+                    : !old.synced
                       ? "Состав группы не подтверждён"
                       : old.expiresAt
                         ? "До " + new Date(old.expiresAt).toLocaleString("ru-RU")
@@ -183,20 +169,13 @@ export function AccessEditor({
       <fieldset className="grid min-w-0 gap-4" disabled={busy}>
         <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
           <section>
-            <h3 className="mb-1 font-semibold">{group ? "Роли группы" : "Роли сотрудника"}</h3>
-            {!!inherited?.size && (
-              <p className="mb-2 text-muted-foreground">
-                Галочки показывают личные назначения. Права группы меняются на вкладке «Группы».
-              </p>
-            )}
+            <h3 className="mb-1 font-semibold">Роли группы</h3>
             {options.filter((o) => o.primary).map(row)}
           </section>
           <section className="border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-3">
             <h3 className="font-semibold">Просмотр очередей</h3>
             <p className="my-1 text-muted-foreground">
-              {group
-                ? "Выберите очереди, заявки из которых смогут просматривать участники группы."
-                : "Выберите очереди, заявки из которых сможет просматривать сотрудник."}
+              Выберите очереди, заявки из которых смогут просматривать участники группы.
             </p>
             <div className="max-h-60 overflow-y-auto">{queues.map(row)}</div>
             {!queues.length && <p>Очередей пока нет.</p>}
@@ -204,7 +183,7 @@ export function AccessEditor({
         </div>
         <details
           className="border-t pt-3"
-          open={extra.some((o) => original.has(key(o)) || inherited?.has(key(o))) || undefined}
+          open={extra.some((o) => original.has(key(o))) || undefined}
         >
           <summary className="cursor-pointer font-semibold">Дополнительные права</summary>
           {extra.map(row)}
@@ -217,9 +196,8 @@ export function AccessEditor({
               </p>
             )}
             <label className="grid gap-1 font-medium">
-              Основание{group ? " (необязательно)" : " *"}
+              Основание (необязательно)
               <Input
-                required={!group}
                 maxLength={500}
                 placeholder="Почему нужен доступ"
                 value={reason}
@@ -256,7 +234,7 @@ export function AccessEditor({
         <Button type="button" variant="outline" disabled={busy} onClick={close}>
           Отмена
         </Button>
-        <Button disabled={busy || stale || onlyQueues || !changes.length || (adding && !group && !reason.trim())}>
+        <Button disabled={busy || stale || onlyQueues || !changes.length}>
           {busy ? "Сохраняем…" : inline ? "Сохранить изменения" : "Сохранить"}
         </Button>
       </div>

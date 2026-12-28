@@ -64,7 +64,7 @@ export function PurchaseCreateBlock({ saving, error = false, onCreate, onCreated
         <label className="min-w-0 flex-1 space-y-1.5 text-sm font-medium text-slate-700">
           Наименование закупки
           <input
-            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-base font-normal text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             value={title}
             onChange={(event) => setTitle(event.currentTarget.value)}
             placeholder="Наименование закупки"

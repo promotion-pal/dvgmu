@@ -19,20 +19,20 @@
     border-radius: 2rem;
     background: var(--muted);
     max-width: 100%;
-    font-size: .9375rem;
+    font-size: 0.875rem;
     line-height: 1.3;
 }
 .schedule-period > button { flex: none; }
 .schedule-period > span {
     flex: 1;
     min-width: 0;
-    font-weight: 550;
+    font-weight: 500;
     text-align: center;
     font-variant-numeric: tabular-nums;
 }
 .schedule-timeline {
     container: agenda / inline-size;
-    font-size: .9375rem;
+    font-size: 0.875rem;
 }
 .schedule-entry {
     --marker-left: .5rem;

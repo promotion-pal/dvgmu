@@ -16,26 +16,28 @@ import (
 )
 
 type Config struct {
-	Port           string
-	AuthURL        string
-	MDMURL         string
-	TicketsURL     string
-	TestURL        string
-	DormitoryURL   string
-	FileURL        string
-	AnalyticsURL   string
-	ControlURL     string
-	PurchaseURL    string
-	SchedulaURL    string
-	SchedulaToken  string
-	TasksURL       string
-	FacilitiesURL   string
-	FacilitiesReadToken string
+	Port                    string
+	AuthURL                 string
+	MDMURL                  string
+	TicketsURL              string
+	TestURL                 string
+	DormitoryURL            string
+	FileURL                 string
+	AnalyticsURL            string
+	ControlURL              string
+	PurchaseURL             string
+	SchedulaURL             string
+	SchedulaToken           string
+	TasksURL                string
+	NotificationURL         string
+	InboxReaderToken        string
+	FacilitiesURL           string
+	FacilitiesReadToken     string
 	FacilitiesInternalToken string
-	JWTSecret      string
-	JWTIssuer      string
-	AllowedOrigins []string
-	SharedSecret   string
+	JWTSecret               string
+	JWTIssuer               string
+	AllowedOrigins          []string
+	SharedSecret            string
 }
 
 type Gateway struct {
@@ -61,21 +63,28 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 	if config.FacilitiesURL != "" && (len(config.FacilitiesReadToken) < 32 || len(config.FacilitiesInternalToken) < 32 || config.FacilitiesReadToken == config.FacilitiesInternalToken) {
 		return nil, fmt.Errorf("facilities gateway tokens must be distinct and contain at least 32 characters")
 	}
+	if config.NotificationURL != "" && len(config.InboxReaderToken) < 32 {
+		return nil, fmt.Errorf("inbox reader token must contain at least 32 characters")
+	}
 	proxies := map[string]http.Handler{}
-	for prefix, target := range map[string]string{
-		"/api/auth/":      config.AuthURL,
-		"/api/mdm/":       config.MDMURL,
-		"/api/tickets/":   config.TicketsURL,
-		"/api/test/":      config.TestURL,
-		"/api/dormitory/": config.DormitoryURL,
-		"/api/file/":      config.FileURL,
-		"/api/analytics/": config.AnalyticsURL,
-		"/api/control/":   config.ControlURL,
-		"/api/purchase/":  config.PurchaseURL,
-		"/api/schedula/":  config.SchedulaURL,
-		"/api/tasks/":    config.TasksURL,
+	routes := map[string]string{
+		"/api/auth/":       config.AuthURL,
+		"/api/mdm/":        config.MDMURL,
+		"/api/tickets/":    config.TicketsURL,
+		"/api/test/":       config.TestURL,
+		"/api/dormitory/":  config.DormitoryURL,
+		"/api/file/":       config.FileURL,
+		"/api/analytics/":  config.AnalyticsURL,
+		"/api/control/":    config.ControlURL,
+		"/api/purchase/":   config.PurchaseURL,
+		"/api/schedula/":   config.SchedulaURL,
+		"/api/tasks/":      config.TasksURL,
 		"/api/facilities/": config.FacilitiesURL,
-	} {
+	}
+	if config.NotificationURL != "" {
+		routes["/api/notifications/"] = config.NotificationURL
+	}
+	for prefix, target := range routes {
 		proxy, err := newProxy(prefix, target)
 		if err != nil {
 			return nil, err
@@ -144,7 +153,7 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 			http.Error(w, "invalid or expired authentication cookie", http.StatusUnauthorized)
 			return
 		}
-		for _, key := range []string{"X-Authenticated-User-ID", "X-Authenticated-User-UUID", "X-Authenticated-Roles", "X-Authenticated-Permissions", "X-Gateway-Secret", "X-Schedula-User"} {
+		for _, key := range []string{"X-Authenticated-User-ID", "X-Authenticated-User-UUID", "X-Authenticated-Roles", "X-Authenticated-Permissions", "X-Gateway-Secret", "X-Schedula-User", "X-Inbox-User"} {
 			r.Header.Del(key)
 		}
 		r.Header.Set("X-Authenticated-User-ID", strconv.FormatInt(claims.UserID, 10))
@@ -153,6 +162,10 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 		r.Header.Set("X-Authenticated-Permissions", strings.Join(claims.Permissions, ","))
 		r.Header.Set("X-Gateway-Secret", g.config.SharedSecret)
 		r.Header.Del("Authorization")
+		if prefix == "/api/notifications/" {
+			r.Header.Set("X-Inbox-User", claims.Subject)
+			r.Header.Set("Authorization", "Bearer "+g.config.InboxReaderToken)
+		}
 		if prefix == "/api/schedula/" {
 			r.Header.Set("Authorization", "Bearer "+g.config.SchedulaToken)
 			r.Header.Set("X-Schedula-User", claims.Subject)
@@ -172,7 +185,9 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 				return
 			}
 			token := g.config.FacilitiesReadToken
-			if manage { token = g.config.FacilitiesInternalToken }
+			if manage {
+				token = g.config.FacilitiesInternalToken
+			}
 			r.Header.Set("Authorization", "Bearer "+token)
 		}
 		if prefix != "/api/auth/" {

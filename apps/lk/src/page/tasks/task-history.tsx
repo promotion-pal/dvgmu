@@ -23,7 +23,7 @@ export function QueueTaskHistory({ queueCode, uuid, priorityNames }: { queueCode
 
   return (
     <section aria-label="История рабочей очереди" className={`${dictionaryCard} space-y-3`}>
-      <h2 className="text-lg font-semibold">История рабочей очереди</h2>
+      <h2 className="text-xl font-semibold">История рабочей очереди</h2>
       {state.status === "loading" && <p role="status" className="text-sm text-muted-foreground">Загружаем историю…</p>}
       {(state.status === "error" || state.status === "missing") && <CommonError title="Не удалось загрузить историю очереди" onRetry={retry} />}
       {state.status === "ready" && (

@@ -42,10 +42,10 @@ export default function TaskReviewPage() {
             <ArchiveRows key={page} query={`action=review&page=${page}`} page={page}
               change={n=>setParams({reviewed:"1",page:String(n)})} />
           </> : <>
-            <h2 className="text-lg font-semibold">Проверка готового результата</h2>
+            <h2 className="text-xl font-semibold">Проверка готового результата</h2>
             <ReviewList />
             {rights?.canExecute && <>
-              <h2 className="text-lg font-semibold">Этапы маршрута</h2>
+              <h2 className="text-xl font-semibold">Этапы маршрута</h2>
               <p className="text-sm text-muted-foreground">Назначенные вам этапы. Доступные решения и дальнейший маршрут указаны в карточке.</p>
               <TaskList loadTasks={loadStages} taskPath={ROUTE.ASSIGNED_TASK} search="" emptyMessage="Нет назначенных этапов." />
             </>}

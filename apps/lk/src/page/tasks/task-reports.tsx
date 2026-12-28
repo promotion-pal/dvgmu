@@ -67,7 +67,7 @@ export function TaskReports({ uuid, version, onRefresh }: { uuid: string; versio
   const { reports, canSubmit } = state.data;
   return (
     <section className={dictionaryCard + " space-y-4"} aria-label="Отчёт по заявке">
-      <h2 className="text-lg font-semibold">Отчёт по заявке</h2>
+      <h2 className="text-xl font-semibold">Отчёт по заявке</h2>
       {reports.length === 0 && <p className="text-sm text-muted-foreground">Ожидает отчёта</p>}
       {reports.map(report => (
         <article className="space-y-2 border-t pt-3" key={String(report.id)}>

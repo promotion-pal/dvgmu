@@ -719,7 +719,7 @@ function PublicStudentIdentity({ student }: { student?: PublicStudentProfile }) 
   ].filter(Boolean).join(" · ");
   return <Card className="mt-3 max-w-3xl gap-1 border-emerald-200 bg-emerald-50 p-4 shadow-none">
     <p className="m-0 text-xs font-medium uppercase tracking-wide text-emerald-700">{t("student")}</p>
-    <h2 className="m-0 text-base font-semibold text-emerald-950">{student.fullName}</h2>
+    <h2 className="m-0 text-xl font-semibold text-emerald-950">{student.fullName}</h2>
     <p className="m-0 break-words text-sm text-emerald-900">{details}</p>
   </Card>;
 }

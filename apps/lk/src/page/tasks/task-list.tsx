@@ -181,7 +181,7 @@ export function TaskList<Cursor>({
             <Fragment key={task.uuid}>
               {groupAttention && (index === 0 || !!task.action !== !!tasks[index - 1].action) && (
                 <li className="pt-2">
-                  <h2 className="text-lg font-semibold">{task.action ? "Требуют вашего внимания" : "В обработке"}</h2>
+                  <h2 className="text-xl font-semibold">{task.action ? "Требуют вашего внимания" : "В обработке"}</h2>
                 </li>
               )}
               <li

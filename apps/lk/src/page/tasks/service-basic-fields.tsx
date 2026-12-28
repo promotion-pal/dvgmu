@@ -50,7 +50,7 @@ export function ServiceBasicFields({ action, value, onChange, fields, confidenti
   return (
     <section className={dictionaryCard + " grid gap-4"} aria-labelledby="task-service-fields">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold" id="task-service-fields">Основные поля</h2>
+        <h2 className="text-xl font-semibold" id="task-service-fields">Основные поля</h2>
         {action}
       </div>
       {confidential ? <p className={hintClass}>Для конфиденциальных обращений тема всегда «Конфиденциальное обращение».</p> : <>

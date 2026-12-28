@@ -101,7 +101,7 @@ export function TaskDepartmentAnalytics({
   const departments = groupByDepartment(assignees, selectedDepartment);
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="task-department-analytics">
-      <h2 id="task-department-analytics" className="text-lg font-semibold">
+      <h2 id="task-department-analytics" className="text-xl font-semibold">
         Работа отделов
       </h2>
       <p className="text-sm text-muted-foreground">

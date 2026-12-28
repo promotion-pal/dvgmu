@@ -112,7 +112,7 @@ export function SchedulaTerms() {
                 </form>}
                 {selectedYear !== undefined && terms.length > 0 ? <div key={selectedYear} className="space-y-5">
                     <section className="space-y-1 rounded-lg border p-4">
-                        <h2 className="text-lg font-semibold">{terms[0].name}</h2>
+                        <h2 className="text-xl font-semibold">{terms[0].name}</h2>
                         <p className="text-sm">{dateLabel(terms[0].dateFrom, true)} — {dateLabel(terms[0].dateTo, true)}</p>
                         <p className="text-sm text-muted-foreground">Праздники действуют для всех учебных планов года. Даты семестров задаются в плане курса.</p>
                     </section>
@@ -189,7 +189,7 @@ function YearHolidays({ terms, savedHolidays, onAdded, onRemoved, busy, setBusy 
     };
 
     return <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Праздники учебного года</h2>
+        <h2 className="text-xl font-semibold">Праздники учебного года</h2>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="grid items-start gap-4 md:grid-cols-2">
             <section className="min-w-0 space-y-3 rounded-lg border p-4">

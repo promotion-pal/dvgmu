@@ -14,7 +14,7 @@ export function TestingPagination(props: Omit<ComponentProps<typeof Pagination>,
 }
 
 export function TabButton({ active, children, onClick, disabled = false }: { active: boolean; children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button aria-selected={active} className={`rounded-lg px-3 py-2 text-sm font-medium transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`} disabled={disabled} onClick={onClick} role="tab" type="button">{children}</button>;
+  return <button aria-selected={active} className={`rounded-lg px-3 py-2 text-base font-medium transition ${active ? "bg-blue-50 text-blue-700" : "text-slate-600 hover:bg-slate-50"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`} disabled={disabled} onClick={onClick} role="tab" type="button">{children}</button>;
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -41,7 +41,7 @@ export function KPI({ label, value }: { label: string; value: string }) {
 
 export function EmptyPanel({ title, description }: { title: string; description: string }) {
   const { tr } = useTestingLanguage();
-  return <div className="testing-empty-panel" role="status"><span aria-hidden="true" className="testing-empty-icon"><ClipboardList className="size-5" /></span><div><h2 className="m-0 text-sm font-semibold text-slate-900">{tr(title)}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{tr(description)}</p></div></div>;
+  return <div className="testing-empty-panel" role="status"><span aria-hidden="true" className="testing-empty-icon"><ClipboardList className="size-5" /></span><div><h2 className="m-0 text-xl font-semibold text-slate-900">{tr(title)}</h2><p className="mb-0 mt-1 text-xs text-slate-500">{tr(description)}</p></div></div>;
 }
 
 export function questionNumber(index: number, padded: boolean) {

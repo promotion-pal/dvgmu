@@ -77,6 +77,9 @@ export function DormitoryView({
   const [editDate, setEditDate] = useState("");
   const room = Number(residence?.room);
   const floor = roomFloor(room);
+  const selectedDutyDate = dutyDate
+    ? new Intl.DateTimeFormat("ru-RU", { dateStyle: "full" }).format(new Date(`${dutyDate}T00:00:00`))
+    : "Дата не выбрана";
   const occupiedDutyDates = calendar.filter((slot) => slot.floor === floor && slot.building === residence?.building).map((slot) => dateKey(slot.dutyDate));
   const floorIsTaken = occupiedDutyDates.includes(dutyDate);
   const occupiedDutyDatesKey = occupiedDutyDates.join("|");
@@ -159,7 +162,7 @@ export function DormitoryView({
 
         <Card id="dormitory-schedule" tabIndex={-1} className="dormitory-card dormitory-schedule-card py-0">
           <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-slate-100 px-4 pt-4 pb-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:pt-5">
-            <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h2 className="text-base font-semibold capitalize text-slate-900">График на {scheduleMonthLabel}</h2><p className="mt-0.5 text-xs text-slate-500">{canViewRegistrations ? "Общежитие, этаж, дата и пользователь" : "Занятые этажи и комнаты"}</p></div></div>
+            <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h2 className="text-xl font-semibold capitalize text-slate-900">График на {scheduleMonthLabel}</h2><p className="mt-0.5 text-xs text-slate-500">{canViewRegistrations ? "Общежитие, этаж, дата и пользователь" : "Занятые этажи и комнаты"}</p></div></div>
             <div className="dormitory-schedule-controls flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
               {canViewRegistrations && <>
                 <Select value={scheduleYearText} onValueChange={(year) => setScheduleMonth(`${year}-${scheduleMonthNumber}`)}>
@@ -184,7 +187,7 @@ export function DormitoryView({
 
         {(canBookDuty || hasPersonalDutiesCard) && <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {hasPersonalDutiesCard && <Card id="dormitory-personal" tabIndex={-1} className={`dormitory-card dormitory-panel-card h-full py-0 ${canBookDuty ? "" : "lg:col-span-2"}`}>
-            <CardHeader className="dormitory-panel-heading flex w-full flex-row items-center justify-between gap-4 border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><h2 className="text-base font-semibold text-slate-900">Мои дежурства</h2><CountBadge value={registrations.length} label={pluralizeCount(registrations.length, "запись", "записи", "записей")} /></CardHeader>
+            <CardHeader className="dormitory-panel-heading flex w-full flex-row items-center justify-between gap-4 border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><h2 className="text-xl font-semibold text-slate-900">Мои дежурства</h2><CountBadge value={registrations.length} label={pluralizeCount(registrations.length, "запись", "записи", "записей")} /></CardHeader>
             <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
               <CommonControlState isLoading={registrationsLoading} isError={registrationsError} isEmpty={false} error={<CommonServiceError service="общежития" onRetry={() => void reload()} />} styleWrapper="min-h-0">
                 <ul className="divide-y divide-slate-100">{registrations.map((view) => <RegistrationRow key={view.registration?.id.toString()} view={view} canEdit={canEdit} canGenerateDocs={canGenerateDocs} openEdit={(value) => { setEditDate(dateKey(value.registration?.dutyDate)); openEdit(value); }} />)}</ul>
@@ -192,15 +195,34 @@ export function DormitoryView({
             </CardContent>
           </Card>}
 
-          {canBookDuty && <Card id="dormitory-book" tabIndex={-1} className={`dormitory-card dormitory-panel-card h-full py-0 ${hasPersonalDutiesCard ? "" : "lg:col-span-2 lg:w-full lg:max-w-2xl"}`}>
-            <CardHeader className="dormitory-panel-heading border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><div><h2 className="text-base font-semibold text-slate-900">Записаться на дежурство</h2><p className="mt-1 text-xs text-slate-500">Запись доступна на следующий месяц</p></div></CardHeader>
-            <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
+          {canBookDuty && <Card id="dormitory-book" tabIndex={-1} className="dormitory-card dormitory-panel-card h-full py-0 lg:col-span-2">
+            <CardHeader className="dormitory-panel-heading border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><div><h2 className="text-xl font-semibold text-slate-900">Записаться на дежурство</h2><p className="mt-1 text-xs text-slate-500">Запись доступна на следующий месяц</p></div></CardHeader>
+            <CardContent className="px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
               <CommonControlState isLoading={studentLoading} isError={studentError} isEmpty={!student || !residence} error={<CommonServiceError service="MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
-                <form className="space-y-4" onSubmit={submitDuty}>
-                  <div className={labelClass}><p className="m-0 mb-1.5">Дата дежурства</p><CalendarPicker value={dutyDate} min={dateRange.min} max={dateRange.max} disabledDates={occupiedDutyDates} onChange={setDutyDate} label="Дата дежурства" /><p className="m-0 mt-2 text-xs leading-5 text-slate-500">Оранжевые даты уже заняты дежурным на вашем этаже. На один этаж в день назначается один человек.</p></div>
-                  {residence && <p className="m-0 text-sm text-slate-600">Корпус {residence.building}, комната {residence.room}</p>}
-                  {floorIsTaken && <p className="m-0 text-sm text-amber-700" role="status">На доступные даты следующего месяца уже есть дежурные на вашем этаже.</p>}
-                  <Button className="w-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500" size="lg" type="submit" disabled={!student || !residence || !dutyDate || floorIsTaken || saving}>{saving ? "Записываю…" : "Записаться"}</Button>
+                <form className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-between" onSubmit={submitDuty}>
+                  <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 lg:w-[35%] lg:max-w-[26rem]">
+                    <div className="mb-3 flex items-center justify-between gap-3 px-1">
+                      <div>
+                        <h3 className="m-0 text-sm font-semibold text-slate-800">Выберите день</h3>
+                        <p className="m-0 mt-1 text-xs text-slate-500">Свободные даты следующего месяца</p>
+                      </div>
+                      <CalendarDays aria-hidden="true" className="size-4 shrink-0 text-slate-500" />
+                    </div>
+                    <CalendarPicker wide value={dutyDate} min={dateRange.min} max={dateRange.max} disabledDates={occupiedDutyDates} onChange={setDutyDate} label="Дата дежурства" />
+                  </section>
+                  <aside className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:w-[34%] lg:max-w-[26rem]">
+                    <div>
+                      <p className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Выбранная дата</p>
+                      <p className="m-0 mt-2 text-lg font-semibold capitalize leading-snug text-slate-900" aria-live="polite">{selectedDutyDate}</p>
+                    </div>
+                    {residence && <div className="rounded-xl bg-slate-50 p-3">
+                      <p className="m-0 flex items-center gap-2 text-sm font-semibold text-slate-800"><Building2 aria-hidden="true" className="size-4 text-slate-500" />Общежитие {residence.building}</p>
+                      <p className="m-0 mt-2 text-sm text-slate-600">Комната {residence.room}{floor ? ` · этаж ${floor}` : ""}</p>
+                    </div>}
+                    <p className="m-0 text-xs leading-5 text-slate-500">Янтарным отмечены дни, уже занятые на вашем этаже. На этаж назначается один дежурный в день.</p>
+                    {floorIsTaken && <p className="m-0 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">На доступные дни следующего месяца уже есть дежурные на вашем этаже.</p>}
+                    <Button className="mt-auto w-full rounded-xl bg-[#14227e] text-white hover:bg-[#24368f] disabled:bg-slate-300 disabled:text-slate-500" size="lg" type="submit" disabled={!student || !residence || !dutyDate || floorIsTaken || saving}>{saving ? "Записываю…" : "Записаться"}</Button>
+                  </aside>
                 </form>
               </CommonControlState>
             </CardContent>
@@ -209,13 +231,13 @@ export function DormitoryView({
 
         {canManage && <Card id="dormitory-manage" tabIndex={-1} className="dormitory-card dormitory-panel-card py-0">
           <CardHeader className="dormitory-panel-heading dormitory-manage-heading flex flex-row items-center justify-between gap-3 border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5">
-            <div><span className="dormitory-manage-eyebrow">ПАНЕЛЬ АДМИНИСТРАТОРА</span><h2 className="text-base font-semibold text-slate-900">Управление дежурствами</h2></div>
+            <div><span className="dormitory-manage-eyebrow">ПАНЕЛЬ АДМИНИСТРАТОРА</span><h2 className="text-xl font-semibold text-slate-900">Управление дежурствами</h2></div>
             <span className="dormitory-manage-access shrink-0 rounded-full px-3 py-1 text-xs font-medium" title="USER_PERMISSION_DORMITORY_MANAGE"><span aria-hidden="true" />Доступ: управление</span>
           </CardHeader>
           <CardContent className="space-y-5 px-4 pt-3 pb-4 sm:px-5 sm:pt-3 sm:pb-5">
             <section className="dormitory-manage-step space-y-4">
               <div>
-                <h3 className="m-0 text-sm font-semibold text-slate-900">1. Выберите пользователя</h3>
+                <h3 className="m-0 text-lg font-semibold text-slate-900">1. Выберите пользователя</h3>
                 <p className="mt-1 text-xs text-slate-500">Поиск по ФИО или электронной почте</p>
               </div>
               <form className="dormitory-user-search flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); setSearchedUserQuery(userQuery.trim()); void searchUsers(userQuery); }}>
@@ -234,7 +256,7 @@ export function DormitoryView({
 
             {selectedUser?.dormitory?.room ? (
               <form className="dormitory-assignment-form border-t border-slate-100 pt-4" onSubmit={submitManagedDuty}>
-                <h3 className="m-0 mb-4 text-sm font-semibold text-slate-900">2. Назначьте дату</h3>
+                <h3 className="m-0 mb-4 text-lg font-semibold text-slate-900">2. Назначьте дату</h3>
                 <div className="dormitory-assignment-layout grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)] lg:items-start">
                   <section className="dormitory-selected-student min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-4" aria-label="Информация о студенте">
                     <span className="dormitory-selected-student-label">СТУДЕНТ</span>

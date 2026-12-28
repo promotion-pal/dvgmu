@@ -1,0 +1,64 @@
+services:
+  dvgmu_inbox_db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: inbox
+      POSTGRES_USER: inbox
+      POSTGRES_PASSWORD: ${INBOX_DB_PASSWORD:-dev-inbox-password}
+    volumes:
+      - inbox_dev_pgdata:/var/lib/postgresql/data
+    networks: [inbox-private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inbox -d inbox"]
+      interval: 3s
+      retries: 30
+
+  dvgmu_apps_notification_api:
+    container_name: dvgmu_apps_notification_api
+    build:
+      context: ../..
+      dockerfile: services/notification/api/Dockerfile
+    depends_on:
+      dvgmu_inbox_db:
+        condition: service_healthy
+    environment:
+      NOTIFICATION_DSN: sslmode=disable
+      PGHOST: dvgmu_inbox_db
+      PGDATABASE: inbox
+      PGUSER: inbox
+      PGPASSWORD: ${INBOX_DB_PASSWORD:-dev-inbox-password}
+      INBOX_READER_TOKEN: ${INBOX_READER_TOKEN:?Set INBOX_READER_TOKEN in .env}
+      INBOX_TASKS_TOKEN: ${INBOX_TASKS_TOKEN:?Set INBOX_TASKS_TOKEN in .env}
+      INBOX_SCHEDULA_TOKEN: ${INBOX_SCHEDULA_TOKEN:-}
+      INBOX_CERTIFICATES_TOKEN: ${INBOX_CERTIFICATES_TOKEN:-}
+      INBOX_HALLS_TOKEN: ${INBOX_HALLS_TOKEN:-}
+      INBOX_SALARIA_TOKEN: ${INBOX_SALARIA_TOKEN:-}
+      GRPC_PORT: "4000"
+      CORS_ALLOWED_ORIGINS: ${NOTIFICATION_CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      PORTAL_PUBLIC_URL: ${PORTAL_PUBLIC_URL:-http://localhost:5173}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-tls}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Личный кабинет ДВГМУ}
+      MAX_ENABLED: ${MAX_ENABLED:-false}
+      MAX_BOT_TOKEN: ${MAX_BOT_TOKEN:-}
+      MAX_BOT_USERNAME: ${MAX_BOT_USERNAME:-}
+      MAX_WEBHOOK_URL: ${MAX_WEBHOOK_URL:-}
+      MAX_WEBHOOK_SECRET: ${MAX_WEBHOOK_SECRET:-}
+      TZ: Asia/Vladivostok
+    networks: [dvgmu-dev, inbox-private]
+    restart: unless-stopped
+
+networks:
+  dvgmu-dev:
+    external: true
+    name: dvgmu-dev
+  inbox-private:
+    internal: true
+
+volumes:
+  inbox_dev_pgdata:

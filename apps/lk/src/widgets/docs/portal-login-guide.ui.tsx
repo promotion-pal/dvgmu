@@ -163,7 +163,7 @@ export function EmployeeLoginGuide() {
       </GuideStep>
 
       <section className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-relaxed text-slate-700">
-        <h2 className="mb-2 mt-0 text-base font-semibold text-slate-900">{tr("Как система проверяет вход")}</h2>
+        <h2 className="mb-2 mt-0 text-xl font-semibold text-slate-900">{tr("Как система проверяет вход")}</h2>
         <p className="m-0">
           {tr(
             "Рабочая почта используется для поиска профиля сотрудника в MDM. Затем пароль проверяется через AD FS. Преобразование адреса в доменную учётную запись выполняется автоматически.",

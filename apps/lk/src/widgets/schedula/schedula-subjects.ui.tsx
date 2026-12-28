@@ -153,7 +153,7 @@ function SubjectForm({ subject, defaultDepartment, busy, setBusy, onClose, onSav
         }
     };
     return <form onSubmit={submit} aria-labelledby="schedula-subject-title" className="max-w-4xl space-y-4">
-        <h2 id="schedula-subject-title" className="text-lg font-semibold">{subject ? "Изменить дисциплину" : "Новая дисциплина"}</h2>
+        <h2 id="schedula-subject-title" className="text-xl font-semibold">{subject ? "Изменить дисциплину" : "Новая дисциплина"}</h2>
         <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
             <label className="grid min-w-0 gap-1 text-sm font-medium">Название<Input ref={nameRef} name="name" defaultValue={subject?.name} required /></label>
             <SchedulaSelect label="Кафедра" name="department" options={teachingDepartmentChoices(subject?.departmentId)} value={department} onChange={setDepartment}

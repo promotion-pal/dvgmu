@@ -30,8 +30,23 @@ This is the implementation spec for the entire DVGMU portal, not a homepage brie
 | `--destructive` | `#B42318` | `#FFB4AB` | Error or destructive action |
 
 - Use text and shape as well as color for state. Check final rendered colors: normal text ≥4.5:1, large text ≥3:1, meaningful boundaries/icons/focus ≥3:1 against adjacent colors. Use `--input` or `--brand` for control boundaries; add a contrasting edge to a dark primary button if its fill does not distinguish it. Use status colors on `--background` or `--muted` unless another pairing is verified.
-- Keep the root at the browser default (`100%`), type in `rem`, and line heights unitless. Use local Cyrillic-capable Inter Variable with a system sans fallback: body/fields `1rem/1.5`, controls `0.9375–1rem`, supporting text and table values at least `0.875rem`, section titles `1.125–1.5rem`, working page titles `1.5–2rem`.
-- Use Times New Roman/Times/serif for the university wordmark (`1.5rem`), nav group titles (`1.1875rem`), and the existing hero (`2.25–6rem`). Use monospace for schedule times and tabular numerals for comparable values. Do not use viewport-only type sizes.
+- Keep the root at the browser default (`100%`) and express all type sizes in `rem` with unitless line heights. Use the locally bundled, Cyrillic-capable Inter Variable as the sole sans-serif family for all application UI. Set the global family to `"Inter Variable", system-ui, sans-serif`; use that exact family name in scoped styles too. Do not substitute `Inter`, Arial, another downloaded font, or a component-specific sans family. The system stack is only a fallback when the bundled font cannot load.
+- Use this fixed type scale. The size is the default for the named role; do not choose an arbitrary value within a range:
+
+  | Role | Size | Weight | Line height |
+  | --- | ---: | ---: | ---: |
+  | Page title (`h1`) | `2rem` | `700` | `1.2` |
+  | Existing overview hero title | `clamp(2.25rem, 5vw, 6rem)` | `700` | `1.05` |
+  | Section title (`h2`) | `1.5rem` | `650` | `1.25` |
+  | Card/subsection title (`h3`) | `1.25rem` | `600` | `1.3` |
+  | University wordmark | `1.5rem` | `700` | `1` |
+  | Navigation group title | `1.1875rem` | `500` | `1.3` |
+  | Body text, labels, fields, buttons, table values | `1rem` | `400` (controls `500`) | `1.5` |
+  | Supporting text, metadata, table headers | `0.875rem` | `400` (headers `600`) | `1.45` |
+  | Dense secondary metadata only | `0.75rem` | `400` | `1.4` |
+
+  Never use text below `0.75rem`; supporting text and table values must remain at least `0.875rem`. Buttons and inputs inherit the body family and size. Do not use viewport-only type sizes; the hero clamp is the only responsive type-size exception.
+- Approved non-UI exceptions are limited to Times New Roman/Times/serif for the university wordmark, navigation group titles, and existing overview hero; and monospace for schedule times. Do not apply these exceptions to other headings or content. Use tabular numerals for comparable values. Print documents may keep their print-specific typography.
 - Spacing scale in rem: `0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4`. Page gutters `0.75–2rem`; content max `76.25rem`. Radii: fields `0.5rem`, compact panels `0.875rem`, cards `1.25rem`, dialogs `1.625rem`, primary actions and search pill-shaped. Use 1px decorative dividers and reserve a soft shadow (`0 0.625rem 2.5rem rgb(1 14 36 / .08)`) for floating surfaces. In dark mode, add an edge where shadow alone is insufficient.
 
 ## Layout and native browser zoom

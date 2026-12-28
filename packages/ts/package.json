@@ -25,6 +25,7 @@
     "./mdm/entity/user.entity_pb": "./mdm/entity/user.entity_pb.ts",
     "./mdm/enum/user.enum_pb": "./mdm/enum/user.enum_pb.ts",
     "./mdm/service/user.service_pb": "./mdm/service/user.service_pb.ts",
+    "./notification/service/inbox.service_pb": "./notification/service/inbox.service_pb.ts",
     "./purchase/entity/purchase.entity_pb": "./purchase/entity/purchase.entity_pb.ts",
     "./purchase/service/purchase.service_pb": "./purchase/service/purchase.service_pb.ts",
     "./schedula/entity/schedule.entity_pb": "./schedula/entity/schedule.entity_pb.ts",

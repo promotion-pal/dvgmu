@@ -44,7 +44,7 @@ export function MyDocumentRequestsPage() {
 
   return <CommonWrapperPage contentClassName="max-w-5xl" title="Мои справки" eyebrow="Личный кабинет">
     <Card className="gap-4 p-4 sm:p-5">
-      <h2 className="m-0 text-base font-semibold text-slate-900">Новая заявка</h2>
+      <h2 className="m-0 text-xl font-semibold text-slate-900">Новая заявка</h2>
       <form onSubmit={(event) => void submit(event)} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end">
         <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium text-slate-700">
           <span>Вид справки</span>
@@ -57,13 +57,13 @@ export function MyDocumentRequestsPage() {
           <span>Количество экземпляров</span>
           <input type="number" min={1} max={50} step={1} value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(50, Number(event.target.value) || 1)))} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-800 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
         </label>
-        <button disabled={saving} type="submit" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="size-4" />{saving ? "Отправляем…" : "Отправить"}</button>
+        <button disabled={saving} type="submit" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-base font-medium text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="size-4" />{saving ? "Отправляем…" : "Отправить"}</button>
       </form>
       {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
       {message && <p className="m-0 text-sm text-emerald-700" role="status">{message}</p>}
     </Card>
 
-    <section><div className="mb-3 flex items-center justify-between gap-3"><h2 className="m-0 text-lg font-semibold text-slate-900">История заявок</h2><button onClick={() => void refresh()} disabled={loading} type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить</button></div>
+    <section><div className="mb-3 flex items-center justify-between gap-3"><h2 className="m-0 text-xl font-semibold text-slate-900">История заявок</h2><button onClick={() => void refresh()} disabled={loading} type="button" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 disabled:opacity-50"><RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />Обновить</button></div>
       {loading ? <Card className="p-5 text-sm text-slate-500">Загружаем…</Card> : requests.length === 0 ? <Card className="p-5 text-sm text-slate-500">Заявок пока нет.</Card> : <Card className="divide-y divide-slate-100 p-0">{requests.map((request) => <div key={request.id.toString()} className="flex flex-wrap items-center gap-3 px-4 py-3.5"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><FileText className="size-4" /></span><span className="min-w-0 flex-1"><strong className="block text-sm font-medium text-slate-900">{documentTitle(request.type)}</strong><span className="mt-0.5 block text-xs text-slate-500">{request.quantity} экз. · {formatDate(request.createdAt?.seconds)}</span></span><StatusPill status={request.status} /></div>)}</Card>}
     </section>
   </CommonWrapperPage>;

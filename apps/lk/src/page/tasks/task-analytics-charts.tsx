@@ -66,7 +66,7 @@ export function TaskAnalyticsCharts({ summary }: { summary: GetTaskSlaSummaryRes
   return (
     <div className="portal-pair">
       <section className={`${dictionaryCard} min-w-0 space-y-3`} aria-label="Динамика заявок">
-        <h2 className="text-lg font-semibold">Динамика заявок</h2>
+        <h2 className="text-xl font-semibold">Динамика заявок</h2>
         <p className="text-sm text-muted-foreground">
           По датам подачи и завершения. Повторное завершение учитывается как отдельное событие.
           Границы интервалов на графике — UTC.
@@ -164,7 +164,7 @@ export function TaskAnalyticsCharts({ summary }: { summary: GetTaskSlaSummaryRes
       </section>
 
       <section className={`${dictionaryCard} min-w-0 space-y-3`} aria-label="Качество результата">
-        <h2 className="text-lg font-semibold">Качество результата</h2>
+        <h2 className="text-xl font-semibold">Качество результата</h2>
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3 text-sm tabular-nums">
           <div>
             <dt className="text-muted-foreground">Средняя оценка</dt>

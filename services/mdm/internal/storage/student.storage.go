@@ -43,7 +43,11 @@ func (s *StudentStorage) SearchDirectory(ctx context.Context, query string, facu
 		db = db.Where(`CASE WHEN btrim(students.record_book) ~ '^[0-9]{7}$' THEN substring(btrim(students.record_book), 1, 2)::int ELSE 0 END = ?`, facultyCode)
 	}
 	if studentGroup != "" {
-		db = db.Where(`lower(btrim(students."group")) = lower(?)`, studentGroup)
+		if len(studentGroup) == 5 && isDigits(studentGroup) {
+			db = db.Where(`(lower(btrim(students."group")) = lower(?) OR (substring(btrim(students.record_book), 1, 2) = ? AND lower(btrim(students."group")) = lower(?)))`, studentGroup, studentGroup[:2], studentGroup[2:])
+		} else {
+			db = db.Where(`lower(btrim(students."group")) = lower(?)`, studentGroup)
+		}
 	}
 	for _, token := range strings.Fields(query) {
 		pattern := "%" + token + "%"
@@ -57,10 +61,27 @@ func (s *StudentStorage) SearchDirectory(ctx context.Context, query string, facu
 }
 
 func (s *StudentStorage) ListDirectoryGroups(ctx context.Context) ([]string, error) {
-	var groups []string
-	if err := s.db.WithContext(ctx).Model(&models.Student{}).Distinct(`btrim("group")`).Where(`btrim("group") <> ''`).Order(`btrim("group")`).Pluck(`btrim("group")`, &groups).Error; err != nil {
+	var students []models.Student
+	if err := s.db.WithContext(ctx).Model(&models.Student{}).
+		Select(`"group", record_book`).
+		Where(`btrim("group") <> ''`).
+		Find(&students).Error; err != nil {
 		return nil, fmt.Errorf("list student directory groups: %w", err)
 	}
+	seen := make(map[string]struct{}, len(students))
+	groups := make([]string, 0, len(students))
+	for i := range students {
+		group := students[i].CanonicalGroupCode()
+		if group == "" {
+			continue
+		}
+		if _, ok := seen[group]; ok {
+			continue
+		}
+		seen[group] = struct{}{}
+		groups = append(groups, group)
+	}
+	sort.Strings(groups)
 	return groups, nil
 }
 
@@ -79,7 +100,7 @@ func (s *StudentStorage) ListGroupsByFacultyCourse(ctx context.Context, facultyC
 		if err != nil || int32(currentCourse) != course {
 			continue
 		}
-		group := strings.TrimSpace(students[i].Group)
+		group := students[i].CanonicalGroupCode()
 		key := strings.ToLower(group)
 		if group == "" {
 			continue
@@ -102,8 +123,24 @@ func (s *StudentStorage) ListGroupMembers(ctx context.Context, facultyCode, cour
 		Where(`btrim(students.record_book) ~ '^[0-9]{7}$' AND substring(btrim(students.record_book), 1, 2)::int = ?`, facultyCode)
 	if len(groupCodes) > 0 {
 		normalized := make([]string, 0, len(groupCodes))
+		seen := make(map[string]struct{}, len(groupCodes)*2)
 		for _, group := range groupCodes {
-			normalized = append(normalized, strings.ToLower(strings.TrimSpace(group)))
+			group = strings.ToLower(strings.TrimSpace(group))
+			if group == "" {
+				continue
+			}
+			values := []string{group}
+			facultyPrefix := fmt.Sprintf("%02d", facultyCode)
+			if len(group) == 5 && isDigits(group) && group[:2] == facultyPrefix {
+				values = append(values, group[2:])
+			}
+			for _, value := range values {
+				if _, ok := seen[value]; ok {
+					continue
+				}
+				seen[value] = struct{}{}
+				normalized = append(normalized, value)
+			}
 		}
 		db = db.Where(`lower(btrim(students."group")) IN ?`, normalized)
 	}
@@ -125,6 +162,18 @@ func (s *StudentStorage) ListGroupMembers(ctx context.Context, facultyCode, cour
 		result = append(result, candidates[i])
 	}
 	return result, nil
+}
+
+func isDigits(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, char := range value {
+		if char < '0' || char > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *StudentStorage) Upsert(ctx context.Context, student *models.Student) error {

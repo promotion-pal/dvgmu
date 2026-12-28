@@ -176,7 +176,7 @@ export function WeekGrid({ from, to, today, days, desktop, eventOpen, onDay, ren
             </table>
         </div>
         {unscheduled.length > 0 && <section className="mt-4 max-w-4xl space-y-2">
-            <h2 className="text-sm font-semibold">Дата не назначена</h2>
+            <h2 className="text-xl font-semibold">Дата не назначена</h2>
             <div className="schedule-timeline">{unscheduled.map(event => renderEvent(event, true))}</div>
         </section>}
     </>;
@@ -290,7 +290,7 @@ export function EventCard({ event, to, onOpen, hideAudience, timeline, canReadHi
         className={cn(calendarCardStyle, roomChanged ? "border-s-transfer bg-muted" : subjectBorder || "hover:border-primary/50", remote && "bg-primary/5")}>
         <span className={calendarTimeStyle}>{eventTime(start, duration)}</span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h3 className="line-clamp-2 font-semibold @sm/list:line-clamp-1 @sm/list:text-sm">{title || eventTypes[kind]}</h3>
+            <h3 className="line-clamp-2 font-semibold @sm/list:line-clamp-1 @sm/list:text-lg">{title || eventTypes[kind]}</h3>
             <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                 {status && <span className={cn("shrink-0 font-medium", event.status === EventStatus.CANCELLED && "text-destructive")}>{status}</span>}
                 {title && <span className="truncate">{eventTypes[kind]}</span>}

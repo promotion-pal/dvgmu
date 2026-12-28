@@ -1,5 +1,11 @@
+import { useMemo, useState } from "react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { FieldValues, Path, PathValue, RegisterOptions} from "react-hook-form";
-import { useFormContext } from "react-hook-form";
+import { useController, useFormContext } from "react-hook-form";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
+import { cn } from "@/shared/lib/utils";
 import { useFormField } from "../prom.form";
 
 export interface PromSelectOption {
@@ -91,7 +97,7 @@ export const PromFieldMultiSelect = <T extends FieldValues>({
           onChange={handleSelect}
           value=""
           disabled={availableOptions.length === 0}
-          className="flex-1 bg-transparent outline-none text-sm min-w-[60px]"
+          className="flex-1 bg-transparent outline-none text-base min-w-[60px]"
         >
           <option value="" disabled>
             {availableOptions.length === 0 ? "Все выбраны" : placeholder}
@@ -155,6 +161,74 @@ export const PromFieldSelect = <T extends FieldValues>({
       </select>
 
       {error && <span className="text-red-500 text-sm">{error}</span>}
+    </div>
+  );
+};
+
+interface PromFieldSearchSelectProps<T extends FieldValues> {
+  name: Path<T>;
+  label?: string;
+  options: PromSelectOption[];
+  placeholder?: string;
+  className?: string;
+  rules?: RegisterOptions<T, Path<T>>;
+}
+
+/** Searchable single select for long option lists. */
+export const PromFieldSearchSelect = <T extends FieldValues>({
+  name,
+  label,
+  options,
+  placeholder = "Выберите значение...",
+  className = "w-full",
+  rules,
+}: PromFieldSearchSelectProps<T>) => {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { control } = useFormContext<T>();
+  const { field, fieldState } = useController({ control, name, rules });
+  const selected = options.find((option) => String(option.value) === String(field.value ?? ""));
+  const filteredOptions = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("ru");
+    return normalizedQuery
+      ? options.filter((option) => option.label.toLocaleLowerCase("ru").includes(normalizedQuery))
+      : options;
+  }, [options, query]);
+
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      {label && <label className="font-medium">{label}</label>}
+      <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setQuery(""); }}>
+        <PopoverTrigger asChild>
+          <Button ref={field.ref} type="button" variant="outline" aria-invalid={fieldState.invalid} className="w-full justify-between font-normal">
+            <span className={cn("truncate text-left", !selected && "text-muted-foreground")}>
+              {selected?.label ?? placeholder}
+            </span>
+            <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] min-w-72 gap-0 p-2">
+          <Input autoFocus placeholder="Поиск по отделу, сектору или должности" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="max-h-72 overflow-y-auto">
+            {filteredOptions.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Ничего не найдено</p>}
+            {filteredOptions.map((option) => {
+              const isSelected = String(option.value) === String(field.value ?? "");
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => { field.onChange(option.value); field.onBlur(); setOpen(false); setQuery(""); }}
+                  className="flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+                >
+                  <CheckIcon className={cn("mt-0.5 size-4 shrink-0", isSelected ? "opacity-100" : "opacity-0")} />
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {fieldState.error?.message && <span className="text-sm text-red-500">{String(fieldState.error.message)}</span>}
     </div>
   );
 };

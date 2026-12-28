@@ -17,7 +17,6 @@ import (
 	"dvgmu/tasks/internal/access"
 	mdm "fesmu/contract/mdm/service"
 	"fesmu/contract/mdm/service/serviceconnect"
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -118,15 +117,8 @@ type accessDetails struct {
 
 func (c *accessChange) valid(now time.Time) bool {
 	c.Reason = strings.TrimSpace(c.Reason)
-	if c.GroupID < 0 || (c.GroupID > 0) == (c.UserUUID != "") || utf8.RuneCountInString(c.Reason) > 500 {
+	if c.GroupID <= 0 || c.UserUUID != "" || utf8.RuneCountInString(c.Reason) > 500 {
 		return false
-	}
-	if c.UserUUID != "" {
-		id, err := uuid.Parse(c.UserUUID)
-		if err != nil || id == uuid.Nil || (!c.Remove && c.Reason == "") {
-			return false
-		}
-		c.UserUUID = id.String()
 	}
 	if !c.Remove && c.ExpiresAt != nil && !c.ExpiresAt.After(now) {
 		return false
@@ -162,11 +154,7 @@ func listAccess(db *gorm.DB, details bool) (any, error) {
 			Scan(&data.Groups).Error; err != nil || !details {
 			return err
 		}
-		if err := tx.Raw(`SELECT *, coalesce(expires_at <= now(), false) AS expired, CASE WHEN granted_by IS NULL THEN 'legacy' ELSE 'individual' END AS source
-			FROM task_individual_grants ORDER BY scope, role, user_uuid`).Scan(&data.Exceptions).Error; err != nil {
-			return err
-		}
-		return tx.Table("task_access_sources").Order("scope, role, user_uuid, group_id").Find(&data.Effective).Error
+		return tx.Table("task_access_sources").Where("group_id IS NOT NULL").Order("scope, role, user_uuid, group_id").Find(&data.Effective).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if !details {
 		return data.Groups, err
@@ -175,31 +163,16 @@ func listAccess(db *gorm.DB, details bool) (any, error) {
 }
 
 func (c accessChange) save(db *gorm.DB, actor string) error {
-	if c.GroupID > 0 {
-		if c.Remove {
-			return db.Exec("DELETE FROM task_group_grants WHERE group_id=? AND scope=? AND role=?", c.GroupID, c.Scope, c.Role).Error
-		}
-		return db.Exec(`INSERT INTO task_group_grants(group_id,scope,role,reason,expires_at,granted_by,granted_at)
-			VALUES(?,?,?,?,?,?,now()) ON CONFLICT(group_id,scope,role) DO UPDATE SET
-			reason=excluded.reason, expires_at=excluded.expires_at, granted_by=excluded.granted_by, granted_at=now()`,
-			c.GroupID, c.Scope, c.Role, c.Reason, c.ExpiresAt, actor).Error
-	}
-	if c.Role == "view" {
-		if c.Remove {
-			return db.Exec("DELETE FROM queue_view_access WHERE queue_code=? AND user_uuid=?", c.Scope, c.UserUUID).Error
-		}
-		return db.Exec(`INSERT INTO queue_view_access(queue_code,user_uuid,reason,expires_at,granted_by,granted_at)
-			VALUES(?,?,?,?,?,now()) ON CONFLICT(queue_code,user_uuid) DO UPDATE SET
-			reason=excluded.reason, expires_at=excluded.expires_at, granted_by=excluded.granted_by, granted_at=now()`,
-			c.Scope, c.UserUUID, c.Reason, c.ExpiresAt, actor).Error
+	if c.GroupID <= 0 || c.UserUUID != "" {
+		return fmt.Errorf("MDM group required")
 	}
 	if c.Remove {
-		return db.Exec("DELETE FROM direction_access WHERE direction_id=? AND role=? AND user_uuid=?", c.Scope, c.Role, c.UserUUID).Error
+		return db.Exec("DELETE FROM task_group_grants WHERE group_id=? AND scope=? AND role=?", c.GroupID, c.Scope, c.Role).Error
 	}
-	return db.Exec(`INSERT INTO direction_access(direction_id,role,user_uuid,reason,expires_at,granted_by,granted_at)
-		VALUES(?,?,?,?,?,?,now()) ON CONFLICT(direction_id,role,user_uuid) DO UPDATE SET
-		reason=excluded.reason, expires_at=excluded.expires_at, granted_by=excluded.granted_by, granted_at=now()`,
-		c.Scope, c.Role, c.UserUUID, c.Reason, c.ExpiresAt, actor).Error
+	return db.Exec(`INSERT INTO task_group_grants(group_id,scope,role,reason,expires_at,granted_by,granted_at)
+			VALUES(?,?,?,?,?,?,now()) ON CONFLICT(group_id,scope,role) DO UPDATE SET
+			reason=excluded.reason, expires_at=excluded.expires_at, granted_by=excluded.granted_by, granted_at=now()`,
+		c.GroupID, c.Scope, c.Role, c.Reason, c.ExpiresAt, actor).Error
 }
 
 func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -225,7 +198,7 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(result)
 		return
 	}
-	// Older clients post one grant. The access editor posts a delta for one person or group.
+	// Older clients post one grant. The access editor posts a delta for one group.
 	var body struct {
 		accessChange
 		DirectionID string         `json:"directionId"`
@@ -259,7 +232,7 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var grant bool
 	for i := range changes {
 		input := &changes[i]
-		if !input.valid(now) || input.UserUUID != changes[0].UserUUID || input.GroupID != changes[0].GroupID || seen[input.GrantTarget] {
+		if !input.valid(now) || input.GroupID != changes[0].GroupID || seen[input.GrantTarget] {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -287,22 +260,17 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if grant {
 		input := changes[0]
-		if input.GroupID > 0 {
-			found, err := g.groupExists(ctx, input.GroupID)
-			if err != nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
-			}
-			if !found {
-				w.WriteHeader(http.StatusNotFound)
-				return
-			}
-			if g.refresh(ctx, input.GroupID) != nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
-			}
-		} else if g.active == nil || g.active(ctx, input.UserUUID) != nil {
-			w.WriteHeader(http.StatusUnprocessableEntity)
+		found, err := g.groupExists(ctx, input.GroupID)
+		if err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if !found {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if g.refresh(ctx, input.GroupID) != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
 	}

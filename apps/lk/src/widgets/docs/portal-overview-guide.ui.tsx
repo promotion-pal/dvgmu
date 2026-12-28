@@ -56,7 +56,7 @@ export function PortalOverviewGuide() {
     <div className="testing-guide-steps">
       <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-800 px-5 py-5 text-white sm:px-7">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="m-0 text-xl font-bold leading-tight text-white sm:text-2xl">{tr("С чего начать работу в личном кабинете")}</h2>
+          <h2 className="m-0 text-xl font-bold leading-tight text-white sm:text-xl">{tr("С чего начать работу в личном кабинете")}</h2>
           <Button asChild className="shrink-0 bg-white text-blue-950 hover:bg-blue-50">
             <Link to={ROUTER.INDEX}>{tr("Открыть личный кабинет")}<ArrowRight aria-hidden="true" /></Link>
           </Button>

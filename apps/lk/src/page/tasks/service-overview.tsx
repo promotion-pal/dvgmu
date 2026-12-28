@@ -67,7 +67,7 @@ export function Preview({
   return (
     <div className="grid min-w-0 gap-4 wrap-anywhere">
       <div>
-        <h3 className="text-xl font-semibold">{name}</h3>
+        <h3 className="text-lg font-semibold">{name}</h3>
         {description && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{description}</p>}
       </div>
       {delivery ? <CertificatePreview {...delivery} /> : <>
@@ -207,7 +207,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
           <BackLink to={ROUTE.TASK_DICTIONARIES} label="К услугам" />
           <div className="min-w-0 wrap-anywhere">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight">{service.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">{service.name}</h1>
               <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
                 {service.active ? "Активна" : "Отключена"}
               </span>

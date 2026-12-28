@@ -19,9 +19,11 @@ export interface CommonPopoverProps {
   triggerLabel?: string;
   comfortable?: boolean;
   showTriggerLabel?: boolean;
+  triggerClassName?: string;
+  triggerVariant?: "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
 }
 
-const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия", comfortable = false, showTriggerLabel = false }) => {
+const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Действия", comfortable = false, showTriggerLabel = false, triggerClassName, triggerVariant }) => {
   if (items.length === 0) return null;
 
   return (
@@ -30,9 +32,9 @@ const CommonPopover: FC<CommonPopoverProps> = ({ items, triggerLabel = "Дейс
         <Button
           aria-label={triggerLabel}
           title={appText(triggerLabel)}
-          variant={showTriggerLabel ? "outline" : "ghost"}
+          variant={triggerVariant ?? (showTriggerLabel ? "outline" : "ghost")}
           size={showTriggerLabel ? "default" : "icon-sm"}
-          className={cn("common-popover-trigger", showTriggerLabel ? "common-popover-trigger-labeled shrink-0" : comfortable ? "size-11 shrink-0" : "size-10 shrink-0")}
+          className={cn("common-popover-trigger", showTriggerLabel ? "common-popover-trigger-labeled shrink-0" : comfortable ? "size-11 shrink-0" : "size-10 shrink-0", triggerClassName)}
           onClick={(event) => event.stopPropagation()}
           type="button"
         >

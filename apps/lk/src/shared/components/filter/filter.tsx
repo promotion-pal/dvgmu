@@ -77,7 +77,7 @@ export function FilterBuilder<T = unknown>({ fields, onApply, onReset, initialVa
 
   return <section className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`} aria-label={title}>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><SlidersHorizontal aria-hidden="true" className="size-4 text-slate-500" />{title}</h3>
+      <h3 className="m-0 flex items-center gap-2 text-lg font-semibold text-slate-900"><SlidersHorizontal aria-hidden="true" className="size-4 text-slate-500" />{title}</h3>
       <div className="flex gap-2">
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={reset}>Сбросить</Button>
         <Button type="button" size="sm" disabled={disabled} onClick={apply}><FilterIcon aria-hidden="true" />Применить</Button>

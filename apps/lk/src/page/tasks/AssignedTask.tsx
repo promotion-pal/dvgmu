@@ -116,7 +116,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
         {state.status === "ready" && task && (
           <div className="min-w-0 flex-[1_1_13rem] space-y-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{task.title}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">{task.title}</h1>
               {state.data.statusName && (
                 <StatusBadge name={state.data.statusName} color={state.data.statusColor} />
               )}
@@ -189,7 +189,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
             ))}
           {!task.completedAt && current && actions.stageCode && (
             <section className={dictionaryCard + " space-y-3"}>
-              <h2 className="text-lg font-semibold">
+              <h2 className="text-xl font-semibold">
                 {actions.stageName ? "Этап · " + actions.stageName : "Текущий этап"}
               </h2>
               {!actions.actions.length && (
@@ -329,7 +329,7 @@ function AssignedTaskContent({ uuid }: { uuid: string }) {
           <TaskReports key={"reports-" + task.version} uuid={uuid} version={task.version} onRefresh={retry} />
           {state.data.resultReturnReason && (
             <section aria-label="Причина возврата" className={`${dictionaryCard} space-y-2`}>
-              <h2 className="text-lg font-semibold">Причина возврата</h2>
+              <h2 className="text-xl font-semibold">Причина возврата</h2>
               <p className="whitespace-pre-wrap wrap-anywhere text-sm">{state.data.resultReturnReason}</p>
             </section>
           )}

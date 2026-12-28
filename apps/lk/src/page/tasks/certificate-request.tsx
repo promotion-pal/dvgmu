@@ -168,7 +168,7 @@ export function CertificateCards({
         return (
           <section key={String(order.id)} className={dictionaryCard + " grid gap-2 wrap-anywhere"}>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-semibold text-lg">{order.serviceName}</h2>
+              <h2 className="font-semibold text-xl">{order.serviceName}</h2>
               <CertificateBadge order={order} />
             </div>
             <p className="text-sm text-muted-foreground">

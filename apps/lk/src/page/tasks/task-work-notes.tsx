@@ -32,7 +32,7 @@ export function TaskWorkNotes({
   return (
     <section className="space-y-3 border-t pt-4" aria-label="Рабочие заметки">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Рабочие заметки</h2>
+        <h2 className="text-xl font-semibold">Рабочие заметки</h2>
         {canAdd && !writing && (
           <Button variant="ghost" className="text-primary" disabled={pending} onClick={() => setWriting(true)}>
             <PlusIcon aria-hidden="true" />

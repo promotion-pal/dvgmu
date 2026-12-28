@@ -21,7 +21,7 @@ export function TaskSchedule({ data, priorities, pending, onPriority, onDeadline
 
   return (
     <section aria-label="Приоритет и срок" className={`${dictionaryCard} space-y-3`}>
-      <h2 className="text-lg font-semibold">Приоритет и срок</h2>
+      <h2 className="text-xl font-semibold">Приоритет и срок</h2>
       {canUpdatePriority && priorities && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
           event.preventDefault();

@@ -43,6 +43,7 @@ export const ROUTER = {
     DOCUMENTS: "/docs",
     DOCUMENTS_LEGACY: "/documents",
     SUPPORT: "/support",
+    NOTIFICATIONS: "/notifications",
     HELP_DESK: "https://hd.fesmu.ru",
     NOT_FOUND: "*",
 } as const;

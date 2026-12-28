@@ -52,7 +52,7 @@ export function SchedulaChangeQueue({ canSubmit, initialDate, departmentId, onCa
     }, [creating, departmentId, key, page, status]);
     const refresh = () => setVersion((value) => value + 1);
     if (creating && initialDate) return <section className="max-w-xl space-y-3 rounded-xl border p-4">
-        <h2 className="text-lg font-semibold">Новая заявка на изменение</h2>
+        <h2 className="text-xl font-semibold">Новая заявка на изменение</h2>
         <SchedulaTransferForm initialDate={initialDate} onCancel={() => setCreating(false)} onSubmitted={() => {
             setCreating(false);
             setStatus(ChangeStatus.PENDING);

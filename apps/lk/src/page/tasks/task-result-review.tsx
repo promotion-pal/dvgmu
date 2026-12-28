@@ -52,7 +52,7 @@ export function TaskResultReview({ uuid, standalone = false, resultShown = false
       {state.status === "error" && <CommonError title="Не удалось загрузить проверку результата" onRetry={retry} />}
       {review && (
         <section className={`${dictionaryCard} space-y-3`} aria-label="Проверка результата">
-          <h2 className="text-lg font-semibold">{open ? "Ожидает проверки" : "Срок проверки истёк"}</h2>
+          <h2 className="text-xl font-semibold">{open ? "Ожидает проверки" : "Срок проверки истёк"}</h2>
           {!resultShown && <p className="whitespace-pre-wrap wrap-anywhere text-sm">{review.result}</p>}
           <p className="text-sm text-muted-foreground">Срок проверки · <TaskTime value={review.dueAt} /></p>
           {!standalone && open && (

@@ -16,7 +16,6 @@ import (
 
 	"dvgmu/tasks"
 	"dvgmu/tasks/internal/access"
-	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -49,7 +48,7 @@ func TestTaskGrantValidation(t *testing.T) {
 		}
 	}
 	for _, input := range []accessChange{
-		{GrantTarget: GrantTarget{UserUUID: testUser, Scope: "it", Role: "view"}, Reason: "   "},
+		{GrantTarget: GrantTarget{UserUUID: testUser, Scope: "it", Role: "view"}, Reason: "Test"},
 		{GrantTarget: GrantTarget{GroupID: 1, UserUUID: testUser, Scope: "1", Role: "assigner"}, Reason: "test"},
 		{GrantTarget: GrantTarget{GroupID: 1, Scope: "01", Role: "executor"}},
 		{GrantTarget: GrantTarget{GroupID: 1, Scope: "1", Role: "unknown"}},
@@ -72,7 +71,7 @@ func TestTaskGrantValidation(t *testing.T) {
 }
 
 func TestNonAdminGroupAccessDenied(t *testing.T) {
-handler := &groupAccess{resolve: func(context.Context, http.Header) (access.Applicant, error) {
+	handler := &groupAccess{resolve: func(context.Context, http.Header) (access.Applicant, error) {
 		return access.Applicant{ID: testUser}, nil
 	}}
 	for _, method := range []string{"GET", "POST"} {
@@ -155,11 +154,10 @@ func TestTaskAccessSources(t *testing.T) {
 	}
 	_, err = taskStore.Assign(ctx, testActor, testUser, testUser, 1, false, "", handler.active)
 	check(err)
-	update(fmt.Sprintf(`{"scope":"1","role":"executor","userUuid":%q,"reason":"Замещение"}`, testUser), 204)
+	update(fmt.Sprintf(`{"scope":"1","role":"executor","userUuid":%q,"reason":"Замещение"}`, testUser), 400)
 	details := read()
-	if len(details.Effective) != 7 || len(details.Groups) != 6 || len(details.Exceptions) != 1 ||
-		details.Exceptions[0].GrantedBy != testActor || details.Exceptions[0].Reason != "Замещение" ||
-		details.Exceptions[0].Source != "individual" || details.Groups[0].GroupID != 7 || !details.Groups[0].Synced {
+	if len(details.Effective) != 6 || len(details.Groups) != 6 || len(details.Exceptions) != 0 ||
+		details.Groups[0].GroupID != 7 || !details.Groups[0].Synced {
 		t.Fatalf("missing source: %+v", details)
 	}
 	rights := func(execute, view bool) {
@@ -171,15 +169,8 @@ func TestTaskAccessSources(t *testing.T) {
 		}
 	}
 	update(`{"scope":"1","role":"executor","groupId":"7","remove":true}`, 204)
-	rights(true, true)
-	check(handler.reconcile(ctx))
-	check(tx.Exec("UPDATE direction_access SET expires_at=now()").Error)
-	check(storage.NewDirectionStorage(tx).GrantAccess(ctx, models.DirectionAccess{DirectionID: 1, Role: models.DirectionExecutor, UserUUID: testUser}))
 	rights(false, true)
-	details = read()
-	if !details.Exceptions[0].Expired || details.Exceptions[0].Reason != "Замещение" {
-		t.Fatalf("legacy RPC changed expired exception: %+v", details.Exceptions)
-	}
+	check(handler.reconcile(ctx))
 	update(`{"scope":"1","role":"executor","groupId":"7"}`, 204)
 	check(tx.Exec("UPDATE task_group_members SET valid_until=now(); UPDATE task_group_sync SET valid_until=now()").Error)
 	check(handler.reconcile(ctx))
@@ -198,14 +189,6 @@ func TestTaskAccessSources(t *testing.T) {
 	if assigned != 1 {
 		t.Fatal("assignment survived revocation of the final source")
 	}
-	queue := storage.NewQueueStorage(tx)
-	check(queue.GrantAccess(ctx, models.QueueViewPermission, "cert-common", testUser))
-	rights(false, true)
-	if read().Exceptions[1].Source != "legacy" {
-		t.Fatal("missing legacy source")
-	}
-	update(fmt.Sprintf(`{"scope":"cert-common","role":"view","userUuid":%q,"reason":"Подмена"}`, testUser), 204)
-	check(tx.Exec("UPDATE queue_view_access SET expires_at=now()").Error)
-	check(queue.GrantAccess(ctx, models.QueueViewPermission, "cert-common", testUser))
+	update(fmt.Sprintf(`{"scope":"cert-common","role":"view","userUuid":%q,"reason":"Подмена"}`, testUser), 400)
 	rights(false, false)
 }

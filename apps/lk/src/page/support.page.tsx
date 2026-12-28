@@ -14,7 +14,7 @@ export function SupportPage() {
         }>
 
         <section aria-labelledby="support-sections-title">
-          <h2 className="mb-4 text-lg font-semibold text-slate-900" id="support-sections-title">Разделы поддержки</h2>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900" id="support-sections-title">Разделы поддержки</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Link className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" to={ROUTER.DOCUMENTS}>
               <Card variant="interactive" className="h-full p-5">
@@ -24,7 +24,7 @@ export function SupportPage() {
                   </span>
                   <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Справочник</h3>
+                <h3 className="mt-4 text-lg font-semibold text-slate-900">Справочник</h3>
                 <p className="mt-1 text-sm leading-5 text-slate-500">Справочные материалы и документы</p>
               </Card>
             </Link>
@@ -41,7 +41,7 @@ export function SupportPage() {
                   </span>
                   <ArrowRight aria-hidden="true" className="mt-1 size-4 text-slate-400 transition group-hover:translate-x-1 group-hover:text-slate-700" />
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-slate-900">Оставить заявку</h3>
+                <h3 className="mt-4 text-lg font-semibold text-slate-900">Оставить заявку</h3>
                 <p className="mt-1 text-sm leading-5 text-slate-500">Создать обращение в IT-поддержку</p>
               </Card>
             </a>

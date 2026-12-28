@@ -65,7 +65,7 @@ export function WorkflowEditor(props: Props) {
   const load = useCallback((signal: AbortSignal) =>
     taskServiceRoutes.getServiceWorkflow({ serviceId }, { ...taskCallOptions, signal }), [serviceId]);
   return <section className={dictionaryCard + " space-y-3"}>
-    <h2 className="text-lg font-semibold">Этапы и действия</h2>
+    <h2 className="text-xl font-semibold">Этапы и действия</h2>
     <p className="text-sm text-muted-foreground">По умолчанию заявка поступает на первый этап. Изменения действуют только для новых заявок. Сначала сохраните поля формы в настройках услуги.</p>
     <DictionaryData key={revision} load={load}>
       {data => <Editor {...props} initial={data} reload={() => reset(revision + 1)} />}

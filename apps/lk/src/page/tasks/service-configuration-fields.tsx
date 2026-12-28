@@ -59,7 +59,7 @@ export function ServiceFormFields({
 
   return (
     <section className={`${dictionaryCard} grid gap-3`} aria-labelledby="task-extra-fields">
-      <h2 id="task-extra-fields" className="text-lg font-semibold">
+      <h2 id="task-extra-fields" className="text-xl font-semibold">
         Дополнительные поля
       </h2>
       {fields.length === 0 && (

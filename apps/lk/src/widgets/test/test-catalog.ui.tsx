@@ -72,16 +72,16 @@ export function TestCatalog({ tests, assignedTestIds, category, onIssue, onView,
   if (!showCurrent && !showPreExam) return <EmptyPanel title={tr("Нет доступа к разделу")} description={tr("Для этого раздела тестирования не назначено право доступа.")} />;
   return <div aria-label={tr("Банк тестов")} className="space-y-6">
     {faculty === null ? <section className="space-y-5">
-      <h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Выберите факультет")}</h2>
+      <h2 className="m-0 text-xl font-semibold text-slate-900">{tr("Выберите факультет")}</h2>
       {facultyOptions.length ? <div className="!mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{facultyOptions.map((item) => <CatalogNavigationCard key={item.value} title={item.label} description="Перейти к курсам факультета" count={testsForFaculty(item.value).length} icon={Building2} onClick={() => selectFaculty(item.value)} />)}</div>
         : <EmptyPanel title={tr("Банк тестов пуст")} description={tr("Добавьте тесты, чтобы они появились в банке.")} />}
     </section> : course === null ? <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Выберите курс")}</h2><p className="m-0 mt-2 text-sm text-slate-500">{tr(educationFacultyOptionLabels[faculty] ?? String(faculty))}</p></div><Button type="button" variant="outline" onClick={goBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К факультетам")}</Button></header>
+      <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">{tr("Выберите курс")}</h2><p className="m-0 mt-2 text-sm text-slate-500">{tr(educationFacultyOptionLabels[faculty] ?? String(faculty))}</p></div><Button type="button" variant="outline" onClick={goBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К факультетам")}</Button></header>
       {courseOptions.length ? <div className="!mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{courseOptions.map((value) => <CatalogNavigationCard key={value} title={educationCourseTitle(value)} description="Показать тесты курса" count={testsForCourse(value).length} icon={GraduationCap} onClick={() => selectCourse(value)} />)}</div>
         : <EmptyPanel title={tr("Для факультета нет тестов")} description={tr("Выберите другой факультет или создайте тест для этого факультета.")} />}
     </section> : <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Тесты курса")} · {tr(educationCourseTitle(course))}</h2><p className="m-0 mt-1 text-sm text-slate-500">{tr(educationFacultyOptionLabels[faculty] ?? String(faculty))} · {tr(courseTests.length + (courseTests.length === 1 ? " тест" : " тестов"))}</p></div><Button type="button" variant="outline" onClick={goBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К курсам")}</Button></header>
-      {currentTests.length > 0 && <TestGroup showHeader={false} title={tr("Текущий контроль")} description={tr("Самостоятельное тестирование или прохождение под контролем преподавателя.")} tests={currentTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
+      <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">{tr("Тесты курса")} · {tr(educationCourseTitle(course))}</h2><p className="m-0 mt-1 text-sm text-slate-500">{tr(educationFacultyOptionLabels[faculty] ?? String(faculty))} · {tr(courseTests.length + (courseTests.length === 1 ? " тест" : " тестов"))}</p></div><Button type="button" variant="outline" onClick={goBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К курсам")}</Button></header>
+      {currentTests.length > 0 && <TestGroup showHeader={false} title={tr("Текущее тестирование")} description={tr("Самостоятельное тестирование или прохождение под контролем преподавателя.")} tests={currentTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
       {preExamTests.length > 0 && <TestGroup showHeader={false} title={tr("Предэкзаменационное тестирование")} tests={preExamTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
       {courseTests.length === 0 && <EmptyPanel title={tr("В этом курсе тестов пока нет")} description={tr("Выберите другой курс или создайте тест для этого курса.")} />}
     </section>}
@@ -93,7 +93,7 @@ export function TestStructureDialog({ source, busy, error, onClose, onSave, onAs
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogRef.current?.showModal(); }, []);
   return <dialog ref={dialogRef} aria-labelledby="gia-structure-title" className="m-auto max-h-[90dvh] w-[min(72rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:p-6" onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
-    <header className="mb-4 flex items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold" id="gia-structure-title">{tr("Структура теста")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{source.title}</p></div><Button aria-label={tr("Закрыть")} disabled={busy} onClick={onClose} size="icon" type="button" variant="outline"><X aria-hidden="true" className="size-4" /></Button></header>
+    <header className="mb-4 flex items-start justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold" id="gia-structure-title">{tr("Структура теста")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{source.title}</p></div><Button aria-label={tr("Закрыть")} disabled={busy} onClick={onClose} size="icon" type="button" variant="outline"><X aria-hidden="true" className="size-4" /></Button></header>
     {error && <p className="mb-3 text-sm text-red-700" role="alert">{tr(error)}</p>}
     <TestStructureEditor source={source} busy={busy} onSave={onSave} onAssignSections={onAssignSections} />
   </dialog>;
@@ -157,7 +157,7 @@ export function ArchiveManager({ tests, sessions, busy, onRestoreTest, onRestore
   const changeSection = (next: "tests" | "sessions") => { setSection(next); resetFilters(); setAdvancedOpen(false); };
   return <section aria-label={tr("Архив тестов и сессий")} className="space-y-4">
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <div><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Архив")}</h2></div>
+      <div><h2 className="m-0 text-xl font-semibold text-slate-900">{tr("Архив")}</h2></div>
       <div aria-label={tr("Содержимое архива")} className="flex w-fit gap-1 rounded-xl border border-slate-200 bg-white p-1" role="tablist">
         <TabButton active={isTests} onClick={() => changeSection("tests")}>{tr("Тесты ·")} {tests.length}</TabButton>
         <TabButton active={!isTests} onClick={() => changeSection("sessions")}>{tr("Сессии ·")} {sessions.length}</TabButton>
@@ -217,11 +217,11 @@ export function ArchiveManager({ tests, sessions, busy, onRestoreTest, onRestore
         : <p className="m-0 testing-help">{tr("По заданным условиям записей нет.")}</p>
       : isTests
         ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredTests.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((test) => <Card className="gap-3 p-4" key={test.id.toString()}>
-          <div className="flex items-start gap-3"><span className="testing-card-icon"><ArchiveRestore aria-hidden="true" /></span><div className="min-w-0 flex-1"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{test.title}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(test.type))} · {tr(questionCountTitle(test.questionCount))}</p></div></div>
+          <div className="flex items-start gap-3"><span className="testing-card-icon"><ArchiveRestore aria-hidden="true" /></span><div className="min-w-0 flex-1"><h3 className="m-0 break-words text-lg font-semibold text-slate-900">{test.title}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(test.type))} · {tr(questionCountTitle(test.questionCount))}</p></div></div>
           <Button className="w-full" type="button" variant="outline" disabled={busy} onClick={() => onRestoreTest(test)}><RotateCcw aria-hidden="true" className="size-4" />{tr("Восстановить тест")}</Button>
         </Card>)}</div>
         : <div className="space-y-2">{filteredSessions.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((session) => <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:px-4" key={session.id.toString()}>
-          <div className="flex min-w-0 items-start gap-3"><span className="testing-card-icon"><ArchiveRestore aria-hidden="true" /></span><div className="min-w-0"><h3 className="m-0 break-words text-sm font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(session.type))} · {formatSessionDateTime(session.createdAt)}</p></div></div>
+          <div className="flex min-w-0 items-start gap-3"><span className="testing-card-icon"><ArchiveRestore aria-hidden="true" /></span><div className="min-w-0"><h3 className="m-0 break-words text-lg font-semibold text-slate-900">{session.testTitle}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr(testCategoryTitle(session.type))} · {formatSessionDateTime(session.createdAt)}</p></div></div>
           <Button className="shrink-0" type="button" variant="outline" disabled={busy} onClick={() => onRestoreSession(session)}><RotateCcw aria-hidden="true" className="size-4" />{tr("Восстановить сессию")}</Button>
         </Card>)}</div>}
     {total > 10 && <TestingPagination page={currentPage} pageCount={pageCount} pageSize={pageSize} totalItems={total}
@@ -264,7 +264,7 @@ function TestGroup({ title, description, tests, assignedTestIds, onIssue, onView
   const visibleTests = tests.slice((page - 1) * pageSize, page * pageSize);
   const header = <header className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr(title)}</h3>{description && <p className="mb-0 mt-1 text-sm text-slate-500">{tr(description)}</p>}</div>
+      <div className="min-w-0"><h3 className="m-0 flex items-center gap-2 text-lg font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr(title)}</h3>{description && <p className="mb-0 mt-1 text-sm text-slate-500">{tr(description)}</p>}</div>
     </div>
     {tests.length === 0 && (hasFilters || emptyMessage) && <p className="m-0 border-t border-slate-100 pt-3 text-sm text-slate-500">{tr(hasFilters ? "По заданным условиям тестов нет." : emptyMessage!)}</p>}
   </header>;
@@ -367,7 +367,7 @@ function TestCard({ test, assigned = false, onIssue, onView, onEdit, onArchive, 
     </div>
     <header className={`flex min-w-0 items-center gap-2.5 ${assigned ? "pr-36" : "pr-28"}`}>
       <span className="testing-card-icon"><ClipboardCheck aria-hidden="true" /></span>
-      <h4 className="m-0 min-w-0 flex-1 break-words text-base font-semibold text-slate-900">{test.title}</h4>
+      <h4 className="m-0 min-w-0 flex-1 break-words text-sm font-semibold text-slate-900">{test.title}</h4>
     </header>
     <div aria-label={test.type === TestType.GIA ? tr("Специальность и курс") : tr("Дисциплина, курс и факультет")} className="flex flex-wrap gap-1">
       <span className={`${metadataChipClass} border-violet-200 bg-violet-50/80 text-violet-900`}><span className="min-w-0 break-words">{tr(disciplineTitle(test.discipline, test.subject))}</span></span>
@@ -409,8 +409,8 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
       <div className="flex min-w-0 items-start gap-2.5">
         <span className="testing-card-icon"><ClipboardCheck aria-hidden="true" /></span>
         <div className="min-w-0">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-violet-700">{tr(testCategoryTitle(test.type))}</span>
-          <h2 className="m-0 mt-0.5 break-words text-lg font-semibold leading-5 text-slate-900">{test.title}</h2>
+          <span className="text-xs font-semibold uppercase tracking-wide text-violet-700">{tr(testCategoryTitle(test.type))}</span>
+          <h2 className="m-0 mt-0.5 break-words text-xl font-semibold leading-5 text-slate-900">{test.title}</h2>
           <p className="mb-0 mt-0.5 text-xs text-slate-500">{tr("Банк тестов ·")} {tr(questionCountTitle(test.questions.length))}</p>
         </div>
       </div>
@@ -431,7 +431,7 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
     </section>
 
     <section className="space-y-1" aria-label={tr("Пороги оценок")}>
-      <h3 className="m-0 text-[10px] font-semibold uppercase tracking-wide text-slate-500">{tr("Пороги оценок")}</h3>
+      <h3 className="m-0 text-lg font-semibold uppercase tracking-wide text-slate-500">{tr("Пороги оценок")}</h3>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <GradeThreshold label={tr("Отлично")} value={test.excellentFromPercent} tone="emerald" />
         <GradeThreshold label={tr("Хорошо")} value={test.goodFromPercent} tone="blue" />
@@ -440,15 +440,15 @@ function TestDetails({ test, onBack, onEdit }: { test: Test; onBack: () => void;
     </section>
 
     <section className="space-y-2" aria-label={tr("Вопросы теста")}>
-      <div className="flex items-center justify-between gap-2"><h3 className="m-0 text-sm font-semibold text-slate-900">{tr("Вопросы")}</h3><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">{tr(questionCountTitle(test.questions.length))}</span></div>
+      <div className="flex items-center justify-between gap-2"><h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Вопросы")}</h3><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">{tr(questionCountTitle(test.questions.length))}</span></div>
       <div className="space-y-2">
         {test.questions.map((question, index) => <article key={question.id.toString()} className="border-b border-slate-100 py-2.5 last:border-0">
-          <div className="flex min-w-0 items-start gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-violet-100 text-xs font-semibold text-violet-800 ring-1 ring-inset ring-violet-200">{questionNumber(index, test.type === TestType.GIA)}</span><div className="min-w-0 flex-1"><h4 className="m-0 break-words pt-0.5 text-sm font-semibold leading-5 text-slate-900">{question.prompt}</h4>{question.section.trim() && <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700">{question.section}</span>}</div></div>
+          <div className="flex min-w-0 items-start gap-2"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-violet-100 text-xs font-semibold text-violet-800 ring-1 ring-inset ring-violet-200">{questionNumber(index, test.type === TestType.GIA)}</span><div className="min-w-0 flex-1"><h4 className="m-0 break-words pt-0.5 text-sm font-semibold leading-5 text-slate-900">{question.prompt}</h4>{question.section.trim() && <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">{question.section}</span>}</div></div>
           <ul className="mb-0 mt-2 grid list-none gap-1 pl-0 sm:grid-cols-2">
             {question.options.map((option, optionIndex) => <li key={option.id.toString()} className={`flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-2 py-1 text-sm ${option.isCorrect ? "bg-emerald-50/70 text-emerald-900" : "bg-slate-50 text-slate-700"}`}>
-              <span className={`grid size-6 shrink-0 place-items-center rounded-md text-[10px] font-semibold ${option.isCorrect ? "bg-white text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{optionIndex + 1}</span>
+              <span className={`grid size-6 shrink-0 place-items-center rounded-md text-xs font-semibold ${option.isCorrect ? "bg-white text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{optionIndex + 1}</span>
               <span className="min-w-0 flex-1 break-words">{option.text}</span>
-              {option.isCorrect && <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3" />{tr("Верный ответ")}</span>}
+              {option.isCorrect && <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-3" />{tr("Верный ответ")}</span>}
             </li>)}
           </ul>
         </article>)}

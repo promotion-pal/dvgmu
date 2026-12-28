@@ -6,13 +6,13 @@ import { createAuthenticatedTransport } from "@/shared/lib/connect-transport";
 
 const mdm = createClient(UserService, createAuthenticatedTransport(ENV.MDM));
 export const groupAccessUrl = ENV.TASKS + "/task-group-access";
-export type Target = { groupId?: string; userUuid?: string };
+export type Target = { groupId: string };
 export type Grant = Target & {
   scope: string; role: string; expiresAt: string | null; reason: string;
-  grantedBy?: string; grantedAt?: string; source: "legacy" | "group" | "individual"; synced: boolean; expired: boolean;
+  grantedBy?: string; grantedAt?: string; source: "group"; synced: boolean; expired: boolean;
 };
 type Details = {
-  groups: Grant[]; exceptions: Grant[];
+  groups: Grant[];
   effective: { groupId?: string; userUuid: string; scope: string; role: string }[];
 };
 

@@ -18,7 +18,7 @@ export function ServiceRoomsSettings({ serviceId, inline }: { serviceId: bigint;
   const { state, retry } = useTaskRequest(loadSavedRooms, String(serviceId));
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="service-rooms-heading">
-      <h2 id="service-rooms-heading" className="text-lg font-semibold">Доступные помещения</h2>
+      <h2 id="service-rooms-heading" className="text-xl font-semibold">Доступные помещения</h2>
       {state.status === "loading" && <p role="status">Загружаем настройки…</p>}
       {state.status === "ready" && <RoomsEditor inline={inline} serviceId={serviceId} initial={state.data} />}
       {(state.status === "error" || state.status === "missing") && (

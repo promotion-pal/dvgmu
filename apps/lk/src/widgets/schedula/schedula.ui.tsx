@@ -503,7 +503,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     onDay={selectRange} renderEvent={(event, inGroup) => renderEntry(event, !!inGroup)} /> :
                     visibleDays.length > 0 && <div className="max-w-4xl space-y-5">
                         {visibleDays.map(([day, items]) => <section key={day} className="min-w-0">
-                            <h2 className="border-b pb-2 text-lg font-semibold first-letter:uppercase">{dateLabel(day, !!upcoming)}</h2>
+                            <h2 className="border-b pb-2 text-xl font-semibold first-letter:uppercase">{dateLabel(day, !!upcoming)}</h2>
                             <div className="schedule-timeline">
                                 {day && !makeupsView ? [...calendarEventsByStart(items)]
                                     .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))

@@ -99,7 +99,7 @@ export function CommonPanel({ title, description, badge, actions = [], modalActi
       <header className="mb-3 flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-            <h2 className="m-0 min-w-0 text-base font-semibold text-slate-900">{localizeReactNode(title)}</h2>
+            <h2 className="m-0 min-w-0 text-xl font-semibold text-slate-900">{localizeReactNode(title)}</h2>
             {localizeReactNode(badge)}
           </div>
           {description != null && <p className="mb-0 mt-1 text-xs text-slate-500">{localizeReactNode(description)}</p>}

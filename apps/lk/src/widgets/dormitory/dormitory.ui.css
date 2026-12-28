@@ -70,7 +70,7 @@
 .dormitory-heading-eyebrow {
   margin: 0 0 0.25rem;
   color: #14227e;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -78,8 +78,8 @@
 .dormitory-heading-copy h1 {
   margin: 0;
   color: #101a2e;
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 650;
+  font-size: 2rem;
+  font-weight: 700;
   letter-spacing: -0.045em;
   line-height: 1.05;
 }
@@ -87,7 +87,7 @@
 .dormitory-heading-description {
   margin: 0.45rem 0 0;
   color: #586b89;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 
@@ -134,8 +134,8 @@
   background: white;
   padding: 0.5rem 1rem;
   color: #14227e;
-  font-size: 0.9rem;
-  font-weight: 550;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
@@ -165,7 +165,7 @@
   border: 1px solid;
   border-radius: 1rem;
   padding: 0.8rem 1rem;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -226,7 +226,7 @@
   background-color: white !important;
   padding-inline: 0.875rem;
   color: #14227e !important;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .dormitory-schedule-select [data-slot="select-value"] {
@@ -271,7 +271,7 @@
 .dormitory-schedule-empty p {
   margin: 0;
   color: #26334a;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -279,7 +279,7 @@
   display: block;
   margin-top: 0.25rem;
   color: #718096;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
 }
 
 .dormitory-manage-heading {
@@ -294,7 +294,7 @@
   display: block;
   margin-bottom: 0.25rem;
   color: #65759b;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -365,7 +365,7 @@
 
 .dormitory-selected-student-label {
   color: #65759b;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -428,7 +428,7 @@
 
   .dormitory-heading-description {
     max-width: 18rem;
-    font-size: 0.825rem;
+    font-size: 0.875rem;
   }
 
   .dormitory-refresh-button {

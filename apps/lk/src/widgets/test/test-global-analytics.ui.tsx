@@ -113,13 +113,13 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
 
   return <div className="space-y-3">
     <Card className="space-y-3 p-4">
-      <header><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Общая аналитика тестирования")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Результаты сессий и сложные вопросы за выбранный период.")}</p></header>
+      <header><h2 className="m-0 text-xl font-semibold text-slate-900">{tr("Общая аналитика тестирования")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Результаты сессий и сложные вопросы за выбранный период.")}</p></header>
       <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={applyFilters}>
         <label className="block text-sm font-medium text-slate-600">{tr("С даты")}
-          <input className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800" type="date" value={draft.from} onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))} />
+          <input className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-800" type="date" value={draft.from} onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))} />
         </label>
         <label className="block text-sm font-medium text-slate-600">{tr("По дату")}
-          <input className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800" type="date" value={draft.to} onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))} />
+          <input className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-800" type="date" value={draft.to} onChange={(event) => setDraft((current) => ({ ...current, to: event.target.value }))} />
         </label>
         <Button type="submit" disabled={loading}>{loading ? tr("Загружаю…") : tr("Показать")}</Button>
       </form>
@@ -143,7 +143,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
       </div>
 
       <Card className="overflow-hidden p-0">
-        <header className="border-b border-slate-100 px-4 py-3"><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Результаты по сессиям")}</h3></header>
+        <header className="border-b border-slate-100 px-4 py-3"><h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Результаты по сессиям")}</h3></header>
         <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
           <thead><tr className="border-b border-slate-100 text-xs font-semibold uppercase text-slate-500"><th className="px-4 py-3">{tr("Дата")}</th><th className="px-4 py-3">{tr("Вид теста")}</th><th className="px-4 py-3">{tr("Тест")}</th><th className="px-4 py-3">{tr("Начали")}</th><th className="px-4 py-3">{tr("Завершили")}</th><th className="px-4 py-3">{tr("Не завершили")}</th><th className="px-4 py-3">{tr("Сдали")}</th><th className="px-4 py-3">{tr("Не сдали")}</th><th className="px-4 py-3">{tr("Средний результат")}</th></tr></thead>
           <tbody>{[...rows].sort((a, b) => (sessionDate(b.session)?.getTime() ?? 0) - (sessionDate(a.session)?.getTime() ?? 0)).map((row) => {
@@ -157,7 +157,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
       </Card>
 
       <Card className="overflow-hidden p-0">
-        <header className="border-b border-slate-100 px-4 py-3"><h3 className="m-0 text-base font-semibold text-slate-900">{tr("Статистика по вопросам")}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Показаны вопросы с наименьшей долей правильных ответов.")}</p></header>
+        <header className="border-b border-slate-100 px-4 py-3"><h3 className="m-0 text-lg font-semibold text-slate-900">{tr("Статистика по вопросам")}</h3><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Показаны вопросы с наименьшей долей правильных ответов.")}</p></header>
         {questions.length ? <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm">
           <thead><tr className="border-b border-slate-100 text-xs font-semibold uppercase text-slate-500"><th className="px-4 py-3">{tr("Вопрос")}</th><th className="px-4 py-3">{tr("Раздел")}</th><th className="px-4 py-3">{tr("Ответов")}</th><th className="px-4 py-3">{tr("Правильно")}</th><th className="px-4 py-3">{tr("Сессий")}</th></tr></thead>
           <tbody>{questions.map((question) => <tr className="border-b border-slate-50 last:border-0" key={question.id}><td className="max-w-xl px-4 py-3">{question.prompt}</td><td className="px-4 py-3">{question.section || "—"}</td><td className="px-4 py-3">{question.attempts}</td><td className="px-4 py-3">{Math.round(question.correct / question.attempts * 100)}% ({question.correct}/{question.attempts})</td><td className="px-4 py-3">{question.sessions}</td></tr>)}</tbody>

@@ -14,4 +14,5 @@ export const ENV = {
   FILE: `${gateway}/api/file`,
   FACILITIES: `${gateway}/api/facilities`,
   AUTH: `${gateway}/api/auth`,
+  NOTIFICATIONS: `${gateway}/api/notifications`,
 };

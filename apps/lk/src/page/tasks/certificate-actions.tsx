@@ -22,7 +22,7 @@ export function CertificateActions({ number }: { number: string }) {
   const pending = order?.status === Status.ORDERED;
   return (
     <section className={dictionaryCard + " grid min-w-0 gap-3"}>
-      <h2 className="text-lg font-semibold">Выдача справки</h2>
+      <h2 className="text-xl font-semibold">Выдача справки</h2>
       {loading ? <p role="status">Загружаем заказ…</p>
         : error || !order ? <>
           <p role="alert">{error ? "Не удалось загрузить заказ." : "Заказ недоступен. Проверьте доступ к справкам факультета."}</p>

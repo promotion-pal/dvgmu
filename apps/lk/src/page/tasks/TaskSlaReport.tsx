@@ -85,7 +85,7 @@ function Summary({ query }: { query: string }) {
         selectedDepartment={readDepartment(params, "assigneeDepartment")}
       />
       <QueueSummary queues={summary.queues} query={query} />
-      <h2 className="text-lg font-semibold">Сводка SLA по дате подачи</h2>
+      <h2 className="text-xl font-semibold">Сводка SLA по дате подачи</h2>
       <dl className={`${dictionaryCard} portal-kpis`} aria-label="Движение заявок">
         {totals.map(([label, count]) => (
           <div key={label}>
@@ -125,7 +125,7 @@ function Summary({ query }: { query: string }) {
 function QueueSummary({ queues, query }: { queues: TaskQueueSummary[]; query: string }) {
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="queue-summary-heading">
-      <h2 id="queue-summary-heading" className="text-lg font-semibold">
+      <h2 id="queue-summary-heading" className="text-xl font-semibold">
         Нагрузка по очередям
       </h2>
       <p className="text-sm text-muted-foreground">

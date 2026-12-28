@@ -134,7 +134,7 @@ export function SchedulaSubjectImport({ subjects, onClose, onSaved }: {
     }
 
     return <section aria-labelledby="subject-import-title" className="space-y-4">
-        <h2 id="subject-import-title" className="text-lg font-semibold">Загрузка карты дисциплин</h2>
+        <h2 id="subject-import-title" className="text-xl font-semibold">Загрузка карты дисциплин</h2>
         <form onSubmit={preview} className="flex flex-wrap items-end gap-3">
             <label className="grid min-w-0 gap-1 text-sm font-medium">Карта дисциплин XLSX
                 <Input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={busy}
@@ -215,7 +215,7 @@ function SubjectCandidate({ row, busy, included, changeIncluded, changeDepartmen
             {row.status === "new" && <Checkbox checked={included} onCheckedChange={value => changeIncluded(value === true)}
                 aria-label={`Добавить «${row.name}»`} disabled={busy} className="mt-0.5" />}
             <div className="min-w-0 grow">
-                <h3 className="wrap-anywhere text-sm font-medium">{row.name}</h3>
+                <h3 className="wrap-anywhere text-lg font-medium">{row.name}</h3>
                 <p className="wrap-anywhere text-sm text-muted-foreground">{status}{row.departmentId && ` · ${teachingDepartmentLabel(row.departmentId)}`}</p>
                 {row.current.map(current => <p key={current.id} className="wrap-anywhere text-xs text-muted-foreground">
                     {current.name} · {current.departmentId ? teachingDepartmentLabel(current.departmentId) : "Без кафедры"}

@@ -120,7 +120,7 @@ export function LoginPage() {
                   </span>
                 </label>
                 {(error || providerError?.message) && <p className="text-sm text-red-700" role="alert">{tr(error || providerError?.message || "Load failed")}</p>}
-                <Button className="login-submit h-11 w-full rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:bg-slate-400" disabled={loading} type="submit">
+                <Button className="login-submit h-11 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white shadow-sm hover:bg-blue-800 disabled:bg-slate-400" disabled={loading} type="submit">
                   {loading ? tr("Вход…") : tr("Войти")}
                 </Button>
               </form>

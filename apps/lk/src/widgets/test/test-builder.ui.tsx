@@ -433,7 +433,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
   return <Card className="w-full border-0 p-0 shadow-none ring-0">
     <form className="space-y-6 p-4 sm:p-6" onSubmit={submit}>
       <header className="flex items-start justify-between gap-3">
-        <div><h2 className="m-0 text-lg font-semibold text-slate-900">{cloning ? tr("Копирование банка") : initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новый тест текущего контроля") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
+        <div><h2 className="m-0 text-xl font-semibold text-slate-900">{cloning ? tr("Копирование банка") : initialTest ? tr("Редактирование теста") : category.type === TestType.CURRENT ? tr("Новое тестирование") : tr`Новый экзаменационный тест · ${tr(testCategoryTitle(category.type))}`}</h2></div>
         <Button aria-label={tr("Закрыть редактор")} className="shrink-0 gap-2" type="button" variant="outline" onClick={cancel}><ArrowLeft aria-hidden="true" className="size-4" />{tr("Назад")}</Button>
       </header>
       <TestingSteps steps={["Основные сведения", "Разделы и вопросы", "Структура и сохранение"]} current={step} />
@@ -454,7 +454,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
         {!isGia && <Field label={tr("Дисциплина")}><select className={inputClass} required disabled={faculty === "" || course === ""} value={subject} onChange={(event) => setSubject(event.target.value)}><option value="">{faculty === "" ? tr("Сначала выберите факультет") : course === "" ? tr("Сначала выберите курс") : tr("Выберите дисциплину")}</option>{disciplineOptions.map((value) => <option key={value} value={value}>{tr(value)}</option>)}</select></Field>}
       </div>
       <section className="space-y-4 border-t border-slate-100 pt-5">
-        <header><h3 className="m-0 text-sm font-semibold text-slate-800">{tr("Пороги оценок")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Минимальный процент правильных ответов для каждой оценки.")}</p></header>
+        <header><h3 className="m-0 text-lg font-semibold text-slate-800">{tr("Пороги оценок")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Минимальный процент правильных ответов для каждой оценки.")}</p></header>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field label={tr("Отлично, от %")}><input className={inputClass} type="number" min={1} max={100} required value={excellentFromPercent} onChange={(event) => setExcellentFromPercent(Number(event.target.value))} /></Field>
           <Field label={tr("Хорошо, от %")}><input className={inputClass} type="number" min={1} max={100} required value={goodFromPercent} onChange={(event) => setGoodFromPercent(Number(event.target.value))} /></Field>
@@ -468,7 +468,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
       <section className="space-y-4" aria-label={activeSection ? tr`Вопросы раздела ${activeSectionTitle}` : tr("Разделы теста")}>
         {!activeSection ? <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 className="m-0 text-sm font-semibold text-slate-800">{category.type === TestType.GIA ? tr("Структура ГИА") : tr("Разделы теста")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Откройте раздел, чтобы добавить в него вопросы и ответы.")}</p></div>
+            <div><h3 className="m-0 text-lg font-semibold text-slate-800">{category.type === TestType.GIA ? tr("Структура ГИА") : tr("Разделы теста")}</h3><p className="mb-0 mt-1 text-xs text-slate-500">{tr("Откройте раздел, чтобы добавить в него вопросы и ответы.")}</p></div>
             <div className="flex flex-wrap gap-2">
               <Button className="h-9" type="button" variant="outline" onClick={() => setCopyDialogOpen(true)}><Copy className="size-4" />{tr("Копировать из банка")}</Button>
               <Button className="h-9" type="button" variant="outline" onClick={addSection}><Plus className="size-4" />{tr("Добавить раздел")}</Button>
@@ -496,10 +496,10 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
           {sectionError && <p className="m-0 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{tr(sectionError)}</p>}
         </> : <div className="space-y-4">
           <header className="flex flex-wrap items-end gap-3">
-            <Button className="h-10 shrink-0 gap-2 px-3 text-sm" type="button" variant="outline" onClick={() => setActiveSectionId(null)}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>
+            <Button className="h-10 shrink-0 gap-2 px-3 text-base" type="button" variant="outline" onClick={() => setActiveSectionId(null)}><ChevronLeft aria-hidden="true" className="size-4" />{tr("К разделам")}</Button>
             <div className="min-w-[220px] flex-1 space-y-1">
-              <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>{tr("Название раздела")}</span><span className="shrink-0 text-[11px] font-normal text-slate-500">{tr(questionCountTitle(activeSectionQuestions.length))}</span></label>
-              <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-sm font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} placeholder={tr("Например, Раздел 1")} />
+              <label className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600" htmlFor={`section-title-${activeSection.id}`}><span>{tr("Название раздела")}</span><span className="shrink-0 text-xs font-normal text-slate-500">{tr(questionCountTitle(activeSectionQuestions.length))}</span></label>
+              <input aria-describedby={sectionNameError ? `section-title-error-${activeSection.id}` : undefined} aria-invalid={Boolean(sectionNameError)} className={`${inputClass} h-10 w-full text-base font-semibold`} id={`section-title-${activeSection.id}`} maxLength={120} required value={activeSection.title} onChange={(event) => updateSectionTitle(activeSection.id, event.target.value)} placeholder={tr("Например, Раздел 1")} />
             </div>
             <input ref={sectionImportInputRef} accept=".txt,.docx" className="sr-only" tabIndex={-1} disabled={importBusy} onChange={(event) => void handleImportDocument(event, activeSection.id)} type="file" />
             <div className="flex flex-wrap items-center gap-2">
@@ -524,7 +524,7 @@ export function TestBuilder({ category, initialTest, selection, cloning = false,
       </section>
       </>}
       {step === 2 && <section className="testing-panel space-y-4">
-        <header><h3 className="m-0 text-base font-semibold">{tr("Проверьте структуру теста")}</h3>
+        <header><h3 className="m-0 text-lg font-semibold">{tr("Проверьте структуру теста")}</h3>
           <p className="mb-0 mt-1 testing-help">{title} · {tr(questionCountTitle(questions.length))}</p>
         </header>
         {category.type === TestType.PRE_EXAM && !initialTest?.sectionQuotas.length && <label className="flex items-center gap-3">
@@ -576,7 +576,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
     <Field label={tr("Текст вопроса")}><textarea className={`${inputClass} h-auto min-h-20 resize-y py-2`} required value={question.prompt} onChange={(event) => onUpdateQuestion(question.id, { prompt: event.target.value })} placeholder={tr("Введите текст вопроса")} /></Field>
     <div className="mt-3 space-y-2">
       <label className="block text-xs font-medium text-slate-600">{tr("Фото к вопросу")}</label>
-      <input accept="image/jpeg,image/png,image/gif,image/webp" className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700" disabled={uploadingImage} onChange={async (event) => {
+      <input accept="image/jpeg,image/png,image/gif,image/webp" className="block w-full text-base text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700" disabled={uploadingImage} onChange={async (event) => {
         const input = event.currentTarget;
         const file = input.files?.[0];
         input.value = "";
@@ -587,7 +587,7 @@ const MemoTestQuestionEditor = memo(function TestQuestionEditor({ question, numb
       {question.imageFileIds.length > 0 && <p className="m-0 text-xs text-slate-500">{tr("Сохранено в Files:")} {question.imageFileIds.length} {tr("фото")}</p>}
       {question.imageFileIds.length > 0 && <div className="flex flex-wrap gap-2">{question.imageFileIds.map((id, index) => <div className="relative" key={id.toString()}>{question.imagePreviews[index] ? <img alt={tr`Иллюстрация к вопросу ${number}`} className="h-24 max-w-48 rounded-md border border-slate-200 object-contain" src={question.imagePreviews[index]} /> : <div className="grid h-24 min-w-32 place-items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-xs text-slate-500">{tr("Фото из Files")}</div>}<button aria-label={tr("Удалить фото из вопроса")} className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-white text-slate-600 shadow ring-1 ring-slate-200" onClick={() => onRemoveImage(question.id, index)} type="button"><X className="size-3.5" /></button></div>)}</div>}
       {imageError && <p className="m-0 text-xs text-red-700" role="alert">{tr(imageError)}</p>}
-      <p className="m-0 text-[11px] text-slate-500">{tr("JPEG, PNG, GIF или WebP, до 5 МиБ. Files проверит содержимое изображения.")}</p>
+      <p className="m-0 text-xs text-slate-500">{tr("JPEG, PNG, GIF или WebP, до 5 МиБ. Files проверит содержимое изображения.")}</p>
     </div>
     <fieldset className="mt-4 space-y-2">
       <legend className="sr-only">{tr("Варианты ответа")}</legend>
@@ -680,7 +680,7 @@ function SectionCopyDialog({ banks, onClose, onCopy }: { banks: TestSummary[]; o
   };
   return <dialog ref={dialog} className="m-auto w-[min(36rem,calc(100%-2rem))] rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl backdrop:bg-slate-950/50" onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
     <div className="space-y-4">
-      <h2 className="m-0 text-lg font-semibold">{tr("Копировать из банка")}</h2>
+      <h2 className="m-0 text-xl font-semibold">{tr("Копировать из банка")}</h2>
       <Field label={tr("Поиск по названию")}><input className={inputClass} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("Введите название теста")} /></Field>
       <Field label={tr("Банк тестов")}><select className={inputClass} value={bankId} onChange={(event) => setBankId(event.target.value)}>
         <option value="">{tr("Выберите банк")}</option>

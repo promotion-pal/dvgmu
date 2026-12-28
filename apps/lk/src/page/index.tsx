@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, FileText, KeyRound, LoaderCircle, RefreshCw } from "lucide-react";
 import { Navigate, Outlet, Route, Routes, useParams } from "react-router";
+import { NotificationHistory } from "@/widgets/notifications";
 import { ROUTER } from "@/shared/config/path";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, type ServiceAccessRule } from "@/widgets/session";
 import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
@@ -15,7 +16,7 @@ import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { userPermissionLabel, userRoleLabel } from "@/widgets/users/users.utils";
 import { useFetchState } from "@/shared/lib/fetch-state.fn";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
-import { UserDormitoryBuilding, UserEmployeeStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserDormitoryBuilding, UserEmployeeStatus, UserStatus as MDMUserStatus, UserStudentAbsenceReason, UserStudentAttendanceStatus, UserStudentEducationForm, UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonControlState, CommonEmpty, CommonError, CommonSkeleton } from "@/shared/components/state";
 import { CommonPopover } from "@/shared/components/menu";
 import { CommonModal } from "@/shared/components/modal";
@@ -57,6 +58,7 @@ export function PageRoutes() {
     <Routes>
       <Route path={ROUTER.INDEX} element={<HomeOverviewPage />} />
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
+      <Route path={ROUTER.NOTIFICATIONS} element={<NotificationHistory />} />
       <Route path={ROUTER.USERS} element={<UsersPage />} />
       <Route path={ROUTER.PURCHASE} element={<PurchasePage />} />
       <Route element={<ServiceAccess policy={SERVICE_ACCESS.facilities} deniedTitle="Нет доступа к кабинетам" />}>
@@ -259,13 +261,12 @@ function ProfilePage() {
     student.recordBook || student.group || student.faculty || student.facultyCode || Number(student.course) > 0
     || student.admissionYear > 0 || student.educationForm || student.status || student.dean || student.education.length > 0
   ));
-  const hasEmployeeData = Boolean(employee && (
-    employee.status || employee.appointments.length > 0
-  ));
+  const hasEmployeeData = Boolean(employee);
   const hasDormitoryData = Boolean(dormitory && (
     dormitory.building || dormitory.room
   ));
   const hasProfileData = hasStudentData || hasEmployeeData || hasDormitoryData;
+  const hasLinkedProfile = user?.roles.some((role) => role === UserRole.STUDENT || role === UserRole.EMPLOYEE) ?? false;
 
   const resetPasswordForm = () => {
     setCurrentPassword("");
@@ -317,10 +318,16 @@ function ProfilePage() {
       <Card className="mx-auto w-full max-w-5xl py-0" size="lg">
         <CardHeader className="flex flex-col gap-4 border-b border-slate-100 py-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6 sm:py-6">
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold text-slate-900">Профиль</h1>
-            <CardDescription className="mt-1 break-words">
-              {status === "loading" ? "Загружаю данные…" : user ? `${user.firstName} ${user.lastName}` : "Не удалось загрузить пользователя"}
-            </CardDescription>
+            <div className="flex items-center gap-3">
+              {user && <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-slate-900 text-sm font-semibold text-white">{profileInitials(user.firstName, user.lastName)}</span>}
+              <div className="min-w-0">
+                <h1 className="m-0 text-2xl font-semibold text-slate-900">Профиль</h1>
+                <CardDescription className="mt-1 break-words">
+                  {status === "loading" ? "Загружаю данные…" : user ? `${user.lastName} ${user.firstName} ${user.patronymic ?? ""}`.trim() : "Не удалось загрузить пользователя"}
+                </CardDescription>
+                {user && <div className="mt-2 flex flex-wrap gap-1.5">{user.roles.map((role) => <span key={role} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">{userRoleLabel(role)}</span>)}</div>}
+              </div>
+            </div>
           </div>
           <CardAction className="w-full sm:w-auto">
             <div className="flex min-w-0 items-start justify-between gap-2 sm:justify-end">
@@ -363,8 +370,12 @@ function ProfilePage() {
           </CardAction>
         </CardHeader>
         {user && (
-          <CardContent className="py-5 sm:py-6">
-            <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="space-y-4 py-5 sm:py-6">
+            <div>
+              <h2 className="mb-1 mt-0 text-lg font-semibold text-slate-900">Контактные данные</h2>
+              <p className="m-0 text-sm text-slate-500">Сведения учётной записи, связанные с вашим профилем.</p>
+            </div>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <ProfileField label="Имя" value={user.firstName} />
               <ProfileField label="Фамилия" value={user.lastName} />
               <ProfileField label="Отчество" value={user.patronymic} />
@@ -374,26 +385,35 @@ function ProfilePage() {
                 label="Дата рождения"
                 value={user.birthday ? new Date(Number(user.birthday.seconds) * 1000).toLocaleDateString("ru-RU") : ""}
               />
-              <ProfileField label="UUID" value={user.uuid} />
+              <ProfileField label="Статус учётной записи" value={user.status ? userStatusLabel(user.status) : ""} />
+              <ProfileField label="Дата создания записи" value={formatProfileTimestamp(user.createdAt)} />
+              <ProfileField label="Последнее обновление" value={formatProfileTimestamp(user.updatedAt)} />
             </dl>
           </CardContent>
         )}
         {user && <CardContent className="border-t border-slate-100 py-5 sm:py-6">
-          <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Роли и права доступа</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="mb-4">
+            <h2 className="mb-1 mt-0 text-lg font-semibold text-slate-900">Роли и права доступа</h2>
+            <p className="m-0 text-sm text-slate-500">Какие разделы и действия доступны вашей учётной записи.</p>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
             <ProfileList label="Роли" values={user.roles.map(userRoleLabel)} emptyText="Роли не назначены." />
             <ProfileList label="Итоговые права" values={(user.permission?.permissions ?? []).map(userPermissionLabel)} emptyText="Права не назначены." />
             <ProfileList label="Права, назначенные напрямую" values={(user.permission?.directPermissions ?? []).map(userPermissionLabel)} emptyText="Прямых назначений нет." />
             <ProfileList label="Группы прав" values={(user.permission?.groups ?? []).map((group) => group.name)} emptyText="Группы не назначены." />
           </div>
         </CardContent>}
-        {user && (profileLoading || profileError || hasProfileData) && <CardContent className="border-t border-slate-100 py-5 sm:py-6">
-          <h2 className="mb-4 mt-0 text-lg font-semibold text-slate-900">Учебный профиль</h2>
+        {user && (profileLoading || profileError || hasProfileData || hasLinkedProfile) && <CardContent className="space-y-4 border-t border-slate-100 py-5 sm:py-6">
+          <div>
+            <h2 className="mb-1 mt-0 text-lg font-semibold text-slate-900">Сведения из профиля ДВГМУ</h2>
+            <p className="m-0 text-sm text-slate-500">Данные студента, сотрудника и общежития собраны по типу профиля.</p>
+          </div>
           {profileLoading && <p className="m-0 text-sm text-slate-500" role="status">Загружаю сведения из MDM…</p>}
-          {profileError && <div className="flex flex-wrap items-center gap-3" role="alert"><p className="m-0 text-sm text-red-700">{profileError}</p><Button type="button" size="sm" variant="outline" onClick={() => setProfileReload((value) => value + 1)}>Повторить</Button></div>}
-          {hasStudentData && student && <section className="mt-3 rounded-xl bg-blue-50/70 p-4">
-            <h3 className="mb-3 mt-0 text-sm font-semibold text-blue-950">Данные студента</h3>
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {profileError && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3" role="alert"><p className="m-0 text-sm text-slate-700">{profileError}</p><Button type="button" size="sm" variant="outline" onClick={() => setProfileReload((value) => value + 1)}>Повторить</Button></div>}
+          {hasStudentData && student && <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <h3 className="mb-4 mt-0 text-base font-semibold text-slate-900">Данные студента</h3>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ProfileField label="ID профиля студента" value={student.id.toString()} />
               <ProfileField label="Номер зачётной книжки" value={student.recordBook} />
               <ProfileField label="Учебная группа" value={student.group} />
               <ProfileField label="Факультет" value={student.faculty || (student.facultyCode ? `Код ${student.facultyCode}` : "")} />
@@ -402,34 +422,64 @@ function ProfilePage() {
               <ProfileField label="Форма обучения" value={student.educationForm ? educationFormLabel(student.educationForm) : ""} />
               <ProfileField label="Статус обучения" value={student.status ? studentStatusLabel(student.status) : ""} />
               <ProfileField label="Декан" value={student.dean} />
-              <ProfileField label="Записей об обучении" value={student.education.length ? String(student.education.length) : ""} />
+              <ProfileField label="Профиль создан" value={formatProfileTimestamp(student.createdAt)} />
+              <ProfileField label="Профиль обновлён" value={formatProfileTimestamp(student.updatedAt)} />
             </dl>
             {student.education.length > 0 && <div className="mt-4 space-y-2">
-              <h4 className="mb-0 mt-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Дисциплины и успеваемость</h4>
-              {student.education.map((record, index) => <div className="grid gap-1 rounded-lg bg-white px-3 py-2 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] sm:items-center" key={`${record.subject}-${record.semester}-${index}`}>
-                <span className="font-medium text-slate-800">{record.subject || "Дисциплина не указана"}</span>
-                <span className="text-slate-500">{[record.teacher, record.semester].filter(Boolean).join(" · ") || "Преподаватель и семестр не указаны"}</span>
-                <span className="font-medium text-slate-700">{record.grade ? `Оценка: ${record.grade}` : "Без оценки"}</span>
-              </div>)}
+              <h4 className="mb-3 mt-0 text-sm font-semibold text-slate-700">Дисциплины и успеваемость · {student.education.length}</h4>
+              <div className="space-y-2">
+                {student.education.map((record, index) => <article className="rounded-lg border border-slate-200 bg-slate-50 p-3" key={`${record.subject}-${record.semester}-${index}`}>
+                  <h5 className="m-0 text-sm font-semibold text-slate-800">{record.subject || `Дисциплина ${index + 1}`}</h5>
+                  <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <ProfileField label="Преподаватель" value={record.teacher} />
+                    <ProfileField label="Семестр" value={record.semester} />
+                    <ProfileField label="Дата занятия" value={formatProfileTimestamp(record.lessonDate)} />
+                    <ProfileField label="Оценка" value={record.grade ? String(record.grade) : ""} />
+                    <ProfileField label="Посещение" value={attendanceLabel(record.attendance)} />
+                    <ProfileField label="Причина отсутствия" value={absenceReasonLabel(record.absenceReason)} />
+                    <ProfileField label="Примечание" value={record.note} />
+                  </dl>
+                </article>)}
+              </div>
             </div>}
           </section>}
-          {hasEmployeeData && employee && <section className="mt-3 rounded-xl bg-violet-50/70 p-4">
-            <h3 className="mb-3 mt-0 text-sm font-semibold text-violet-950">Данные сотрудника</h3>
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-              <ProfileField label="Статус" value={employee.status ? employee.status === UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE ? "Работает" : String(UserEmployeeStatus[employee.status] ?? "").replace(/^USER_PRESENCE_STATUS_/, "") : ""} />
-              <ProfileField label="Назначений" value={employee.appointments.length ? String(employee.appointments.length) : ""} />
+          {hasEmployeeData && employee && <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="m-0 text-base font-semibold text-slate-900">Данные сотрудника</h3>
+              <span className="text-sm text-slate-500">Назначений: {employee.appointments.length}</span>
+            </div>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <ProfileField label="ID профиля сотрудника" value={employee.id.toString()} />
+              <ProfileField label="Статус сотрудника" value={employee.status ? employeeStatusLabel(employee.status) : ""} />
+              <ProfileField label="Профиль создан" value={formatProfileTimestamp(employee.createdAt)} />
+              <ProfileField label="Профиль обновлён" value={formatProfileTimestamp(employee.updatedAt)} />
             </dl>
+            {employee.appointments.length > 0 ? <div className="mt-4 space-y-3">
+              <h4 className="mb-0 mt-0 text-sm font-semibold text-slate-700">Должности и занятость</h4>
+              {employee.appointments.map((appointment, index) => <article key={appointment.id.toString()} className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                <h5 className="m-0 text-sm font-semibold text-slate-900">Назначение {index + 1}</h5>
+                <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <ProfileField label="Статус занятости" value={appointment.employmentStatus} />
+                  <ProfileField label="Нагрузка" value={appointment.workload > 0 ? formatWorkload(appointment.workload) : "Не указана"} />
+                  <ProfileField label="ID должности" value={appointment.positionId ? appointment.positionId.toString() : ""} />
+                  <ProfileField label="Сведения из кадрового источника" value={appointment.sourceDetails} />
+                </dl>
+              </article>)}
+            </div> : <p className="mb-0 mt-4 text-sm text-slate-500">Назначения сотрудника пока не указаны.</p>}
           </section>}
-          {hasDormitoryData && dormitory && <section className="mt-3 rounded-xl bg-emerald-50/70 p-4">
-            <h3 className="mb-3 mt-0 text-sm font-semibold text-emerald-950">Проживание в общежитии</h3>
-            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+          {hasDormitoryData && dormitory && <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            <h3 className="mb-4 mt-0 text-base font-semibold text-slate-900">Проживание в общежитии</h3>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ProfileField label="ID профиля проживания" value={dormitory.id.toString()} />
               <ProfileField label="Общежитие" value={dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_2 ? "Общежитие № 2" : dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_3 ? "Общежитие № 3" : dormitory.building === UserDormitoryBuilding.USER_DORMITORY_BUILDING_4 ? "Общежитие № 4" : ""} />
               <ProfileField label="Комната" value={dormitory.room} />
+              <ProfileField label="Профиль создан" value={formatProfileTimestamp(dormitory.createdAt)} />
+              <ProfileField label="Профиль обновлён" value={formatProfileTimestamp(dormitory.updatedAt)} />
             </dl>
           </section>}
+          {!profileLoading && !profileError && !hasProfileData && <p className="m-0 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">Связанные сведения студента или сотрудника пока не добавлены.</p>}
         </CardContent>}
-        {status === "error" && <CardContent><p className="text-sm text-red-700" role="alert">Не удалось загрузить данные пользователя.</p></CardContent>}
+        {status === "error" && <CardContent><p className="m-0 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="alert">Не удалось загрузить данные пользователя.</p></CardContent>}
       </Card>
       <CommonModal
         open={passwordDialogOpen}
@@ -442,7 +492,7 @@ function ProfilePage() {
           <PasswordField label="Текущий пароль" autoComplete="current-password" value={currentPassword} visible={visiblePasswords.current} onChange={(value) => setCurrentPassword(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, current: !state.current }))} />
           <PasswordField label="Новый пароль" autoComplete="new-password" value={newPassword} visible={visiblePasswords.next} onChange={(value) => setNewPassword(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, next: !state.next }))} minLength={8} />
           <PasswordField label="Повтор нового пароля" autoComplete="new-password" value={passwordConfirmation} visible={visiblePasswords.confirmation} onChange={(value) => setPasswordConfirmation(value)} onToggle={() => setVisiblePasswords((state) => ({ ...state, confirmation: !state.confirmation }))} minLength={8} />
-          {passwordMessage && <p className={`m-0 text-sm ${passwordMessage === "Пароль изменён." ? "text-emerald-700" : "text-red-700"}`} role="status">{passwordMessage}</p>}
+          {passwordMessage && <p className="m-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700" role="status">{passwordMessage}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <Button type="button" variant="outline" onClick={() => setPasswordDialogOpen(false)}>Отмена</Button>
             <Button type="submit" disabled={passwordSaving || newPassword.length < 8}>{passwordSaving ? "Сохраняю…" : "Сохранить пароль"}</Button>
@@ -456,22 +506,79 @@ function ProfilePage() {
 function ProfileField({ label, value }: { label: string; value?: string | null }) {
   if (!value?.trim()) return null;
   return (
-    <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="mt-1 break-all text-sm font-medium text-slate-800">{value}</dd>
+    <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-medium leading-5 text-slate-800">{value}</dd>
     </div>
   );
 }
 
 function ProfileList({ label, values, emptyText }: { label: string; values: string[]; emptyText: string }) {
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4">
-      <h3 className="m-0 text-sm font-semibold text-slate-800">{label}</h3>
+    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
+      <h3 className="m-0 text-base font-semibold text-slate-800">{label}</h3>
       {values.length > 0 ? <ul className="mt-3 flex list-none flex-wrap gap-2 p-0">
-        {values.map((value, index) => <li className="max-w-full break-words rounded-lg bg-white px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200" key={`${value}-${index}`}>{value}</li>)}
+        {values.map((value, index) => <li className="max-w-full break-words rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 ring-1 ring-slate-200" key={`${value}-${index}`}>{value}</li>)}
       </ul> : <p className="mb-0 mt-2 text-sm text-slate-500">{emptyText}</p>}
     </section>
   );
+}
+
+function formatProfileTimestamp(timestamp?: { seconds: bigint }) {
+  if (!timestamp) return "";
+  const date = new Date(Number(timestamp.seconds) * 1000);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("ru-RU");
+}
+
+function profileInitials(firstName: string, lastName: string) {
+  return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toLocaleUpperCase("ru") || "ДВ";
+}
+
+function formatWorkload(value: number) {
+  const formatted = value.toLocaleString("ru-RU");
+  if (!Number.isInteger(value)) return `${formatted} ставки`;
+  const lastTwoDigits = Math.abs(value) % 100;
+  const lastDigit = Math.abs(value) % 10;
+  const unit = lastTwoDigits >= 11 && lastTwoDigits <= 14 ? "ставок" : lastDigit === 1 ? "ставка" : lastDigit >= 2 && lastDigit <= 4 ? "ставки" : "ставок";
+  return `${formatted} ${unit}`;
+}
+
+function userStatusLabel(status: MDMUserStatus) {
+  return ({
+    [MDMUserStatus.ACTIVE]: "Активна",
+    [MDMUserStatus.INACTIVE]: "Неактивна",
+  } as Partial<Record<MDMUserStatus, string>>)[status] ?? "Не указан";
+}
+
+function employeeStatusLabel(status: UserEmployeeStatus) {
+  return ({
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_AVAILABLE]: "Работает",
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_VACATION]: "В отпуске",
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_SICK_LEAVE]: "На больничном",
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_PARENTAL_LEAVE]: "В отпуске по уходу за ребёнком",
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_OUT_OF_OFFICE]: "Отсутствует",
+    [UserEmployeeStatus.USER_PRESENCE_STATUS_BUSINESS_TRIP]: "В командировке",
+  } as Partial<Record<UserEmployeeStatus, string>>)[status] ?? "Не указан";
+}
+
+function attendanceLabel(status?: UserStudentAttendanceStatus) {
+  return ({
+    [UserStudentAttendanceStatus.PRESENT]: "Присутствовал",
+    [UserStudentAttendanceStatus.ABSENT]: "Отсутствовал",
+    [UserStudentAttendanceStatus.EXCUSED]: "Отсутствие подтверждено",
+    [UserStudentAttendanceStatus.LATE]: "Опоздал",
+  } as Partial<Record<UserStudentAttendanceStatus, string>>)[status ?? UserStudentAttendanceStatus.UNSPECIFIED] ?? "";
+}
+
+function absenceReasonLabel(reason?: UserStudentAbsenceReason) {
+  return ({
+    [UserStudentAbsenceReason.ILLNESS]: "Болезнь",
+    [UserStudentAbsenceReason.FAMILY]: "Семейные обстоятельства",
+    [UserStudentAbsenceReason.UNIVERSITY_EVENT]: "Мероприятие университета",
+    [UserStudentAbsenceReason.TRANSPORT]: "Транспортные обстоятельства",
+    [UserStudentAbsenceReason.UNEXCUSED]: "Без уважительной причины",
+    [UserStudentAbsenceReason.OTHER]: "Другая причина",
+  } as Partial<Record<UserStudentAbsenceReason, string>>)[reason ?? UserStudentAbsenceReason.UNSPECIFIED] ?? "";
 }
 
 function PasswordField({
@@ -496,7 +603,7 @@ function PasswordField({
       <span>{label}</span>
       <span className="relative block">
         <input
-          className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 pr-11 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           value={value}
