@@ -65,6 +65,18 @@ func (s *Server) publish(ctx context.Context, source, body string, m *pb.Publish
 	if err != nil {
 		return 0, err
 	}
+	if source == "certificates" {
+		// Refusal is terminal, even if a delayed reminder has a later due date.
+		_, err = tx.ExecContext(ctx, `UPDATE notification_deliveries d SET status='cancelled',last_error=NULL
+ FROM inbox i JOIN inbox refused USING(recipient,source,target_id)
+ WHERE d.inbox_id=i.id AND d.status='pending'
+ AND i.recipient=$1 AND i.source='certificates' AND i.target_id=$2
+ AND i.kind IN ($3,$4) AND refused.kind=$5`, m.RecipientUuid, m.TargetId,
+			pb.InboxKind_INBOX_KIND_CERTIFICATE_READY, pb.InboxKind_INBOX_KIND_CERTIFICATE_REMINDER, pb.InboxKind_INBOX_KIND_CERTIFICATE_REFUSED)
+		if err != nil {
+			return 0, err
+		}
+	}
 	return id, tx.Commit()
 }
 
