@@ -24,12 +24,8 @@ type HomeSection = {
 };
 type SidebarPanel = SidebarPanelRequest | null;
 
-const temporarilyHidden = new Set([
+const temporarilyHidden = new Set<string>([
   ROUTER.PURCHASE,
-  ROUTER.EXAM_TEST,
-  ROUTER.EXAM_ACCESS,
-  `${ROUTER.TESTING}?category=gia`,
-  `${ROUTER.EXAM_ACCESS}?category=gia`,
   ROUTER.DORMITORY,
   ROUTER.DEAN_CERTIFICATES,
   ROUTER.DEAN_STUDENTS,
@@ -83,6 +79,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.facilities)) {
       sections.push({ title: "Кабинеты", description: "Справочник помещений и корпусов", href: ROUTER.FACILITIES, icon: Building2, group: "Инфраструктура" });
+      sections.push({ title: "Инфраструктура", description: "Карта помещений и макет корпуса", href: ROUTER.FACILITIES_MAP, icon: Building2, group: "Инфраструктура" });
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.inventory)) {
       sections.push({ title: "Инвентаризация", description: "Учёт объектов по кабинетам", href: ROUTER.INVENTORY, icon: PackageCheck, group: "Инфраструктура" });
@@ -132,8 +129,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
       sections.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href, icon: CheckSquare, group: "Обучение" });
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.testingExam)) {
-      sections.push({ title: "Экзамены", description: "Подготовка и прохождение экзаменационных тестов", href: isStudent ? ROUTER.EXAM_ACCESS : ROUTER.EXAM_TEST, icon: GraduationCap, group: "Обучение" });
-      sections.push({ title: "ГИА", description: "Государственная итоговая аттестация", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=gia` : `${ROUTER.TESTING}?category=gia`, icon: CheckSquare, group: "Обучение" });
+      sections.push({ title: "Предэкзаменационное тестирование", description: "Подготовка к экзаменам и прохождение тестов", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=exam` : ROUTER.EXAM_TEST, icon: GraduationCap, group: "Обучение" });
     }
     if (hasServiceAccess(user, SERVICE_ACCESS.dormitory)) {
       sections.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Grid2X2, group: "Общежитие" });

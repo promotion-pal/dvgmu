@@ -29,6 +29,7 @@ import HomeOverviewPage from "./home-overview.page";
 import { TaskAccessGate, TaskAccessProvider } from "@/features/tasks/TaskAccessProvider";
 import FacilitiesPage from "./facilities.page";
 import InventoryPage from "./inventory.page";
+import InfrastructurePage from "./infrastructure.page";
 import { QuickTaskDraftProvider } from "@/features/tasks/quick-task-request";
 import "./tasks/tasks-theme.css";
 const SchedulaPage = lazy(() => import("./schedula.page").then(({ SchedulaPage: page }) => ({ default: page })));
@@ -57,6 +58,7 @@ export function PageRoutes() {
       <Route path={ROUTER.PURCHASE} element={<PurchasePage />} />
       <Route element={<ServiceAccess policy={SERVICE_ACCESS.facilities} deniedTitle="Нет доступа к кабинетам" />}>
         <Route path={ROUTER.FACILITIES} element={<FacilitiesPage />} />
+        <Route path={ROUTER.FACILITIES_MAP} element={<InfrastructurePage />} />
       </Route>
       <Route element={<ServiceAccess policy={SERVICE_ACCESS.inventory} deniedTitle="Нет доступа к инвентаризации" />}>
         <Route path={ROUTER.INVENTORY} element={<InventoryPage />} />

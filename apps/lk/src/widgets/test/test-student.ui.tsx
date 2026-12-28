@@ -1,5 +1,4 @@
 import { installAttemptGuard, watchAttemptFocus } from "./attempt-guard";
-import { isExamTestType } from "./testing.utils";
 import { bytesToDataURL } from "./testing.utils";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowLeft, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
@@ -36,17 +35,14 @@ export function StudentSessions({ category, sessions, historySessions = sessions
     if (!session) return false;
     if (session.type === TestType.PRE_EXAM) return includePreExam && (category === "all" || category === "exam");
     if (category === "current") return session.type === TestType.CURRENT;
-    if (category === "gia") return session.type === TestType.GIA;
-    if (category === "exam") return session.type === TestType.EXAM;
-    return isExamTestType(session.type);
+    if (category === "exam") return false;
+    return session.type === TestType.CURRENT;
   });
   const available = visible.filter((item) => studentSessionShouldDisplay(item, now));
   const completedCurrent = historySessions.filter((item) => item.session?.type === TestType.CURRENT && item.attemptStatus === AttemptStatus.COMPLETED).sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
   const completed = category === "current" || category === "all" ? completedCurrent : [];
   const current = available.filter((item) => item.session?.type === TestType.CURRENT);
-  const exam = available.filter((item) => item.session?.type === TestType.EXAM);
   const preExam = available.filter((item) => item.session?.type === TestType.PRE_EXAM);
-  const gia = available.filter((item) => isExamTestType(item.session?.type) && item.session.type === TestType.GIA);
   const historyTitle = category === "current" ? t("currentHistory") : category === "gia" ? t("giaHistory") : category === "exam" ? t("examHistory") : t("allHistory");
   const historyDescription = category === "current" ? t("finishedCurrent") : category === "gia" ? t("finishedGia") : category === "exam" ? t("finishedExams") : t("finishedExamsAndGia");
   const emptyHistoryDescription = category === "current" ? t("noFinishedCurrent") : category === "gia" ? t("noFinishedGia") : t("noFinishedExams");
@@ -61,8 +57,6 @@ export function StudentSessions({ category, sessions, historySessions = sessions
     </section> : <>
       {completedCurrent.length > 0 && (category === "current" || category === "all") && <StudentExamOverview title={t("myCurrentResults")} description={t("finishedCurrent")} sessions={completedCurrent} onViewHistory={() => setShowFullHistory(true)} />}
       {available.length === 0 && completed.length === 0 ? <EmptyPanel title={t("noAvailable")} description={emptyDescription} /> : <>
-        {gia.length > 0 && <StudentSessionGroup title={t("gia")} sessions={gia} busy={busy} now={now} onStart={requestStart} />}
-        {exam.length > 0 && <StudentSessionGroup title={t("exams")} sessions={exam} busy={busy} now={now} onStart={requestStart} />}
         {preExam.length > 0 && <StudentSessionGroup title={tr("Предэкзаменационное тестирование")} sessions={preExam} busy={busy} now={now} onStart={requestStart} />}
         {current.length > 0 && <StudentSessionGroup title={t("current")} sessions={current} busy={busy} now={now} onStart={requestStart} />}
       </>}

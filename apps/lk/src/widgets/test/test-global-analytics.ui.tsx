@@ -28,6 +28,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
   const [error, setError] = useState("");
 
   const matchingSessions = useMemo(() => sessions.filter((session) => {
+    if (session.type !== TestType.CURRENT && session.type !== TestType.PRE_EXAM) return false;
     if (filters.type !== "all" && session.type !== filters.type) return false;
     const date = sessionDate(session);
     if (!date) return !filters.from && !filters.to;
@@ -117,7 +118,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
       <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={applyFilters}>
         <label className="block text-sm font-medium text-slate-600">{tr("Вид теста")}
           <select className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800" value={draft.type} onChange={(event) => setDraft((current) => ({ ...current, type: event.target.value === "all" ? "all" : Number(event.target.value) as TestType }))}>
-            <option value="all">{tr("Все виды")}</option><option value={TestType.CURRENT}>{tr(testCategoryTitle(TestType.CURRENT))}</option><option value={TestType.EXAM}>{tr(testCategoryTitle(TestType.EXAM))}</option><option value={TestType.PRE_EXAM}>{tr(testCategoryTitle(TestType.PRE_EXAM))}</option><option value={TestType.GIA}>{tr(testCategoryTitle(TestType.GIA))}</option>
+            <option value="all">{tr("Все доступные виды")}</option><option value={TestType.CURRENT}>{tr(testCategoryTitle(TestType.CURRENT))}</option><option value={TestType.PRE_EXAM}>{tr(testCategoryTitle(TestType.PRE_EXAM))}</option>
           </select>
         </label>
         <label className="block text-sm font-medium text-slate-600">{tr("С даты")}

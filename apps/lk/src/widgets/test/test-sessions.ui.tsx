@@ -359,9 +359,8 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
   const [pageState, setPageState] = useState({ key: "", page: 1 });
   const categorySessions = sessions.filter((session) => {
     if (category === "current") return session.type === TestType.CURRENT;
-    if (category === "gia") return session.type === TestType.GIA;
-    if (category === "exam") return session.type === TestType.PRE_EXAM || session.type === TestType.EXAM;
-    return !isExamTestType(session.type) || session.type !== TestType.GIA;
+    if (category === "exam") return session.type === TestType.PRE_EXAM;
+    return session.type === TestType.CURRENT || session.type === TestType.PRE_EXAM;
   });
   const filteredSessions = categorySessions.filter((session) =>
     (facultyFilter === "all" || String(session.faculty) === facultyFilter) &&
@@ -383,17 +382,12 @@ export function ManagerSessions({ category, sessions, busy, onClose, onStatistic
   };
   const activeFilterCount = Number(facultyFilter !== "all") + Number(courseFilter !== "all") + Number(datePreset !== "all" || Boolean(dateFrom || dateTo)) + Number(createdSort !== "newest");
   const hasAnyFilters = activeFilterCount > 0 || Boolean(query.trim());
-  const focusedExamSection = category === "gia";
   const dateGroups = groupSessionsByDate(sessionsToRender, createdSort);
 
   return <div className="space-y-5" aria-label={tr("Выданные сессии")}>
       <section aria-label={tr("Открытый раздел сессий")} className="space-y-4">
-        <div className={focusedExamSection ? "space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" : "space-y-2"}>
-        {focusedExamSection && <header>
-          <h2 className="m-0 flex items-center gap-2 text-base font-semibold text-slate-900"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-violet-500" />{tr("ГИА")}</h2>
-          <p className="mb-0 mt-1 text-sm text-slate-500">{tr("Сессии государственной итоговой аттестации.")}</p>
-        </header>}
-      <section aria-label={tr("Фильтры сессий")} className={focusedExamSection ? "space-y-4 border-t border-slate-100 pt-4" : "space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"}>
+        <div className="space-y-2">
+      <section aria-label={tr("Фильтры сессий")} className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-0 flex-1 basis-52 space-y-1.5 text-sm font-medium text-slate-600">{tr("Поиск по названию")}
             <input className={inputClass} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={tr("Введите название теста")} />

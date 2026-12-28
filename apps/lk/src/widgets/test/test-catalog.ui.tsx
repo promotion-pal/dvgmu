@@ -42,13 +42,11 @@ export function TestCatalog({ tests, assignedTestIds, category, onIssue, onView,
   const access = useCommonAccess();
   const canManageCurrent = access.hasPermission(UserPermission.TEST_MANAGE) || access.hasPermission(UserPermission.TEST_CURRENT_MANAGE);
   const canManageExam = access.hasPermission(UserPermission.TEST_MANAGE) || access.hasPermission(UserPermission.TEST_EXAM_MANAGE);
-  const showGiaBanks = canManageExam && (category === "all" || category === "gia");
   const showCurrent = canManageCurrent && (category === "all" || category === "current");
-  const showExam = canManageExam && (category === "all" || category === "exam");
+  const showPreExam = canManageExam && (category === "all" || category === "exam");
   const availableTests = tests.filter((test) =>
-    (showGiaBanks && test.type === TestType.GIA && test.variantSourceTestId === 0n) ||
     (showCurrent && test.type === TestType.CURRENT) ||
-    (showExam && (test.type === TestType.PRE_EXAM || test.type === TestType.EXAM))
+    (showPreExam && test.type === TestType.PRE_EXAM)
   );
   const [selection, setSelection] = useState<{ category: CatalogCategory; faculty: UserStudentFaculty | null; course: UserStudentCourse | null }>({ category, faculty: null, course: null });
   const faculty = selection.category === category ? selection.faculty : null;
@@ -62,8 +60,6 @@ export function TestCatalog({ tests, assignedTestIds, category, onIssue, onView,
   const courseTests = faculty === null || course === null ? [] : facultyTests.filter((test) => test.course === course);
   const currentTests = courseTests.filter((test) => test.type === TestType.CURRENT);
   const preExamTests = courseTests.filter((test) => test.type === TestType.PRE_EXAM);
-  const legacyExamTests = courseTests.filter((test) => test.type === TestType.EXAM);
-  const giaBanks = courseTests.filter((test) => test.type === TestType.GIA && test.variantSourceTestId === 0n);
   const selectFaculty = (value: UserStudentFaculty) => setSelection({ category, faculty: value, course: null });
   const selectCourse = (value: UserStudentCourse) => setSelection({ category, faculty, course: value });
   const goBack = () => setSelection((current) => current.category !== category ? { category, faculty: null, course: null }
@@ -73,7 +69,7 @@ export function TestCatalog({ tests, assignedTestIds, category, onIssue, onView,
   const testsForFaculty = (value: UserStudentFaculty) => availableTests.filter((test) => test.faculty === value);
   const testsForCourse = (value: UserStudentCourse) => facultyTests.filter((test) => test.course === value);
 
-  if (!showCurrent && !showExam && !showGiaBanks) return <EmptyPanel title={tr("Нет доступа к разделу")} description={tr("Для этого раздела тестирования не назначено право доступа.")} />;
+  if (!showCurrent && !showPreExam) return <EmptyPanel title={tr("Нет доступа к разделу")} description={tr("Для этого раздела тестирования не назначено право доступа.")} />;
   return <div aria-label={tr("Банк тестов")} className="space-y-6">
     {faculty === null ? <section className="space-y-5">
       <h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Выберите факультет")}</h2>
@@ -85,10 +81,8 @@ export function TestCatalog({ tests, assignedTestIds, category, onIssue, onView,
         : <EmptyPanel title={tr("Для факультета нет тестов")} description={tr("Выберите другой факультет или создайте тест для этого факультета.")} />}
     </section> : <section className="space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Тесты курса")} · {tr(educationCourseTitle(course))}</h2><p className="m-0 mt-1 text-sm text-slate-500">{tr(educationFacultyOptionLabels[faculty] ?? String(faculty))} · {tr(courseTests.length + (courseTests.length === 1 ? " тест" : " тестов"))}</p></div><Button type="button" variant="outline" onClick={goBack}><ArrowLeft aria-hidden="true" className="size-4" />{tr("К курсам")}</Button></header>
-      {giaBanks.length > 0 && <TestGroup showHeader={false} title={tr("Банк вопросов ГИА")} tests={giaBanks} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} onConfigureStructure={onConfigureStructure} onClone={onClone} />}
       {currentTests.length > 0 && <TestGroup showHeader={false} title={tr("Текущий контроль")} description={tr("Самостоятельное тестирование или прохождение под контролем преподавателя.")} tests={currentTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
       {preExamTests.length > 0 && <TestGroup showHeader={false} title={tr("Предэкзаменационное тестирование")} tests={preExamTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
-      {legacyExamTests.length > 0 && <TestGroup showHeader={false} title={tr("Экзаменационные тесты")} tests={legacyExamTests} onConfigureStructure={onConfigureStructure} onClone={onClone} onIssue={onIssue} onView={onView} onEdit={onEdit} onArchive={onArchive} assignedTestIds={assignedTestIds} />}
       {courseTests.length === 0 && <EmptyPanel title={tr("В этом курсе тестов пока нет")} description={tr("Выберите другой курс или создайте тест для этого курса.")} />}
     </section>}
   </div>;
@@ -194,7 +188,7 @@ export function ArchiveManager({ tests, sessions, busy, onRestoreTest, onRestore
         <label className="min-w-0 space-y-1.5 text-xs font-medium text-slate-600">{tr("Тип теста")}
           <select className={`${inputClass} h-9 !w-56 px-2.5 text-xs`} value={type} onChange={(event) => resetPage(() => setType(event.target.value))}>
             <option value="all">{tr("Все типы")}</option>
-            {[TestType.CURRENT, TestType.EXAM, TestType.PRE_EXAM, TestType.GIA].map((value) => <option key={value} value={value}>{tr(testCategoryTitle(value))}</option>)}
+            {[TestType.CURRENT, TestType.PRE_EXAM].map((value) => <option key={value} value={value}>{tr(testCategoryTitle(value))}</option>)}
           </select>
         </label>
         {!isTests && <>

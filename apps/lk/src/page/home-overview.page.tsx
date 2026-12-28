@@ -114,6 +114,7 @@ export default function HomeOverviewPage() {
     }
     if (canViewFacilities) {
       result.push({ title: "Кабинеты", description: "Справочник помещений и корпусов", href: ROUTER.FACILITIES, icon: Building2, color: "#2563eb" });
+      result.push({ title: "Инфраструктура", description: "Карта помещений и макет корпуса", href: ROUTER.FACILITIES_MAP, icon: Building2, color: "#1d4ed8" });
     }
     if (canViewInventory) {
       result.push({ title: "Инвентаризация", description: "Учёт объектов по помещениям", href: ROUTER.INVENTORY, icon: PackageCheck, color: "#7c3aed" });
@@ -148,7 +149,7 @@ export default function HomeOverviewPage() {
     const section = sectionsByHref.get(href);
     return section ? [section] : [];
   });
-  const infrastructureSections = sections.filter(({ href }) => href === ROUTER.FACILITIES || href === ROUTER.INVENTORY);
+  const infrastructureSections = sections.filter(({ href }) => href === ROUTER.FACILITIES_MAP || href === ROUTER.FACILITIES || href === ROUTER.INVENTORY);
   const currentTestingHref = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
   const preferredQuickLinks = isStudent
     ? [ROUTER.SCHEDULA, ROUTER.MY_DOCUMENT_REQUESTS, currentTestingHref, ROUTER.DOCUMENTS]
