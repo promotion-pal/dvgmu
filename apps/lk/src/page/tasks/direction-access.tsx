@@ -86,7 +86,7 @@ function AccessList({
   const inDirection = (g: {role:string;scope:string}) => g.role === "view" ? queueCodes.has(g.scope) : g.scope === scope;
   for (const g of details.groups) {
     if (!g.groupId || !inDirection(g)) continue;
-    if (g.role !== "view") ids.add(g.groupId);
+    ids.add(g.groupId);
     if (!byGroup.has(g.groupId)) byGroup.set(g.groupId, []);
     byGroup.get(g.groupId)!.push(g);
   }
@@ -184,6 +184,11 @@ function AccessList({
                         </div>
                       );
                     })}
+                    {!!direct.filter((grant) => grant.role === "view").length && (
+                      <Badge variant="outline">
+                        Очереди: {direct.filter((grant) => grant.role === "view").length}
+                      </Badge>
+                    )}
                   </div>
                   <Button
                     variant={open ? "secondary" : "outline"}

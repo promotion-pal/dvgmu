@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Switch } from "@/shared/ui/switch";
 
 import { groupAccessUrl, type Grant } from "./use-group-directory";
 
@@ -51,17 +52,39 @@ export function AccessEditor({
   const stale =
     grants.length !== original.size ||
     grants.some((g) => original.get(key(g))?.grantedAt !== g.grantedAt || !original.has(key(g)));
-  const noRole = ![...selected].some((k) => !k.startsWith("view:"));
-  const onlyQueues = noRole && adding && !removing.length;
+  const activeQueues = queues.filter((queue) => !queue.disabled);
+  const dispatcherKey = key({ role: "assigner", scope: options.find((o) => o.role === "assigner")?.scope ?? "" });
+  const dispatcherEnabled = selected.has(dispatcherKey) && activeQueues.every((queue) => selected.has(key(queue)));
+  const advancedOpen = extra.some((o) => original.has(key(o))) ||
+    (queues.some((o) => original.has(key(o))) && !dispatcherEnabled) ||
+    (selected.has(dispatcherKey) && !dispatcherEnabled);
   function toggle(previous: Set<string>, id: string) {
     const next = new Set(previous);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     return next;
   }
+  function applyRole(role: "assigner" | "executor" | "registrar", enabled: boolean) {
+    const roleOption = options.find((option) => option.role === role);
+    if (!roleOption) return;
+    setSelected((previous) => {
+      const next = new Set(previous);
+      const roleKey = key(roleOption);
+      if (enabled) next.add(roleKey);
+      else next.delete(roleKey);
+      if (role === "assigner") {
+        for (const queue of activeQueues) {
+          const queueKey = key(queue);
+          if (enabled) next.add(queueKey);
+          else next.delete(queueKey);
+        }
+      }
+      return next;
+    });
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || stale || !changes.length || onlyQueues) return;
+    if (busy || stale || !changes.length) return;
     const expires = adding && until ? new Date(until) : null;
     if (expires && !(expires.getTime() > Date.now())) {
       setError("Укажите дату в будущем.");
@@ -167,26 +190,55 @@ export function AccessEditor({
   return (
     <form className="grid min-w-0 gap-4" onSubmit={submit}>
       <fieldset className="grid min-w-0 gap-4" disabled={busy}>
-        <div className="grid min-w-0 items-start gap-3 md:grid-cols-2">
-          <section>
-            <h3 className="mb-1 font-semibold">Роли группы</h3>
-            {options.filter((o) => o.primary).map(row)}
-          </section>
-          <section className="border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-3">
-            <h3 className="font-semibold">Просмотр очередей</h3>
-            <p className="my-1 text-muted-foreground">
-              Выберите очереди, заявки из которых смогут просматривать участники группы.
-            </p>
-            <div className="max-h-60 overflow-y-auto">{queues.map(row)}</div>
-            {!queues.length && <p>Очередей пока нет.</p>}
-          </section>
-        </div>
-        <details
-          className="border-t pt-3"
-          open={extra.some((o) => original.has(key(o))) || undefined}
-        >
+        <section className="grid gap-2">
+          <h3 className="font-semibold">Роль группы</h3>
+          <p className="text-sm text-muted-foreground">
+            Выберите, что участники группы смогут делать с заявками этого направления.
+          </p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {([
+              ["assigner", "Диспетчер", "Видит очереди направления и назначает исполнителей"],
+              ["executor", "Исполнитель", "Может выполнять назначенные ему заявки"],
+              ["registrar", "Регистратор", "Может подать заявку от имени другого сотрудника"],
+            ] as const).map(([role, title, description]) => {
+              const roleOption = options.find((option) => option.role === role);
+              const roleSelected = role === "assigner"
+                ? dispatcherEnabled
+                : !!roleOption && selected.has(key(roleOption));
+              return (
+                <div key={role} className="flex min-h-24 items-start justify-between gap-3 rounded-xl border p-3">
+                  <span>
+                    <span className="block font-medium">{title}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{description}</span>
+                  </span>
+                  <Switch
+                    checked={roleSelected}
+                    disabled={busy || person.disabled || !roleOption}
+                    onCheckedChange={(enabled) => applyRole(role, enabled)}
+                    aria-label={title}
+                    className="mt-0.5"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <details className="border-t pt-3" open={advancedOpen || undefined}>
           <summary className="cursor-pointer font-semibold">Дополнительные права</summary>
-          {extra.map(row)}
+          <div className="grid gap-3 pt-3">
+            <section>
+              <h4 className="mb-1 font-medium">Очереди, которые группа может просматривать</h4>
+              <p className="mb-2 text-sm text-muted-foreground">
+                Роль «Диспетчер» автоматически включает все активные очереди направления. Здесь можно изменить список.
+              </p>
+              <div className="max-h-60 overflow-y-auto">{queues.map(row)}</div>
+              {!queues.length && <p className="text-sm text-muted-foreground">Очередей пока нет.</p>}
+            </section>
+            <section className="border-t pt-3">
+              <h4 className="mb-1 font-medium">Точечные разрешения</h4>
+              {extra.map(row)}
+            </section>
+          </div>
         </details>
         {adding && (
           <div className="grid min-w-0 items-start gap-3 border-t pt-3 md:grid-cols-2">
@@ -212,14 +264,6 @@ export function AccessEditor({
           </div>
         )}
       </fieldset>
-      {onlyQueues && (
-        <p role="status">
-          Выберите роль или дополнительное право. Только просмотр очереди можно назначить в «Очередях».
-        </p>
-      )}
-      {noRole && removing.length > 0 && selected.size > 0 && (
-        <p role="status">Просмотр отмеченных очередей сохранится. Управлять им можно в «Очередях».</p>
-      )}
       {(error || stale) && (
         <p role="alert" className="text-destructive">
           {stale ? "Права изменились. Откройте форму заново." : error}
@@ -234,7 +278,7 @@ export function AccessEditor({
         <Button type="button" variant="outline" disabled={busy} onClick={close}>
           Отмена
         </Button>
-        <Button disabled={busy || stale || onlyQueues || !changes.length}>
+        <Button disabled={busy || stale || !changes.length}>
           {busy ? "Сохраняем…" : inline ? "Сохранить изменения" : "Сохранить"}
         </Button>
       </div>

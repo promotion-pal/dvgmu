@@ -111,12 +111,12 @@ export function ServiceRouteFields({
     <section className={dictionaryCard + " grid gap-4"} aria-labelledby="task-service-routing">
       <div className="grid gap-1">
         <h2 id="task-service-routing" className="text-xl font-semibold">
-          Очередь по умолчанию
+          Куда попадут заявки
         </h2>
         <p className="text-sm text-muted-foreground">
           {hasStages
-            ? "Для этой услуги первую очередь задаёт начальный этап в разделе «Как проходит заявка»."
-            : "Если все заявки обрабатывает одна служба, достаточно выбрать её очередь."}
+            ? "Выберите очередь для первого этапа заявки в разделе «Как проходит заявка»."
+            : "Выберите очередь, в которую попадут новые заявки этой услуги. Если заявки обрабатывает одна служба, достаточно выбрать её очередь."}
         </p>
       </div>
       <QueueSelect
