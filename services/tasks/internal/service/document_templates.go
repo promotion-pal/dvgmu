@@ -84,9 +84,9 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 func validateCertificateFields(fields []*api.DocumentField) error {
 	for _, f := range fields {
 		switch f.SourceKey {
-		case "registry.date":
+		case "registry.date", "order.date", "system.date":
 			if f.MaxLength > 0 && f.MaxLength < 10 {
-				return invalidField(f, "для даты регистрации нужно не менее 10 символов")
+				return invalidField(f, "для даты в формате ДД.ММ.ГГГГ нужно не менее 10 символов")
 			}
 		case "task.field":
 			return invalidField(f, "источник «Поле заявки» недоступен для справок из журнала")

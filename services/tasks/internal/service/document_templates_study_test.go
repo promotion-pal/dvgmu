@@ -10,14 +10,18 @@ import (
 func TestCertificateRegistryFields(t *testing.T) {
 	fields := []*api.DocumentField{
 		{Name: "reg", Label: "Номер", SourceKey: "registry.number", Type: "text", Required: true, MaxLength: 1},
-		{Name: "registered", Label: "Дата", SourceKey: "registry.date", Type: "text", Required: true, MaxLength: 9},
+		{Name: "date", Label: "Дата", Type: "text", Required: true},
 	}
-	if err := validateCertificateFields(fields); err == nil {
-		t.Fatal("accepted a field too short for the registration date")
-	}
-	fields[1].MaxLength = 10
-	if err := validateCertificateFields(fields); err != nil {
-		t.Fatal(err)
+	for _, key := range []string{"registry.date", "order.date", "system.date"} {
+		fields[1].SourceKey = key
+		fields[1].MaxLength = 9
+		if err := validateCertificateFields(fields); err == nil {
+			t.Fatalf("accepted a field too short for %s", key)
+		}
+		fields[1].MaxLength = 10
+		if err := validateCertificateFields(fields); err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
 	}
 	value := structpb.NewStringValue("10")
 	number, err := formatDocumentValue(fields[0], value)
