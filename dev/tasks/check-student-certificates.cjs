@@ -122,7 +122,10 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
             if (order.deliveryMethod === "electronic") json = { events: [{ kind: "certificate_signature" }] };
             break;
           case "GetMyTask":
-            json = { task, statusName: "Заказана" };
+            assert.equal(r.request().postDataJSON().uuid, uuid);
+            json = order.status === 2
+              ? { task: { ...task, completedAt: new Date().toISOString() }, statusName: "Выдана" }
+              : { task, statusName: "Заказана" };
             break;
           case "CreateTask":
             throw Error("Generic task must not be submitted");
@@ -196,8 +199,12 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       await button("Отмена").click();
       assert.equal(confirmations, 0);
       await button("Забрал справку").click();
+      const closure = page.waitForResponse(r => r.url().endsWith("/GetMyTask") && r.request().method() === "POST");
       await button("Подтвердить получение").click();
-      await page.getByText("Выдана", { exact: true }).waitFor();
+      assert((await (await closure).json()).task.completedAt);
+      await page.getByText(/Активных заявок нет/).waitFor();
+      assert.equal(await page.getByRole("link", { name: task.title }).count(), 0);
+      assert.equal(await button("Забрал справку").count(), 0);
       assert.equal(confirmations, 1);
       await page.getByRole("link", { name: /Завершённые/ }).click();
       await page.getByRole("link", { name: task.title }).waitFor();
