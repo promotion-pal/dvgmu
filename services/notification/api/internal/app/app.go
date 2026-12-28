@@ -17,13 +17,12 @@ type App struct {
 	GRPCServer *grpcapp.App
 }
 
-func New(
-	log *slog.Logger,
-	cfg *config.Config,
-) *App {
+func newManager(log *slog.Logger, cfg *config.Config) *utils.Manager {
 	manager := utils.NewManager(log)
 
-	if cfg.SMTP.Host != "" {
+	if cfg.SMTP.Host != "" && !utils.ValidEmail(cfg.SMTP.From) {
+		log.Warn("invalid SMTP_FROM, email channel is disabled")
+	} else if cfg.DSN == "" && cfg.SMTP.Host != "" {
 		manager.Register(utils.ChannelEmail, utils.NewEmailProvider(
 			cfg.SMTP.Host,
 			cfg.SMTP.Port,
@@ -31,11 +30,17 @@ func New(
 			cfg.SMTP.Password,
 			cfg.SMTP.TLSSkipVerify,
 		))
-	} else {
+	} else if cfg.DSN == "" {
 		log.Warn("smtp host is empty, email channel is disabled")
 	}
+	return manager
+}
 
-	notificationService := service.NewNotificationService(log, manager)
+func New(
+	log *slog.Logger,
+	cfg *config.Config,
+) *App {
+	notificationService := service.NewNotificationService(log, newManager(log, cfg))
 	notificationHandler := grpc.NotificationNewController(notificationService, log)
 
 	var feed *inbox.Server
@@ -53,6 +58,7 @@ func New(
 		feed = &inbox.Server{DB: db, Reader: cfg.Reader, Publishers: map[string]string{
 			"halls": cfg.Halls, "certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
 		}}
+		feed.StartDelivery(cfg.SMTP)
 	}
 	grpcApp := grpcapp.New(
 		log,

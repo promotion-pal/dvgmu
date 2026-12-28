@@ -1,0 +1,17 @@
+# Local overlay only. Open http://localhost:18025 to read test messages.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.22
+    ports:
+      - "127.0.0.1:18025:8025"
+  notification:
+    environment:
+      PORTAL_PUBLIC_URL: http://localhost:18300
+      EMAIL_ENABLED: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: noreply@example.test
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SMTP_TLS_MODE: local
+      MAX_ENABLED: "false"

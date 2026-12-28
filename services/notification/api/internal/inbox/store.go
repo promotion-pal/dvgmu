@@ -52,11 +52,30 @@ func (s *Server) publish(ctx context.Context, source, body string, m *pb.Publish
 	err = tx.QueryRowContext(ctx, `INSERT INTO inbox(recipient,source,event_key,kind,body,target_id,occurred_at,period,archive_at)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(recipient,source,event_key) DO NOTHING RETURNING id`,
 		m.RecipientUuid, source, m.EventKey, int32(m.Kind), body, m.TargetId, m.OccurredAt.AsTime(), m.Period, archiveAt).Scan(&id)
-	if err == sql.ErrNoRows {
+	if err == nil && (s.email != nil || s.bot != nil) {
+		_, err = tx.ExecContext(ctx, `INSERT INTO notification_deliveries(inbox_id,channel,verified_at)
+ SELECT i.id,c.channel,c.verified_at FROM inbox i
+ JOIN notification_preferences p USING(recipient,source)
+ JOIN notification_channels c USING(recipient,channel)
+ WHERE i.id=$1 AND c.paused_at IS NULL AND (i.archive_at IS NULL OR i.archive_at>now())
+ AND ((c.channel='email' AND $2) OR (c.channel='max' AND $3))`, id, s.email != nil, s.bot != nil)
+	} else if err == sql.ErrNoRows {
 		err = tx.QueryRowContext(ctx, "SELECT id FROM inbox WHERE recipient=$1 AND source=$2 AND event_key=$3", m.RecipientUuid, source, m.EventKey).Scan(&id)
 	}
 	if err != nil {
 		return 0, err
+	}
+	if source == "certificates" {
+		// Refusal is terminal, even if a delayed reminder has a later due date.
+		_, err = tx.ExecContext(ctx, `UPDATE notification_deliveries d SET status='cancelled',last_error=NULL
+ FROM inbox i JOIN inbox refused USING(recipient,source,target_id)
+ WHERE d.inbox_id=i.id AND d.status='pending'
+ AND i.recipient=$1 AND i.source='certificates' AND i.target_id=$2
+ AND i.kind IN ($3,$4) AND refused.kind=$5`, m.RecipientUuid, m.TargetId,
+			pb.InboxKind_INBOX_KIND_CERTIFICATE_READY, pb.InboxKind_INBOX_KIND_CERTIFICATE_REMINDER, pb.InboxKind_INBOX_KIND_CERTIFICATE_REFUSED)
+		if err != nil {
+			return 0, err
+		}
 	}
 	return id, tx.Commit()
 }

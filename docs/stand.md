@@ -26,6 +26,35 @@
 Скрипт откажется работать без `STAND` в `.env` — иначе compose возьмёт
 прод-имена и пересоздаст прод-контейнеры.
 
+## Уведомления
+
+В `services/notification/.env` задайте такой же `STAND`, как у клиентов
+(`apps/fesmu`, `services/schedula`, `services/tasks`). Выделите стенду
+отдельные пароль БД, токены и домен портала `APP_DOMAIN`. Не копируйте боевые
+реквизиты SMTP и MAX. Оставьте `EMAIL_ENABLED=false` и `MAX_ENABLED=false`
+до настройки тестовых получателей. Для MAX нужен отдельный бот и адрес webhook
+на домене стенда. См. [подключение каналов](PORTAL_NOTIFICATIONS.md).
+
+Для `STAND=3_0` клиенты по умолчанию используют
+`PACKAGE_NOTIFICATION=http://dvgmu_apps_3_0_notification_api:4000`.
+Скрипт заменит стандартный прод-адрес, если он остался в `.env`.
+Явно пустой `PACKAGE_NOTIFICATION=` оставляет клиент отключённым.
+Имя сервиса `notification_api` в общей сети использовать как адрес нельзя.
+Изоляция notification не разделяет собственные БД и контейнеры клиентов.
+
+Перед запуском проверьте имена проекта, контейнера, тома и сети.
+Пример для стенда с `STAND=3_0` даёт `dvgmu_apps_3_0_notification`,
+`dvgmu_apps_3_0_notification_api`, `dvgmu_apps_3_0_notification_inbox-pgdata`
+и `dvgmu_apps_3_0_notification_inbox-private`.
+
+```bash
+./stand.sh notification config | grep -E 'container_name:|name:|fesmu-max.*rule'
+node dev/notifications/check-compose.cjs
+```
+
+Вторая команда сравнивает временные конфигурации с тестовыми параметрами.
+Она не запускает контейнеры и не читает рабочие `.env`.
+
 ## Первый запуск (auth + mdm)
 
 ```bash

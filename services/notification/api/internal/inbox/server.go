@@ -13,18 +13,27 @@ import (
 	_ "time/tzdata"
 
 	"connectrpc.com/connect"
+	"dvgmu/notification/internal/utils"
 	pb "fesmu/contract/notification/service"
 	rpc "fesmu/contract/notification/service/serviceconnect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type Server struct {
+	email      utils.Sender
+	bot        *maxBot
+	portal     string
+	limit      int
 	DB         *sql.DB
 	Reader     string
 	Publishers map[string]string
 }
 
 func (s *Server) Mount(mux *http.ServeMux) {
+	mux.Handle(settingsPath, connect.NewUnaryHandler(settingsPath, s.settings, connect.WithReadMaxBytes(4096)))
+	if s.bot != nil {
+		mux.HandleFunc("POST /hooks/max", s.webhook)
+	}
 	mux.Handle(rpc.NewInboxServiceHandler(s))
 	mux.Handle(rpc.NewInboxPublisherServiceHandler(s))
 }

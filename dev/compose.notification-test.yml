@@ -1,0 +1,25 @@
+name: fesmu_notification_tests
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: local-test
+      POSTGRES_DB: inbox
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "inbox"]
+      interval: 2s
+      retries: 30
+  tests:
+    image: golang:1.26-alpine
+    working_dir: /src/services/notification/api
+    volumes:
+      - ../services/notification/api:/src/services/notification/api:ro
+      - ../apps/fesmu/api:/src/apps/fesmu/api:ro
+      - ../packages/go:/src/packages/go:ro
+      - ../packages/authsession:/src/packages/authsession:ro
+    environment:
+      NOTIFICATION_TEST_DSN: postgres://postgres:local-test@db/inbox?sslmode=disable
+    depends_on:
+      db: {condition: service_healthy}
+    command: ["sh", "-ec", "go test -count=1 ./... && cd /src/apps/fesmu/api && go test -count=1 ./internal/modules/inbox"]

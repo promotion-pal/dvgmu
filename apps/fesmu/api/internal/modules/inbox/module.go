@@ -3,18 +3,24 @@ package inbox
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 	"dvgmu/api/internal/auth"
 	pb "fesmu/contract/notification/service"
 	rpc "fesmu/contract/notification/service/serviceconnect"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
+const settingsPath = "/" + rpc.InboxServiceName + "/ChannelSettings"
+
 type Module struct {
-	client rpc.InboxServiceClient
-	token  string
+	settings *connect.Client[structpb.Struct, structpb.Struct]
+	client   rpc.InboxServiceClient
+	token    string
 }
 
 func New(url, token string, guard *auth.Interceptor) *Module {
@@ -22,6 +28,8 @@ func New(url, token string, guard *auth.Interceptor) *Module {
 	if guard != nil {
 		guard.Access[rpc.InboxServiceName] = nil
 		if url != "" && token != "" {
+			m.settings = connect.NewClient[structpb.Struct, structpb.Struct](
+				&http.Client{Timeout: 40 * time.Second}, strings.TrimRight(url, "/")+settingsPath)
 			m.client = rpc.NewInboxServiceClient(&http.Client{Timeout: 5 * time.Second}, url)
 		}
 	}
@@ -29,6 +37,13 @@ func New(url, token string, guard *auth.Interceptor) *Module {
 }
 
 func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []string {
+	options := append([]connect.HandlerOption{connect.WithReadMaxBytes(4096)}, opts...)
+	settings := connect.NewUnaryHandler(settingsPath, m.channelSettings, options...)
+	mux.Handle(settingsPath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		slog.Info("ChannelSettings received")
+		settings.ServeHTTP(w, r)
+	}))
 	path, h := rpc.NewInboxServiceHandler(m, opts...)
 	mux.Handle(path, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
@@ -71,4 +86,17 @@ func (m *Module) MarkRead(ctx context.Context, in *connect.Request[pb.MarkReadRe
 
 func (m *Module) MarkAllRead(ctx context.Context, in *connect.Request[pb.MarkAllReadRequest]) (*connect.Response[pb.UnreadCount], error) {
 	return forward(ctx, m, in, rpc.InboxServiceClient.MarkAllRead)
+}
+
+func (m *Module) channelSettings(ctx context.Context, in *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
+	started := time.Now()
+	res, err := forward(ctx, m, in, func(_ rpc.InboxServiceClient, ctx context.Context, req *connect.Request[structpb.Struct]) (*connect.Response[structpb.Struct], error) {
+		return m.settings.CallUnary(ctx, req)
+	})
+	status := "ok"
+	if err != nil {
+		status = connect.CodeOf(err).String()
+	}
+	slog.Info("ChannelSettings upstream", "status", status, "ms", time.Since(started).Milliseconds())
+	return res, err
 }

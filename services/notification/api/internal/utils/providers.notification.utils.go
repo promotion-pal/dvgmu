@@ -1,10 +1,13 @@
 package utils
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
+	"log/slog"
 	"mime"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
@@ -14,12 +17,18 @@ import (
 
 const smtpTimeout = 30 * time.Second
 
+func ValidEmail(address string) bool {
+	a, err := mail.ParseAddress(address)
+	return len(address) <= 254 && err == nil && a.Address == address && !strings.ContainsAny(address, "\r\n")
+}
+
 type EmailProvider struct {
-	host          string
-	port          string
-	from          string
-	password      string
-	tlsSkipVerify bool
+	Username, Name, Mode string
+	host                 string
+	port                 string
+	from                 string
+	password             string
+	tlsSkipVerify        bool
 }
 
 func NewEmailProvider(host, port, from, password string, tlsSkipVerify bool) *EmailProvider {
@@ -43,14 +52,24 @@ func (p *EmailProvider) Send(ctx context.Context, msg Message) error {
 		contentType = "text/html"
 	}
 
+	var encoded bytes.Buffer
+	writer := quotedprintable.NewWriter(&encoded)
+	if _, err := writer.Write([]byte(msg.Body)); err != nil {
+		return err
+	}
+	if err := writer.Close(); err != nil {
+		return err
+	}
+	from := (&mail.Address{Name: p.Name, Address: p.from}).String()
 	raw := fmt.Sprintf("From: %s\r\n"+
 		"To: %s\r\n"+
 		"Subject: %s\r\n"+
 		"MIME-Version: 1.0\r\n"+
+		"Content-Transfer-Encoding: quoted-printable\r\n"+
 		"Content-Type: %s; charset=UTF-8\r\n"+
 		"\r\n"+
 		"%s\r\n",
-		p.from, rcpt.Address, mime.QEncoding.Encode("utf-8", stripCRLF(msg.Subject)), contentType, msg.Body)
+		from, rcpt.Address, mime.QEncoding.Encode("utf-8", stripCRLF(msg.Subject)), contentType, encoded.String())
 
 	if err := p.deliver(ctx, rcpt.Address, []byte(raw)); err != nil {
 		return fmt.Errorf("%w: %w", ErrSendEmail, err)
@@ -60,32 +79,55 @@ func (p *EmailProvider) Send(ctx context.Context, msg Message) error {
 }
 
 func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) error {
-	dialer := net.Dialer{Timeout: smtpTimeout}
+	ctx, cancel := context.WithTimeout(ctx, smtpTimeout)
+	defer cancel()
+	var dialer net.Dialer
 	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(p.host, p.port))
 	if err != nil {
 		return err
 	}
-	_ = conn.SetDeadline(time.Now().Add(smtpTimeout))
+	deadline, _ := ctx.Deadline()
+	if err := conn.SetDeadline(deadline); err != nil {
+		_ = conn.Close()
+		return err
+	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+	defer stop()
 
-	c, err := smtp.NewClient(conn, p.host)
+	tlsConfig := &tls.Config{ServerName: p.host, MinVersion: tls.VersionTLS12, InsecureSkipVerify: p.tlsSkipVerify}
+	smtpConn := conn
+	if p.Mode == "tls" {
+		smtpConn = tls.Client(conn, tlsConfig)
+	}
+	c, err := smtp.NewClient(smtpConn, p.host)
 	if err != nil {
 		_ = conn.Close()
 		return err
 	}
 	defer c.Close()
 
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: p.host, InsecureSkipVerify: p.tlsSkipVerify}); err != nil {
+	if p.Mode != "tls" {
+		if ok, _ := c.Extension("STARTTLS"); ok {
+			if err := c.StartTLS(tlsConfig); err != nil {
+				return err
+			}
+		} else if p.Mode != "local" {
+			return fmt.Errorf("SMTP requires STARTTLS")
+		}
+	}
+	if p.password != "" {
+		username := p.Username
+		if username == "" {
+			username = p.from
+		}
+		if err := c.Auth(smtp.PlainAuth("", username, p.password, p.host)); err != nil {
 			return err
 		}
 	}
 
-	if ok, _ := c.Extension("AUTH"); ok {
-		if err := c.Auth(smtp.PlainAuth("", p.from, p.password, p.host)); err != nil {
-			return err
-		}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
-
 	if err := c.Mail(p.from); err != nil {
 		return err
 	}
@@ -93,8 +135,14 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 		return err
 	}
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	w, err := c.Data()
 	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if _, err := w.Write(raw); err != nil {
@@ -104,7 +152,11 @@ func (p *EmailProvider) deliver(ctx context.Context, to string, raw []byte) erro
 		return err
 	}
 
-	return c.Quit()
+	_ = conn.SetDeadline(time.Now().Add(min(time.Second, time.Until(deadline)/2)))
+	if err := c.Quit(); err != nil {
+		slog.Warn("SMTP QUIT failed after DATA was accepted")
+	}
+	return nil
 }
 
 func stripCRLF(s string) string {
