@@ -1,10 +1,50 @@
-import { Outlet } from "react-router-dom";
+import { useEffectEvent, useLayoutEffect } from "react";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { useNavigation } from "./navigation";
 import { Footer } from "./footer";
 import { Header, HeaderProvider } from "./header";
 import { AppSidebar } from "./sidebar";
 import { SidebarProvider } from "@/shared/ui/sidebar";
 import type { FC } from "react";
+
+const scrollPositions = new Map<string, number>();
+
+function restoreClippedScroll(top: number) {
+  const fits = () => top + window.innerHeight <= document.documentElement.scrollHeight;
+  if (fits()) return;
+  const events = ["wheel", "pointerdown", "keydown", "focusin"];
+  const observer = new ResizeObserver(() => {
+    if (!fits()) return;
+    stop();
+    window.scrollTo(0, top);
+  });
+  function stop() {
+    observer.disconnect();
+    for (const event of events) window.removeEventListener(event, stop, true);
+  }
+  for (const event of events) window.addEventListener(event, stop, { capture: true, passive: true });
+  observer.observe(document.body);
+  return stop;
+}
+
+function usePageScroll() {
+  const { pathname, hash, key } = useLocation();
+  const navigationType = useNavigationType();
+  const resetScroll = useEffectEvent(() => {
+    if (navigationType !== "POP" && !hash) window.scrollTo(0, 0);
+  });
+  useLayoutEffect(() => resetScroll(), [pathname]);
+  useLayoutEffect(() => {
+    const top = scrollPositions.get(key);
+    const cancel = navigationType === "POP" && !hash && top ? restoreClippedScroll(top) : undefined;
+    return () => {
+      cancel?.();
+      scrollPositions.delete(key);
+      if (window.scrollY) scrollPositions.set(key, window.scrollY);
+      if (scrollPositions.size > 50) scrollPositions.delete(scrollPositions.keys().next().value!);
+    };
+  }, [key, hash, navigationType]);
+}
 
 function PreferenceStatus() {
   const { preferences } = useNavigation();
@@ -27,6 +67,8 @@ export const Layout: FC<LayoutProps> = ({
   notViewFooter = false,
   notViewSidebar = false,
 }) => {
+  usePageScroll();
+
   const content = (
     <HeaderProvider>
       <div className="flex min-h-screen min-w-0 flex-1 flex-col bg-background">

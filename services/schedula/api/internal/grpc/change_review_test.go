@@ -92,6 +92,30 @@ func TestRoomOnlyMovePreservesExistingGap(t *testing.T) {
 	if err != nil || direct.Msg.GetEvent().GetDetails().GetRoomId() != "b" {
 		t.Fatalf("apply room-only direct move: %v, %v", direct, err)
 	}
+	const room = scheduleenum.ChangeType_CHANGE_TYPE_ROOM
+	if direct.Msg.Event.Change != room || change.Type != room || change.After.Change != room {
+		t.Fatalf("room-only changes reported as moves: direct=%v, requested=%v, published=%v", direct.Msg.Event.Change, change.Type, change.After.Change)
+	}
+	for _, actor := range []string{"student", "teacher"} {
+		schedule, err := client.ScheduleFetch(ctx, signed(&rpc.ScheduleFetchRequest{
+			Personal: true, Filter: &pb.ScheduleFilter{DateFrom: day, DateTo: day},
+		}, as(actor)))
+		if err != nil || len(schedule.Msg.Events) != 2 {
+			t.Fatalf("personal schedule for %s: %v, %v", actor, schedule, err)
+		}
+		for _, event := range schedule.Msg.Events {
+			if event.Change != room || event.PreviousRoomLabel != "Корпус · Ауд. 101" || event.Room.GetId() != "b" {
+				t.Fatalf("room change missing for %s: %v", actor, event)
+			}
+		}
+	}
+	history := &rpc.ChangeHistoryFetchRequest{EventId: second.Id}
+	if _, err := client.ChangeHistoryFetch(ctx, signed(history, as("student"))); connect.CodeOf(err) != connect.CodePermissionDenied {
+		t.Fatalf("student history access: %v", err)
+	}
+	if result, err := client.ChangeHistoryFetch(ctx, signed(history, as("teacher"))); err != nil || len(result.Msg.Changes) != 0 {
+		t.Fatalf("private publisher history exposed to teacher: %v, %v", result, err)
+	}
 }
 
 func TestTeacherTransferReviewRoute(t *testing.T) {

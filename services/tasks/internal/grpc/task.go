@@ -228,7 +228,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskWorkNoteUnavailable), errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
-		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable), errors.Is(err, storage.ErrTaskHandoffUnavailable):
+		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable), errors.Is(err, storage.ErrTaskHandoffUnavailable), errors.Is(err, storage.ErrDisputeReturnPath):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)

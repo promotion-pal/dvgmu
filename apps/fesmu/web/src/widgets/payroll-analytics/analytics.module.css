@@ -259,12 +259,13 @@
 .plot {
   position: relative;
   container-type: inline-size;
-  padding-bottom: 2.25rem;
+  display: grid;
 }
 .chart {
   width: 100%;
   height: 188px;
   aspect-ratio: auto;
+  margin-bottom: 2.25rem;
 }
 .points {
   position: absolute;
@@ -515,12 +516,22 @@
   }
 }
 @container (max-width: 25.3125rem) {
-  .points button span {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
+  .chart {
+    margin-bottom: 0.5rem;
   }
-  .points [data-skip="true"] span {
-    visibility: hidden;
+  .points {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr));
+    gap: 0.5rem;
+  }
+  .points button {
+    min-height: 2.75rem;
+    align-items: center;
+    background: var(--muted);
+  }
+  .points [data-current="true"] {
+    background: var(--tint);
   }
   .scope .icon {
     display: none;

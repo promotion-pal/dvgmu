@@ -29,10 +29,10 @@ import { customPlacementStart, selectedPlacementDates, shouldRefreshPlacement } 
 import { SchedulaHallIssues } from "./schedula-issues.ui";
 import { SchedulaRemote } from "./schedula-remote.ui";
 import { SchedulaUnassigned } from "./schedula-unassigned.ui";
-import { lectureHallSelection, seriesDates, workloadTypeFilter, type EducationBlock } from "./schedula-education-blocks.utils";
+import { educationTypeOptions, lectureHallSelection, seriesDates, workloadTypeFilter, type EducationBlock } from "./schedula-education-blocks.utils";
 import { isCycleType } from "./schedula-cycles.utils";
 import { EducationGrid, type FlowBoard } from "./schedula-education-grid.ui";
-import { educationFlows, inFlow, subjectColor, visibleFlows, type EducationFlow } from "./schedula-education-grid.utils";
+import { educationFlows, educationPeriod, inFlow, subjectColor, visibleFlows, type EducationFlow } from "./schedula-education-grid.utils";
 
 async function educationSchedule({ termId, dateFrom, dateTo, groups }: {
     termId: string; dateFrom: string; dateTo: string; groups: string[];
@@ -96,8 +96,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
     const groups = [...new Set(scope.flatMap(f => f.groups))].map(value => ({ value, label: value }));
     const groupRows = scope === flows && !groupFilter ? items : items.filter(item =>
         item.audiences.some(a => (overview || !groupFilter || a.group === groupFilter) && scope.some(f => inFlow(f, a))));
-    const { options: types, rows: typeRows } = workloadTypeFilter(groupRows, overview ? undefined : type);
-    const overviewType = overview ? types.find(t => t.value === params.get("gridType"))?.value : undefined;
+    const { options: workloadTypes, rows: typeRows } = workloadTypeFilter(groupRows, overview ? undefined : type);
     const remainingOnly = !overview && params.get("remainingOnly") === "1";
     const rows = typeRows.filter(i => (overview || !subject || i.subjectId === subject) && (!remainingOnly || workloadRemaining(i) > 0));
     const palette = new Map<string, WorkloadItem>();
@@ -126,6 +125,10 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
         groups: flows.flatMap(f => f.groups),
     } : undefined, workloadVersion);
     const boardEvents = schedule?.version === workloadVersion ? schedule.data ?? [] : [];
+    const inPeriod = educationPeriod(items, shown);
+    const overviewTypes = overview ? educationTypeOptions(new Set(boardEvents
+        .filter(e => e.details!.audiences.some(a => inPeriod(a, e))).map(e => e.details!.type))) : [];
+    const overviewType = overviewTypes.find(t => t.value === params.get("gridType"))?.value;
     const filter = (values: Record<string, string>) => {
         setType(undefined); setSubject(""); setGroupFilter(""); setDrop(undefined);
         update({ gridType: "", gridFlow: "", ...values });
@@ -174,7 +177,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                 <CommonFilterSelect compact searchable label="Курс" value={course} allLabel="Все курсы"
                     options={courses} onChange={value => filter({ gridCourse: value ?? "" })} />
                 {overview ? <CommonFilterSelect compact searchable label="Вид занятия" value={overviewType} allLabel="Все виды занятий"
-                    options={types} onChange={value => update({ gridType: value ?? "" })} /> :
+                    options={overviewTypes} onChange={value => update({ gridType: value ?? "" })} /> :
                     <CommonFilterSelect compact searchable label="Поток" value={flow?.id}
                     allLabel={faculty && course && available.length === 2 ? "Оба потока" : "Все потоки"}
                     options={available.map(f => ({ value: f.id, label: [!faculty && f.faculty, !course && f.course + " курс", f.number + " поток"].filter(Boolean).join(" · ") }))}
@@ -204,7 +207,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         options={groups}
                         onChange={value => { setGroupFilter(value ?? ""); setType(undefined); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Вид занятия" value={type} allLabel="Все виды занятий"
-                        options={types} onChange={value => { setType(value); setSubject(""); }} />
+                        options={workloadTypes} onChange={value => { setType(value); setSubject(""); }} />
                     <CommonFilterSelect compact searchable label="Дисциплина" value={subject || undefined} allLabel="Все дисциплины"
                         options={[...new Map(typeRows.map(i => [i.subjectId, { value: i.subjectId, label: label(i) }])).values()].sort((a, b) => a.label.localeCompare(b.label, "ru"))}
                         onChange={value => setSubject(value ?? "")} />
@@ -230,7 +233,7 @@ export function SchedulaEducation({ allowed, params, update, canPublish, canEdit
                         }} /></div>}</div>;
                 })}</div>
             </aside>}{gridItem && selected ? <GroupGrid key={[overview, semester, gridItem.id, selectedRows.map(i => i.id).join(","), drop?.token].join("/")} gridHeading={gridHeading}
-                board={{ flows: shown, overview, scale: overview && fit ? 0 : scale, openFlow, events: overviewType
+                board={{ flows: shown, overview, scale: overview && fit ? 0 : scale, openFlow, inPeriod, events: overviewType
                     ? boardEvents.filter(e => e.details?.type === Number(overviewType)) : boardEvents }} loadingBoard={schedule?.version !== workloadVersion}
                 item={gridItem} members={members} hasSelection={!!selectedRows.length} lower={lower} upper={upper} date={startDate} selectedDate={date} termStart={term.dateFrom}
                 title={label(gridItem)} params={params} update={update} department={departmentFor(gridItem)}

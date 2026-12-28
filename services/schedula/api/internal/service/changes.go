@@ -79,6 +79,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 		if err != nil {
 			return err
 		}
+		after.ChangeType = kind
 		if teacherRequest && isMove(in.Type) && after.Room.Remote() && after.Room.ID != before.Room.ID {
 			return invalid("выберите очную аудиторию")
 		}
@@ -86,7 +87,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			after.SeriesID, after.Recurrence = nil, scheduleenum.Recurrence_RECURRENCE_UNSPECIFIED
 		}
 		if after.Status != cancelled {
-			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, in.Type, requestSlotScope(in.RequestingDepartmentId, false))
+			result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, kind, requestSlotScope(in.RequestingDepartmentId, false))
 			if err != nil || len(result.Issues) > 0 {
 				return err
 			}
@@ -104,7 +105,7 @@ func (s *Service) CreateChange(ctx context.Context, in *rpc.ChangeCreateRequest,
 			}
 		}
 		change := &models.Change{
-			ID: newID(), RequestingDepartmentID: in.RequestingDepartmentId, EventID: new(before.ID), EventRevision: before.Revision, Type: in.Type, Status: pending,
+			ID: newID(), RequestingDepartmentID: in.RequestingDepartmentId, EventID: new(before.ID), EventRevision: before.Revision, Type: kind, Status: pending,
 			Before: before, After: after, Reason: reason, AuthorID: actor.ID, AuthorName: actor.Name, SubmittedAt: time.Now(),
 		}
 		if department && before.SeriesID != nil {
@@ -495,8 +496,12 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 			return err
 		}
 		input := eventSnapshot(before, published).Details
-		if input.Date == in.Date && input.GetStartMinute() == *in.StartMinute && input.RoomId == in.RoomId {
-			return invalid("выберите другую дату, время или аудиторию")
+		kind := scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+		if input.Date == in.Date && input.GetStartMinute() == *in.StartMinute {
+			if input.RoomId == in.RoomId {
+				return invalid("выберите другую дату, время или аудиторию")
+			}
+			kind = scheduleenum.ChangeType_CHANGE_TYPE_ROOM
 		}
 		c, err := eventCatalog(ctx, tx, before.TermID, before.SubjectID, in.RoomId)
 		if err != nil {
@@ -516,11 +521,11 @@ func (s *Service) MoveEvent(ctx context.Context, in *rpc.EventMoveRequest, actor
 				return invalid("укажите точку сбора новой клинической базы в справочнике площадок")
 			}
 		}
-		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, scheduleenum.ChangeType_CHANGE_TYPE_MOVE, withDraftSlots)
+		result.Issues, err = checkChangedSlot(ctx, tx, before, &after, groups, kind, withDraftSlots)
 		if err != nil || len(result.Issues) > 0 {
 			return err
 		}
-		after.ChangeType = scheduleenum.ChangeType_CHANGE_TYPE_MOVE
+		after.ChangeType = kind
 		result.Event, err = applyPublicationChange(ctx, tx, before, after, actor, reason)
 		return err
 	})

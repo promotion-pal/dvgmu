@@ -91,7 +91,7 @@ export function SchedulaEventDetails({ event, audienceLink, venueLink, canReadHi
             </p>}
             {point && <p className="mt-1 break-words text-xs text-muted-foreground">Точка сбора · {point}</p>}
             {!cancelled && event.change === ChangeType.ROOM && <p className="rounded-xl bg-muted p-3">
-                <RoomChange event={canReadHistory ? item : undefined} location={location} />
+                <RoomChange event={canReadHistory ? item : undefined} previousRoomLabel={item?.previousRoomLabel} location={location} />
             </p>}
             {event.change !== ChangeType.UNSPECIFIED && event.change !== ChangeType.REMOTE && event.change !== ChangeType.ROOM && !cancelled &&
                 <p className="mt-1 text-sm text-brand">{changeTypes[event.change]}</p>}

@@ -3,20 +3,22 @@ import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { fetchPreviousRoom } from "./room-change";
 import { eventRoomsLabel } from "./schedula.utils";
 
-export function RoomChange({ event, location, compact }: { event?: Event; location: string; compact?: boolean }) {
+export function RoomChange({ event, location, previousRoomLabel, compact }: {
+    event?: Event; location: string; previousRoomLabel?: string; compact?: boolean;
+}) {
     const [history, setHistory] = useState<{ current: Event; previous?: Event }>();
     useEffect(() => {
-        if (!event) return;
+        if (!event || previousRoomLabel) return;
         const controller = new AbortController();
         fetchPreviousRoom(event, controller.signal).then(
             (before) => { if (!controller.signal.aborted) setHistory({ current: event, previous: before }); },
             () => { /* Keep the current venue visible when history is unavailable. */ },
         );
         return () => controller.abort();
-    }, [event]);
+    }, [event, previousRoomLabel]);
 
-    const previous = history?.current === event ? history?.previous : undefined;
-    const before = previous && eventRoomsLabel(previous);
+    const previous = !previousRoomLabel && history?.current === event ? history?.previous : undefined;
+    const before = previousRoomLabel || previous && eventRoomsLabel(previous);
     const from = previous?.room;
     const to = event?.room;
     const sameSite = from?.site?.id ? from.site.id === to?.site?.id : from?.site?.name && from.site.name === to?.site?.name;
