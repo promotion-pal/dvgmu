@@ -35,7 +35,7 @@
 | **tickets** | `services/tickets` | Заявки (общежитие, здания) | да | fesmu api |
 | **tasks** | `services/tasks` | Каталог услуг, формы и регистрация заявок | да | fesmu api |
 | **file** | `services/file` | Генерация документов (справки), разбор Excel | да | fesmu api |
-| **notification** | `services/notification` | [Уведомления кабинета](docs/PORTAL_NOTIFICATIONS.md) и отдельная отправка писем (SMTP) | PostgreSQL | fesmu api, tasks, schedula |
+| **notification** | `services/notification` | [Уведомления кабинета](docs/PORTAL_NOTIFICATIONS.md) с подписками на почту и MAX, отдельный режим SMTP | PostgreSQL | fesmu api, tasks, schedula |
 | **facilities** | [`services/facilities`](services/facilities/README.md) | Помещения, корпуса, клинические базы, закрепление за кафедрами и закрытия | PostgreSQL | fesmu api, schedula |
 | **schedula** | [`services/schedula`](services/schedula/README.md) | Учебная нагрузка, назначения, проверки конфликтов и публикация датированных занятий | PostgreSQL | fesmu api |
 | **sync** | `services/sync` | Сверка MDM ↔ AD: читает обе стороны и пишет расхождения в лог | — | запускается по таймеру |
@@ -81,7 +81,8 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 
 | Откуда | Куда | Как | Зачем |
 |---|---|---|---|
-| fesmu api | notification | `InboxService` через `PACKAGE_NOTIFICATION` | личная история и отметки по UUID из сессии |
+| fesmu api | notification | `InboxService` через `PACKAGE_NOTIFICATION` | личная история, отметки и настройки каналов по UUID из сессии |
+| notification | SMTP, MAX | SMTP с TLS, HTTPS и входящий `POST /hooks/max` | коды подтверждения и сообщения по выбранным категориям, оба канала выключены по умолчанию |
 | fesmu api, tasks, schedula | notification | внутренний `InboxPublisherService`, токен каждого источника | доставка из локальных очередей с защитой от дублей |
 | fesmu web | fesmu api | Connect RPC, cookie `fesmu_at` | все данные портала |
 | fesmu web | auth | `/login`, `/api/v1/auth/me`, `/refresh` | вход и сессия |
@@ -99,7 +100,7 @@ MDM возвращает зачисления через `StudentFetch`. Без 
 | fesmu api | tasks | прокси `GetStartTaskTransition`, `UpdateStartTaskTransition`, `StartTask` через `PACKAGE_REQUESTS` | администратор настраивает переход услуги, исполнитель применяет его к назначенной заявке |
 | fesmu api | tasks | прокси `GetCompleteTaskTransition`, `UpdateCompleteTaskTransition`, `CompleteTask` через `PACKAGE_REQUESTS` | администратор настраивает завершение услуги, исполнитель сохраняет результат и конечный статус |
 | fesmu api | tasks | прокси `ListMyQueues`, `ListQueueTasks`, `GetQueueTask` через `PACKAGE_REQUESTS` | доступные пользователю очереди, список и карточка заявки по персональному праву просмотра |
-| fesmu api | tasks | прокси `GetReviewQueue`, `UpdateReviewQueue` через `PACKAGE_REQUESTS` | администратор выбирает очередь разбора для новых заявок с неудачной маршрутизацией |
+| fesmu api | tasks | прокси `CreateDirection`, `UpdateDirection`, `RecoverReviewTask` через `PACKAGE_REQUESTS` | администратор выбирает резервную очередь отдельно для каждого направления. Передача старой заявки требует прав распределения в её направлении и просмотра очереди |
 | tasks | auth | `/.well-known/jwks.json` | проверка сессии FESMU через общий пакет `packages/authsession` |
 | tasks | mdm | `UserFetchByUUID` | проверка профиля и подразделения заявителя, роли администратора и активного профиля получателя права |
 | fesmu api | schedula | Connect RPC со служебным токеном и UUID подтверждённой сессии для закрытых RPC | Личное расписание, планирование и публичный архив |

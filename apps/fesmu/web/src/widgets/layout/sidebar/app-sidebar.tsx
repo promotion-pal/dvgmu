@@ -85,21 +85,25 @@ function MainNavigation() {
     profile?.username ||
     "Профиль";
   const { pathname } = useLocation();
+  const mark = (
+    <Link
+      to={ROUTE.HOME}
+      className="portal-mark"
+      aria-current={pathname === ROUTE.HOME ? "page" : undefined}
+      onClick={() => setOpenMobile(false)}
+    >
+      <Terminal />
+      <span>
+        ДВГМУ<small>FESMU</small>
+      </span>
+    </Link>
+  );
   return (
     <Sidebar>
       <nav aria-label="Основная навигация" className="portal-nav">
+        {isMobile && <div className="shrink-0 px-3 pt-2">{mark}</div>}
         <div className="portal-nav-scroll">
-          <Link
-            to={ROUTE.HOME}
-            className="portal-mark"
-            aria-current={pathname === ROUTE.HOME ? "page" : undefined}
-            onClick={() => setOpenMobile(false)}
-          >
-            <Terminal />
-            <span>
-              ДВГМУ<small>FESMU</small>
-            </span>
-          </Link>
+          {!isMobile && mark}
           <button className="nav-row nav-search" onClick={() => setPanel("search")}>
             <Search />
             <span>Найти раздел</span>

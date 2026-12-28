@@ -7,4 +7,5 @@ message Queue {
   string code = 1;
   string name = 2;
   optional bool active = 3;
+  int64 direction_id = 4;
 }

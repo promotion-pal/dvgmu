@@ -18,7 +18,7 @@ func TestValidateTaskAttachments(t *testing.T) {
 			Attachment: &entity.FormAttachmentSettings{
 				AllowedMimeTypes: []string{"application/pdf"},
 				MaxFiles:         1,
-				MaxFileSizeBytes: 16,
+				MaxFileSizeBytes: 1, // Legacy per-file limits are ignored.
 			},
 		},
 	}
@@ -38,10 +38,9 @@ func TestValidateTaskAttachments(t *testing.T) {
 		remaining int
 		want      string
 	}{
-		{name: "valid PDF", value: files(pdf), remaining: 16},
+		{name: "valid PDF above old limit", value: files(pdf), remaining: 16},
 		{name: "missing required file", remaining: 16, want: "at least one"},
 		{name: "exceeds file count", value: files(pdf, pdf), remaining: 16, want: "too many"},
-		{name: "exceeds field size", value: files(attachment("test.pdf", "%PDF-1.4 this is oversized")), remaining: 32, want: "configured size"},
 		{name: "exceeds remaining total size", value: files(pdf), remaining: 7, want: "request limit"},
 		{name: "extension differs from content", value: files(attachment("test.pdf", "plain text")), remaining: 16, want: "type is not allowed"},
 		{name: "path components", value: files(attachment("../test.pdf", "%PDF-1.4")), remaining: 16, want: "filename"},
@@ -57,5 +56,32 @@ func TestValidateTaskAttachments(t *testing.T) {
 				t.Fatalf("validateTaskAttachments() error = %v, want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestSharedAttachmentLimit(t *testing.T) {
+	attachment := func(code string) *entity.FormField {
+		settings := &entity.FormAttachmentSettings{MaxFiles: 1, AllowedMimeTypes: []string{"application/pdf"}}
+		if err := validateAttachmentSettings(settings); err != nil || settings.MaxFileSizeBytes != maxTaskAttachmentBytes {
+			t.Fatalf("default limit: %v, %v", settings, err)
+		}
+		return &entity.FormField{Code: code, Type: entity.FormFieldType_FORM_FIELD_TYPE_ATTACHMENT, Settings: &entity.FormField_Attachment{Attachment: settings}}
+	}
+	schema := &entity.ServiceFormSchema{Fields: []*entity.FormField{attachment("a"), attachment("b")}}
+	file := func(size int) *structpb.Value {
+		data := []byte("%PDF-1.4" + strings.Repeat(" ", size-8))
+		v, err := structpb.NewValue([]any{map[string]any{"name": "file.pdf", "content": base64.StdEncoding.EncodeToString(data)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	fields := map[string]*structpb.Value{"a": file(maxTaskAttachmentBytes - 8), "b": file(8)}
+	if err := validateTaskFields(schema, fields); err != nil {
+		t.Fatal(err)
+	}
+	fields["b"] = file(9)
+	if err := validateTaskFields(schema, fields); err == nil || !strings.Contains(err.Error(), "request limit") {
+		t.Fatalf("expected shared limit, got %v", err)
 	}
 }

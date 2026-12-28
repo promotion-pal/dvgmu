@@ -8,7 +8,6 @@ import (
 
 	"connectrpc.com/connect"
 	"dvgmu/tasks/internal/storage"
-	fileenum "fesmu/contract/file/enum"
 	files "fesmu/contract/file/service"
 	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/proto"
@@ -29,6 +28,11 @@ func (s DocumentTemplates) Save(ctx context.Context, m *api.DocumentTemplate) (*
 		return nil, invalidDocument("укажите шаблон и ревизию")
 	}
 	m.Draft.Title = strings.TrimSpace(m.Draft.Title)
+	for _, field := range m.Draft.Fields {
+		if field.GetSourceKey() == "registry.number" {
+			field.MaxLength = 0
+		}
+	}
 	if !validCatalogName(m.Draft.Title) || !validDraftSize(m.Draft) {
 		return nil, invalidDocument("проверьте название и размер шаблона")
 	}
@@ -57,33 +61,6 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 	if err := s.validateSources(ctx, m.Draft.Fields, serviceIDs); err != nil {
 		return nil, err
 	}
-	if len(serviceIDs) > 0 {
-		kinds, err := s.CertificateTypes(ctx, serviceIDs)
-		if err != nil {
-			return nil, err
-		}
-		if len(kinds) > 0 {
-			if err := validateStudyCertificateFields(m.Draft.Fields); err != nil {
-				return nil, err
-			}
-		}
-		if slices.Contains(kinds, fileenum.FileGenerateType_FILE_GENERATE_TYPE_WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT) {
-			if err := validateEnrollmentFields(m.Draft.Fields); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if len(m.Draft.AutoPdfServiceIds) > 0 {
-		ids, err := s.CertificateServiceIDs(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, id := range m.Draft.AutoPdfServiceIds {
-			if slices.Contains(ids, id) {
-				return nil, invalidDocument("автоматическая выдача PDF при завершении заявки недоступна для услуг выдачи справок")
-			}
-		}
-	}
 	check := &files.RenderDocumentRequest{Html: m.Draft.Html, Css: m.Draft.Css, ValidateOnly: true}
 	for _, f := range m.Draft.Fields {
 		item, err := formatDocumentValue(f, nil)
@@ -96,7 +73,7 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 		return nil, err
 	}
 	checkPDF := func(store storage.DocumentTemplates) error {
-		return DocumentTemplates{store}.validateTaskPDF(ctx, m.Draft, serviceIDs)
+		return DocumentTemplates{store}.checkDelivery(ctx, m, serviceIDs)
 	}
 	if err := s.DocumentTemplates.PublishChecked(ctx, m, actor, checkPDF); err != nil {
 		return nil, err
@@ -104,11 +81,15 @@ func (s DocumentTemplates) Publish(ctx context.Context, id, revision int64, acto
 	return s.Get(ctx, id)
 }
 
-func validateStudyCertificateFields(fields []*api.DocumentField) error {
+func validateCertificateFields(fields []*api.DocumentField) error {
 	for _, f := range fields {
 		switch f.SourceKey {
+		case "registry.date", "order.date", "system.date":
+			if f.MaxLength > 0 && f.MaxLength < 10 {
+				return invalidField(f, "для даты в формате ДД.ММ.ГГГГ нужно не менее 10 символов")
+			}
 		case "task.field":
-			return invalidField(f, "источник «Поле заявки» недоступен для справок из журнала деканата")
+			return invalidField(f, "источник «Поле заявки» недоступен для справок из журнала")
 		case "order.task_number":
 			if needsRequiredTaskAnswer(f) {
 				return invalidField(f, "при оформлении справки за студента номер заявки отсутствует, сделайте поле необязательным или задайте значение по умолчанию")
@@ -118,13 +99,23 @@ func validateStudyCertificateFields(fields []*api.DocumentField) error {
 	return nil
 }
 
-func validateEnrollmentFields(fields []*api.DocumentField) error {
-	for _, order := range []struct{ name, kind string }{{"order_number", "text"}, {"order_date", "date"}} {
-		if !slices.ContainsFunc(fields, func(f *api.DocumentField) bool {
-			return f.Name == order.name && f.Type == order.kind && f.Required && !automatic(f) && f.DefaultValue == nil
-		}) {
-			return invalidDocument("для справки о зачислении требуется обязательное ручное поле " + order.name + " (" + order.kind + ") без значения по умолчанию")
+func (s DocumentTemplates) checkDelivery(ctx context.Context, m *api.DocumentTemplate, serviceIDs []int64) error {
+	if len(serviceIDs) > 0 {
+		ids, err := s.CertificateServiceIDs(ctx)
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if !slices.Contains(serviceIDs, id) {
+				continue
+			}
+			if slices.Contains(m.Draft.AutoPdfServiceIds, id) || slices.Contains(m.Draft.PreparationServiceIds, id) {
+				return invalidDocument("Зарегистрированную справку выдаёт сотрудник. Отключите автоматическую выдачу PDF.")
+			}
+			if err := validateCertificateFields(m.Draft.Fields); err != nil {
+				return err
+			}
 		}
 	}
-	return nil
+	return s.validateTaskPDF(ctx, m.Draft, serviceIDs)
 }

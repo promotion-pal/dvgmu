@@ -32,7 +32,7 @@ import { SchedulaDesktopNotice } from "./schedula-desktop-notice.ui";
 import { schedulaClient } from "./schedula.api";
 import { useCalendarEvent, useCanViewGeneralCalendar, usePlanningDesktop, useSchedula, useSchedulaDesktop, useSchedulaMobile } from "./schedula.fn";
 import { CalendarSubscription } from "./schedula-calendar-subscription.ui";
-import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarRoomOptions, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
+import { addDays, calendarAudienceFilter, calendarEventsByStart, calendarEventTiming, calendarRoomFilter, calendarRoomOptions, calendarScopeParams, calendarViewParams, canGoRemote, dateLabel, eventInstructors, eventTypeOptions, isDepartmentMakeup, isSunday, periodTypes, publicRoomLabel, publicScheduleParams, roomLabel, scheduleDate, scheduleDayInRange, scheduleWeek, schedulaReloadUrl, skipSunday, today, workloadSearch, type CalendarAudience, type CalendarView } from "./schedula.utils";
 import { CalendarDayBands } from "./schedula-calendar-bands.ui";
 import { CalendarEventGroup, EventCard, MobileCalendarNav, WeekGrid, type CalendarEvent } from "./schedula-calendar-grid.ui";
 
@@ -174,7 +174,10 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const chooseFilters = groupView && !selectedGroups.length && !filter.course && !selectedRoomIds.length;
     const currentView = upcoming ?? (groupView ? "groups" : personal ? "mine" : "all");
     const general = !publicView && currentView === "all";
-    const visibleTransfers = !mobileDayView ? transfers : general ? transfers.filter(event => event.details?.date === activeDay) : [];
+    const visibleTransfers = mobileDayView ? transfers.filter(event => event.details?.date === activeDay) : transfers;
+    const periods = personal && student && !upcoming ? internal?.periods ?? [] : [];
+    const visiblePeriods = mobileDayView && activeDay ?
+        periods.filter(period => period.dateFrom <= activeDay && activeDay <= period.dateTo) : periods;
     const changeTab = (tab?: typeof filter.tab) => {
         const params = new URLSearchParams(search);
         if (tab) params.set("tab", tab);
@@ -310,8 +313,8 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
         bucket.push(item);
         days.set(date, bucket);
     }
-    const visibleDays = [...days].filter(([day]) => !mobile || upcoming || general && (!day || list) || page?.paged && list || !activeDay ||
-        (mobileDayView ? day === activeDay : !day || day >= activeDay)).sort(([a], [b]) => a.localeCompare(b));
+    const visibleDays = [...days].filter(([day]) => !mobileDayView || !activeDay || day === activeDay || general && !day)
+        .sort(([a], [b]) => a.localeCompare(b));
     const item = selected?.$typeName === "contract.schedula.entity.Event" && !selected.unassignedPreview ? selected : undefined;
     const makeup = item && isDepartmentMakeup(item);
     const selectedEdit = item && editEvent(item);
@@ -500,6 +503,12 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             </CollapsibleContent>}
 
             {catalogError && !publicView && <p role="alert" className="text-sm text-destructive">{catalogError.rawMessage}</p>}
+            {visiblePeriods.length > 0 && <ul aria-label="Учебные периоды" className="space-y-1 rounded-xl bg-muted p-3 text-sm">
+                {visiblePeriods.map(({ id, type, audience, dateFrom, dateTo }) => <li key={id + ":" + dateFrom}>
+                    <strong>{periodTypes[type]}</strong> · {dateLabel(dateFrom, true)}{dateFrom !== dateTo && ` – ${dateLabel(dateTo, true)}`}
+                    {audience?.group && ` · ${[audience.group, audience.subgroup].filter(Boolean).join("/")}`}
+                </li>)}
+            </ul>}
             <CommonControlState isLoading={!state} isError={state?.kind === "error"}
                 isEmpty={chooseFilters || (!showGrid && !visibleDays.length && !visibleTransfers.length)}
                 empty={chooseFilters ? <p className="text-sm text-muted-foreground">{groupOnly ? "Выберите группы или курс для просмотра расписания."
@@ -523,7 +532,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                             </div>
                         </section>)}
                     </div>}
-                {!visibleDays.length && <div className={cn(showGrid && "mt-3")}>{emptySchedule}</div>}
+                {!visibleDays.length && !visibleTransfers.length && <div className={cn(showGrid && "mt-3")}>{emptySchedule}</div>}
                 {workloads.size > 0 && <details className="mt-4 rounded-lg border p-3">
                     <summary className="cursor-pointer text-sm font-medium">Нагрузка преподавателей за выбранный период</summary>
                     <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
@@ -532,7 +541,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     </ul>
                 </details>}
                 {visibleTransfers.length > 0 && <section className="mt-6 space-y-2">
-                    <h2 className="font-semibold">Перенос</h2>
+                    <h2 className="font-semibold">Ожидают переноса</h2>
                     <div className="schedule-timeline max-w-4xl">{visibleTransfers.map(renderEvent)}</div>
                 </section>}
             </CommonControlState>
@@ -580,6 +589,9 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 </DialogContent>
             </Dialog>
 
+            {(editor?.kind === "request" || editor?.kind === "departmentRequest") && <SchedulaTransferDialog
+                key={`${userId}:${editor.kind}:${editor.event.id}:${editor.event.revision}`} visible={planningDesktop} event={editor.event}
+                departmentId={editor.kind === "departmentRequest" ? editor.event.departmentId : undefined} onRefresh={reload} onClose={close} onSubmitted={saved} />}
             {planningDesktop && <>
                 {internal && catalog && editor?.kind === "event" && (internal.canEdit || internal.canPublish) && <SchedulaEditor catalog={catalog}
                     event={editor.event} canEdit={internal.canEdit && (!editor.event.departmentId || editor.event.details?.startMinute === undefined)} canPublish={internal.canPublish}
@@ -587,8 +599,6 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                     suggestedDate={from} suggestedRoomId={filter.roomId} onClose={close} onSaved={saved} />}
                 {internal?.canPublish && catalog && editor?.kind === "move" && <SchedulaMove event={editor.event} catalog={catalog}
                     onClose={close} onSaved={saved} />}
-                {(editor?.kind === "request" || editor?.kind === "departmentRequest") && <SchedulaTransferDialog event={editor.event}
-                    departmentId={editor.kind === "departmentRequest" ? editor.event.departmentId : undefined} onRefresh={reload} onClose={close} onSubmitted={saved} />}
                 {catalog && editor?.kind === "change" && <SchedulaChanges event={editor.event} catalog={catalog}
                     canSubmit={!editor.event.cycleId && !isDepartmentMakeup(editor.event) &&
                         (!!internal?.canReviewChanges || !!canRequestChange(editor.event))}

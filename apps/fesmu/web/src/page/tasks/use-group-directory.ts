@@ -25,7 +25,7 @@ export function useGroupDirectory() {
     const controller = new AbortController();
     const { signal } = controller;
     let timer: number;
-    async function load() {
+    async function load(retry = false) {
       try {
         const [directory, response] = await Promise.all([
           mdm.userPermissionGroupFetch({}, { signal }),
@@ -33,16 +33,16 @@ export function useGroupDirectory() {
         ]);
         if (!response.ok) throw Error();
         const data: Details = await response.json();
-        if (!data.effective || signal.aborted) {
-          if (!signal.aborted) setLoadError(true);
-          return;
-        }
+        if (signal.aborted) return;
+        if (!Array.isArray(data.effective) || !Array.isArray(data.groups) || !Array.isArray(data.exceptions)) throw Error();
         setGroups(new Map(directory.groups.map(g => [String(g.id), g.name])));
         setDetails(data);
         setLoadError(false);
-        timer = window.setTimeout(load, 15000);
+        timer = window.setTimeout(() => void load(), 15000);
       } catch {
-        if (!signal.aborted) setLoadError(true);
+        if (signal.aborted) return;
+        if (retry) setLoadError(true);
+        timer = window.setTimeout(() => void load(true), retry ? 15000 : 1500);
       }
     }
     void load();

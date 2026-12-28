@@ -23,6 +23,7 @@ const titles = {
 function Account({ close }: { close: () => void }) {
   const { user, profile } = useUserProvider();
   const { roles } = useNavigation();
+  const permissions = user?.permissions ?? [];
   return (
     <>
       <dl className="grid gap-1">
@@ -34,9 +35,9 @@ function Account({ close }: { close: () => void }) {
         <dd>{profile?.username}</dd>
         <dd>{profile?.email}</dd>
         <dt className="mt-3 text-muted-foreground">Роли и доступы</dt>
-        <dd>{roles.map((role) => roleNames[role]).join(", ") || "Права не назначены"}</dd>
+        <dd>{roles.map((role) => roleNames[role]).join(", ") || "Роли не назначены"}</dd>
         {!roles.includes(UserRole.ADMIN) && (
-          <dd>{summarizePermissions(user?.permissions ?? []).join(", ")}</dd>
+          <dd>{permissions.length ? summarizePermissions(permissions).join(", ") : "Права не назначены"}</dd>
         )}
       </dl>
       <div className="flex flex-wrap gap-2">

@@ -1,6 +1,6 @@
 import type { Audience, Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import type { WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
-import { groupBlocks, type EducationBlock } from "./schedula-education-blocks.utils";
+import { groupBlocks, type AudienceFilter, type EducationBlock } from "./schedula-education-blocks.utils";
 
 const programs = new Map([
     ["10", "Лечебное дело"], ["20", "Педиатрия"], ["30", "Стоматология"], ["40", "Фармация"], ["11", "Медицинская биохимия"],
@@ -46,6 +46,25 @@ export function inFlow(flow: EducationFlow, a: Audience) {
     return flow.course === a.course && flow.groups.includes(a.group);
 }
 
+export function educationPeriod(items: WorkloadItem[], flows: EducationFlow[]): AudienceFilter {
+    const periods = new Map<string, { course: number; plan?: WorkloadItem; manual: WorkloadItem[] }>();
+    for (const flow of flows) for (const group of flow.groups) periods.set(group, { course: flow.course, manual: [] });
+    for (const item of items) for (const a of item.audiences) {
+        const period = periods.get(a.group);
+        if (!period || period.course !== a.course) continue;
+        if (item.semester) period.plan = item;
+        else period.manual.push(item);
+    }
+    return (a, event) => {
+        const d = event.details!;
+        const period = periods.get(a.group);
+        if (!period || a.course && a.course !== period.course) return false;
+        const includes = (row: WorkloadItem) => (!d.termId || row.termId === d.termId) && row.dateFrom <= d.date && d.date <= row.dateTo;
+        if (period.plan && includes(period.plan)) return true;
+        return period.manual.some(row => (!period.plan || row.subjectId === d.subjectId && row.type === d.type) && includes(row));
+    };
+}
+
 export function visibleFlows(flows: EducationFlow[], members: WorkloadItem[], both: boolean) {
     const audiences = members.flatMap(row => row.audiences);
     const selected = flows.filter(flow => audiences.some(a => inFlow(flow, a)));
@@ -58,15 +77,14 @@ export function educationRow(start: number) {
     return [9 * 60 + 45, 11 * 60 + 45, 14 * 60 + 15, 16 * 60 + 20].filter(boundary => start >= boundary).length;
 }
 
-export function educationCells(events: Event[], groups: string[]) {
+export function educationCells(events: Event[], groups: string[], inPeriod?: AudienceFilter) {
     const rows = educationStarts.map(() => groups.map(() => [] as EducationBlock[]));
-    const blocks = groupBlocks(events, groups).flat().sort((a, b) => a.first.details!.startMinute! - b.first.details!.startMinute!);
+    const blocks = groupBlocks(events, groups, inPeriod).flat().sort((a, b) => a.first.details!.startMinute! - b.first.details!.startMinute!);
     for (const block of blocks) {
-        const info = block.first.details!;
-        const start = info.startMinute!;
+        const start = block.first.details!.startMinute!;
         const row = educationRow(start);
         groups.forEach((group, col) => {
-            if (info.audiences.some(a => a.group === group)) rows[row][col].push(block);
+            if (block.audiences.some(a => a.group === group)) rows[row][col].push(block);
         });
     }
     const taken = rows.map(row => row.map(() => false));

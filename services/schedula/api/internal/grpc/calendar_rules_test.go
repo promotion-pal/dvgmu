@@ -61,7 +61,8 @@ func TestDirectMoveGroupBreak(t *testing.T) {
 	}
 	*move.StartMinute = 595
 	moved, err := client.EventMove(ctx, signed(move, client.as("publisher")))
-	if err != nil || moved.Msg.Event.GetId() != second.Id || moved.Msg.Event.GetDetails().GetStartMinute() != 595 {
+	if err != nil || moved.Msg.Event.GetId() != second.Id || moved.Msg.Event.GetDetails().GetStartMinute() != 595 ||
+		moved.Msg.Event.Change != scheduleenum.ChangeType_CHANGE_TYPE_MOVE {
 		t.Fatalf("ten-minute break blocked: %v, %v", moved, err)
 	}
 	if _, err := client.EventMove(ctx, signed(move, client.as("publisher"))); connect.CodeOf(err) != connect.CodeFailedPrecondition {

@@ -34,6 +34,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// CertificateServiceCertificateCatalogProcedure is the fully-qualified name of the
+	// CertificateService's CertificateCatalog RPC.
+	CertificateServiceCertificateCatalogProcedure = "/contract.service.v1.CertificateService/CertificateCatalog"
 	// CertificateServiceCertificateOrderProcedure is the fully-qualified name of the
 	// CertificateService's CertificateOrder RPC.
 	CertificateServiceCertificateOrderProcedure = "/contract.service.v1.CertificateService/CertificateOrder"
@@ -52,6 +55,9 @@ const (
 	// CertificateServiceCertificatePrintFieldsProcedure is the fully-qualified name of the
 	// CertificateService's CertificatePrintFields RPC.
 	CertificateServiceCertificatePrintFieldsProcedure = "/contract.service.v1.CertificateService/CertificatePrintFields"
+	// CertificateServiceCertificatePreviewProcedure is the fully-qualified name of the
+	// CertificateService's CertificatePreview RPC.
+	CertificateServiceCertificatePreviewProcedure = "/contract.service.v1.CertificateService/CertificatePreview"
 	// CertificateServiceCertificatePrintProcedure is the fully-qualified name of the
 	// CertificateService's CertificatePrint RPC.
 	CertificateServiceCertificatePrintProcedure = "/contract.service.v1.CertificateService/CertificatePrint"
@@ -62,6 +68,8 @@ const (
 
 // CertificateServiceClient is a client for the contract.service.v1.CertificateService service.
 type CertificateServiceClient interface {
+	// Услуги для оформления бумажной справки за студента (certificate.post).
+	CertificateCatalog(context.Context, *connect.Request[v1.CertificateCatalogRequest]) (*connect.Response[v1.CertificateCatalogResponse], error)
 	// Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
 	// за любого студента: сразу выдана, файл в ответе.
 	CertificateOrder(context.Context, *connect.Request[v1.CertificateOrderRequest]) (*connect.Response[v1.CertificateOrderResponse], error)
@@ -76,6 +84,7 @@ type CertificateServiceClient interface {
 	CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
 	// (certificate.post). Повторно — перепечатка, статус не меняется.
+	CertificatePreview(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
 	CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
 	// Отклонить заказ с причиной — её видит студент (certificate.post).
 	CertificateCancel(context.Context, *connect.Request[v1.CertificateCancelRequest]) (*connect.Response[v1.CertificateCancelResponse], error)
@@ -92,6 +101,12 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 	baseURL = strings.TrimRight(baseURL, "/")
 	certificateServiceMethods := v1.File_fesmu_service_v1_certificate_service_proto.Services().ByName("CertificateService").Methods()
 	return &certificateServiceClient{
+		certificateCatalog: connect.NewClient[v1.CertificateCatalogRequest, v1.CertificateCatalogResponse](
+			httpClient,
+			baseURL+CertificateServiceCertificateCatalogProcedure,
+			connect.WithSchema(certificateServiceMethods.ByName("CertificateCatalog")),
+			connect.WithClientOptions(opts...),
+		),
 		certificateOrder: connect.NewClient[v1.CertificateOrderRequest, v1.CertificateOrderResponse](
 			httpClient,
 			baseURL+CertificateServiceCertificateOrderProcedure,
@@ -128,6 +143,12 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(certificateServiceMethods.ByName("CertificatePrintFields")),
 			connect.WithClientOptions(opts...),
 		),
+		certificatePreview: connect.NewClient[v1.CertificatePrintRequest, v1.CertificatePrintResponse](
+			httpClient,
+			baseURL+CertificateServiceCertificatePreviewProcedure,
+			connect.WithSchema(certificateServiceMethods.ByName("CertificatePreview")),
+			connect.WithClientOptions(opts...),
+		),
 		certificatePrint: connect.NewClient[v1.CertificatePrintRequest, v1.CertificatePrintResponse](
 			httpClient,
 			baseURL+CertificateServiceCertificatePrintProcedure,
@@ -145,14 +166,21 @@ func NewCertificateServiceClient(httpClient connect.HTTPClient, baseURL string, 
 
 // certificateServiceClient implements CertificateServiceClient.
 type certificateServiceClient struct {
+	certificateCatalog       *connect.Client[v1.CertificateCatalogRequest, v1.CertificateCatalogResponse]
 	certificateOrder         *connect.Client[v1.CertificateOrderRequest, v1.CertificateOrderResponse]
 	certificateFetch         *connect.Client[v1.CertificateFetchRequest, v1.CertificateFetchResponse]
 	certificateIssue         *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
 	certificateConfirmPickup *connect.Client[v1.CertificateIssueRequest, v1.CertificateIssueResponse]
 	certificateMyFetch       *connect.Client[v1.CertificateMyFetchRequest, v1.CertificateFetchResponse]
 	certificatePrintFields   *connect.Client[v1.CertificatePrintFieldsRequest, service.DocumentPrintFields]
+	certificatePreview       *connect.Client[v1.CertificatePrintRequest, v1.CertificatePrintResponse]
 	certificatePrint         *connect.Client[v1.CertificatePrintRequest, v1.CertificatePrintResponse]
 	certificateCancel        *connect.Client[v1.CertificateCancelRequest, v1.CertificateCancelResponse]
+}
+
+// CertificateCatalog calls contract.service.v1.CertificateService.CertificateCatalog.
+func (c *certificateServiceClient) CertificateCatalog(ctx context.Context, req *connect.Request[v1.CertificateCatalogRequest]) (*connect.Response[v1.CertificateCatalogResponse], error) {
+	return c.certificateCatalog.CallUnary(ctx, req)
 }
 
 // CertificateOrder calls contract.service.v1.CertificateService.CertificateOrder.
@@ -185,6 +213,11 @@ func (c *certificateServiceClient) CertificatePrintFields(ctx context.Context, r
 	return c.certificatePrintFields.CallUnary(ctx, req)
 }
 
+// CertificatePreview calls contract.service.v1.CertificateService.CertificatePreview.
+func (c *certificateServiceClient) CertificatePreview(ctx context.Context, req *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {
+	return c.certificatePreview.CallUnary(ctx, req)
+}
+
 // CertificatePrint calls contract.service.v1.CertificateService.CertificatePrint.
 func (c *certificateServiceClient) CertificatePrint(ctx context.Context, req *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {
 	return c.certificatePrint.CallUnary(ctx, req)
@@ -198,6 +231,8 @@ func (c *certificateServiceClient) CertificateCancel(ctx context.Context, req *c
 // CertificateServiceHandler is an implementation of the contract.service.v1.CertificateService
 // service.
 type CertificateServiceHandler interface {
+	// Услуги для оформления бумажной справки за студента (certificate.post).
+	CertificateCatalog(context.Context, *connect.Request[v1.CertificateCatalogRequest]) (*connect.Response[v1.CertificateCatalogResponse], error)
 	// Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
 	// за любого студента: сразу выдана, файл в ответе.
 	CertificateOrder(context.Context, *connect.Request[v1.CertificateOrderRequest]) (*connect.Response[v1.CertificateOrderResponse], error)
@@ -212,6 +247,7 @@ type CertificateServiceHandler interface {
 	CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error)
 	// Сформировать документ для печати; заказ становится «готова к выдаче»
 	// (certificate.post). Повторно — перепечатка, статус не меняется.
+	CertificatePreview(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
 	CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error)
 	// Отклонить заказ с причиной — её видит студент (certificate.post).
 	CertificateCancel(context.Context, *connect.Request[v1.CertificateCancelRequest]) (*connect.Response[v1.CertificateCancelResponse], error)
@@ -224,6 +260,12 @@ type CertificateServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	certificateServiceMethods := v1.File_fesmu_service_v1_certificate_service_proto.Services().ByName("CertificateService").Methods()
+	certificateServiceCertificateCatalogHandler := connect.NewUnaryHandler(
+		CertificateServiceCertificateCatalogProcedure,
+		svc.CertificateCatalog,
+		connect.WithSchema(certificateServiceMethods.ByName("CertificateCatalog")),
+		connect.WithHandlerOptions(opts...),
+	)
 	certificateServiceCertificateOrderHandler := connect.NewUnaryHandler(
 		CertificateServiceCertificateOrderProcedure,
 		svc.CertificateOrder,
@@ -260,6 +302,12 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 		connect.WithSchema(certificateServiceMethods.ByName("CertificatePrintFields")),
 		connect.WithHandlerOptions(opts...),
 	)
+	certificateServiceCertificatePreviewHandler := connect.NewUnaryHandler(
+		CertificateServiceCertificatePreviewProcedure,
+		svc.CertificatePreview,
+		connect.WithSchema(certificateServiceMethods.ByName("CertificatePreview")),
+		connect.WithHandlerOptions(opts...),
+	)
 	certificateServiceCertificatePrintHandler := connect.NewUnaryHandler(
 		CertificateServiceCertificatePrintProcedure,
 		svc.CertificatePrint,
@@ -274,6 +322,8 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 	)
 	return "/contract.service.v1.CertificateService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case CertificateServiceCertificateCatalogProcedure:
+			certificateServiceCertificateCatalogHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateOrderProcedure:
 			certificateServiceCertificateOrderHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateFetchProcedure:
@@ -286,6 +336,8 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 			certificateServiceCertificateMyFetchHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificatePrintFieldsProcedure:
 			certificateServiceCertificatePrintFieldsHandler.ServeHTTP(w, r)
+		case CertificateServiceCertificatePreviewProcedure:
+			certificateServiceCertificatePreviewHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificatePrintProcedure:
 			certificateServiceCertificatePrintHandler.ServeHTTP(w, r)
 		case CertificateServiceCertificateCancelProcedure:
@@ -298,6 +350,10 @@ func NewCertificateServiceHandler(svc CertificateServiceHandler, opts ...connect
 
 // UnimplementedCertificateServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedCertificateServiceHandler struct{}
+
+func (UnimplementedCertificateServiceHandler) CertificateCatalog(context.Context, *connect.Request[v1.CertificateCatalogRequest]) (*connect.Response[v1.CertificateCatalogResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificateCatalog is not implemented"))
+}
 
 func (UnimplementedCertificateServiceHandler) CertificateOrder(context.Context, *connect.Request[v1.CertificateOrderRequest]) (*connect.Response[v1.CertificateOrderResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificateOrder is not implemented"))
@@ -321,6 +377,10 @@ func (UnimplementedCertificateServiceHandler) CertificateMyFetch(context.Context
 
 func (UnimplementedCertificateServiceHandler) CertificatePrintFields(context.Context, *connect.Request[v1.CertificatePrintFieldsRequest]) (*connect.Response[service.DocumentPrintFields], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificatePrintFields is not implemented"))
+}
+
+func (UnimplementedCertificateServiceHandler) CertificatePreview(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.service.v1.CertificateService.CertificatePreview is not implemented"))
 }
 
 func (UnimplementedCertificateServiceHandler) CertificatePrint(context.Context, *connect.Request[v1.CertificatePrintRequest]) (*connect.Response[v1.CertificatePrintResponse], error) {

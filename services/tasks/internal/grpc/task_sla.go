@@ -51,11 +51,11 @@ func (c *ServiceSettingsController) GetServiceSla(ctx context.Context, req *conn
 	if err := c.requireAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
-	minutes, err := c.service.GetSLA(ctx, req.Msg.ServiceId)
+	minutes, hours, overdue, err := c.service.GetSLA(ctx, req.Msg.ServiceId)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.GetServiceSlaResponse{CompletionMinutes: minutes}), nil
+	return connect.NewResponse(&api.GetServiceSlaResponse{CompletionMinutes: minutes, WarningHours: &hours, NotifyOverdue: overdue}), nil
 }
 
 func (c *ServiceSettingsController) UpdateServiceSla(ctx context.Context, req *connect.Request[api.UpdateServiceSlaRequest]) (*connect.Response[api.UpdateServiceSlaResponse], error) {
@@ -65,8 +65,8 @@ func (c *ServiceSettingsController) UpdateServiceSla(ctx context.Context, req *c
 	if err := c.requireAdmin(ctx, req.Header()); err != nil {
 		return nil, err
 	}
-	if err := c.service.UpdateSLA(ctx, req.Msg.ServiceId, req.Msg.CompletionMinutes); err != nil {
+	if err := c.service.UpdateSLA(ctx, req.Msg.ServiceId, req.Msg.CompletionMinutes, req.Msg.WarningHours, req.Msg.NotifyOverdue); err != nil {
 		return nil, c.rpcError(err)
 	}
-	return connect.NewResponse(&api.UpdateServiceSlaResponse{CompletionMinutes: req.Msg.CompletionMinutes}), nil
+	return connect.NewResponse(&api.UpdateServiceSlaResponse{CompletionMinutes: req.Msg.CompletionMinutes, WarningHours: req.Msg.WarningHours, NotifyOverdue: req.Msg.NotifyOverdue}), nil
 }

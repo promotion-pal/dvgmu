@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -37,6 +38,16 @@ func (r studyRenderer) GetStudyCertificateValues(_ context.Context, req *connect
 }
 
 func (r studyRenderer) RenderDocument(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
+	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{payout}}") {
+		if len(req.Msg.Fields) != 3 || req.Msg.Fields[0].Value != "Иванов Пётр" || req.Msg.Fields[2].Value != "2450" {
+			return nil, fmt.Errorf("incorrect scholarship fields %v", req.Msg.Fields)
+		}
+		number := req.Msg.Fields[1].GetValue()
+		if strings.Contains(req.Msg.Html, "ЧЕРНОВИК") != (number == "—") {
+			r.t.Errorf("wrong preview marker for %q", number)
+		}
+		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-scholarship " + number)}), nil
+	}
 	if !req.Msg.ValidateOnly && strings.Contains(req.Msg.Html, "{{order_number}}") {
 		values := make(map[string]string)
 		for _, field := range req.Msg.Fields {
@@ -60,7 +71,7 @@ func (r studyRenderer) RenderDocument(_ context.Context, req *connect.Request[fi
 	return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-test")}), nil
 }
 
-func TestStudyCertificatePrintSources(t *testing.T) {
+func TestCertificatePrintSources(t *testing.T) {
 	dsn := os.Getenv("TASKS_TEST_DSN")
 	if dsn == "" {
 		t.Skip("set TASKS_TEST_DSN to a test PostgreSQL database")
@@ -79,28 +90,19 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	tx := db.Begin()
 	defer tx.Rollback()
 	must(tx.Exec("CREATE SCHEMA print_test; SET LOCAL search_path TO print_test").Error)
-	must(tx.Exec(`CREATE TABLE directions(id BIGINT PRIMARY KEY, name TEXT, code TEXT);
-		INSERT INTO directions VALUES (1, 'Учёба', 'study');
-		CREATE TABLE services(id BIGINT PRIMARY KEY, direction_id BIGINT, name TEXT, code TEXT, description TEXT);
-		INSERT INTO services VALUES (1, 1, 'Справка', 'docs', 'Описание'), (2, 1, 'Талон', 'ticket', 'Описание'), (3, 1, 'Зачисление', 'certificate-7', 'Описание')`).Error)
-	must(tx.Exec("CREATE TABLE certificate_services(type_id INTEGER PRIMARY KEY, service_id BIGINT); INSERT INTO certificate_services VALUES (6,1),(7,3)").Error)
-	for _, name := range []string{
-		"00006_create_service_form_versions.sql",
-		"00051_document_templates.sql",
-		"00052_service_document_templates.sql",
-		"00053_study_certificate_requisites.sql",
-		"00054_document_mdm_sources.sql",
-		"00055_document_sources.sql",
-		"00057_document_task_source.sql",
-		"00058_document_template_binding_publication.sql",
-		"00059_study_scholarship_default.sql",
-		"00062_enrollment_certificate.sql",
-	} {
-		data, err := tasks.MigrationsFS.ReadFile("db/migrations/task/" + name)
+	files, err := tasks.MigrationsFS.ReadDir("db/migrations/task")
+	must(err)
+	for _, file := range files {
+		data, err := tasks.MigrationsFS.ReadFile("db/migrations/task/" + file.Name())
 		must(err)
 		up, _, _ := strings.Cut(string(data), "-- +goose Down")
 		must(tx.Exec(up).Error)
 	}
+	must(tx.Exec(`UPDATE directions SET name='Учёба' WHERE code='fesmu-certificates';
+		UPDATE services SET name='Справка' WHERE code='study-certificate';
+		INSERT INTO services(id,direction_id,code,name,description) VALUES (101,1,'ticket','Талон','Описание');
+		INSERT INTO services(id,direction_id,code,name,description,applicant_role,certificate_journal,paper,electronic)
+		VALUES (102,1,'scholarship','О стипендии','Описание','student',true,false,true)`).Error)
 	mux := http.NewServeMux()
 	mux.Handle(fileconnect.NewFilesServiceHandler(studyRenderer{t: t}))
 	srv := httptest.NewServer(mux)
@@ -135,8 +137,10 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	save()
 	template, err = templates.Publish(ctx, template.Id, template.Revision, "admin")
 	must(err)
-	handler := studyCertificateDocument(tx, templates, "test", slog.Default())
-	path := "/internal/certificate-orders/study-document"
+	handler := certificateDocument(templates, "test", slog.Default())
+	const document = "/internal/certificate-orders/document"
+	path := document + "?serviceId=1&versionId=0&destination=10"
+	id := 1
 	request := func(method, body string, status int) []byte {
 		t.Helper()
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -153,14 +157,14 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	}
 	form := &api.DocumentPrintFields{}
 	must(proto.Unmarshal(request("GET", "", 200), form))
-	if form.VersionId != template.Versions[0].Id || len(form.Fields) != 2 || form.Fields[0].Name != "ok" || form.Fields[0].Example != nil || form.Fields[1].Name != "course" {
+	if form.ServiceName != "Справка" || !form.Paper || !form.Electronic || form.VersionId != template.Versions[0].Id || len(form.Fields) != 2 || form.Fields[0].Name != "ok" || form.Fields[0].Example != nil || form.Fields[1].Name != "course" {
 		t.Fatalf("unexpected print form %v", form)
 	}
 	post := func(version int64, manual string, status int) []byte {
 		t.Helper()
 		return request("POST", fmt.Sprintf(`{"profile":{"user":{"last_name":"Иванов","first_name":"Пётр"},"student":{"group":"A-1","admission_year":2025}},
 			"context":{"employee.last_name":"Тестова","employee.first_name":"Анна","registry.number":"Р-18","registry.date":"01.09.2026","order.copies":"2","service.name":"Не доверять"},
-			"versionId":%d,"manual":%s}`, version, manual), status)
+			"serviceId":%d,"versionId":%d,"manual":%s}`, id, version, manual), status)
 	}
 	const valid = `{"ok":false,"course":0}`
 	if string(post(form.VersionId, valid, 200)) != "%PDF-test" {
@@ -183,7 +187,7 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	rejected, err := templates.Save(ctx, certificateDraft)
 	must(err)
 	if _, err := templates.Publish(ctx, rejected.Id, rejected.Revision, "admin"); connect.CodeOf(err) != connect.CodeInvalidArgument ||
-		!strings.Contains(err.Error(), "«Поле заявки» недоступен для справок из журнала деканата") {
+		!strings.Contains(err.Error(), "«Поле заявки» недоступен для справок из журнала") {
 		t.Fatalf("accepted a task field for the study certificate: %v", err)
 	}
 	if string(post(form.VersionId, valid, 200)) != "%PDF-test" {
@@ -191,12 +195,12 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	}
 	template.Revision = rejected.Revision
 
-	taskField.TaskFields = map[string]string{"2": "@number"}
+	taskField.TaskFields = map[string]string{"101": "@number"}
 	ticket, err := templates.Save(ctx, &api.DocumentTemplate{
 		Draft: &api.DocumentDraft{
-			Title: "Талон", Html: "{{task_number}}", Fields: []*api.DocumentField{taskField}, AutoPdfServiceIds: []int64{2},
+			Title: "Талон", Html: "{{task_number}}", Fields: []*api.DocumentField{taskField}, AutoPdfServiceIds: []int64{101},
 		},
-		Services: &api.DocumentTemplateServices{ServiceIds: []int64{2}},
+		Services: &api.DocumentTemplateServices{ServiceIds: []int64{101}},
 	})
 	must(err)
 	ticket, err = templates.Publish(ctx, ticket.Id, ticket.Revision, "admin")
@@ -220,7 +224,13 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 		}
 	}
 
-	path = "/internal/certificate-orders/enrollment-document"
+	id = 101
+	path = document + "?serviceId=101"
+	request("GET", "", 404)
+	post(ticket.Versions[0].Id, "{}", 400)
+
+	id = 2
+	path = document + "?serviceId=2"
 	enrollment := &api.DocumentPrintFields{}
 	must(proto.Unmarshal(request("GET", "", 200), enrollment))
 	if enrollment.VersionId == form.VersionId {
@@ -242,7 +252,7 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	} {
 		body := fmt.Sprintf(`{"profile":{"user":{"last_name":%q},"student":{"group":"A-1"}},
 			"context":{"registry.number":"101","registry.date":"01.09.2026"},
-			"versionId":%d,"manual":{"order_number":%q,"order_date":%q}}`, tc.surname, enrollment.VersionId, tc.number, tc.date)
+			"serviceId":2,"versionId":%d,"manual":{"order_number":%q,"order_date":%q}}`, tc.surname, enrollment.VersionId, tc.number, tc.date)
 		if got := string(request("POST", body, 200)); got != "%PDF-test "+tc.surname+" "+tc.number+" "+tc.formatted {
 			t.Fatalf("unexpected enrollment render: %q", got)
 		}
@@ -256,11 +266,91 @@ func TestStudyCertificatePrintSources(t *testing.T) {
 	}
 	draft, err = templates.Save(ctx, draft)
 	must(err)
-	if _, err := templates.Publish(ctx, draft.Id, draft.Revision, "admin"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "order_date") {
-		t.Fatalf("published enrollment with optional date: %v", err)
+	draft, err = templates.Publish(ctx, draft.Id, draft.Revision, "admin")
+	must(err)
+	latest := &api.DocumentPrintFields{}
+	must(proto.Unmarshal(request("GET", "", 200), latest))
+	if latest.VersionId == enrollment.VersionId || latest.VersionId != draft.Versions[0].Id {
+		t.Fatalf("new orders lost the latest publication: %v", latest)
 	}
-	must(tx.Exec("UPDATE service_document_templates SET published = FALSE WHERE service_id = 3").Error)
-	request("GET", "", 204)
-	post(0, "{}", 204)
-	post(enrollment.VersionId, `{"order_number":"П-1","order_date":"2026-08-03"}`, 400)
+	post(latest.VersionId, `{"order_number":"П-1"}`, 200)
+	post(enrollment.VersionId, `{"order_number":"П-1"}`, 400)
+	must(tx.Exec("UPDATE services SET active=false WHERE id=2").Error)
+	request("GET", "", 404)
+	path += fmt.Sprintf("&versionId=%d", enrollment.VersionId)
+	pinned := &api.DocumentPrintFields{}
+	must(proto.Unmarshal(request("GET", "", 200), pinned))
+	if !proto.Equal(pinned, enrollment) {
+		t.Fatalf("existing order switched publications: %v", pinned)
+	}
+	post(enrollment.VersionId, `{"order_number":"П-1","order_date":"2026-08-03"}`, 200)
+	post(0, "{}", 400)
+
+	id = 102
+	path = document + "?serviceId=102"
+	request("GET", "", 404)
+	scholarship, err := templates.Save(ctx, &api.DocumentTemplate{
+		Services: &api.DocumentTemplateServices{ServiceIds: []int64{102}},
+		Draft: &api.DocumentDraft{Title: "О стипендии", Html: "{{student}} {{number}} {{payout}}", Fields: []*api.DocumentField{
+			{Name: "student", Label: "Студент", Type: "text", Required: true, SourceKey: "computed.full_name"},
+			{Name: "number", Label: "Номер", Type: "text", Required: true, SourceKey: "registry.number", MaxLength: 6},
+			{Name: "payout", Label: "Выплата", Type: "number", Required: true},
+		}},
+	})
+	must(err)
+	if scholarship.Draft.Fields[1].MaxLength != 0 {
+		t.Fatal("registry number retained a user-defined length limit")
+	}
+	request("GET", "", 404)
+	scholarship, err = templates.Publish(ctx, scholarship.Id, scholarship.Revision, "admin")
+	must(err)
+	must(proto.Unmarshal(request("GET", "", 200), latest))
+	if latest.VersionId != scholarship.Versions[0].Id || latest.Paper || !latest.Electronic || len(latest.Fields) != 1 || latest.Fields[0].Name != "payout" {
+		t.Fatalf("unexpected scholarship form: %v", latest)
+	}
+	post(latest.VersionId, "{}", 400)
+	scholarshipRequest := fmt.Sprintf(`{"profile":{"user":{"last_name":"Иванов","first_name":"Пётр"},"student":{"group":"A-1"}},
+		"serviceId":102,"versionId":%d,"manual":{"payout":2450}`, latest.VersionId)
+	if got := string(request("POST", scholarshipRequest+`,"preview":true}`, 200)); got != "%PDF-scholarship —" {
+		t.Fatalf("unexpected preview: %q", got)
+	}
+	for _, number := range []string{"999999", "1000000"} {
+		body := scholarshipRequest + fmt.Sprintf(`,"context":{"registry.number":%q}}`, number)
+		if got := string(request("POST", body, 200)); got != "%PDF-scholarship "+number {
+			t.Fatalf("expected full registry number %s, got %q", number, got)
+		}
+	}
+	if got := string(post(latest.VersionId, `{"payout":2450}`, 200)); got != "%PDF-scholarship Р-18" {
+		t.Fatalf("unexpected scholarship document: %q", got)
+	}
+	path = "/internal/certificate-orders/catalog"
+	var services []storage.CertificateService
+	must(json.Unmarshal(request("GET", "", 200), &services))
+	if len(services) != 1 || services[0].ServiceID != 1 || services[0].ServiceName != "Справка" {
+		t.Fatalf("expected only active paper certificates, got %+v", services)
+	}
+}
+
+func TestCertificateInternalAccess(t *testing.T) {
+	handler := certificateDocument(service.DocumentTemplates{}, "test", slog.Default())
+	for _, tc := range []struct {
+		method, path, body, token string
+		want                      int
+	}{
+		{"GET", "catalog", "", "", http.StatusForbidden},
+		{"GET", "document?serviceId=1", "", "other", http.StatusForbidden},
+		{"POST", "document", "{}", "", http.StatusForbidden},
+		{"GET", "document", "", "test", http.StatusBadRequest},
+		{"GET", "document?serviceId=1&versionId=-1", "", "test", http.StatusBadRequest},
+		{"GET", "document?serviceId=1&destination=bad", "", "test", http.StatusBadRequest},
+		{"POST", "document", `{"profile":{"user":{},"student":{}},"serviceId":1}`, "test", http.StatusBadRequest},
+	} {
+		req := httptest.NewRequest(tc.method, "/internal/certificate-orders/"+tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Authorization", "Bearer "+tc.token)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.want {
+			t.Errorf("%s %s: got %d, want %d", tc.method, tc.path, w.Code, tc.want)
+		}
+	}
 }

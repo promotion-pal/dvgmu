@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
 	api "fesmu/contract/tasks/service"
@@ -44,6 +45,10 @@ func (s *ServiceFormService) Get(ctx context.Context, serviceID int64) (*entity.
 	return &schema, form.Version, nil
 }
 
+func (s *ServiceFormService) RoomPolicy(ctx context.Context, id int64) (models.ServiceRoomMode, []models.ServiceRoom, error) {
+	return s.storage.RoomPolicy(ctx, id)
+}
+
 func (s *ServiceFormService) Update(ctx context.Context, serviceID, expectedVersion int64, input *entity.ServiceFormSchema) (*entity.ServiceFormSchema, int64, error) {
 	if serviceID <= 0 || expectedVersion < 0 || expectedVersion == math.MaxInt64 || input == nil {
 		return nil, 0, fmt.Errorf("%w: provide service_id, a valid version and a schema", ErrInvalidServiceForm)
@@ -52,7 +57,7 @@ func (s *ServiceFormService) Update(ctx context.Context, serviceID, expectedVers
 	if err != nil {
 		return nil, 0, err
 	}
-	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded, checkPublishedPDF(schema))
+	version, err := s.storage.Replace(ctx, serviceID, expectedVersion, encoded, schema.GetBasic().GetDescriptionHidden(), checkPublishedPDF(schema))
 	return schema, version, err
 }
 
@@ -79,6 +84,9 @@ func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormS
 	if err := validateFormFields(schema.Fields); err != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrInvalidServiceForm, err)
 	}
+	if err := normalizeBasicFields(schema); err != nil {
+		return nil, "", err
+	}
 	slices.SortFunc(schema.Fields, func(a, b *entity.FormField) int {
 		if a.SortOrder != b.SortOrder {
 			if a.SortOrder < b.SortOrder {
@@ -94,9 +102,13 @@ func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormS
 
 func validateFormFields(fields []*entity.FormField) error {
 	codes := make(map[string]struct{}, len(fields))
+	hasRoom := false
 	for i, field := range fields {
 		if field == nil {
 			return fmt.Errorf("field %d is required", i+1)
+		}
+		if _, ok := entity.FormFieldWidth_name[int32(field.Width)]; !ok {
+			return fmt.Errorf("field %d has an invalid width", i+1)
 		}
 		field.Code = strings.TrimSpace(field.Code)
 		field.Name = strings.TrimSpace(field.Name)
@@ -107,6 +119,12 @@ func validateFormFields(fields []*entity.FormField) error {
 			return fmt.Errorf("duplicate field code %q", field.Code)
 		}
 		codes[field.Code] = struct{}{}
+		if field.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+			if hasRoom {
+				return errors.New("only one room field is allowed")
+			}
+			hasRoom = true
+		}
 		field.Required = proto.Bool(field.GetRequired())
 		if err := validateFieldSettings(field); err != nil {
 			return fmt.Errorf("field %q: %w", field.Code, err)
@@ -151,7 +169,7 @@ func validateFieldSettings(field *entity.FormField) error {
 				return errors.New("number bounds must be finite and min must not exceed max")
 			}
 		}
-	case entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
+	case entity.FormFieldType_FORM_FIELD_TYPE_ROOM, entity.FormFieldType_FORM_FIELD_TYPE_TIME, entity.FormFieldType_FORM_FIELD_TYPE_DATE, entity.FormFieldType_FORM_FIELD_TYPE_BOOLEAN:
 		if field.Settings != nil {
 			return errors.New("this field type has no settings")
 		}
@@ -188,10 +206,12 @@ func validateChoiceSettings(choice *entity.FormChoiceSettings) error {
 }
 
 func validateAttachmentSettings(attachment *entity.FormAttachmentSettings) error {
-	if attachment == nil || attachment.MaxFiles <= 0 || attachment.MaxFileSizeBytes <= 0 ||
+	if attachment == nil || attachment.MaxFiles <= 0 ||
 		len(attachment.AllowedMimeTypes) == 0 {
-		return errors.New("allowed MIME types, max_files and max_file_size_bytes are required")
+		return errors.New("allowed MIME types and max_files are required")
 	}
+	// Keep the legacy field consistent for older clients. The limit applies to the whole request.
+	attachment.MaxFileSizeBytes = maxTaskAttachmentBytes
 	types := make(map[string]struct{}, len(attachment.AllowedMimeTypes))
 	for i, value := range attachment.AllowedMimeTypes {
 		value = strings.ToLower(strings.TrimSpace(value))

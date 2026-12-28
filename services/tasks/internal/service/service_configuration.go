@@ -8,6 +8,7 @@ import (
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
 	entity "fesmu/contract/tasks/entity"
+	api "fesmu/contract/tasks/service"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
@@ -29,6 +30,52 @@ func (s *CatalogService) GetConfiguration(ctx context.Context, id int64) (storag
 func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Service, expectedVersion string,
 	form *entity.ServiceFormSchema, settings *models.ServiceSettings, routes []models.ServiceRouteRule,
 ) (int64, error) {
+	return s.SaveWithProcessing(ctx, entry, expectedVersion, form, settings, routes, nil, nil, nil)
+}
+
+func (s *CatalogService) SaveWithProcessing(ctx context.Context, entry models.Service, expectedVersion string,
+	form *entity.ServiceFormSchema, settings *models.ServiceSettings, routes []models.ServiceRouteRule, processing *storage.Processing, stages []models.WorkflowStage, template *storage.InitialPDFTemplate,
+) (int64, error) {
+	if template != nil && (template.ID <= 0 || template.Revision <= 0) {
+		return 0, ErrInvalidServiceSettings
+	}
+	if entry.CertificateJournal {
+		if !entry.Paper && !entry.Electronic {
+			return 0, invalidDocument("Выберите способ получения справки.")
+		}
+		if entry.ApplicantRole != "student" || len(stages) > 0 || len(form.GetFields()) > 0 || entry.DescriptionRequired || entry.Confidential {
+			return 0, invalidDocument("Для справки выберите студентов, один этап и форму без дополнительных полей, обязательного описания и режима конфиденциальности.")
+		}
+		if template != nil {
+			if template.PublishedVersionID <= 0 {
+				return 0, invalidDocument("Выберите опубликованный шаблон справки.")
+			}
+			selected := *template
+			selected.CheckCertificate = func(store storage.DocumentTemplates, id int64, d *api.DocumentDraft) error {
+				if err := validateCertificateFields(d.Fields); err != nil {
+					return err
+				}
+				return DocumentTemplates{store}.validateSources(ctx, d.Fields, []int64{id})
+			}
+			template = &selected
+		}
+	} else if entry.Paper || entry.Electronic || (template != nil && (entry.ID != 0 || entry.Active || template.PublishedVersionID != 0)) {
+		return 0, ErrInvalidServiceSettings
+	}
+	if len(stages) > 0 {
+		if entry.ID != 0 || len(routes) > 0 || (processing != nil && (processing.StartTo != 0 || processing.CompleteTo != 0)) {
+			return 0, ErrInvalidServiceWorkflow
+		}
+		if err := validateWorkflowStages(stages); err != nil {
+			return 0, err
+		}
+		stages = normalizeWorkflow(stages)
+	}
+	if p := processing; p != nil {
+		if p.CompletionMinutes < 0 || p.WarningHours < -1 || p.WarningHours > 8760 {
+			return 0, ErrInvalidServiceSettings
+		}
+	}
 	switch entry.ApplicantRole {
 	case "", "all", "staff", "student", "teacher":
 	default:
@@ -40,7 +87,7 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 	if !validService(entry) || entry.ID < 0 || (entry.ID == 0) != (expectedVersion == "") {
 		return 0, ErrInvalidService
 	}
-	if form == nil {
+	if form == nil || (form.GetBasic().GetDescriptionHidden() && entry.DescriptionRequired) {
 		return 0, ErrInvalidServiceForm
 	}
 	normalized, schema, err := normalizeServiceForm(form)
@@ -58,5 +105,5 @@ func (s *CatalogService) SaveConfiguration(ctx context.Context, entry models.Ser
 		}
 		defaults = *settings
 	}
-	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized))
+	return s.storage.SaveConfiguration(ctx, entry, expectedVersion, schema, defaults, rules, checkPublishedPDF(normalized), processing, stages, template)
 }

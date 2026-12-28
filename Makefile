@@ -160,3 +160,10 @@ tasks-migrate-lint:
 
 tasks-migrate-status:
 	@$(TASKS_COMPOSE) exec -T dvgmu_tasks_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT version_id, is_applied, tstamp FROM goose_db_version ORDER BY id"'
+
+.PHONY: tasks-demo tasks-demo-stop
+tasks-demo:
+	@bash dev/tasks/demo/run.sh
+
+tasks-demo-stop:
+	@bash dev/tasks/demo/run.sh stop

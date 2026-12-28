@@ -146,6 +146,67 @@ test("switching calendar layouts keeps the selected week and day, including on m
     assert.equal(view.filter.dateTo, selected.dateTo);
 });
 
+test("the personal calendar shows the whole list, the selected day's transfers and the student's academic period", async (t) => {
+    const server = await createSchedulaServer([{ name: "personal-calendar", enforce: "pre", transform(_, id) {
+        if (id.endsWith("/user.provider.ts")) return `
+            import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
+            export const useUserProvider = select => select({ user: { roles: [UserRole.STUDENT] }, hasPermission: () => false });
+        `;
+        if (id.endsWith("/schedula.fn.ts")) return `
+            export const view = {};
+            export const usePlanningDesktop = () => false, useSchedulaMobile = () => view.mobile, useSchedulaDesktop = () => !view.mobile;
+            export const useCanViewGeneralCalendar = () => false, useCalendarEvent = () => ({});
+            export const useSchedula = () => ({ filter: view.filter, range: {}, selectedAudiences: [],
+                state: { kind: "private", result: view.result } });
+        `;
+    } }]);
+    const { Schedula } = await server.ssrLoadModule("/src/widgets/schedula/schedula.ui.tsx");
+    const { view } = await server.ssrLoadModule("/src/widgets/schedula/schedula.fn.ts");
+    const { EventStatus, PeriodType } = await server.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
+    const event = (id: string, date: string, status = EventStatus.PUBLISHED) => ({
+        $typeName: "contract.schedula.entity.Event", id, status, roomAllocations: [],
+        details: { date, audiences: [{ group: "10101" }], startMinute: 540, durationMinutes: 90 },
+    });
+    const render = () => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Schedula)));
+    await t.test("list and day on a week ending with an empty Saturday", () => {
+        view.result = { dateFrom: "2026-12-21", dateTo: "2026-12-26",
+            events: [event("monday", "2026-12-21"), event("wednesday", "2026-12-23")] };
+        for (const mobile of [false, true]) {
+            view.mobile = mobile;
+            for (const day of ["2026-12-21", "2026-12-23", "2026-12-26"]) {
+                view.filter = { layout: "list", day };
+                assert.match(render(), /event=monday.*event=wednesday/);
+            }
+        }
+        view.filter = { day: "2026-12-23" };
+        const html = render();
+        assert.match(html, /event=wednesday/);
+        assert.doesNotMatch(html, /event=monday/);
+    });
+    await t.test("a holiday on mobile keeps pending lessons separate from cancellations and other days", () => {
+        view.mobile = true;
+        view.filter = { day: "2026-12-17" };
+        view.result = { dateFrom: "2026-12-14", dateTo: "2026-12-19", events: [event("cancelled", "2026-12-17", EventStatus.CANCELLED)],
+            transfers: [event("pending", "2026-12-17", EventStatus.TRANSFER), event("other", "2026-12-18", EventStatus.TRANSFER)] };
+        const html = render();
+        assert.match(html, /event=pending.*К переносу/);
+        assert.doesNotMatch(html, /event=other|event=cancelled|занятий нет/i);
+    });
+    await t.test("period boundaries are visible without lessons and follow the selected day", () => {
+        view.mobile = true;
+        view.filter = { day: "2027-01-20" };
+        view.result = { dateFrom: "2027-01-18", dateTo: "2027-01-23", events: [], periods: [
+            { id: "session", type: PeriodType.EXAMS, dateFrom: "2027-01-11", dateTo: "2027-01-18" },
+            { id: "field", type: PeriodType.PRACTICE, dateFrom: "2027-01-19", dateTo: "2027-01-30" },
+        ] };
+        assert.match(render(), /Практика.*19 января.*30 января/);
+        assert.doesNotMatch(render(), /Сессия/);
+        view.filter.day = "2027-01-18";
+        assert.match(render(), /Сессия.*11 января.*18 января/);
+        assert.doesNotMatch(render(), /Практика/);
+    });
+});
+
 test("students and teachers see a cancelled class only in personal transfers at its original time", async () => {
     const server = await createSchedulaServer([{ name: "personal-cancellation", enforce: "pre", transform(_, id) {
         if (id.endsWith("/user.provider.ts")) return `
@@ -510,10 +571,10 @@ test("the linear calendar keeps the full event label, time range and a room-chan
     const { EventCard } = await vite.ssrLoadModule("/src/widgets/schedula/schedula-calendar-grid.ui.tsx");
     const { EventStatus, ChangeType, EventType } = await vite.ssrLoadModule("@fesmu/contract/schedula/enum/schedule.enum_pb");
     const subject = "Молекулярно-генетическая диагностика инфекционных заболеваний";
-    const render = (status: number) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(EventCard, {
+    const render = (status: number, previousRoomLabel?: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(EventCard, {
         timeline: true,
         event: {
-            $typeName: "contract.schedula.entity.Event", id: "lesson", status, change: ChangeType.ROOM,
+            $typeName: "contract.schedula.entity.Event", id: "lesson", status, change: ChangeType.ROOM, previousRoomLabel,
             subject: { name: subject }, details: { type: EventType.CLASS, date: "2026-12-07", startMinute: 540, durationMinutes: 45, audiences: [{ group: "201" }] },
             room: { name: "312", roomNumber: "312", site: { name: "Корпус №2" } }, roomAllocations: [],
         },
@@ -525,9 +586,11 @@ test("the linear calendar keeps the full event label, time range and a room-chan
     assert.match(moved, /layout=list#event=lesson/);
     assert.match(moved, /data-change="true".*201.*Смена аудитории.*ауд\. 312/);
     assert.doesNotMatch(moved, /→/);
-    const cancelled = render(EventStatus.CANCELLED);
+    const privateMove = render(EventStatus.PUBLISHED, "Корпус №2 · ауд. 308");
+    assert.match(privateMove, /Смена аудитории.*ауд\. 308 → Корпус №2 · ауд\. 312/);
+    const cancelled = render(EventStatus.CANCELLED, "Корпус №2 · ауд. 308");
     assert.match(cancelled, /Отменено/);
-    assert.doesNotMatch(cancelled, /Смена аудитории/);
+    assert.doesNotMatch(cancelled, /Смена аудитории|308/);
 });
 
 test("room changes only use approved history matching the current venue", async (t) => {

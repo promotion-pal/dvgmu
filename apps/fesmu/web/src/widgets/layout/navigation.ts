@@ -32,6 +32,9 @@ export type Section = ReturnType<typeof visibleGroups>[number]["items"][number] 
 export type Panel = "search" | "directory" | "favorites" | "account";
 
 function sectionUrl(url: string, items: { url: string }[]) {
+  if (url === ROUTE.MY.CERTIFICATE && items.some(item => item.url === ROUTE.MY_TASKS)) return ROUTE.MY_TASKS;
+  if (url === ROUTE.TASKS) return ROUTE.MY_TASKS;
+  if (url.startsWith(ROUTE.TASKS + "/") && !url.startsWith(ROUTE.MY_TASKS)) return ROUTE.TASK_WORK;
   if (url !== ROUTE.FACILITIES && url !== ROUTE.USER.INFRASTRUCTURE) return url;
   return items.find(item => item.url === ROUTE.USER.INFRASTRUCTURE || item.url === ROUTE.FACILITIES)?.url ?? url;
 }
@@ -76,7 +79,7 @@ const studentLinks: string[] = [
   ROUTE.MY.CERTIFICATE,
   ROUTE.EXAM_TESTS.MY_RESULTS,
   ROUTE.LIBRARY.CATALOG,
-  ROUTE.TASKS,
+  ROUTE.MY_TASKS,
 ];
 
 function orderedCategories(role: UserRole) {
@@ -107,7 +110,7 @@ export function sectionGroups(allowed: ReturnType<typeof visibleGroups>, role: U
   const labels = new Map(actions[role]);
   // Two independent services share the title «Заявки» in the original menu.
   const urls = new Set(allowed.flatMap((group) => group.items.map((item) => item.url)));
-  const bothServices = urls.has(ROUTE.USER.TICKETS) && urls.has(ROUTE.TASKS);
+  const bothServices = urls.has(ROUTE.USER.TICKETS) && urls.has(ROUTE.MY_TASKS);
   for (const { label, items } of allowed) {
     for (const item of items) {
       const byUrl = order.findIndex(
@@ -118,8 +121,6 @@ export function sectionGroups(allowed: ReturnType<typeof visibleGroups>, role: U
       const section = { ...item, source: label, action: labels.get(item.url === ROUTE.USER.INFRASTRUCTURE ? ROUTE.FACILITIES : item.url) };
       if (bothServices && item.url === ROUTE.USER.TICKETS) {
         section.title += " по общежитиям и учебным корпусам";
-      } else if (bothServices && item.url === ROUTE.TASKS) {
-        section.title += " · Каталог услуг";
       }
       if (role === UserRole.STUDENT && studentLinks.includes(item.url)) {
         primary.items.push(section);
@@ -149,13 +150,14 @@ export function searchSections(groups: ReturnType<typeof sectionGroups>, query: 
   const term = normalize(query);
   if (!term) return groups;
   const words = term.split(/\s+/);
-  const exact = (item: Section) => normalize(item.title) === term || normalize(item.action ?? "") === term;
+  const exact = (item: Section) =>
+    [item.title, item.action, ...(item.aliases ?? [])].some(label => label && normalize(label) === term);
   return groups
     .map((group) => ({
       ...group,
       items: group.items
         .filter((item) => {
-          const text = normalize([item.title, item.source, group.label, item.action].join(" "));
+          const text = normalize([item.title, item.source, group.label, item.action, ...(item.aliases ?? [])].join(" "));
           return words.every((word) => text.includes(word));
         })
         .sort((a, b) => Number(exact(b)) - Number(exact(a))),
@@ -166,7 +168,7 @@ export function searchSections(groups: ReturnType<typeof sectionGroups>, query: 
 
 const calendar = [ROUTE.SCHEDULA, "Открыть расписание"] as const;
 const hall = [ROUTE.STUDY.SCHEDULE_HALL, "Заказать зал"] as const;
-const request = [ROUTE.TASKS, "Подать заявку"] as const;
+const request = [ROUTE.MY_TASKS, "Мои заявки"] as const;
 const planner = [ROUTE.SCHEDULA_PLANNER, "Открыть шахматку"] as const;
 const manuals = [ROUTE.LIBRARY.MANUALS, "Открыть методички"] as const;
 const catalog = [ROUTE.LIBRARY.CATALOG, "Открыть каталог"] as const;
@@ -188,7 +190,7 @@ const actions: Record<UserRole, Action[]> = {
     catalog,
   ],
   [UserRole.STAFF]: [
-    [ROUTE.ASSIGNED_TASKS, "Назначено мне"],
+    [ROUTE.TASK_WORK, "Работа с заявками"],
     hall,
     planner,
     request,
@@ -359,18 +361,16 @@ export function useNavigationModel() {
   const [query, setQuery] = useState("");
   const actionsKey = key + ":quick-actions";
   const uuid = useUserProvider(state => state.user?.uuid ?? "");
-  const preferences = usePortalPreferences(key, uuid, role);
-  const preferredActions = preferences.quickActions ?? [];
   const resolve = (urls: string[]) => urls.flatMap((url) => links.get(url) ?? []);
   const normalizeLinks = (urls: string[]) => [...new Set(urls.map(url => sectionUrl(url, items)))];
-  const favorites = normalizeLinks(preferences.favorites ?? (preferences.ready ? defaults(role, items) : []));
+  const normalizeFavorites = (urls?: string[]) => normalizeLinks(urls ?? defaults(role, items));
+  const preferences = usePortalPreferences(key, uuid, role, normalizeFavorites);
+  const preferredActions = preferences.quickActions ?? [];
+  const favorites = preferences.ready || preferences.favorites ? normalizeFavorites(preferences.favorites) : [];
   const recent = normalizeLinks(useStoredList(historyKey) ?? []);
 
   function toggleFavorite(url: string) {
-    const next = favorites.includes(url)
-      ? favorites.filter((item) => item !== url)
-      : [...favorites, url];
-    preferences.update({ favorites: next });
+    preferences.update({ favorites: { [url]: !favorites.includes(url) } });
   }
 
   return {

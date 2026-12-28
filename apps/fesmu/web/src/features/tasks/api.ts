@@ -123,14 +123,14 @@ export function listDirectionUsers(directionId: bigint, role: DirectionAccessRol
   });
 }
 
-export type EligibleAssigneeOption = Pick<EligibleAssignee, "userUuid" | "fullName">;
+export type EligibleAssigneeOption = Pick<EligibleAssignee, "userUuid" | "fullName" | "openTasks">;
 
 export function listEligibleAssignees(uuid: string, signal: AbortSignal) {
   return collectPages<EligibleAssigneeOption, string>(async (afterUserUuid = "") => {
     const page = await taskClient.listEligibleAssignees({ uuid, afterUserUuid }, { ...taskCallOptions, signal });
     const items = page.assignees.length
       ? page.assignees
-      : page.userUuids.map((userUuid) => ({ userUuid, fullName: "" }));
+      : page.userUuids.map((userUuid) => ({ userUuid, fullName: "", openTasks: 0 }));
     return { items, next: page.nextAfterUserUuid || undefined };
   });
 }

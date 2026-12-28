@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/service"
 	"dvgmu/tasks/internal/storage"
@@ -58,7 +59,7 @@ func TestCatalogCategories(t *testing.T) {
 	} {
 		dir := models.Direction{Code: group.code, Name: group.code}
 		must(db.Create(&dir).Error)
-		must(db.Create(&models.Queue{Code: group.code, Name: group.code, Active: true}).Error)
+		must(db.Create(&models.Queue{DirectionID: &dir.ID, Code: group.code, Name: group.code, Active: true}).Error)
 		for i, name := range group.names {
 			t.Run(name, func(t *testing.T) {
 				entry := models.Service{DirectionID: dir.ID, Code: fmt.Sprintf("%s-%d", group.code, i), Name: name, Active: true}
@@ -108,6 +109,34 @@ func TestCatalogCategories(t *testing.T) {
 					t.Fatal("incorrect registration or routing")
 				}
 			})
+		}
+	}
+}
+
+func TestRequestCatalogIdentifiesCertificateOrders(t *testing.T) {
+	db := taskAccessDB(t)
+	catalog := storage.NewServiceStorage(db)
+	ctx := access.WithApplicant(t.Context(), access.Applicant{ID: uuid.NewString(), IsStudent: true})
+	entries, err := catalog.ListRequestServices(ctx, "", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]bool{}
+	for _, entry := range entries {
+		if entry.CertificateJournal && entry.PublishedVersionID > 0 && entry.Paper && entry.Electronic {
+			found[entry.Code] = true
+		}
+	}
+	if !found["study-certificate"] || !found["enrollment-certificate"] {
+		t.Fatalf("missing published certificates: %v", found)
+	}
+	entries, err = catalog.ListRequestServices(t.Context(), "", 0, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.CertificateJournal {
+			t.Fatalf("student-only service visible without applicant: %v", entry)
 		}
 	}
 }

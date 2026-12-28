@@ -1365,8 +1365,11 @@ type GetServiceSlaResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Zero means SLA is disabled.
 	CompletionMinutes int32 `protobuf:"varint,1,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+	WarningHours  *int32 `protobuf:"varint,2,opt,name=warning_hours,json=warningHours,proto3,oneof" json:"warning_hours,omitempty"`
+	NotifyOverdue bool   `protobuf:"varint,3,opt,name=notify_overdue,json=notifyOverdue,proto3" json:"notify_overdue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetServiceSlaResponse) Reset() {
@@ -1406,13 +1409,30 @@ func (x *GetServiceSlaResponse) GetCompletionMinutes() int32 {
 	return 0
 }
 
+func (x *GetServiceSlaResponse) GetWarningHours() int32 {
+	if x != nil && x.WarningHours != nil {
+		return *x.WarningHours
+	}
+	return 0
+}
+
+func (x *GetServiceSlaResponse) GetNotifyOverdue() bool {
+	if x != nil {
+		return x.NotifyOverdue
+	}
+	return false
+}
+
 type UpdateServiceSlaRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	ServiceId int64                  `protobuf:"varint,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
 	// Calendar minutes from registration. Zero disables SLA for future tasks.
 	CompletionMinutes int32 `protobuf:"varint,2,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+	WarningHours  *int32 `protobuf:"varint,3,opt,name=warning_hours,json=warningHours,proto3,oneof" json:"warning_hours,omitempty"`
+	NotifyOverdue bool   `protobuf:"varint,4,opt,name=notify_overdue,json=notifyOverdue,proto3" json:"notify_overdue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateServiceSlaRequest) Reset() {
@@ -1459,11 +1479,28 @@ func (x *UpdateServiceSlaRequest) GetCompletionMinutes() int32 {
 	return 0
 }
 
+func (x *UpdateServiceSlaRequest) GetWarningHours() int32 {
+	if x != nil && x.WarningHours != nil {
+		return *x.WarningHours
+	}
+	return 0
+}
+
+func (x *UpdateServiceSlaRequest) GetNotifyOverdue() bool {
+	if x != nil {
+		return x.NotifyOverdue
+	}
+	return false
+}
+
 type UpdateServiceSlaResponse struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	CompletionMinutes int32                  `protobuf:"varint,1,opt,name=completion_minutes,json=completionMinutes,proto3" json:"completion_minutes,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Absent on legacy clients. -1 inherits the environment, 0 disables advance warnings.
+	WarningHours  *int32 `protobuf:"varint,2,opt,name=warning_hours,json=warningHours,proto3,oneof" json:"warning_hours,omitempty"`
+	NotifyOverdue bool   `protobuf:"varint,3,opt,name=notify_overdue,json=notifyOverdue,proto3" json:"notify_overdue,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateServiceSlaResponse) Reset() {
@@ -1501,6 +1538,20 @@ func (x *UpdateServiceSlaResponse) GetCompletionMinutes() int32 {
 		return x.CompletionMinutes
 	}
 	return 0
+}
+
+func (x *UpdateServiceSlaResponse) GetWarningHours() int32 {
+	if x != nil && x.WarningHours != nil {
+		return *x.WarningHours
+	}
+	return 0
+}
+
+func (x *UpdateServiceSlaResponse) GetNotifyOverdue() bool {
+	if x != nil {
+		return x.NotifyOverdue
+	}
+	return false
 }
 
 type ResultDisputeSettings struct {
@@ -1745,6 +1796,7 @@ type ServiceRoom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Location      string                 `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1789,6 +1841,13 @@ func (x *ServiceRoom) GetId() string {
 func (x *ServiceRoom) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *ServiceRoom) GetLocation() string {
+	if x != nil {
+		return x.Location
 	}
 	return ""
 }
@@ -2440,15 +2499,24 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2#.tasks.service.ResultReviewSettingsR\bsettings\"5\n" +
 	"\x14GetServiceSlaRequest\x12\x1d\n" +
 	"\n" +
-	"service_id\x18\x01 \x01(\x03R\tserviceId\"F\n" +
+	"service_id\x18\x01 \x01(\x03R\tserviceId\"\xa9\x01\n" +
 	"\x15GetServiceSlaResponse\x12-\n" +
-	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\"g\n" +
+	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\x12(\n" +
+	"\rwarning_hours\x18\x02 \x01(\x05H\x00R\fwarningHours\x88\x01\x01\x12%\n" +
+	"\x0enotify_overdue\x18\x03 \x01(\bR\rnotifyOverdueB\x10\n" +
+	"\x0e_warning_hours\"\xca\x01\n" +
 	"\x17UpdateServiceSlaRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12-\n" +
-	"\x12completion_minutes\x18\x02 \x01(\x05R\x11completionMinutes\"I\n" +
+	"\x12completion_minutes\x18\x02 \x01(\x05R\x11completionMinutes\x12(\n" +
+	"\rwarning_hours\x18\x03 \x01(\x05H\x00R\fwarningHours\x88\x01\x01\x12%\n" +
+	"\x0enotify_overdue\x18\x04 \x01(\bR\rnotifyOverdueB\x10\n" +
+	"\x0e_warning_hours\"\xac\x01\n" +
 	"\x18UpdateServiceSlaResponse\x12-\n" +
-	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\"y\n" +
+	"\x12completion_minutes\x18\x01 \x01(\x05R\x11completionMinutes\x12(\n" +
+	"\rwarning_hours\x18\x02 \x01(\x05H\x00R\fwarningHours\x88\x01\x01\x12%\n" +
+	"\x0enotify_overdue\x18\x03 \x01(\bR\rnotifyOverdueB\x10\n" +
+	"\x0e_warning_hours\"y\n" +
 	"\x15ResultDisputeSettings\x12(\n" +
 	"\x10return_status_id\x18\x01 \x01(\x03R\x0ereturnStatusId\x126\n" +
 	"\x17dispute_timeout_minutes\x18\x02 \x01(\x05R\x15disputeTimeoutMinutes\"@\n" +
@@ -2462,10 +2530,11 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12@\n" +
 	"\bsettings\x18\x02 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"g\n" +
 	"#UpdateResultDisputeSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"1\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"M\n" +
 	"\vServiceRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"6\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\blocation\x18\x03 \x01(\tR\blocation\"6\n" +
 	"\x19ListAvailableRoomsRequest\x12\x19\n" +
 	"\bafter_id\x18\x01 \x01(\tR\aafterId\"r\n" +
 	"\x1aListAvailableRoomsResponse\x120\n" +
@@ -2669,6 +2738,9 @@ func file_tasks_service_service_settings_service_proto_init() {
 	if File_tasks_service_service_settings_service_proto != nil {
 		return
 	}
+	file_tasks_service_service_settings_service_proto_msgTypes[26].OneofWrappers = []any{}
+	file_tasks_service_service_settings_service_proto_msgTypes[27].OneofWrappers = []any{}
+	file_tasks_service_service_settings_service_proto_msgTypes[28].OneofWrappers = []any{}
 	file_tasks_service_service_settings_service_proto_msgTypes[44].OneofWrappers = []any{
 		(*AutoPriorityCondition_OptionCode)(nil),
 		(*AutoPriorityCondition_BooleanValue)(nil),

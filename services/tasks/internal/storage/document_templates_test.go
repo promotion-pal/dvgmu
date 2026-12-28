@@ -37,7 +37,7 @@ func TestDocumentTemplatesStandalone(t *testing.T) {
 	defer tx.Rollback()
 	schema := "documents_" + uuid.NewString()[:8]
 	must(tx.Exec("CREATE SCHEMA " + schema + "; SET LOCAL search_path TO " + schema).Error)
-	must(tx.Exec("CREATE TABLE services(id BIGINT PRIMARY KEY); INSERT INTO services VALUES (1),(2),(3),(4)").Error)
+	must(tx.Exec("CREATE TABLE services(id BIGINT PRIMARY KEY, certificate_journal BOOLEAN NOT NULL DEFAULT false); INSERT INTO services(id) VALUES (1),(2),(3),(4)").Error)
 	must(tx.Exec("CREATE TABLE certificate_services(type_id INTEGER PRIMARY KEY, service_id BIGINT); INSERT INTO certificate_services VALUES (6,1),(7,2)").Error)
 	apply := func(name string) {
 		t.Helper()

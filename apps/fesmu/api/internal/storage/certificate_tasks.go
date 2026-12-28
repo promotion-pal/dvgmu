@@ -26,9 +26,9 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
 				ReadyAt, IssuedAt, RefusedAt  *time.Time
 				PickupActor, CancelReason     string
 				PickupPending                 bool
-				ID                            int64
+				ID, ServiceID, VersionID      int64
 				TaskUUID                      string
-				Type, Copies, Destination     int32
+				Copies, Destination           int32
 				DeliveryMethod, Author, Label string
 			}
 			err := s.db.WithContext(ctx).Raw(`WITH pending AS (
@@ -38,8 +38,8 @@ func (s *CertificateStorage) RunDelivery(ctx context.Context, url, token string,
  UPDATE certificate_tasks c SET retry_at=now()+interval '30 seconds'
  FROM pending p,certificate_orders o WHERE c.order_id=p.order_id AND o.id=p.order_id
  RETURNING c.task_uuid,c.pickup_pending,COALESCE(c.pickup_actor,c.author) AS pickup_actor,
- c.refusal_pending_at AS refused_at,o.cancel_reason,o.ready_at,o.issued_at,o.id,o.type,o.copies,o.delivery_method,c.author,c.label,
- CASE WHEN o.destination=-1 THEN o.faculty_code ELSE o.destination END AS destination`).Scan(&order).Error
+ c.refusal_pending_at AS refused_at,o.cancel_reason,o.ready_at,o.issued_at,o.id,o.service_id,o.version_id,
+ o.copies,o.delivery_method,c.author,o.service_name AS label,o.faculty_code AS destination`).Scan(&order).Error
 			if err != nil {
 				log.Error("claim certificate order", "error", err)
 				break

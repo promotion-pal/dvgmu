@@ -33,6 +33,20 @@ if [ -z "$stand" ]; then
 fi
 
 cd "$dir"
-project=$(docker compose config --format json | grep -o '"name": *"[^"]*"' | head -1 | cut -d'"' -f4)
+export STAND="$stand"
+config=$(docker compose config --format json | grep -E '"(name|PACKAGE_NOTIFICATION|traefik\.enable|traefik\.http\.routers\.fesmu-max[^"]*\.rule)":')
+project=$(grep -m1 '"name":' <<<"$config" | cut -d'"' -f4)
+if [ "$svc" = notification ]; then
+  if [ "$project" != "dvgmu_apps_${stand}_notification" ]; then
+    echo "проект $project не соответствует STAND=$stand, проверьте COMPOSE_PROJECT_NAME" >&2
+    exit 1
+  fi
+  if [[ $config == *'"traefik.enable": "true"'* && $config == *'Host(`core.fesmu.ru`)'* ]]; then
+    echo "для webhook MAX укажите в $dir/.env отдельный APP_DOMAIN стенда" >&2
+    exit 1
+  fi
+elif [[ $config == *'"PACKAGE_NOTIFICATION": "http://dvgmu_apps_notification_api:4000"'* ]]; then
+  export PACKAGE_NOTIFICATION="http://dvgmu_apps_${stand}_notification_api:4000"
+fi
 echo "стенд STAND=$stand, проект $project"
 exec docker compose "$@"

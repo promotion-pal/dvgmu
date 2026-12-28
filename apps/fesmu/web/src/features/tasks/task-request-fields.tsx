@@ -1,9 +1,11 @@
+import { TaskRoomField } from "./task-room-field";
+import { ServiceRoomMode, type GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "./task-toggle-row";
 import type { JsonValue } from "@bufbuild/protobuf";
 import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { useId } from "react";
 import { Input } from "@/shared/ui/input";
-import { maxTaskAttachmentBytes } from "./task-attachments";
+import { TaskFileInput } from "./task-file-input";
 import { Textarea } from "@/shared/ui/textarea";
 
 export function TaskRequestField({
@@ -11,7 +13,13 @@ export function TaskRequestField({
   name,
   error,
   defaultValue,
+  roomPolicy,
+  initialRoom,
+  onRoomChange,
 }: {
+  roomPolicy?: GetServiceRoomsResponse;
+  initialRoom?: { id: string; name: string };
+  onRoomChange?: (name?: string) => void;
   field: FormField;
   name: string;
   error?: string;
@@ -25,6 +33,12 @@ export function TaskRequestField({
   const errorMessage = error && (
     <p id={errorId} role="alert" className="text-sm text-destructive">{error}</p>
   );
+
+  if (type === FormFieldType.ROOM) {
+    return <TaskRoomField name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
+      required={!!required || roomPolicy?.mode === ServiceRoomMode.SELECTED || roomPolicy?.mode === ServiceRoomMode.ANY}
+      onChange={onRoomChange} error={error} />;
+  }
 
   if (type === FormFieldType.MULTIPLE_CHOICE) {
     return (
@@ -49,26 +63,11 @@ export function TaskRequestField({
   }
 
   if (type === FormFieldType.ATTACHMENT && settings.case === "attachment") {
-    const { maxFiles, maxFileSizeBytes, allowedMimeTypes } = settings.value;
-    const fileLimit = Math.min(Number(maxFileSizeBytes), maxTaskAttachmentBytes);
+    const { maxFiles, allowedMimeTypes } = settings.value;
     return (
       <div className="grid gap-1.5 text-sm">
-        <label className="grid min-w-0 gap-1.5 font-medium">
-          {label}
-          <span id={`${id}-limits`} className="text-sm font-normal text-muted-foreground">
-            До {maxFiles} файлов по {fileLimit.toLocaleString("ru-RU")} байт, до 5 МБ на заявку.
-            {allowedMimeTypes.length > 0 && ` Допустимые форматы — ${allowedMimeTypes.join(", ")}.`}
-          </span>
-          <Input
-            name={name}
-            type="file"
-            multiple={maxFiles > 1}
-            accept={allowedMimeTypes.join(",")}
-            required={required}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[`${id}-limits`, errorId].filter(Boolean).join(" ")}
-          />
-        </label>
+        <TaskFileInput id={id} name={name} label={label} required={required}
+          maxFiles={maxFiles} formats={allowedMimeTypes} errorId={errorId} />
         {errorMessage}
       </div>
     );

@@ -12,7 +12,7 @@ import { createSchedulaServer } from "./schedula-vite.ts";
 const vite = await createSchedulaServer();
 const { EventSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/entity/schedule.entity_pb") as typeof entities;
 const { WorkloadItemSchema } = await vite.ssrLoadModule("@fesmu/contract/schedula/service/schedula.service_pb") as typeof service;
-const { educationFlows, visibleFlows, educationCells, educationStarts, educationRow } =
+const { educationFlows, educationPeriod, visibleFlows, educationCells, educationStarts, educationRow } =
     await vite.ssrLoadModule("/src/widgets/schedula/schedula-education-grid.utils.ts") as typeof grid;
 const row = (id: string, ...groups: string[]) => create(WorkloadItemSchema, {
     id, termId: "autumn", subjectId: id, dateFrom: "2026-09-01", dateTo: "2027-01-31", type: 2, departmentId: 30,
@@ -55,6 +55,21 @@ test("five workbook rows keep early starts, long blocks and different dates in a
     const overlapping = educationCells([joint, other], groups);
     assert.equal(overlapping[0][0].height, 1);
     assert.equal(overlapping[1][1].lessons[0].first.id, "История");
+});
+
+test("the end of a plan is inclusive per group and shared lessons retain their full audience for actions", () => {
+    const groups = ["10101", "20101"];
+    const items = groups.map((group, i) => ({ ...row("План", group), semester: 1, dateTo: i ? "2027-02-13" : "2027-02-07" }));
+    const inPeriod = educationPeriod(items, educationFlows(items));
+    const exam = lesson("Экзамен", 510, 100, groups);
+    exam.details!.type = 5;
+    exam.details!.date = "2027-02-07";
+    assert.equal(educationCells([exam], groups, inPeriod)[0][0].width, 2);
+    exam.details!.date = "2027-02-08";
+    const cells = educationCells([exam], groups, inPeriod)[0];
+    assert.equal(cells[0].lessons.length, 0);
+    assert.deepEqual(cells[1].lessons[0].audiences.map(a => a.group), ["20101"]);
+    assert.deepEqual(cells[1].lessons[0].first.details!.audiences.map(a => a.group), groups);
 });
 
 test("fit view keeps full group numbers and a keyboard-accessible grid across faculties", async () => {
@@ -207,4 +222,68 @@ test("a workload changes the board independently of explicit filters, overview i
     const refreshing = render({ workloadItem: "Химия" });
     assert.doesNotMatch(refreshing, /Гистология|data-start=/);
     assert.match(refreshing, /Рассчитываем сетку/);
+});
+
+test("the office grid uses the selected groups' semester dates and actual event types", async t => {
+    const items = [
+        { ...row("Анатомия", "10101"), semester: 1, dateTo: "2027-02-07" },
+        { ...row("Анатомия", "10101"), id: "spring", semester: 2, dateFrom: "2027-02-08", dateTo: "2027-08-31" },
+        { ...row("Химия", "10201"), semester: 1, dateTo: "2027-02-13" },
+    ];
+    const event = (name: string, date: string, group = "10101", type = 2) => {
+        const e = lesson(name, 510, 100, [group]);
+        e.id += date;
+        e.status = 2;
+        e.details!.audiences[0].course = Number(group[2]);
+        Object.assign(e.details!, { date, type });
+        return e;
+    };
+    const autumn = Array.from({ length: 16 }, (_, i) =>
+        event("Анатомия", new Date(Date.UTC(2026, 8, 7 + 7 * i)).toISOString().slice(0, 10)));
+    const spring = event("Анатомия", "2027-02-08");
+    const events = [...autumn, spring, event("Химия", "2027-02-08", "10201"), event("Итоговый контроль", "2027-01-22", "10101", 5)];
+    const mock = await createSchedulaServer([{
+        name: "education-semesters", enforce: "pre",
+        transform(_, id) {
+            if (id.endsWith("/schedula.fn.ts")) return `
+                export const useSchedulaWorkload = () => ({ state: { items: ${JSON.stringify(items)} }, version: 0 });
+            `;
+            if (id.endsWith("/schedula-planner.fn.ts")) return `
+                import { schedulaClient } from "./schedula.api";
+                export function usePlannerQuery(method, request) {
+                    if (method === schedulaClient.catalogFetch) return { data: { catalog: {
+                        terms: [{ id: "autumn", name: "2026/27", academicYear: 2026, dateFrom: "2026-09-01", dateTo: "2027-08-31" }], subjects: []
+                    } } };
+                    if (request?.groups) return { version: 0, data: ${JSON.stringify(events)} };
+                    if (method === schedulaClient.groupWeekFetch && request) return { version: 0, data: { days: [{
+                        weekday: 1, dates: ["2027-02-08"], events: [${JSON.stringify(spring)}], slots: [{ start: 510, blocker: "Занята" }],
+                    }] } };
+                }
+            `;
+        },
+    }]);
+    const { SchedulaEducation } = await mock.ssrLoadModule("/src/widgets/schedula/schedula-education.ui.tsx");
+    const render = (search: string) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SchedulaEducation, {
+        params: new URLSearchParams("workload=autumn&" + search), allowed: [], canPublish: false, canEditCatalog: false, update() {},
+    })));
+    await t.test("the same February date belongs to different semesters for courses one and two", () => {
+        const first = render("semester=1&board=all");
+        assert.ok(first.includes("Дат 16"));
+        assert.ok(first.includes("Химия"));
+        const second = render("semester=2&board=all");
+        assert.ok(second.includes("Анатомия"));
+        assert.ok(!second.includes("Химия") && !second.includes("Дат "));
+    });
+    await t.test("an exam without a workload row can be isolated by URL only in its own course", () => {
+        const exams = render("semester=1&board=all&gridCourse=1&gridType=5");
+        assert.ok(exams.includes("Итоговый контроль"));
+        assert.ok(!exams.includes("Анатомия"));
+        assert.ok(render("semester=1&board=all&gridCourse=2&gridType=5").includes("Химия"));
+    });
+    await t.test("flow keeps slot blockers even if the group week also contains a lesson outside the semester", () => {
+        const flow = render("semester=1&gridCourse=1&gridType=5");
+        assert.ok(flow.includes("Дат 16"));
+        assert.ok(flow.includes("Занята"));
+        assert.ok(flow.includes("Итоговый контроль"));
+    });
 });

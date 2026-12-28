@@ -285,7 +285,7 @@ func New(
 
 	// UserImportService and CertificateService genuinely combine two
 	// services' responses each (files' parsed excel rows -> mdm's batch user
-	// create; mdm's profile lookup -> files' document generation), so they
+	// create; mdm's profile lookup -> Tasks' document generation), so they
 	// need typed clients instead of a passthrough.
 	filesClient := filesserviceconnect.NewFilesServiceClient(http.DefaultClient, cfg.Packages.Files)
 	mdmImportClient := mdmserviceconnect.NewUserServiceClient(http.DefaultClient, cfg.Packages.MDM)
@@ -294,10 +294,9 @@ func New(
 
 	certStore := storage.CertificateStorageNew(db).WithInbox(inboxdelivery.Enabled("certificates"))
 	certificateTaskToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
-	studyDocuments := certificate.NewStudyDocuments(cfg.Packages.Requests, certificateTaskToken)
-	certificateService := certificate.NewService(log, mdmImportClient, filesClient, certStore, studyDocuments, mdm.NewDirectory(cfg.Packages.MDM))
+	documents := certificate.NewDocuments(cfg.Packages.Requests, certificateTaskToken)
+	certificateService := certificate.NewService(log, mdmImportClient, certStore, documents, mdm.NewDirectory(cfg.Packages.MDM))
 	certificateHandler := grpc.CertificateNewController(certificateService)
-	certificateHandler.Catalog = certStore
 
 	// The library lives in library_db; its files go to the files service
 	// (library/books, library/manuals). If the database is unreachable, only

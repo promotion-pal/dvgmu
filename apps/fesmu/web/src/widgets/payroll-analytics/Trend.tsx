@@ -169,7 +169,6 @@ export function Trend({
               aria-pressed={annual ? v.add !== null : month === i + 1}
               aria-label={period(i + 1, false, year) + ", " + money(v.add) + (v.partial.add ? ", неполные данные" : "")}
               data-current={annual ? v.add !== null : current === i + 1}
-              data-skip={n > 6 && i + 1 !== current && (i % 2 === 1 || Math.abs(i + 1 - (current ?? 1)) < 2)}
               onPointerMove={() => set(i + 1)}
               onFocus={() => set(i + 1)}
               onBlur={() => set(undefined)}

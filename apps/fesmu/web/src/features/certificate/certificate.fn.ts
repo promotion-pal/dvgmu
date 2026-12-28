@@ -1,11 +1,25 @@
 import { useState } from "react";
-import { ConnectError, createClient } from "@connectrpc/connect";
+import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError, createClient } from "@connectrpc/connect";
 import { toast } from "sonner";
 import { CertificateOrderStatus, CertificateService } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import type { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
 import { connectTransport } from "@/shared/config/api";
 import { useFetchState } from "@/features/lib/fetch";
+
+const registryDate = new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Vladivostok" });
+
+export function certificateRegistration({ registryNumber, registeredAt }: CertificateOrderEntry) {
+  return `Реестр № ${registryNumber}${registeredAt ? " от " + registryDate.format(timestampDate(registeredAt)) : ""}`;
+}
+
+export function certificateStatus(order: CertificateOrderEntry) {
+  if (order.deliveryMethod === "electronic" && order.status === CertificateOrderStatus.READY) {
+    return { label: "Ожидает подписи", tone: "secondary" as const, hint: "Справка подготовлена. Для выдачи PDF нужна электронная подпись." };
+  }
+  return CERTIFICATE_STATUS[order.status];
+}
 
 const certificateClient = createClient(CertificateService, connectTransport);
 
@@ -14,19 +28,19 @@ const CERTIFICATE_STATUS: Record<CertificateOrderStatus, { label: string; hint: 
   [CertificateOrderStatus.UNSPECIFIED]: { label: "—", hint: "", tone: "outline" },
   [CertificateOrderStatus.ORDERED]: {
     label: "Заказана",
-    hint: "Заказ принят. Деканат готовит справку.",
+    hint: "Заказ принят. Сотрудник готовит справку.",
     tone: "outline",
   },
   [CertificateOrderStatus.READY]: {
     label: "Готова к выдаче",
-    hint: "Справка готова. Заберите её в деканате и распишитесь в получении.",
+    hint: "Справка готова. Заберите её у исполнителя и подтвердите получение.",
     tone: "default",
   },
   [CertificateOrderStatus.ISSUED]: { label: "Выдана", hint: "Справка выдана.", tone: "secondary" },
-  [CertificateOrderStatus.CANCELLED]: { label: "Отклонена", hint: "Деканат отклонил заказ.", tone: "destructive" },
+  [CertificateOrderStatus.CANCELLED]: { label: "Отклонена", hint: "Исполнитель отклонил заказ.", tone: "destructive" },
 };
 
-type CertificateOrderStep = "idle" | "loading" | "done";
+type CertificateOrderStep = "idle" | "loading" | "done" | "stale";
 
 /** Самостоятельный заказ возвращает квитанцию без файла. */
 const useCertificateOrder = (onOrdered?: () => void) => {
@@ -34,10 +48,12 @@ const useCertificateOrder = (onOrdered?: () => void) => {
 
   const [receipt, setReceipt] = useState<CertificateOrderEntry>();
 
-  const order = async (type: FileGenerateType, copies: number, deliveryMethod: "paper" | "electronic") => {
+  const order = async (service: Service, copies: number, deliveryMethod: "paper" | "electronic") => {
     setStep("loading");
     try {
-      const response = await certificateClient.certificateOrder({ type, copies, deliveryMethod });
+      const response = await certificateClient.certificateOrder({
+        serviceId: service.id, versionId: service.publishedVersionId, copies, deliveryMethod,
+      });
       if (!response.success) {
         toast.error(response.message || "Не удалось оформить заказ");
         setStep("idle");
@@ -48,9 +64,9 @@ const useCertificateOrder = (onOrdered?: () => void) => {
       onOrdered?.();
       return true;
     } catch (error) {
-      console.error("Ошибка при заказе справки:", error);
-      toast.error(ConnectError.from(error).rawMessage || "Произошла ошибка при заказе справки");
-      setStep("idle");
+      const { code, rawMessage } = ConnectError.from(error);
+      toast.error(rawMessage || "Произошла ошибка при заказе справки");
+      setStep(code === Code.FailedPrecondition ? "stale" : "idle");
       return false;
     }
   };
@@ -100,15 +116,11 @@ const useMyCertificates = () => {
 };
 
 function downloadFile(fileName: string, content: Uint8Array) {
-  const blob = new Blob([new Uint8Array(content)], {
-    type: fileName.toLowerCase().endsWith(".pdf")
-      ? "application/pdf"
-      : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  });
+  const blob = new Blob([new Uint8Array(content)], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = fileName || "document.docx";
+  link.download = fileName || "Справка.pdf";
   document.body.appendChild(link);
   link.click();
   link.remove();

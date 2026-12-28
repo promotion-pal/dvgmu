@@ -86,3 +86,58 @@ test("компонент показывает версию, этап и поля
   for (const label of ["Заявление", "Версия 3", "Проверка", "Цель обращения", "Ввести вручную"]) assert.ok(html.includes(label));
   assert.doesNotMatch(html, /role="alert"/);
 });
+
+test("регистрация и способы выдачи задаются для каждой услуги независимо от шаблона", async () => {
+  const { journalRestriction, journalSettings } = await vite.ssrLoadModule("/src/page/tasks/service-summary.ts");
+  const { ServiceRoomMode } = await vite.ssrLoadModule("@fesmu/contract/tasks/service/service_settings_service_pb");
+  const student = { applicantRole: "student" };
+  assert.deepEqual(journalSettings(), { certificateJournal: false, paper: false, electronic: false });
+  for (const delivery of [{ paper: true, electronic: false }, { paper: false, electronic: true }, { paper: true, electronic: true }]) {
+    assert.deepEqual(journalSettings({ ...student, ...delivery }), { certificateJournal: true, ...delivery });
+  }
+  assert.equal(journalRestriction(student, false, 0, ServiceRoomMode.NONE), "");
+  assert.match(journalRestriction({ applicantRole: "all" }, false, 0), /студентов/);
+  assert.match(journalRestriction(student, true, 0), /один этап/);
+  assert.match(journalRestriction({ ...student, confidential: true }, false, 0), /конфиденциальный/);
+  assert.match(journalRestriction(student, false, 1), /поля/);
+  assert.match(journalRestriction({ ...student, descriptionRequired: true }, false, 0), /описание/);
+  assert.match(journalRestriction(student, false, 0, ServiceRoomMode.ANY), /помещения/);
+});
+
+test("предпросмотр заказа показывает только доступные способы получения вместо общей формы", async () => {
+  const { Preview } = await vite.ssrLoadModule("/src/page/tasks/service-overview.tsx");
+  const preview = (delivery?: { paper: boolean; electronic: boolean }) => renderToStaticMarkup(createElement(Preview, {
+    name: "Подтверждение участия", description: "", fields: [text], delivery,
+  }));
+  const paper = preview({ paper: true, electronic: false });
+  assert.match(paper, /Бумажная копия/);
+  assert.match(paper, /Количество экземпляров/);
+  assert.doesNotMatch(paper, /Электронная справка|Цель обращения/);
+  const electronic = preview({ paper: false, electronic: true });
+  assert.match(electronic, /Электронная справка/);
+  assert.doesNotMatch(electronic, /Бумажная копия|Количество экземпляров|Цель обращения/);
+  const ordinary = preview();
+  assert.match(ordinary, /Цель обращения/);
+  assert.doesNotMatch(ordinary, /Способ получения/);
+});
+
+test("после перезагрузки мастер восстанавливает публикацию и выбранные способы получения", async (t) => {
+  const { readServiceDraft, steps } = await vite.ssrLoadModule("/src/page/tasks/service-draft.ts");
+  const saved = {
+    step: 4, returned: false, confidential: false, descriptionRequired: false, basic: {}, fields: [],
+    info: { name: "Подтверждение участия", description: "", directionId: "2", code: "participation", sortOrder: "0", applicantRole: "student", active: true },
+    stages: false, workflow: [], routes: [], priority: "1", selectedInitialStatusId: "2", transitionDrafts: {},
+    deadline: { amount: "0", unit: 60, inherit: true, warning: "0", overdue: false }, next: "pdf",
+    pdfTemplate: { id: "72", revision: "12", title: "Участие", publishedVersionId: "9007199254740993" },
+    delivery: { paper: false, electronic: true },
+  };
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "sessionStorage", previous);
+    else Reflect.deleteProperty(globalThis, "sessionStorage");
+  });
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: { getItem: () => JSON.stringify(saved) } });
+  const draft = readServiceDraft("example", steps.length);
+  assert.deepEqual(draft.delivery, saved.delivery);
+  assert.deepEqual(draft.pdfTemplate, { id: 72n, revision: 12n, title: "Участие", publishedVersionId: 9007199254740993n });
+});

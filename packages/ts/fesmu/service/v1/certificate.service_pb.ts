@@ -8,15 +8,13 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_struct, file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { DocumentPrintFieldsSchema } from "../../../tasks/service/document_template_service_pb";
 import { file_tasks_service_document_template_service } from "../../../tasks/service/document_template_service_pb";
-import type { FileGenerateType } from "../../../file/enum/file.enum_pb";
-import { file_file_enum_file_enum } from "../../../file/enum/file.enum_pb";
 import type { JsonObject, Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file fesmu/service/v1/certificate.service.proto.
  */
 export const file_fesmu_service_v1_certificate_service: GenFile = /*@__PURE__*/
-  fileDesc("CipmZXNtdS9zZXJ2aWNlL3YxL2NlcnRpZmljYXRlLnNlcnZpY2UucHJvdG8SE2NvbnRyYWN0LnNlcnZpY2UudjEihgUKFUNlcnRpZmljYXRlT3JkZXJFbnRyeRIKCgJpZBgBIAEoAxIWCg5zdHVkZW50X21kbV9pZBgCIAEoAxIUCgxzdHVkZW50X25hbWUYAyABKAkSMgoEdHlwZRgEIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlEg4KBmNvcGllcxgFIAEoBRI7CgZzdGF0dXMYBiABKA4yKy5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJTdGF0dXMSEgoKb3JkZXJlZF9ieRgHIAEoCRIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIRCglpc3N1ZWRfYnkYCSABKAkSMgoJaXNzdWVkX2F0GAogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEgAiAEBEg8KB2ZhY3VsdHkYCyABKAkSDQoFZ3JvdXAYDCABKAkSEwoLcmVjb3JkX2Jvb2sYDSABKAkSEwoLcHJlcGFyZWRfYnkYDiABKAkSMQoIcmVhZHlfYXQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSAGIAQESFQoNY2FuY2VsX3JlYXNvbhgQIAEoCRIXCg9kZWxpdmVyeV9tZXRob2QYESABKAkSEwoLdGFza19udW1iZXIYEiABKAkSFwoPcmVnaXN0cnlfbnVtYmVyGBMgASgJEjEKDXJlZ2lzdGVyZWRfYXQYFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgwKCl9pc3N1ZWRfYXRCCwoJX3JlYWR5X2F0IlYKF0NlcnRpZmljYXRlRmV0Y2hSZXF1ZXN0EjsKBnN0YXR1cxgBIAEoDjIrLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlclN0YXR1cyKAAQoYQ2VydGlmaWNhdGVGZXRjaFJlc3BvbnNlEjoKBm9yZGVycxgBIAMoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZhY3VsdGllcxgCIAMoCRIVCg1hbGxfZmFjdWx0aWVzGAMgASgIIhsKGUNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QiUwodQ2VydGlmaWNhdGVQcmludEZpZWxkc1JlcXVlc3QSMgoEdHlwZRgBIAEoDjIkLmNvbnRyYWN0LmZpbGUuZW51bS5GaWxlR2VuZXJhdGVUeXBlIucBChdDZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBIKCgJpZBgBIAEoAxJQCgpyZXF1aXNpdGVzGAIgAygLMjwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVxdWVzdC5SZXF1aXNpdGVzRW50cnkSJwoGbWFudWFsGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBISCgp2ZXJzaW9uX2lkGAQgASgDGjEKD1JlcXVpc2l0ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBInkKGENlcnRpZmljYXRlUHJpbnRSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIjYKGENlcnRpZmljYXRlQ2FuY2VsUmVxdWVzdBIKCgJpZBgBIAEoAxIOCgZyZWFzb24YAiABKAkiVgoZQ2VydGlmaWNhdGVDYW5jZWxSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5IiUKF0NlcnRpZmljYXRlSXNzdWVSZXF1ZXN0EgoKAmlkGAEgASgDInkKGENlcnRpZmljYXRlSXNzdWVSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIsQBChdDZXJ0aWZpY2F0ZU9yZGVyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEjIKBHR5cGUYAiABKA4yJC5jb250cmFjdC5maWxlLmVudW0uRmlsZUdlbmVyYXRlVHlwZRIOCgZjb3BpZXMYAyABKAUSFwoPZGVsaXZlcnlfbWV0aG9kGAQgASgJEicKBm1hbnVhbBgFIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSEgoKdmVyc2lvbl9pZBgGIAEoAyKbAQoYQ2VydGlmaWNhdGVPcmRlclJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIRCglmaWxlX25hbWUYAyABKAkSDwoHY29udGVudBgEIAEoDBI5CgVvcmRlchgFIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5KtkBChZDZXJ0aWZpY2F0ZU9yZGVyU3RhdHVzEigKJENFUlRJRklDQVRFX09SREVSX1NUQVRVU19VTlNQRUNJRklFRBAAEiQKIENFUlRJRklDQVRFX09SREVSX1NUQVRVU19PUkRFUkVEEAESIwofQ0VSVElGSUNBVEVfT1JERVJfU1RBVFVTX0lTU1VFRBACEiIKHkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19SRUFEWRADEiYKIkNFUlRJRklDQVRFX09SREVSX1NUQVRVU19DQU5DRUxMRUQQBDKsBwoSQ2VydGlmaWNhdGVTZXJ2aWNlEm8KEENlcnRpZmljYXRlT3JkZXISLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyUmVzcG9uc2USbwoQQ2VydGlmaWNhdGVGZXRjaBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJvChBDZXJ0aWZpY2F0ZUlzc3VlEiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUlzc3VlUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlc3BvbnNlEncKGENlcnRpZmljYXRlQ29uZmlybVBpY2t1cBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlSXNzdWVSZXNwb25zZRJzChJDZXJ0aWZpY2F0ZU15RmV0Y2gSLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJwChZDZXJ0aWZpY2F0ZVByaW50RmllbGRzEjIuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50RmllbGRzUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRQcmludEZpZWxkcxJvChBDZXJ0aWZpY2F0ZVByaW50EiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVQcmludFJlc3BvbnNlEnIKEUNlcnRpZmljYXRlQ2FuY2VsEi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUNhbmNlbFJlcXVlc3QaLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2FuY2VsUmVzcG9uc2VCywEKF2NvbS5jb250cmFjdC5zZXJ2aWNlLnYxQhdDZXJ0aWZpY2F0ZVNlcnZpY2VQcm90b1ABWilmZXNtdS9jb250cmFjdC9mZXNtdS9zZXJ2aWNlL3YxO3NlcnZpY2V2MaICA0NTWKoCE0NvbnRyYWN0LlNlcnZpY2UuVjHKAhNDb250cmFjdFxTZXJ2aWNlXFYx4gIfQ29udHJhY3RcU2VydmljZVxWMVxHUEJNZXRhZGF0YeoCFUNvbnRyYWN0OjpTZXJ2aWNlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp, file_google_protobuf_struct, file_tasks_service_document_template_service, file_file_enum_file_enum]);
+  fileDesc("CipmZXNtdS9zZXJ2aWNlL3YxL2NlcnRpZmljYXRlLnNlcnZpY2UucHJvdG8SE2NvbnRyYWN0LnNlcnZpY2UudjEinAUKFUNlcnRpZmljYXRlT3JkZXJFbnRyeRIKCgJpZBgBIAEoAxIWCg5zdHVkZW50X21kbV9pZBgCIAEoAxIUCgxzdHVkZW50X25hbWUYAyABKAkSDgoGY29waWVzGAUgASgFEjsKBnN0YXR1cxgGIAEoDjIrLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlclN0YXR1cxISCgpvcmRlcmVkX2J5GAcgASgJEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhEKCWlzc3VlZF9ieRgJIAEoCRIyCglpc3N1ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wSACIAQESDwoHZmFjdWx0eRgLIAEoCRINCgVncm91cBgMIAEoCRITCgtyZWNvcmRfYm9vaxgNIAEoCRITCgtwcmVwYXJlZF9ieRgOIAEoCRIxCghyZWFkeV9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBIAYgBARIVCg1jYW5jZWxfcmVhc29uGBAgASgJEhcKD2RlbGl2ZXJ5X21ldGhvZBgRIAEoCRITCgt0YXNrX251bWJlchgSIAEoCRIXCg9yZWdpc3RyeV9udW1iZXIYEyABKAkSMQoNcmVnaXN0ZXJlZF9hdBgUIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEgoKc2VydmljZV9pZBgVIAEoAxIUCgxzZXJ2aWNlX25hbWUYFiABKAkSEgoKdmVyc2lvbl9pZBgXIAEoA0IMCgpfaXNzdWVkX2F0QgsKCV9yZWFkeV9hdEoECAQQBVIEdHlwZSJrChdDZXJ0aWZpY2F0ZUZldGNoUmVxdWVzdBI7CgZzdGF0dXMYASABKA4yKy5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJTdGF0dXMSEwoLdGFza19udW1iZXIYAiABKAkigAEKGENlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRI6CgZvcmRlcnMYASADKAsyKi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJFbnRyeRIRCglmYWN1bHRpZXMYAiADKAkSFQoNYWxsX2ZhY3VsdGllcxgDIAEoCCIbChlDZXJ0aWZpY2F0ZU15RmV0Y2hSZXF1ZXN0IlEKHUNlcnRpZmljYXRlUHJpbnRGaWVsZHNSZXF1ZXN0EhIKCnNlcnZpY2VfaWQYAiABKAMSEAoIb3JkZXJfaWQYAyABKANKBAgBEAJSBHR5cGUidAoXQ2VydGlmaWNhdGVQcmludFJlcXVlc3QSCgoCaWQYASABKAMSJwoGbWFudWFsGAMgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBISCgp2ZXJzaW9uX2lkGAQgASgDSgQIAhADUgpyZXF1aXNpdGVzInkKGENlcnRpZmljYXRlUHJpbnRSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIjYKGENlcnRpZmljYXRlQ2FuY2VsUmVxdWVzdBIKCgJpZBgBIAEoAxIOCgZyZWFzb24YAiABKAkiVgoZQ2VydGlmaWNhdGVDYW5jZWxSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5IiUKF0NlcnRpZmljYXRlSXNzdWVSZXF1ZXN0EgoKAmlkGAEgASgDInkKGENlcnRpZmljYXRlSXNzdWVSZXNwb25zZRI5CgVvcmRlchgBIAEoCzIqLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVPcmRlckVudHJ5EhEKCWZpbGVfbmFtZRgCIAEoCRIPCgdjb250ZW50GAMgASgMIhsKGUNlcnRpZmljYXRlQ2F0YWxvZ1JlcXVlc3QiQwoXQ2VydGlmaWNhdGVDYXRhbG9nRW50cnkSEgoKc2VydmljZV9pZBgBIAEoAxIUCgxzZXJ2aWNlX25hbWUYAiABKAkiXAoaQ2VydGlmaWNhdGVDYXRhbG9nUmVzcG9uc2USPgoIc2VydmljZXMYASADKAsyLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2F0YWxvZ0VudHJ5IrABChdDZXJ0aWZpY2F0ZU9yZGVyUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgDEg4KBmNvcGllcxgDIAEoBRIXCg9kZWxpdmVyeV9tZXRob2QYBCABKAkSJwoGbWFudWFsGAUgASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBISCgp2ZXJzaW9uX2lkGAYgASgDEhIKCnNlcnZpY2VfaWQYByABKANKBAgCEANSBHR5cGUimwEKGENlcnRpZmljYXRlT3JkZXJSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSEQoJZmlsZV9uYW1lGAMgASgJEg8KB2NvbnRlbnQYBCABKAwSOQoFb3JkZXIYBSABKAsyKi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJFbnRyeSrZAQoWQ2VydGlmaWNhdGVPcmRlclN0YXR1cxIoCiRDRVJUSUZJQ0FURV9PUkRFUl9TVEFUVVNfVU5TUEVDSUZJRUQQABIkCiBDRVJUSUZJQ0FURV9PUkRFUl9TVEFUVVNfT1JERVJFRBABEiMKH0NFUlRJRklDQVRFX09SREVSX1NUQVRVU19JU1NVRUQQAhIiCh5DRVJUSUZJQ0FURV9PUkRFUl9TVEFUVVNfUkVBRFkQAxImCiJDRVJUSUZJQ0FURV9PUkRFUl9TVEFUVVNfQ0FOQ0VMTEVEEAQylgkKEkNlcnRpZmljYXRlU2VydmljZRJ1ChJDZXJ0aWZpY2F0ZUNhdGFsb2cSLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2F0YWxvZ1JlcXVlc3QaLy5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlQ2F0YWxvZ1Jlc3BvbnNlEm8KEENlcnRpZmljYXRlT3JkZXISLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlT3JkZXJSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZU9yZGVyUmVzcG9uc2USbwoQQ2VydGlmaWNhdGVGZXRjaBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJvChBDZXJ0aWZpY2F0ZUlzc3VlEiwuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUlzc3VlUmVxdWVzdBotLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlc3BvbnNlEncKGENlcnRpZmljYXRlQ29uZmlybVBpY2t1cBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVJc3N1ZVJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlSXNzdWVSZXNwb25zZRJzChJDZXJ0aWZpY2F0ZU15RmV0Y2gSLi5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlTXlGZXRjaFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlRmV0Y2hSZXNwb25zZRJwChZDZXJ0aWZpY2F0ZVByaW50RmllbGRzEjIuY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50RmllbGRzUmVxdWVzdBoiLnRhc2tzLnNlcnZpY2UuRG9jdW1lbnRQcmludEZpZWxkcxJxChJDZXJ0aWZpY2F0ZVByZXZpZXcSLC5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlUHJpbnRSZXF1ZXN0Gi0uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZVByaW50UmVzcG9uc2USbwoQQ2VydGlmaWNhdGVQcmludBIsLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVQcmludFJlcXVlc3QaLS5jb250cmFjdC5zZXJ2aWNlLnYxLkNlcnRpZmljYXRlUHJpbnRSZXNwb25zZRJyChFDZXJ0aWZpY2F0ZUNhbmNlbBItLmNvbnRyYWN0LnNlcnZpY2UudjEuQ2VydGlmaWNhdGVDYW5jZWxSZXF1ZXN0Gi4uY29udHJhY3Quc2VydmljZS52MS5DZXJ0aWZpY2F0ZUNhbmNlbFJlc3BvbnNlQssBChdjb20uY29udHJhY3Quc2VydmljZS52MUIXQ2VydGlmaWNhdGVTZXJ2aWNlUHJvdG9QAVopZmVzbXUvY29udHJhY3QvZmVzbXUvc2VydmljZS92MTtzZXJ2aWNldjGiAgNDU1iqAhNDb250cmFjdC5TZXJ2aWNlLlYxygITQ29udHJhY3RcU2VydmljZVxWMeICH0NvbnRyYWN0XFNlcnZpY2VcVjFcR1BCTWV0YWRhdGHqAhVDb250cmFjdDo6U2VydmljZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp, file_google_protobuf_struct, file_tasks_service_document_template_service]);
 
 /**
  * @generated from message contract.service.v1.CertificateOrderEntry
@@ -36,11 +34,6 @@ export type CertificateOrderEntry = Message<"contract.service.v1.CertificateOrde
    * @generated from field: string student_name = 3;
    */
   studentName: string;
-
-  /**
-   * @generated from field: contract.file.enum.FileGenerateType type = 4;
-   */
-  type: FileGenerateType;
 
   /**
    * @generated from field: int32 copies = 5;
@@ -127,6 +120,21 @@ export type CertificateOrderEntry = Message<"contract.service.v1.CertificateOrde
    * @generated from field: google.protobuf.Timestamp registered_at = 20;
    */
   registeredAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: int64 service_id = 21;
+   */
+  serviceId: bigint;
+
+  /**
+   * @generated from field: string service_name = 22;
+   */
+  serviceName: string;
+
+  /**
+   * @generated from field: int64 version_id = 23;
+   */
+  versionId: bigint;
 };
 
 /**
@@ -146,6 +154,11 @@ export type CertificateFetchRequest = Message<"contract.service.v1.CertificateFe
    * @generated from field: contract.service.v1.CertificateOrderStatus status = 1;
    */
   status: CertificateOrderStatus;
+
+  /**
+   * @generated from field: string task_number = 2;
+   */
+  taskNumber: string;
 };
 
 /**
@@ -202,9 +215,16 @@ export const CertificateMyFetchRequestSchema: GenMessage<CertificateMyFetchReque
  */
 export type CertificatePrintFieldsRequest = Message<"contract.service.v1.CertificatePrintFieldsRequest"> & {
   /**
-   * @generated from field: contract.file.enum.FileGenerateType type = 1;
+   * For a new document use service_id, for an existing order use order_id.
+   *
+   * @generated from field: int64 service_id = 2;
    */
-  type: FileGenerateType;
+  serviceId: bigint;
+
+  /**
+   * @generated from field: int64 order_id = 3;
+   */
+  orderId: bigint;
 };
 
 /**
@@ -222,11 +242,6 @@ export type CertificatePrintRequest = Message<"contract.service.v1.CertificatePr
    * @generated from field: int64 id = 1;
    */
   id: bigint;
-
-  /**
-   * @generated from field: map<string, string> requisites = 2;
-   */
-  requisites: { [key: string]: string };
 
   /**
    * @generated from field: google.protobuf.Struct manual = 3;
@@ -359,20 +374,67 @@ export const CertificateIssueResponseSchema: GenMessage<CertificateIssueResponse
   messageDesc(file_fesmu_service_v1_certificate_service, 10);
 
 /**
+ * @generated from message contract.service.v1.CertificateCatalogRequest
+ */
+export type CertificateCatalogRequest = Message<"contract.service.v1.CertificateCatalogRequest"> & {
+};
+
+/**
+ * Describes the message contract.service.v1.CertificateCatalogRequest.
+ * Use `create(CertificateCatalogRequestSchema)` to create a new message.
+ */
+export const CertificateCatalogRequestSchema: GenMessage<CertificateCatalogRequest> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_certificate_service, 11);
+
+/**
+ * @generated from message contract.service.v1.CertificateCatalogEntry
+ */
+export type CertificateCatalogEntry = Message<"contract.service.v1.CertificateCatalogEntry"> & {
+  /**
+   * @generated from field: int64 service_id = 1;
+   */
+  serviceId: bigint;
+
+  /**
+   * @generated from field: string service_name = 2;
+   */
+  serviceName: string;
+};
+
+/**
+ * Describes the message contract.service.v1.CertificateCatalogEntry.
+ * Use `create(CertificateCatalogEntrySchema)` to create a new message.
+ */
+export const CertificateCatalogEntrySchema: GenMessage<CertificateCatalogEntry> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_certificate_service, 12);
+
+/**
+ * @generated from message contract.service.v1.CertificateCatalogResponse
+ */
+export type CertificateCatalogResponse = Message<"contract.service.v1.CertificateCatalogResponse"> & {
+  /**
+   * @generated from field: repeated contract.service.v1.CertificateCatalogEntry services = 1;
+   */
+  services: CertificateCatalogEntry[];
+};
+
+/**
+ * Describes the message contract.service.v1.CertificateCatalogResponse.
+ * Use `create(CertificateCatalogResponseSchema)` to create a new message.
+ */
+export const CertificateCatalogResponseSchema: GenMessage<CertificateCatalogResponse> = /*@__PURE__*/
+  messageDesc(file_fesmu_service_v1_certificate_service, 13);
+
+/**
  * @generated from message contract.service.v1.CertificateOrderRequest
  */
 export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOrderRequest"> & {
   /**
-   * The student; 0 — the caller. Someone else needs certificate.issue.
+   * The student; 0 — the caller. Someone else needs certificate.post.
    *
    * @generated from field: int64 user_id = 1;
    */
   userId: bigint;
-
-  /**
-   * @generated from field: contract.file.enum.FileGenerateType type = 2;
-   */
-  type: FileGenerateType;
 
   /**
    * How many copies the student needs. MDM/Files don't track this — it's
@@ -384,7 +446,7 @@ export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOr
   copies: number;
 
   /**
-   * paper (default for legacy clients) or electronic.
+   * paper or electronic.
    *
    * @generated from field: string delivery_method = 4;
    */
@@ -399,6 +461,11 @@ export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOr
    * @generated from field: int64 version_id = 6;
    */
   versionId: bigint;
+
+  /**
+   * @generated from field: int64 service_id = 7;
+   */
+  serviceId: bigint;
 };
 
 /**
@@ -406,7 +473,7 @@ export type CertificateOrderRequest = Message<"contract.service.v1.CertificateOr
  * Use `create(CertificateOrderRequestSchema)` to create a new message.
  */
 export const CertificateOrderRequestSchema: GenMessage<CertificateOrderRequest> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 11);
+  messageDesc(file_fesmu_service_v1_certificate_service, 14);
 
 /**
  * @generated from message contract.service.v1.CertificateOrderResponse
@@ -443,7 +510,7 @@ export type CertificateOrderResponse = Message<"contract.service.v1.CertificateO
  * Use `create(CertificateOrderResponseSchema)` to create a new message.
  */
 export const CertificateOrderResponseSchema: GenMessage<CertificateOrderResponse> = /*@__PURE__*/
-  messageDesc(file_fesmu_service_v1_certificate_service, 12);
+  messageDesc(file_fesmu_service_v1_certificate_service, 15);
 
 /**
  * @generated from enum contract.service.v1.CertificateOrderStatus
@@ -484,23 +551,24 @@ export const CertificateOrderStatusSchema: GenEnum<CertificateOrderStatus> = /*@
   enumDesc(file_fesmu_service_v1_certificate_service, 0);
 
 /**
- * CertificateService combines two package services' responses (MDM's own
- * profile lookup, then the files service's document generation) behind one
- * call — the same shape as UserImportService. See
- * internal/service/packages/certificate.
- *
- * Путь справки: студент заказывает (ORDERED) → деканат его факультета печатает
- * (READY, «готова к выдаче») → студент расписывается и забирает (ISSUED).
- * Деканат может отклонить заказ с причиной (CANCELLED). При самостоятельном заказе
- * студенту возвращаются данные заказа без файла.
- *
- * Факультет студента — по первым двум цифрам зачётки; деканат — подразделение
- * сотрудника в MDM. Сотрудник с правом certificate.* видит заказы только своих
- * факультетов; без подразделения-деканата (и ADMIN) — все.
+ * Заявитель заказывает справку по услуге. Портал закрепляет версию шаблона
+ * из Tasks, а журнал присваивает номер и дату при первом оформлении.
+ * Выдача бумажного экземпляра подтверждается сотрудником либо заявителем.
+ * Электронный документ после оформления ожидает подписи.
  *
  * @generated from service contract.service.v1.CertificateService
  */
 export const CertificateService: GenService<{
+  /**
+   * Услуги для оформления бумажной справки за студента (certificate.post).
+   *
+   * @generated from rpc contract.service.v1.CertificateService.CertificateCatalog
+   */
+  certificateCatalog: {
+    methodKind: "unary";
+    input: typeof CertificateCatalogRequestSchema;
+    output: typeof CertificateCatalogResponseSchema;
+  },
   /**
    * Заказ. Студент — только на себя, без файла. Сотрудник с certificate.post —
    * за любого студента: сразу выдана, файл в ответе.
@@ -564,6 +632,14 @@ export const CertificateService: GenService<{
    * Сформировать документ для печати; заказ становится «готова к выдаче»
    * (certificate.post). Повторно — перепечатка, статус не меняется.
    *
+   * @generated from rpc contract.service.v1.CertificateService.CertificatePreview
+   */
+  certificatePreview: {
+    methodKind: "unary";
+    input: typeof CertificatePrintRequestSchema;
+    output: typeof CertificatePrintResponseSchema;
+  },
+  /**
    * @generated from rpc contract.service.v1.CertificateService.CertificatePrint
    */
   certificatePrint: {

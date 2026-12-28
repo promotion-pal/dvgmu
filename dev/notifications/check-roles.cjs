@@ -102,7 +102,7 @@ async function main() {
     if (sql("select to_regprocedure('queue_task_alert()') is not null") === "t") break;
   }
   sql(`INSERT INTO directions(code,name) VALUES ('pilot','Проверка');
- INSERT INTO queues(code,name) VALUES ('pilot','Пилот');
+ INSERT INTO queues(code,name,direction_id) SELECT 'pilot','Пилот',id FROM directions WHERE code='pilot';
  INSERT INTO queue_view_access VALUES('pilot','${admin.uuid}');
  INSERT INTO queue_assign_access VALUES('pilot','${admin.uuid}');
  INSERT INTO direction_access SELECT id,'assigner','${admin.uuid}' FROM directions WHERE code='pilot';
@@ -178,6 +178,31 @@ async function main() {
     const { task } = await rpc(author, "CreateTask", request);
     const { uuid, number } = task;
     assert(uuid && number);
+    const registry = { workspace: 3, search: number };
+    if (code === "review") {
+      await rpc(admin, "ListTaskWorkspace", registry, true);
+      sql("INSERT INTO direction_access SELECT id,'registry_reader','" + admin.uuid + "' FROM directions WHERE code='pilot'");
+      await rpc(admin, "ListTaskWorkspace", { ...registry, exportRows: true }, true);
+      sql("INSERT INTO direction_access SELECT id,'registry_export','" + admin.uuid + "' FROM directions WHERE code='pilot'");
+    }
+    await rpc(staff, "ListTaskWorkspace", registry, true);
+    for (const exportRows of [false, true]) {
+      const result = await rpc(admin, "ListTaskWorkspace", { ...registry, exportRows });
+      assert.equal(result.total ?? 0, code === "private" ? 0 : 1);
+      assert.equal(result.unassigned ?? 0, code === "private" ? 0 : 1);
+    }
+    const dispatch = (search = number) => rpc(admin, "ListTaskWorkspace", { workspace: 1, search });
+    const waiting = await dispatch();
+    assert.equal(waiting.total, 1);
+    assert.equal(waiting.rows[0].task.uuid, uuid);
+    await rpc(staff, "ListTaskWorkspace", { workspace: 1 }, true);
+    if (code === "private") {
+      assert(waiting.rows[0].task.assignmentOnly);
+      assert(!waiting.rows[0].applicant && !waiting.rows[0].task.sla && !waiting.rows[0].task.serviceName);
+    }
+    const counts = user => rpc(user, "GetMyTaskAccess", { includeCounts: true });
+    assert((await counts(author)).activeCount > 0);
+    assert.equal((await counts(admin)).activeCount, 0);
     assert.equal((await rpc(author, "CreateTask", request)).task.uuid, uuid);
     let version = task.version || "1";
     const items = async (u) => (await feed(u)).filter((x) => x.targetId === uuid);
@@ -207,12 +232,36 @@ async function main() {
       version = x.version;
       return x;
     }
+    const roster = await rpc(admin, "ListEligibleAssignees", { uuid });
+    const candidate = roster.assignees.find(x => x.userUuid === executor.uuid);
+    assert(candidate);
+    const previousVersion = version;
     await step(admin, "AssignTask", { assigneeUuid: executor.uuid });
+    const assigned = await rpc(admin, "ListTaskWorkspace", { ...registry, state: "open" });
+    assert.equal(assigned.inProgress, 1);
+    assert.equal(assigned.rows[0].task.assigneeUuid, executor.uuid);
+    const updated = await rpc(admin, "ListEligibleAssignees", { uuid });
+    assert.equal(updated.assignees.find(x => x.userUuid === executor.uuid).openTasks, (candidate.openTasks || 0) + 1);
+    await assert.rejects(() => rpc(admin, "AssignTask", { uuid, assigneeUuid: executor.uuid, expectedVersion: previousVersion }), /aborted/);
+    assert.equal((await dispatch()).total ?? 0, 0);
+    assert((await counts(executor)).assignedCount > 0);
     await wait(executor, "ASSIGNED");
     await wait(author, "DELEGATED");
+    async function checkGroup(workGroup) {
+      const result = await rpc(executor, "ListAssignedTasks", { workGroup });
+      assert(result.groupCounts[workGroup] > 0);
+      assert(result.tasks.some(t => t.uuid === uuid && t.workGroup === workGroup));
+    }
+    await checkGroup("new");
     await step(executor, "StartTask");
+    await checkGroup("working");
     await step(executor, "RequestTaskClarification", { question: "Уточните дату" });
+    await checkGroup("waiting");
     await wait(author, "CLARIFICATION");
+    const mine = (completed, search) => rpc(author, "ListMyTasks", { completed, search });
+    assert.equal((await mine(false, number)).tasks[0].action, "APPLICANT_ACTION_REPLY");
+    assert.equal((await mine(true, number)).tasks?.length ?? 0, 0);
+    assert.equal((await mine(false, "%_")).tasks?.length ?? 0, 0);
     const { clarifications } = await rpc(author, "ListTaskClarifications", { uuid });
     await step(author, "AnswerTaskClarification", {
       clarificationId: clarifications[0].id,
@@ -220,12 +269,22 @@ async function main() {
     });
     await wait(executor, "ANSWERED");
     const first = await step(executor, "CompleteTask", { result: "Подготовлено" });
+    const archive = (user, participation) => rpc(user, "ListTaskWorkspace", { workspace: 2, search: number, participation });
+    const done = await archive(executor, "done");
+    assert.equal(done.rows[0].task.uuid, uuid);
+    assert(done.rows[0].assignedToMe);
+    assert.equal((await archive(admin, "review")).total ?? 0, 0);
     const m = await wait(author, "RESULT");
     assert(m.text.includes("Владивосток"));
     if (code === "review") {
+      await checkGroup("review");
+      assert.equal((await counts(admin)).reviewCount, 1);
+      assert.equal((await counts(author)).reviewCount ?? 0, 0);
       await wait(admin, "REVIEW");
       await rpc(author, "DecideTaskResult", { uuid, expectedVersion: version, decision: 1 }, true);
       await step(admin, "DecideTaskResult", { decision: 1 });
+      assert.equal((await archive(admin, "review")).rows[0].myAction, "result_accepted");
+      assert.equal((await mine(true, name)).tasks[0].resultExcerpt, "Подготовлено");
       assert.equal((await items(admin)).length, 1);
       return;
     }
@@ -237,6 +296,7 @@ async function main() {
       await step(author, "DecideTaskResult", { decision: 2, reason: "Исправьте" });
       await wait(executor, "RETURNED");
     }
+    await checkGroup("returned");
     const next = await step(executor, "CompleteTask", { result: "Исправлено" });
     assert(
       Date.parse(next.reviewDueAt || next.disputeDueAt) >

@@ -10,7 +10,7 @@ import { PdfPreview } from "@/shared/components/pdf-preview";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/dialog";
 import { ValueInput } from "@/shared/components/document/value-input";
-import { previewInputs } from "./document-field-values";
+import { fieldForInput, previewInputs } from "./document-field-values";
 
 type Props = { draft: DocumentDraft };
 
@@ -110,7 +110,7 @@ function Trial({ draft }: Props) {
             return (
               <div key={i} className="grid min-w-0 content-start gap-1.5">
                 <span className="font-medium wrap-anywhere">{label}{required && " *"}</span>
-                <ValueInput field={field} aria-label={label} value={values[name]} disabled={rendering}
+                <ValueInput field={fieldForInput(field)} aria-label={label} value={values[name]} disabled={rendering}
                   onChange={next => editExample(name, next)} />
                 {hint && <p className="text-xs wrap-anywhere text-muted-foreground">{hint}</p>}
                 {missing.includes(name) && <p className="text-xs text-destructive">Не заполнено обязательное поле</p>}

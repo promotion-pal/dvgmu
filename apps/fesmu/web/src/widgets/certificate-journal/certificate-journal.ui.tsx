@@ -1,10 +1,10 @@
+import { PdfPreview } from "@/shared/components/pdf-preview";
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentProps, FC } from "react";
-import { timestampDate } from "@bufbuild/protobuf/wkt";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { CheckIcon, PrinterIcon, XIcon } from "lucide-react";
 import { CertificateOrderStatus } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import type { CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
-import { FileGenerateType } from "@fesmu/contract/file/enum/file.enum_pb";
+import type { CertificateCatalogEntry, CertificateOrderEntry } from "@fesmu/contract/fesmu/service/v1/certificate.service_pb";
 import type { User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { formatDate } from "@/features/utils/date";
 import type { DocumentField } from "@fesmu/contract/tasks/service/document_template_service_pb";
@@ -17,16 +17,13 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/table";
-import { certificateClient, CERTIFICATE_STATUS } from "@/features/certificate/certificate.fn";
+import { certificateClient, certificateRegistration, certificateStatus } from "@/features/certificate/certificate.fn";
 import { Textarea } from "@/shared/ui/textarea";
-import { useCatalog } from "@/features/certificate/use-catalog";
-import { CERTIFICATE_TYPES, typeLabel } from "./certificate-journal.fn";
 import { emptyPrintValue, printDefaults, type PrintValues } from "./certificate-print-values";
-
-const registryDate = new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Vladivostok" });
 
 interface CertificateJournalTableProps extends ComponentProps<typeof CommonControlState> {
     list: CertificateOrderEntry[];
+    actorId: bigint;
     canIssue: boolean;
     busy: bigint | null;
     onPrint: (order: CertificateOrderEntry) => void;
@@ -42,9 +39,7 @@ const progress = (o: CertificateOrderEntry) => {
     return `заказал ${o.orderedBy}`;
 };
 
-const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIssue, busy, onPrint, onIssue, onCancel, ...state }) => {
-    const catalog = useCatalog();
-    return (
+const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, actorId, canIssue, busy, onPrint, onIssue, onCancel, ...state }) => (
     <CommonControlState {...state}>
         <Table aria-label="Журнал заказов справок" className="wrap-anywhere">
             <TableHeader>
@@ -53,14 +48,14 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                     <TableHead>Студент</TableHead>
                     <TableHead>Факультет</TableHead>
                     <TableHead>Справка</TableHead>
-                    <TableHead className="text-center">Экз.</TableHead>
+                    <TableHead>Получение</TableHead>
                     <TableHead>Статус</TableHead>
                     {canIssue && <TableHead aria-label="Действия" />}
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {list.map((order) => {
-                    const st = CERTIFICATE_STATUS[order.status];
+                    const st = certificateStatus(order);
                     const ordered = order.status === CertificateOrderStatus.ORDERED;
                     const ready = order.status === CertificateOrderStatus.READY;
                     const cancelled = order.status === CertificateOrderStatus.CANCELLED;
@@ -81,16 +76,14 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                             <TableCell>
                                 {order.faculty || <span className="text-muted-foreground">не определён</span>}
                             </TableCell>
-                            <TableCell>
-                                {catalog.label(order.type) ?? typeLabel(order.type)}
+                            <TableCell className="min-w-40 max-w-80 whitespace-normal">
+                                {order.serviceName}
+                                {order.taskNumber && <div className="text-xs text-muted-foreground">{order.taskNumber}</div>}
                                 {order.registryNumber && (
-                                    <div className="text-xs text-muted-foreground">
-                                        Реестр № {order.registryNumber}
-                                        {order.registeredAt && " от " + registryDate.format(timestampDate(order.registeredAt))}
-                                    </div>
+                                    <div className="text-xs text-muted-foreground">{certificateRegistration(order)}</div>
                                 )}
                             </TableCell>
-                            <TableCell className="text-center">{order.copies}</TableCell>
+                            <TableCell>{order.deliveryMethod === "electronic" ? "Электронное" : `Бумажное · ${order.copies} экз.`}</TableCell>
                             <TableCell>
                                 <div className="flex flex-col gap-1">
                                     <Badge variant={st.tone} className="w-fit">{st.label}</Badge>
@@ -99,14 +92,14 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                             </TableCell>
                             {canIssue && (
                                 <TableCell>
-                                    <div className="flex flex-wrap justify-end gap-1.5">
+                                    {order.studentMdmId !== actorId && <div className="flex flex-wrap justify-end gap-1.5">
                                         {!cancelled && (
                                             <Button size="sm" variant={ordered ? "default" : "outline"} disabled={disabled} onClick={() => onPrint(order)}>
                                                 <PrinterIcon className="size-4" />
-                                                {ordered ? "Печать" : "Перепечатать"}
+                                                {ordered ? "Печать" : order.deliveryMethod === "electronic" ? "Скачать для подписи" : "Перепечатать"}
                                             </Button>
                                         )}
-                                        {ready && (
+                                        {ready && order.deliveryMethod === "paper" && (
                                             <Button size="sm" disabled={disabled} onClick={() => onIssue(order)}>
                                                 <CheckIcon className="size-4" />
                                                 Выдана
@@ -118,7 +111,7 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
                                                 Отклонить
                                             </Button>
                                         )}
-                                    </div>
+                                    </div>}
                                 </TableCell>
                             )}
                         </TableRow>
@@ -128,7 +121,6 @@ const CertificateJournalTable: FC<CertificateJournalTableProps> = ({ list, canIs
         </Table>
     </CommonControlState>
 );
-};
 
 interface CancelDialogProps {
     order: CertificateOrderEntry | null;
@@ -182,18 +174,19 @@ const CancelDialog: FC<CancelDialogProps> = ({ order, onClose, onSubmit }) => {
 const fullName = (u: User) => `${u.lastName} ${u.firstName} ${u.patronymic ?? ""}`.trim();
 
 interface OrderForDialogProps {
-    open: boolean;
     users: User[];
+    services: CertificateCatalogEntry[];
     loading: boolean;
+    failed: boolean;
+    retry: () => void;
     onClose: () => void;
-    onSubmit: (student: User, type: FileGenerateType, copies: number, values?: PrintValues) => Promise<boolean>;
+    onSubmit: (student: User, serviceId: bigint, copies: number, values: PrintValues) => Promise<boolean>;
 }
-const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose, onSubmit }) => {
+const OrderForDialog: FC<OrderForDialogProps> = ({ users, services, loading, failed, retry, onClose, onSubmit }) => {
     const [query, setQuery] = useState("");
     const [student, setStudent] = useState<User | null>(null);
-    const catalog = useCatalog();
-    const [selectedType, setType] = useState<FileGenerateType>(CERTIFICATE_TYPES[0].type);
-    const type = catalog.active.find(i=>i.type===selectedType)?.type ?? catalog.active[0]?.type;
+    const [selected, setSelected] = useState<bigint>();
+    const serviceId = selected ?? services[0]?.serviceId;
     const [copies, setCopies] = useState(1);
     const [sending, setSending] = useState(false);
 
@@ -203,105 +196,105 @@ const OrderForDialog: FC<OrderForDialogProps> = ({ open, users, loading, onClose
         return users.filter((u) => fullName(u).toLowerCase().includes(q) || u.email.toLowerCase().includes(q)).slice(0, 20);
     }, [users, query]);
 
-    const close = () => {
-        setQuery("");
-        setStudent(null);
-        setCopies(1);
-        onClose();
-    };
-
-    const submit = async (values?: PrintValues) => {
-        if (!student) return;
+    const submit = async (values: PrintValues) => {
+        if (!student || !serviceId || sending) return;
         setSending(true);
-        const ok = await onSubmit(student, type, copies, values);
+        const ok = await onSubmit(student, serviceId, copies, values);
         setSending(false);
-        if (ok) close();
+        if (ok) onClose();
     };
 
     return (
-        <Dialog open={open} onOpenChange={(next) => !next && !sending && close()}>
-            <DialogContent>
+        <Dialog open onOpenChange={(next) => !next && !sending && onClose()}>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>Сформировать справку за студента</DialogTitle>
-                    <DialogDescription>Справка сразу записывается в журнал как выданная вами.</DialogDescription>
+                    <DialogDescription>Бумажная справка сразу записывается в журнал как выданная вами.</DialogDescription>
                 </DialogHeader>
 
-                {student ? (
-                    <div className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
-                        <span>{fullName(student)}</span>
-                        <Button variant="ghost" size="sm" disabled={sending} onClick={() => setStudent(null)}>Другой</Button>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor="certificate-student">Студент</Label>
-                        <Input
-                            id="certificate-student"
-                            autoFocus
-                            placeholder={loading ? "Загрузка списка…" : "ФИО или email (от 2 букв)"}
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                        />
-                        {!loading && users.length > 0 && query.trim().length >= 2 && !matches.length && (
-                            <p role="status" className="text-muted-foreground">Ничего не найдено</p>
-                        )}
-                        <div className="max-h-60 overflow-y-auto p-1" aria-busy={loading}>
-                            {matches.map((u) => (
-                                <button
-                                    key={u.id.toString()}
-                                    type="button"
-                                    className="portal-action-row block min-h-11 w-full rounded-xl px-2 py-2 text-left text-sm wrap-anywhere"
-                                    onClick={() => setStudent(u)}
-                                >
-                                    {fullName(u)} <span className="text-muted-foreground">{u.email}</span>
-                                </button>
-                            ))}
+                <CommonControlState isLoading={loading} isError={failed} isEmpty={!services.length}
+                    styleWrapper="grid min-h-0 gap-4"
+                    loading={<p>Загружаем услуги и студентов…</p>}
+                    empty={<p>Нет доступных услуг с бумажной выдачей.</p>}
+                    error={<CommonServiceError onRetry={retry} />}>
+                    {student ? (
+                        <div className="portal-action-row flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2">
+                            <span>{fullName(student)}</span>
+                            <Button variant="ghost" size="sm" disabled={sending} onClick={() => setStudent(null)}>Другой</Button>
                         </div>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="certificate-student">Студент</Label>
+                            <Input
+                                id="certificate-student"
+                                autoFocus
+                                placeholder="ФИО или email (от 2 букв)"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                            />
+                            {query.trim().length >= 2 && !matches.length && (
+                                <p role="status" className="text-muted-foreground">Ничего не найдено</p>
+                            )}
+                            <div className="max-h-60 overflow-y-auto p-1">
+                                {matches.map((u) => (
+                                    <button
+                                        key={u.id.toString()}
+                                        type="button"
+                                        className="portal-action-row block min-h-11 w-full rounded-xl px-2 py-2 text-left text-sm wrap-anywhere"
+                                        onClick={() => setStudent(u)}
+                                    >
+                                        {fullName(u)} <span className="text-muted-foreground">{u.email}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="grid min-w-0 grid-cols-1 gap-2">
+                        <Label htmlFor="certificate-service">Услуга</Label>
+                        <Select disabled={sending} value={String(serviceId)} onValueChange={(v) => setSelected(BigInt(v))}>
+                            <SelectTrigger id="certificate-service" className="w-full text-left"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {services.map((service) => (
+                                    <SelectItem key={String(service.serviceId)} value={String(service.serviceId)}>{service.serviceName}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Label htmlFor="certificate-count">Количество экземпляров</Label>
+                        <Input
+                            id="certificate-count"
+                            className="w-24 max-w-full"
+                            type="number"
+                            min={1}
+                            max={10}
+                            disabled={sending}
+                            value={copies}
+                            onChange={(e) => setCopies(Math.min(10, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
+                        />
                     </div>
-                )}
 
-                <div className="grid min-w-0 grid-cols-1 gap-2">
-                    <Label htmlFor="certificate-type">Тип справки</Label>
-                    <Select disabled={sending} value={String(type)} onValueChange={(v) => setType(Number(v) as FileGenerateType)}>
-                        <SelectTrigger id="certificate-type" className="w-full text-left"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                            {catalog.active.map((t) => (
-                                <SelectItem key={t.type} value={String(t.type)}>{t.label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    <Label htmlFor="certificate-count">Количество экземпляров</Label>
-                    <Input
-                        id="certificate-count"
-                        className="w-24 max-w-full"
-                        type="number"
-                        min={1}
-                        max={10}
-                        disabled={sending}
-                        value={copies}
-                        onChange={(e) => setCopies(Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
-                    />
-                </div>
-
-                {student && type ? (
-                    <PrintForm key={student.id + "-" + type} type={type} busy={sending} onClose={close} onSubmit={submit} />
-                ) : (
-                    <DialogFooter>
-                        <Button variant="outline" onClick={close}>Отмена</Button>
-                        <Button disabled><PrinterIcon />Сформировать</Button>
-                    </DialogFooter>
-                )}
+                    {student && serviceId ? (
+                        <PrintForm key={student.id + "-" + serviceId} serviceId={serviceId} busy={sending} onClose={onClose} onSubmit={submit} />
+                    ) : (
+                        <DialogFooter>
+                            <Button variant="outline" onClick={onClose}>Отмена</Button>
+                            <Button disabled><PrinterIcon />Сформировать</Button>
+                        </DialogFooter>
+                    )}
+                </CommonControlState>
             </DialogContent>
         </Dialog>
     );
 };
 
-function PrintForm({ type, busy, onClose, onSubmit }: {
-    type: FileGenerateType;
+function PrintForm({ serviceId, order, busy, onClose, onSubmit }: {
+    serviceId?: bigint;
+    order?: CertificateOrderEntry;
     busy: boolean;
     onClose: () => void;
-    onSubmit: (values?: PrintValues) => Promise<void>;
+    onSubmit: (values: PrintValues) => Promise<void>;
 }) {
-    const enrollment = type === FileGenerateType.WORD_GEN_APPLICATION_CERTIFICATE_ENROLLMENT;
+    const orderId = order?.id;
     const [form, setForm] = useState<PrintValues & { fields: DocumentField[] }>();
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -309,31 +302,64 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
     useEffect(() => {
         const controller = new AbortController();
         const { signal } = controller;
-        certificateClient.certificatePrintFields({ type }, { signal, timeoutMs: 10000 }).then(
+        certificateClient.certificatePrintFields({ serviceId, orderId }, { signal, timeoutMs: 10000 }).then(
             ({ fields, versionId }) => {
                 if (!signal.aborted) setForm({ fields, versionId, manual: printDefaults(fields) });
             },
             () => { if (!signal.aborted) setFailed(true); },
         );
         return () => controller.abort();
-    }, [type, attempt]);
+    }, [serviceId, orderId, attempt]);
+
+    const [preview, setPreview] = useState<Uint8Array>();
+    const [loadingPreview, setLoadingPreview] = useState(false);
+    const [previewError, setPreviewError] = useState("");
+    async function check(values: PrintValues) {
+        if (!order) return;
+        setLoadingPreview(true);
+        setPreviewError("");
+        try {
+            const result = await certificateClient.certificatePreview({ id: order.id, ...values }, { timeoutMs: 30000 });
+            if (!result.content.length) throw Error();
+            setPreview(result.content);
+        } catch (error) {
+            const { code, rawMessage } = ConnectError.from(error);
+            setPreviewError(code === Code.InvalidArgument || code === Code.FailedPrecondition
+                ? rawMessage : "Не удалось открыть PDF. Проверьте поля и попробуйте ещё раз.");
+        } finally {
+            setLoadingPreview(false);
+        }
+    }
 
     const missing = form?.fields.filter(field => field.required && emptyPrintValue(form.manual[field.name])) ?? [];
-    const unpublished = enrollment && form && !form.versionId;
-    const blocked = busy || !form || !!unpublished || missing.length > 0;
+    const unpublished = form && (!form.versionId || (order && order.versionId !== form.versionId));
+    const blocked = busy || loadingPreview || !form || !!unpublished || missing.length > 0;
     return (
         <form className="grid min-w-0 gap-4" onSubmit={event => {
             event.preventDefault();
-            if (!blocked) void onSubmit(form?.versionId ? { versionId: form.versionId, manual: form.manual } : undefined);
+            if (blocked || !form) return;
+            if (order && !preview) {
+                void check({ manual: form.manual, versionId: form.versionId });
+                return;
+            }
+            void onSubmit({ versionId: form.versionId, manual: form.manual });
         }}>
-            {unpublished ? (
-                <p role="alert" className="text-destructive">Для справки о зачислении нет опубликованного шаблона. Обратитесь к администратору.</p>
+            {previewError && <p role="alert" className="text-sm text-destructive">{previewError}</p>}
+            {preview ? (
+                <>
+                    <p className="text-sm">{order?.deliveryMethod === "electronic"
+                        ? "После подтверждения вы скачаете PDF для подписания. Студент увидит статус «Ожидает подписи»."
+                        : "Это черновик. После подтверждения система присвоит номер, скачает PDF и сообщит студенту о готовности справки."}</p>
+                    <PdfPreview content={preview} title="Черновик справки" />
+                </>
+            ) : unpublished ? (
+                <p role="alert" className="text-destructive">Опубликованная версия шаблона недоступна. Обратитесь к администратору.</p>
             ) : (
                 <CommonControlState isLoading={!form} isError={failed} isEmpty={false} styleWrapper="min-h-0"
                     loading={<p role="status">Загружаем поля справки…</p>}
                     error={<CommonServiceError service="шаблонов" onRetry={() => { setFailed(false); setAttempt(attempt + 1); }} />}>
                     {form && (form.fields.length ? (
-                        <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-3">
+                        <fieldset disabled={busy || loadingPreview} className="grid min-w-0 grid-cols-1 gap-3">
                             {form.fields.map(field => (
                                 <div key={field.name} className="grid min-w-0 content-start gap-1.5">
                                     <span className="font-medium wrap-anywhere">{field.label}{field.required && " *"}</span>
@@ -349,30 +375,31 @@ function PrintForm({ type, busy, onClose, onSubmit }: {
             )}
             <DialogFooter>
                 <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Отмена</Button>
-                <Button type="submit" disabled={blocked}><PrinterIcon />{busy ? "Формируем…" : "Сформировать"}</Button>
+                {preview && <Button type="button" variant="outline" disabled={busy} onClick={() => setPreview(undefined)}>Изменить данные</Button>}
+                <Button type="submit" disabled={blocked}><PrinterIcon />{busy || loadingPreview ? "Формируем…" : preview ? "Оформить справку" : order ? "Проверить PDF" : "Сформировать"}</Button>
             </DialogFooter>
         </form>
     );
 }
 
-function StudyPrintDialog({ order, busy, onClose, onSubmit }: {
+function CertificatePrintDialog({ order, busy, onClose, onSubmit }: {
     order: CertificateOrderEntry;
     busy: boolean;
     onClose: () => void;
-    onSubmit: (values?: PrintValues) => Promise<boolean>;
+    onSubmit: (values: PrintValues) => Promise<boolean>;
 }) {
     return (
         <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-            <DialogContent>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Печать справки</DialogTitle>
-                    <DialogDescription>{order.studentName} · {typeLabel(order.type)}</DialogDescription>
+                    <DialogTitle>Подготовить справку</DialogTitle>
+                    <DialogDescription>{order.studentName} · {order.serviceName}</DialogDescription>
                 </DialogHeader>
-                <PrintForm key={order.id.toString()} type={order.type} busy={busy} onClose={onClose}
+                <PrintForm order={order} key={order.id.toString()} busy={busy} onClose={onClose}
                     onSubmit={async values => { if (await onSubmit(values)) onClose(); }} />
             </DialogContent>
         </Dialog>
     );
 }
 
-export { CancelDialog, CertificateJournalTable, OrderForDialog, StudyPrintDialog };
+export { CancelDialog, CertificateJournalTable, OrderForDialog, CertificatePrintDialog };

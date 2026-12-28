@@ -19,8 +19,16 @@ func (c *TaskController) GetTaskWorkflowActions(ctx context.Context, req *connec
 	}
 	response := &api.GetTaskWorkflowActionsResponse{Version: actions.Version, StageCode: actions.StageCode, StageName: actions.StageName}
 	for _, action := range actions.Actions {
+		var result string
+		issue := action.CloseStatusID > 0 && action.IssueResultPDF != nil && *action.IssueResultPDF
+		if issue {
+			result = action.ResultText
+			if result == "" {
+				result = action.Name
+			}
+		}
 		response.Actions = append(response.Actions, &api.TaskWorkflowActionOption{
-			Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment,
+			IssueResultPdf: issue, DefaultResult: result, Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment,
 		})
 	}
 	return connect.NewResponse(response), nil

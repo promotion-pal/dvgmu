@@ -24,7 +24,7 @@ services:
       context: "../.."
       dockerfile: "services/schedula/api/Dockerfile"
     environment:
-      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION:-}
+      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION-${STAND:+http://dvgmu_apps_${STAND}_notification_api:4000}}
       INBOX_PILOT_UUIDS: ${INBOX_PILOT_UUIDS:-}
       INBOX_SCHEDULA_TOKEN: ${INBOX_SCHEDULA_TOKEN:-}
       DB_HOST: schedula_db

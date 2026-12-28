@@ -4,6 +4,7 @@ import { ChevronRight, RefreshCw } from "lucide-react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
 import { useCan } from "@/features/access";
 import { useUserProvider } from "@/features/provider/user.provider";
+import { useTaskAccess } from "@/features/tasks/task-access";
 import { ROUTE } from "@/shared/config/path";
 import { PermissionSection } from "@/shared/config/permissions";
 import { useNavigation } from "@/widgets/layout/navigation";
@@ -17,16 +18,18 @@ const COLLAPSED_SECTION_LIMIT = 2;
 export function HomeHighlights() {
   const { favorites, role } = useNavigation();
   const user = useUserProvider(state => state.user);
+  const student = user?.roles.includes(UserRole.STUDENT);
+  const canExecute = useTaskAccess()?.rights?.canExecute;
   const reviewHalls = useCan(PermissionSection.HALLS);
   const infrastructure = useCan(PermissionSection.INFRASTRUCTURE);
   const catalog = useCan(PermissionSection.SCHEDULE_CATALOG);
   const sections = favorites.filter(({ url }) => {
     if (url === ROUTE.FACILITIES || url === ROUTE.USER.INFRASTRUCTURE) return infrastructure || catalog;
-    if (url === ROUTE.MY.CERTIFICATE) return user?.roles.includes(UserRole.STUDENT);
+    if (url === ROUTE.MY.CERTIFICATE) return student;
     return true;
   });
   const request = JSON.stringify({
-    account: user?.uuid || String(user?.mdmId), role, reviewHalls,
+    account: user?.uuid || String(user?.mdmId), role, reviewHalls, student, canExecute,
     favorites: sections.map(item => item.url),
   });
   const [expanded, setExpanded] = useState(false);
@@ -36,8 +39,8 @@ export function HomeHighlights() {
     if (!sections.length) return;
     const controller = new AbortController();
     const signal = controller.signal;
-    const { favorites, reviewHalls } = JSON.parse(request);
-    const loaders = updateLoaders(AbortSignal.any([signal, AbortSignal.timeout(8000)]), reviewHalls);
+    const { favorites, ...access } = JSON.parse(request);
+    const loaders = updateLoaders(AbortSignal.any([signal, AbortSignal.timeout(8000)]), access);
     collectHighlights(favorites, loaders).then(result => {
       if (!signal.aborted) setState({ request, version, result });
     });

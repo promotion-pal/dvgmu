@@ -123,6 +123,7 @@ message Event {
   string cycle_id = 15;
   bool lecture_hall_assigned = 16;
   bool unassigned_preview = 17;
+  string previous_room_label = 18;
 }
 
 message RoomAllocation { Room room = 1; int32 seats = 2; }

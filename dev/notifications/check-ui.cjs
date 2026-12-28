@@ -176,7 +176,7 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
       mode = "ok";
       await panel.getByRole("button", { name: /Повторить подключение/ }).click();
       await panel.getByText("Новое сообщение", { exact: true }).click();
-      await p.waitForURL("**/lk/my/certificate");
+      await p.waitForURL(/\/lk\/(tasks\/my\?certificate=111|my\/certificate)$/);
       assert.equal(count(), 0);
       await bell.click();
       await panel.getByText("Все уведомления").click();

@@ -1,15 +1,19 @@
-import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
+import type { Audience, Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus, EventType } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
 import type { EventWorkload, WorkloadItem } from "@fesmu/contract/schedula/service/schedula.service_pb";
 import { isCycleType } from "./schedula-cycles.utils";
 import { audiencesOverlap } from "./schedula-lecture.utils";
 import { dateLabel, eventTypeOptions } from "./schedula.utils";
 
-export type EducationBlock = { first: Event; series: Event[][]; dates: Set<string> };
+export type EducationBlock = { first: Event; series: Event[][]; dates: Set<string>; audiences: Audience[] };
+export type AudienceFilter = (audience: Audience, event: Event) => boolean;
+
+export function educationTypeOptions(types: Set<EventType>) {
+    return eventTypeOptions.filter(option => types.has(option.value)).map(({ value, label }) => ({ value: String(value), label }));
+}
 
 export function workloadTypeFilter(items: WorkloadItem[], type?: string) {
-    const types = new Set(items.map(item => item.type));
-    const options = eventTypeOptions.filter(option => types.has(option.value)).map(({ value, label }) => ({ value: String(value), label }));
+    const options = educationTypeOptions(new Set(items.map(item => item.type)));
     return { options, rows: type ? items.filter(item => item.type === Number(type)) : items };
 }
 
@@ -21,13 +25,15 @@ export function lectureHallSelection(events: Event[], ids?: string[]) {
     return { members: selected.map(({ id, revision }) => ({ id, revision })), replacesRoom: selected.some(assigned) };
 }
 
-export function groupBlocks(events: Event[], groups: string[]) {
+export function groupBlocks(events: Event[], groups: string[], inPeriod?: AudienceFilter) {
     const byLesson = new Map<string, Map<string, Event[]>>();
+    const audiences = (event: Event) => event.details!.audiences.filter(a => groups.includes(a.group) && (!inPeriod || inPeriod(a, event)));
     for (const event of events) {
         const d = event.details!;
         const id = event.seriesId || event.id;
-        const visible = d.audiences.filter(a => groups.includes(a.group)).map(a => [a.group, a.subgroup, a.course]).sort();
-        const isolated = event.cycleId || isCycleType(d.type) || !visible.length || !d.subjectId;
+        const visible = audiences(event).map(a => [a.group, a.subgroup, a.course]).sort();
+        if (!visible.length) continue;
+        const isolated = event.cycleId || isCycleType(d.type) || !d.subjectId;
         const key = JSON.stringify([d.termId, d.startMinute, d.durationMinutes, d.type, d.subjectId, event.departmentId || d.department,
             event.status, visible, isolated ? id : ""]);
         const lesson = byLesson.get(key) ?? new Map<string, Event[]>();
@@ -44,7 +50,7 @@ export function groupBlocks(events: Event[], groups: string[]) {
         for (const series of [...lesson.values()].sort(([a], [b]) => a.details!.date.localeCompare(b.details!.date))) {
             let block = parallel.find(b => series.every(e => !b.dates.has(e.details!.date)));
             if (!block) {
-                block = { first: series[0], series: [], dates: new Set() };
+                block = { first: series[0], series: [], dates: new Set(), audiences: audiences(series[0]) };
                 parallel.push(block);
             }
             block.series.push(series);

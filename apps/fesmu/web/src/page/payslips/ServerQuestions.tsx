@@ -11,8 +11,11 @@ import s from "./payslips.module.css";
 
 const dateTime = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" });
 
-function ReplyForm({ reply }: { reply: (text: string) => Promise<void> }) {
-  const [text, setText] = useState("");
+function ReplyForm({ text, edit, reply }: {
+  text: string;
+  edit: (text: string) => void;
+  reply: (text: string) => Promise<void>;
+}) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -37,7 +40,7 @@ function ReplyForm({ reply }: { reply: (text: string) => Promise<void> }) {
     }}>
       <label className="grid gap-1">
         Ответ сотруднику
-        <Textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={2000}
+        <Textarea value={text} onChange={(event) => edit(event.target.value)} maxLength={2000}
           required disabled={sending} className="min-h-24" />
       </label>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -54,11 +57,13 @@ function questionTitle(entry: PayslipQuestion) {
     : "По всему листку";
 }
 
-export function ServerQuestions({ data, queue, before, open, reply }: {
+export function ServerQuestions({ data, queue, before, open, replyText, editReply, reply }: {
   data: PayslipQuestionsResponse;
   queue: boolean;
   before: bigint;
   open: (cursor: bigint) => void;
+  replyText: (id: bigint) => string;
+  editReply: (id: bigint, text: string) => void;
   reply: (id: bigint, text: string) => Promise<void>;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -101,7 +106,7 @@ export function ServerQuestions({ data, queue, before, open, reply }: {
           {data.entries.map((entry) => (
             <article key={String(entry.id)} className={cn(s.paper, s.sumHead, queue && !entry.reply && "portal-action-card")}>
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="break-words">{questionTitle(entry)}</h3>
+                <h3 className="break-words">Обращение № {String(entry.id)} · {questionTitle(entry)}</h3>
                 <span className={s.note}>{entry.reply ? "Есть ответ" : "Ожидает ответа"}</span>
               </div>
               <p className={s.note}>
@@ -116,7 +121,8 @@ export function ServerQuestions({ data, queue, before, open, reply }: {
                   <time className={s.note} dateTime={entry.repliedAt}>{dateTime.format(new Date(entry.repliedAt))}</time>
                   <p className={cn(s.message, "mt-2")}>{entry.reply}</p>
                 </div>
-              ) : queue && <ReplyForm reply={(text) => reply(entry.id, text)} />}
+              ) : queue && <ReplyForm text={replyText(entry.id)} edit={(text) => editReply(entry.id, text)}
+                reply={(text) => reply(entry.id, text)} />}
             </article>
           ))}
         </div>

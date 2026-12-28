@@ -3,17 +3,17 @@ package certificate
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"connectrpc.com/connect"
 	"dvgmu/api/internal/domain/models"
 	"dvgmu/api/internal/faculty"
-	pb "fesmu/contract/fesmu/service/v1"
 	entity "fesmu/contract/mdm/entity"
 	mdmpb "fesmu/contract/mdm/service"
+	"google.golang.org/protobuf/types/known/structpb"
 )
 
 var printLocation = time.FixedZone("VLAT", 10*60*60)
@@ -68,27 +68,40 @@ func addOrderValues(values map[string]string, o *models.CertificateOrder) {
 	values["registry.date"] = o.RegisteredAt.In(printLocation).Format("02.01.2006")
 }
 
-func (s *Service) renderAndSave(ctx context.Context, log *slog.Logger, profile *entity.UserFull, me *actor, order *models.CertificateOrder, values printValues) (*renderedDoc, *pb.CertificateOrderResponse, error) {
-	if s.study == nil || !orderable[order.Type] {
-		doc, failed := s.render(ctx, log, profile, order.Type, values)
-		if failed != nil {
-			return nil, failed, nil
-		}
-		if order.ID == 0 {
-			return doc, nil, s.store.CertificateOrderCreate(ctx, order)
-		}
-		return doc, nil, s.store.CertificateOrderMarkReady(ctx, order.ID, me.name, s.now())
+func certificateFileName(order *models.CertificateOrder) string {
+	return "Справка_" + order.RegistryNumber + ".pdf"
+}
+
+func (s *Service) render(ctx context.Context, profile *entity.UserFull, order *models.CertificateOrder, attributes map[string]string, manual *structpb.Struct) ([]byte, error) {
+	if s.documents == nil {
+		return nil, errTemplatesUnavailable
 	}
-	values.Context = s.employeeValues(ctx, me)
-	var doc *renderedDoc
-	var failed *pb.CertificateOrderResponse
-	err := s.store.CertificateOrderPrint(ctx, order, me.name, s.now(), func(current *models.CertificateOrder) (bool, error) {
-		addOrderValues(values.Context, current)
-		doc, failed = s.render(ctx, log, profile, current.Type, values)
-		if failed != nil {
-			return false, errors.New(failed.Message)
-		}
-		return doc.template, nil
+	addOrderValues(attributes, order)
+	pdf, err := s.documents.render(ctx, profile, printValues{
+		Preview:   order.RegistryNumber == "",
+		ServiceID: order.ServiceID, VersionID: order.VersionID, Context: attributes, Manual: manual,
 	})
-	return doc, failed, err
+	if err != nil && connect.CodeOf(err) == connect.CodeUnknown {
+		s.log.Error("certificate generation failed", "error", err)
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось сформировать документ"))
+	}
+	return pdf, err
+}
+
+func (s *Service) renderAndSave(ctx context.Context, profile *entity.UserFull, me *actor, order *models.CertificateOrder, manual *structpb.Struct) ([]byte, error) {
+	var attributes map[string]string
+	if order.RegistryNumber == "" {
+		attributes = s.employeeValues(ctx, me)
+	}
+	pdf, err := s.store.CertificateOrderPrint(ctx, order, me.name, s.now(), func(current *models.CertificateOrder) ([]byte, error) {
+		return s.render(ctx, profile, current, attributes, manual)
+	})
+	if errors.Is(err, models.ErrCertificateCancelled) {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	if err != nil && connect.CodeOf(err) == connect.CodeUnknown {
+		s.log.Error("certificate registration failed", "error", err)
+		return nil, errJournalUnavailable
+	}
+	return pdf, err
 }
