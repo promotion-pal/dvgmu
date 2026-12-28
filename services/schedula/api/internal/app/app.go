@@ -45,23 +45,6 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	sqlDB.SetMaxOpenConns(20)
 	sqlDB.SetMaxIdleConns(5)
 
-	migrationFiles, err := fs.Sub(schedula.MigrationsFS, "migrations")
-	if err != nil {
-		return fmt.Errorf("open migrations: %w", err)
-	}
-	migrations, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrationFiles)
-	if err != nil {
-		return fmt.Errorf("initialize migrations: %w", err)
-	}
-	startup, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	if err := sqlDB.PingContext(startup); err != nil {
-		return errors.New("connect to schedula database")
-	}
-	if _, err := migrations.Up(startup); err != nil {
-		return fmt.Errorf("apply migrations: %w", err)
-	}
-
 	client := &http.Client{Timeout: 5 * time.Second}
 	internalMDM := connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
@@ -71,6 +54,25 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	})
 	users := mdmconnect.NewUserServiceClient(client, cfg.MDMURL, connect.WithInterceptors(internalMDM))
 	students := grpc.Students(users)
+
+	migrationFiles, err := fs.Sub(schedula.MigrationsFS, "migrations")
+	if err != nil {
+		return fmt.Errorf("open migrations: %w", err)
+	}
+	migrations, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrationFiles,
+		goose.WithGoMigrations(autumn2026SeedMigration(students, log, cfg.PublicArchiveTerms...)),
+	)
+	if err != nil {
+		return fmt.Errorf("initialize migrations: %w", err)
+	}
+	startup, cancel := context.WithTimeout(ctx, 15*time.Minute)
+	defer cancel()
+	if err := sqlDB.PingContext(startup); err != nil {
+		return errors.New("connect to schedula database")
+	}
+	if _, err := migrations.Up(startup); err != nil {
+		return fmt.Errorf("apply migrations: %w", err)
+	}
 	store := storage.New(db)
 	if cfg.FacilitiesURL != "" {
 		store.ConnectRooms(client, cfg.FacilitiesURL, cfg.FacilitiesToken)
