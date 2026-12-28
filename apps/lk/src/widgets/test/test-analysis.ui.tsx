@@ -51,6 +51,7 @@ export function SessionAnalysisPage({ sessionId, onBack, onTitleChange, isAdmin 
       setStatistics(nextStatistics);
       const session = nextStatistics.session;
       if (!session) throw new Error("Сервис тестирования не вернул сессию");
+      if (session.type !== TestType.CURRENT) throw new Error("Доступно только текущее тестирование");
       if (session.targetScope === SessionScope.STUDENT) {
         const targets = session.students.length > 0 ? session.students : session.student ? [session.student] : [];
         setStudents(targets.map((student) => ({ userId: student.userId, fullName: student.fullName, recordBook: student.recordBook, groupCode: student.groupCode })));

@@ -28,7 +28,6 @@ export const ROUTER = {
     TASK_SERVICE_EDIT: "/tasks/admin/services/:serviceId",
     TESTING: "/education/testing",
     TEST_SESSION_ANALYSIS: "/education/testing/sessions/:sessionId",
-    EXAM_TEST: "/education/exam-test",
     EXAM_ACCESS: "/exam-test",
     ANALYTICS: "/analytics",
     DORMITORY: "/dormitory",

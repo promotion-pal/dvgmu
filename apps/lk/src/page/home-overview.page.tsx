@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BarChart3, BookOpen, Building2, ClipboardCheck, FileText, GraduationCap, ListChecks, PackageCheck, Search, ShoppingCart, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Building2, ClipboardCheck, FileText, ListChecks, PackageCheck, Search, ShoppingCart, SlidersHorizontal, UsersRound, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { ROUTER } from "@/shared/config/path";
@@ -78,7 +78,6 @@ export default function HomeOverviewPage() {
   const [recent, setRecent] = useState<string[]>([]);
   const isStudent = user?.roles.includes(UserRole.STUDENT) === true && !user.roles.includes(UserRole.ADMIN);
   const canUseCurrentTesting = hasServiceAccess(user, SERVICE_ACCESS.testingCurrent);
-  const canUseExamTesting = hasServiceAccess(user, SERVICE_ACCESS.testingExam);
   const canUseSchedule = hasServiceAccess(user, SERVICE_ACCESS.schedule);
   const canUseTasks = hasServiceAccess(user, SERVICE_ACCESS.tasks);
   const canViewFacilities = hasServiceAccess(user, SERVICE_ACCESS.facilities);
@@ -121,10 +120,6 @@ export default function HomeOverviewPage() {
     }
     if (canUseCurrentTesting) {
       result.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`, icon: ClipboardCheck, color: "#2563eb" });
-    }
-    if (canUseExamTesting && !isStudent) {
-      result.push({ title: "Экзаменационные тесты", description: "Подготовка и прохождение экзаменационных тестов", href: ROUTER.EXAM_TEST, icon: GraduationCap, color: "#7c3aed" });
-      result.push({ title: "ГИА", description: "Государственная итоговая аттестация", href: `${ROUTER.TESTING}?category=gia`, icon: ClipboardCheck, color: "#c026d3" });
     }
     if (canViewDormitory) {
       result.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Building2, color: "#15803d" });

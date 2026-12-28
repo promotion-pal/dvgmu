@@ -53,7 +53,7 @@ export function DocumentsPage() {
     const next = new URLSearchParams(params);
     next.set("doc", "testing-guide");
     next.set("audience", "student");
-    next.set("section", docId === "portal-current-tests-guide" ? "current" : "pre-exam");
+    next.set("section", "current");
     return <Navigate replace to={{ search: next.toString() }} />;
   }
 

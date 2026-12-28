@@ -14,7 +14,7 @@ import { disciplineTitle, errorMessage, formatRemaining, gradeTitle, remainingSe
 import { SessionTimeBlock } from "./test-sessions.ui";
 import "./test-runner.css";
 
-export function StudentSessions({ category, sessions, historySessions = sessions, includePreExam = false, busy, result, gradeLabel, onStart }: { category: CatalogCategory; sessions: StudentSession[]; historySessions?: StudentSession[]; includePreExam?: boolean; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
+export function StudentSessions({ category, sessions, historySessions = sessions, busy, result, gradeLabel, onStart }: { category: CatalogCategory; sessions: StudentSession[]; historySessions?: StudentSession[]; busy: boolean; result: AttemptResult | null; gradeLabel: string; onStart: (sessionId: bigint) => void }) {
   const { t, tr } = useTestingLanguage();
   const [now, setNow] = useState(() => new Date());
   const [pendingSession, setPendingSession] = useState<TestSession | null>(null);
@@ -30,19 +30,11 @@ export function StudentSessions({ category, sessions, historySessions = sessions
     onStart(pendingSession.id);
     setPendingSession(null);
   };
-  const visible = sessions.filter((item) => {
-    const session = item.session;
-    if (!session) return false;
-    if (session.type === TestType.PRE_EXAM) return includePreExam && (category === "all" || category === "exam");
-    if (category === "current") return session.type === TestType.CURRENT;
-    if (category === "exam") return false;
-    return session.type === TestType.CURRENT;
-  });
+  const visible = sessions.filter((item) => item.session?.type === TestType.CURRENT);
   const available = visible.filter((item) => studentSessionShouldDisplay(item, now));
   const completedCurrent = historySessions.filter((item) => item.session?.type === TestType.CURRENT && item.attemptStatus === AttemptStatus.COMPLETED).sort((a, b) => (timestampDate(b.completedAt)?.getTime() ?? 0) - (timestampDate(a.completedAt)?.getTime() ?? 0));
   const completed = category === "current" || category === "all" ? completedCurrent : [];
   const current = available.filter((item) => item.session?.type === TestType.CURRENT);
-  const preExam = available.filter((item) => item.session?.type === TestType.PRE_EXAM);
   const historyTitle = category === "current" ? t("currentHistory") : category === "gia" ? t("giaHistory") : category === "exam" ? t("examHistory") : t("allHistory");
   const historyDescription = category === "current" ? t("finishedCurrent") : category === "gia" ? t("finishedGia") : category === "exam" ? t("finishedExams") : t("finishedExamsAndGia");
   const emptyHistoryDescription = category === "current" ? t("noFinishedCurrent") : category === "gia" ? t("noFinishedGia") : t("noFinishedExams");
@@ -57,7 +49,6 @@ export function StudentSessions({ category, sessions, historySessions = sessions
     </section> : <>
       {completedCurrent.length > 0 && (category === "current" || category === "all") && <StudentExamOverview title={t("myCurrentResults")} description={t("finishedCurrent")} sessions={completedCurrent} onViewHistory={() => setShowFullHistory(true)} />}
       {available.length === 0 && completed.length === 0 ? <EmptyPanel title={t("noAvailable")} description={emptyDescription} /> : <>
-        {preExam.length > 0 && <StudentSessionGroup title={tr("Предэкзаменационное тестирование")} sessions={preExam} busy={busy} now={now} onStart={requestStart} />}
         {current.length > 0 && <StudentSessionGroup title={t("current")} sessions={current} busy={busy} now={now} onStart={requestStart} />}
       </>}
     </>}

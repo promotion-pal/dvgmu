@@ -53,7 +53,6 @@ export const permissionOptions = [
   { value: UserPermission.DORMITORY_REGISTER, label: "Запись на дежурство и просмотр своих записей" },
   { value: UserPermission.DEAN_STUDENTS_VIEW, label: "Просмотр студентов деканата" },
   { value: UserPermission.TEST_CURRENT_MANAGE, label: "Управление текущими тестами кафедры" },
-  { value: UserPermission.TEST_EXAM_MANAGE, label: "Управление экзаменационными тестами" },
   { value: UserPermission.TEST_RESULTS_APPROVE, label: "Просмотр результатов экзаменов" },
   { value: UserPermission.TEST_MANAGE, label: "Управление всеми тестами" },
   { value: UserPermission.CLINIC_CONTENT_MANAGE, label: "Управление содержимым клиники" },

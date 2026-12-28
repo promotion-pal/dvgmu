@@ -112,11 +112,8 @@ export function gradeTitle(scorePercent: number, thresholds?: Pick<TestSession, 
   if (scorePercent >= thresholds.satisfactoryFromPercent) return "Удовлетворительно";
   return "Неудовлетворительно";
 }
-export function categoryPath(category: CatalogCategory) {
-  if (category === "exam") return ROUTER.EXAM_TEST;
-  if (category === "gia") return ROUTER.TESTING + "?category=gia";
-  if (category === "current") return ROUTER.TESTING + "?category=current";
-  return ROUTER.TESTING;
+export function categoryPath(_category: CatalogCategory) {
+  return ROUTER.TESTING + "?category=current";
 }
 
 export function attemptStatusPresentation(status?: AttemptStatus) {

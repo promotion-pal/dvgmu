@@ -18,7 +18,7 @@ import { TestStructureDialog, MemoTestCatalog, ArchiveManager, MemoTestDetails, 
 import type { TestDraft, TestCategory, CatalogCategory, ManagerTab, SessionTargetDraft } from "@/widgets/test";
 import { errorMessage, isAttemptExpired, isAttemptTimeRemaining, gradeTitle, categoryPath, testRequiresSingleAnswer } from "@/widgets/test";
 
-type TestingPageProps = { initialCategory?: CatalogCategory; analysisSessionId?: bigint };
+type TestingPageProps = { analysisSessionId?: bigint };
 
 export function TestingPage(props: TestingPageProps = {}) {
   const user = useUserProvider((state) => state.user);
@@ -36,18 +36,16 @@ export function TestingPage(props: TestingPageProps = {}) {
   );
 }
 
-function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps) {
+function TestingContent({ analysisSessionId }: TestingPageProps) {
   const userId = useUserProvider((state) => state.user?.id);
   const downloadUserDocument = useUserProvider((state) => state.downloadUserDocument);
   const { hasRole, hasPermission } = useCommonAccess();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t: testingText, tr } = useTestingLanguage();
-  const categoryParam = searchParams.get("category");
-  const catalogCategory: CatalogCategory = initialCategory ?? (categoryParam === "current" || categoryParam === "exam" ? categoryParam : "all");
+  const catalogCategory: CatalogCategory = "current";
   const canManageCurrent = hasPermission(UserPermission.TEST_MANAGE) || hasPermission(UserPermission.TEST_CURRENT_MANAGE);
-  const canManageExam = hasPermission(UserPermission.TEST_MANAGE) || hasPermission(UserPermission.TEST_EXAM_MANAGE);
-  const canManageBank = canManageCurrent || canManageExam;
+  const canManageBank = canManageCurrent;
   const canApproveResults = hasPermission(UserPermission.TEST_RESULTS_APPROVE);
   const canManage = canManageBank || canApproveResults;
   const [showTeaching, setShowTeaching] = useState(false);
@@ -56,11 +54,8 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   const [studentSessions, setStudentSessions] = useState<StudentSession[]>([]);
   const visibleStudentSessions = useMemo(() => studentSessions.filter((item) => {
     const session = item.session;
-    if (!session || (session.type !== TestType.CURRENT && session.type !== TestType.PRE_EXAM)) return false;
-    if (catalogCategory === "current") return session.type === TestType.CURRENT;
-    if (catalogCategory === "exam") return session.type === TestType.PRE_EXAM;
-    return true;
-  }), [catalogCategory, studentSessions]);
+    return session?.type === TestType.CURRENT;
+  }), [studentSessions]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [partialError, setPartialError] = useState("");
@@ -70,17 +65,10 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
-  const defaultBuilderCategory: TestCategory = catalogCategory === "current" && canManageCurrent
-    ? { type: TestType.CURRENT }
-    : catalogCategory === "exam" && canManageExam
-      ? { type: TestType.PRE_EXAM }
-      : canManageCurrent ? { type: TestType.CURRENT } : { type: TestType.PRE_EXAM };
+  const defaultBuilderCategory: TestCategory = { type: TestType.CURRENT };
   const [analysisTitle, setAnalysisTitle] = useState("");
   const [managerTab, setManagerTab] = useState<ManagerTab>(analysisSessionId || searchParams.get("tab") === "sessions" ? "sessions" : "bank");
   const [generationSource, setGenerationSource] = useState<TestSummary | null>(null);
-  useEffect(() => {
-    if (!analysisSessionId && searchParams.get("tab") !== "sessions" && canManageBank && catalogCategory === "gia") setManagerTab(canManageExam ? "bank" : "sessions");
-  }, [analysisSessionId, canManageBank, canManageExam, catalogCategory, searchParams]);
   const [buildingCategory, setBuildingCategory] = useState<TestCategory | null>(null);
   const [editingTest, setEditingTest] = useState<Test | null>(null);
   const [cloneSource, setCloneSource] = useState<Test | null>(null);
@@ -93,9 +81,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   const [lastResultGrade, setLastResultGrade] = useState("");
   const [analysisReloadKey, setAnalysisReloadKey] = useState(0);
   const activeTests = useMemo(() => tests.filter((test) => !test.archived), [tests]);
-  const inCategory = useCallback((type: TestType) => (catalogCategory === "all" && (type === TestType.CURRENT || type === TestType.PRE_EXAM)) ||
-    (catalogCategory === "current" && type === TestType.CURRENT) ||
-    (catalogCategory === "exam" && type === TestType.PRE_EXAM), [catalogCategory]);
+  const inCategory = useCallback((type: TestType) => type === TestType.CURRENT, []);
   const archivedTests = useMemo(() => tests.filter((test) => test.archived && inCategory(test.type)), [tests, inCategory]);
   const activeSessions = useMemo(() => sessions.filter((session) => !session.archived), [sessions]);
   const assignedTestIds = useMemo(() => new Set(activeSessions.map((session) => session.testId)), [activeSessions]);
@@ -103,7 +89,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
 
   const reload = useCallback(async () => {
     const request = ++requestId.current;
-    const scope = [userId?.toString() ?? "", canManageCurrent, canManageExam, canApproveResults].join(":");
+    const scope = [userId?.toString() ?? "", canManageCurrent, canApproveResults].join(":");
     const hadData = loadedScope.current === scope;
     if (!hadData) {
       setTests([]); setSessions([]); setStudentSessions([]);
@@ -116,8 +102,8 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
       if (canManage) {
         const [catalog, issued] = await Promise.allSettled([canManageBank ? listTests() : Promise.resolve([]), listTestSessions()]);
         if (request !== requestId.current) return;
-        if (catalog.status === "fulfilled" && canManageBank) setTests(catalog.value);
-        if (issued.status === "fulfilled") setSessions(issued.value);
+        if (catalog.status === "fulfilled" && canManageBank) setTests(catalog.value.filter((test) => test.type === TestType.CURRENT));
+        if (issued.status === "fulfilled") setSessions(issued.value.filter((session) => session.type === TestType.CURRENT));
         const failures = [
           ...(catalog.status === "rejected" ? [errorMessage(catalog.reason)] : []),
           ...(issued.status === "rejected" ? [errorMessage(issued.reason)] : []),
@@ -131,7 +117,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
       } else {
         const assigned = await listStudentSessions();
         if (request !== requestId.current) return;
-        setStudentSessions(assigned);
+        setStudentSessions(assigned.filter((item) => item.session?.type === TestType.CURRENT));
         loadedScope.current = scope;
       }
     } catch (cause) {
@@ -140,7 +126,7 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
     } finally {
       if (request === requestId.current) { setLoading(false); setRefreshing(false); }
     }
-  }, [canManage, canManageBank, canManageCurrent, canManageExam, canApproveResults, userId]);
+  }, [canManage, canManageBank, canManageCurrent, canApproveResults, userId]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -550,12 +536,12 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
   return (
     <CommonWrapperPage
       className="testing-page"
-      title={activeAttempt ? undefined : analysisSessionId ? analysisTitle || tr("Результаты теста") : hasRole(UserRole.STUDENT) && !canManage ? catalogCategory === "current" ? testingText("current") : catalogCategory === "exam" ? tr("Предэкзаменационное тестирование") : testingText("testing") : catalogCategory === "exam" ? tr("Предэкзаменационное тестирование") : tr("Тестирование")}
-      description={activeAttempt ? undefined : analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : catalogCategory === "exam" ? tr("Банк и выдача предэкзаменационных тестов, сессии и результаты.") : canManage ? tr("Банк тестов, сессии и результаты в одном разделе.") : undefined}
+      title={activeAttempt ? undefined : analysisSessionId ? analysisTitle || tr("Результаты теста") : testingText("current")}
+      description={activeAttempt ? undefined : analysisSessionId ? tr("Студенты, статусы и результаты прохождения.") : hasRole(UserRole.STUDENT) && !canManage ? testingText("studentTestingDescription") : canManage ? tr("Банк тестов, сессии и результаты в одном разделе.") : undefined}
       icon={activeAttempt ? undefined : <BookOpen aria-hidden="true" className="size-5" />}
       iconClassName="bg-blue-50 text-blue-800"
       actions={activeAttempt ? undefined : <>
-            {<Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide${catalogCategory === "current" ? "&section=current" : catalogCategory === "exam" ? "&section=pre-exam" : catalogCategory === "gia" ? "&section=gia" : ""}`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
+            {<Button asChild variant="outline" className="gap-2"><Link to={`${ROUTER.DOCUMENTS}?doc=testing-guide&section=current`}><BookOpen aria-hidden="true" className="size-4" />{testingText("guide")}</Link></Button>}
             <Button aria-label={tr("Обновить")} disabled={refreshing} variant="outline" size="icon" onClick={() => analysisSessionId ? setAnalysisReloadKey((value) => value + 1) : void reload()}><RefreshCw aria-hidden="true" className="size-4" /></Button>
       </>}
     >
@@ -614,14 +600,8 @@ function TestingContent({ initialCategory, analysisSessionId }: TestingPageProps
 
 export function PublicExamTestPage() {
   const { t } = useTestingLanguage();
-  const [searchParams] = useSearchParams();
-  const studentCategory: CatalogCategory = searchParams.get("category") === "exam" ? "exam" : searchParams.get("category") === "current" ? "current" : "all";
-  const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => {
-    const session = item.session;
-    if (studentCategory === "current") return session?.type === TestType.CURRENT;
-    if (studentCategory === "exam") return session?.type === TestType.PRE_EXAM;
-    return session?.type === TestType.CURRENT || session?.type === TestType.PRE_EXAM;
-  });
+  const studentCategory: CatalogCategory = "current";
+  const filterPublicSessions = (items: StudentSession[]) => items.filter((item) => item.session?.type === TestType.CURRENT);
   const [recordBook, setRecordBook] = useState("");
   const [sessions, setSessions] = useState<StudentSession[]>([]);
   const [studentProfile, setStudentProfile] = useState<PublicStudentProfile>();
@@ -698,7 +678,7 @@ export function PublicExamTestPage() {
 
   const activeAttemptSession = activeAttempt ? sessions.find((item) => item.session?.id === activeAttempt.sessionId)?.session : undefined;
 
-  return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("testing")} icon={activeAttempt ? undefined : <BookOpen aria-hidden="true" className="size-5" />} iconClassName="bg-blue-50 text-blue-800">
+  return <CommonWrapperPage className="testing-page" title={activeAttempt ? undefined : t("current")} icon={activeAttempt ? undefined : <BookOpen aria-hidden="true" className="size-5" />} iconClassName="bg-blue-50 text-blue-800">
     <div className="testing-workspace space-y-6" aria-busy={loading || busy}>
     {error && <Notice tone="error" onClose={() => setError("")}>{error}</Notice>}
     {submitted && <Notice tone="success" onClose={() => setSubmitted(false)}>{t("completed")}</Notice>}
@@ -713,7 +693,7 @@ export function PublicExamTestPage() {
         </form>
       </Card>
       {searched && studentProfile && <PublicStudentIdentity student={studentProfile} />}
-      {searched && <StudentSessions category={studentCategory} sessions={sessions} includePreExam busy={busy} result={null} gradeLabel="" onStart={(sessionId) => void beginAttempt(sessionId)} />}
+      {searched && <StudentSessions category={studentCategory} sessions={sessions} busy={busy} result={null} gradeLabel="" onStart={(sessionId) => void beginAttempt(sessionId)} />}
     </>}
     </div>
   </CommonWrapperPage>;

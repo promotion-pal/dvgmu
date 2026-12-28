@@ -5,11 +5,11 @@ import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { KPI } from "./test-common.ui";
 import { useTestingLanguage } from "./testing-i18n";
-import { formatSessionDate, sessionDate, testCategoryTitle } from "./testing.utils";
+import { formatSessionDate, sessionDate } from "./testing.utils";
 
 type AnalyticsRow = { session: TestSession; statistics: SessionStatistics; passed: number; failed: number };
 type QuestionRow = { id: string; prompt: string; section: string; attempts: number; correct: number; sessions: number };
-type Filters = { type: TestType | "all"; from: string; to: string };
+type Filters = { from: string; to: string };
 
 function localDateInput(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -19,8 +19,8 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
   const { tr } = useTestingLanguage();
   const defaultFrom = new Date();
   defaultFrom.setDate(defaultFrom.getDate() - 30);
-  const [draft, setDraft] = useState<Filters>({ type: "all", from: localDateInput(defaultFrom), to: localDateInput(new Date()) });
-  const [filters, setFilters] = useState<Filters>({ type: "all", from: localDateInput(defaultFrom), to: localDateInput(new Date()) });
+  const [draft, setDraft] = useState<Filters>({ from: localDateInput(defaultFrom), to: localDateInput(new Date()) });
+  const [filters, setFilters] = useState<Filters>({ from: localDateInput(defaultFrom), to: localDateInput(new Date()) });
   const [rows, setRows] = useState<AnalyticsRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -28,8 +28,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
   const [error, setError] = useState("");
 
   const matchingSessions = useMemo(() => sessions.filter((session) => {
-    if (session.type !== TestType.CURRENT && session.type !== TestType.PRE_EXAM) return false;
-    if (filters.type !== "all" && session.type !== filters.type) return false;
+    if (session.type !== TestType.CURRENT) return false;
     const date = sessionDate(session);
     if (!date) return !filters.from && !filters.to;
     const day = localDateInput(date);
@@ -115,12 +114,7 @@ export function TestGlobalAnalytics({ sessions }: { sessions: TestSession[] }) {
   return <div className="space-y-3">
     <Card className="space-y-3 p-4">
       <header><h2 className="m-0 text-lg font-semibold text-slate-900">{tr("Общая аналитика тестирования")}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{tr("Результаты сессий и сложные вопросы за выбранный период.")}</p></header>
-      <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={applyFilters}>
-        <label className="block text-sm font-medium text-slate-600">{tr("Вид теста")}
-          <select className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800" value={draft.type} onChange={(event) => setDraft((current) => ({ ...current, type: event.target.value === "all" ? "all" : Number(event.target.value) as TestType }))}>
-            <option value="all">{tr("Все доступные виды")}</option><option value={TestType.CURRENT}>{tr(testCategoryTitle(TestType.CURRENT))}</option><option value={TestType.PRE_EXAM}>{tr(testCategoryTitle(TestType.PRE_EXAM))}</option>
-          </select>
-        </label>
+      <form className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={applyFilters}>
         <label className="block text-sm font-medium text-slate-600">{tr("С даты")}
           <input className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800" type="date" value={draft.from} onChange={(event) => setDraft((current) => ({ ...current, from: event.target.value }))} />
         </label>

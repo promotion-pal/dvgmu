@@ -128,9 +128,6 @@ export function Sidebar({ children }: { children: ReactNode }) {
       const href = isStudent ? `${ROUTER.EXAM_ACCESS}?category=current` : `${ROUTER.TESTING}?category=current`;
       sections.push({ title: "Текущий контроль", description: "Самостоятельное тестирование и контроль знаний", href, icon: CheckSquare, group: "Обучение" });
     }
-    if (hasServiceAccess(user, SERVICE_ACCESS.testingExam)) {
-      sections.push({ title: "Предэкзаменационное тестирование", description: "Подготовка к экзаменам и прохождение тестов", href: isStudent ? `${ROUTER.EXAM_ACCESS}?category=exam` : ROUTER.EXAM_TEST, icon: GraduationCap, group: "Обучение" });
-    }
     if (hasServiceAccess(user, SERVICE_ACCESS.dormitory)) {
       sections.push({ title: "Дежурство", description: "График и запись на дежурство", href: ROUTER.DORMITORY, icon: Grid2X2, group: "Общежитие" });
     }

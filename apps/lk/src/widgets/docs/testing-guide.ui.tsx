@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AlertCircle, Award, CalendarCheck, Check, CheckCircle2, Clipboard, ClipboardCheck, ClipboardList, GraduationCap, ListChecks } from "lucide-react";
+import { AlertCircle, CalendarCheck, Check, CheckCircle2, Clipboard, ClipboardCheck, ClipboardList, ListChecks } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { GuideImage, GuideStep } from "./guide-step.ui";
 import { ROUTER } from "@/shared/config/path";
@@ -7,10 +7,8 @@ import "./testing-guide.css";
 
 const guides = [
   { id: "current", title: "Текущее тестирование", icon: ClipboardList },
-  { id: "pre-exam", title: "Предэкзаменационное тестирование", icon: GraduationCap },
-  { id: "gia", title: "ГИА", icon: Award },
 ] as const;
-type GuideId = typeof guides[number]["id"];
+type GuideId = "current" | "pre-exam" | "gia";
 
 const phases = [
   { id: "guide-create", title: "Создание теста" },
@@ -38,7 +36,7 @@ const testImportPrompt = `Подготовь текст вопросов для 
 - Нумеруй варианты: #1. Вариант, @2. Правильный вариант.
 - Между вопросами оставляй пустую строку.
 - Не добавляй вопросы и ответы от себя. Если правильный ответ неясен, оставь варианты без @.
-- Для текущего контроля можно отметить несколько правильных ответов. Для экзамена, предэкзаменационного тестирования и ГИА отметь один.
+- Для текущего контроля можно отметить несколько правильных ответов.
 - Сохрани медицинские термины, формулы и единицы измерения. Исправь только явные опечатки.
 
 Образец:

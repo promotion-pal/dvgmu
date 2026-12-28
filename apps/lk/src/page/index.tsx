@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, FileText, KeyRound, LoaderCircle, RefreshCw } from "lucide-react";
-import { Navigate, Outlet, Route, Routes, useParams, useSearchParams } from "react-router";
+import { Navigate, Outlet, Route, Routes, useParams } from "react-router";
 import { ROUTER } from "@/shared/config/path";
 import { hasServiceAccess, SERVICE_ACCESS, useUserProvider, type ServiceAccessRule } from "@/widgets/session";
 import { changeMyPasswordRequest } from "@/widgets/auth/auth.api";
@@ -96,7 +96,6 @@ export function PageRoutes() {
       <Route path={ROUTER.ANALYTICS} element={<AnalyticsPage />} />
       <Route path={ROUTER.TESTING} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><Suspense fallback={<SectionPage title="Загружаю тестирование…" />}><TestingPage key="current-testing" /></Suspense></ServiceAccess>} />
       <Route path={ROUTER.TEST_SESSION_ANALYSIS} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><SessionAnalysisRoute /></ServiceAccess>} />
-      <Route path={ROUTER.EXAM_TEST} element={<ServiceAccess policy={SERVICE_ACCESS.testing} deniedTitle="Нет доступа к тестированию"><Suspense fallback={<SectionPage title="Загружаю экзамены…" />}><TestingPage key="exam-testing" initialCategory="exam" /></Suspense></ServiceAccess>} />
       <Route path={ROUTER.DORMITORY} element={<DormitoryPage />} />
       <Route path={ROUTER.DEAN_CERTIFICATES} element={<ServiceAccess policy={SERVICE_ACCESS.dean} deniedTitle="Нет доступа к разделу деканата"><DeanCertificatesPage /></ServiceAccess>} />
       <Route path={ROUTER.DEAN_STUDENTS} element={<ServiceAccess policy={SERVICE_ACCESS.dean} deniedTitle="Нет доступа к разделу деканата"><DeanStudentsPage /></ServiceAccess>} />
@@ -112,11 +111,8 @@ export function PageRoutes() {
 
 function SessionAnalysisRoute() {
   const { sessionId } = useParams();
-  const [searchParams] = useSearchParams();
-  const categoryParam = searchParams.get("category");
-  const category = categoryParam === "current" || categoryParam === "exam" || categoryParam === "gia" ? categoryParam : "all";
   if (!sessionId || !/^[1-9]\d*$/.test(sessionId)) return <SectionPage title="Сессия не найдена" />;
-  return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestingPage initialCategory={category} analysisSessionId={BigInt(sessionId)} /></Suspense>;
+  return <Suspense fallback={<SectionPage title="Загружаю анализ сессии…" />}><TestingPage analysisSessionId={BigInt(sessionId)} /></Suspense>;
 }
 
 function ServiceAccess({

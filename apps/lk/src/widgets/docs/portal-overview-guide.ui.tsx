@@ -32,7 +32,7 @@ const featureCards = [
   },
   {
     title: "Тестирование",
-    description: "Для текущего контроля войдите в кабинет. Для экзамена или ГИА приготовьте номер зачётной книжки.",
+    description: "Войдите в кабинет и откройте текущий контроль.",
     icon: ClipboardCheck,
     doc: "testing-guide&audience=student",
   },
