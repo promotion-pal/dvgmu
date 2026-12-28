@@ -28,3 +28,15 @@ test("выданная бумажная справка ждёт закрытия
   });
   assert.deepEqual(splitPickups(tasks), { tasks, waiting: [] });
 });
+
+test("полный сброс очищает форму поиска в распределении, реестре и архиве", async () => {
+  const { TaskAccessContext } = await vite.ssrLoadModule("/src/features/tasks/task-access.ts");
+  const { WorkspaceList } = await vite.ssrLoadModule("/src/page/tasks/WorkspaceList.tsx");
+  const { TaskArchive } = await vite.ssrLoadModule("/src/page/tasks/TaskArchive.tsx");
+  const rights = { canViewQueues: true, canExecute: true, canViewRegistry: true, canDispatch: true };
+  for (const page of [createElement(WorkspaceList), createElement(WorkspaceList, { registry: true }), createElement(TaskArchive)]) {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ["/?q=REQ&assignee=Ivanov"] },
+      createElement(TaskAccessContext.Provider, { value: { rights } }, page)));
+    assert.match(html, /<form[^>]*>.*name="q".*<button[^>]*type="reset"[^>]*>Сбросить всё<\/button>.*<\/form>/);
+  }
+});

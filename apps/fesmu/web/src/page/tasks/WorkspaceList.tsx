@@ -49,7 +49,7 @@ export function WorkspaceList({ registry = false }: { registry?: boolean }) {
   return (
     <div className={dictionaryPage + " space-y-4"}>
       <h1 className="h1">{registry ? "Все заявки" : "Распределение заявок"}</h1>
-      <form className="flex flex-wrap gap-2" onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={() => setParams({})} onSubmit={event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         const next = new URLSearchParams(params);
@@ -66,7 +66,7 @@ export function WorkspaceList({ registry = false }: { registry?: boolean }) {
         {registry && <Input type="search" key={"assignee-" + params.get("assignee")} name="assignee" maxLength={200}
           className="min-w-0 flex-[1_1_12rem]" defaultValue={params.get("assignee") ?? ""} placeholder="ФИО исполнителя" aria-label="Исполнитель" />}
         <Button type="submit">Найти</Button>
-        <Button type="button" variant="outline" onClick={() => setParams({})}>Сбросить всё</Button>
+        <Button type="reset" variant="outline">Сбросить всё</Button>
       </form>
       <div className="grid items-end gap-3 @min-[42rem]/page:grid-cols-3">
         <label className="grid min-w-0 gap-1 text-sm">Очередь

@@ -57,14 +57,14 @@ export function TaskArchive() {
             onClick={() => update("action", key)}>{title}</Button>
         ))}
       </div>
-      <form className="flex flex-wrap gap-2" onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={() => setParams({})} onSubmit={event => {
         event.preventDefault();
         update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim());
       }}>
         <Input type="search" key={params.get("q")} className="min-w-0 flex-[1_1_16rem]" name="q" maxLength={200}
           aria-label="Поиск по архиву" placeholder="Номер, название или заявитель" defaultValue={params.get("q") ?? ""} />
         <Button type="submit">Найти</Button>
-        <Button type="button" variant="outline" onClick={() => setParams({})}>Сбросить всё</Button>
+        <Button type="reset" variant="outline">Сбросить всё</Button>
       </form>
       <details>
         <summary className="cursor-pointer py-2 font-medium">Период работы и фильтры</summary>
