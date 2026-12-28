@@ -27,15 +27,18 @@ func (s *ServiceSettingsStorage) UpdateStartTransition(ctx context.Context, serv
 			return err
 		}
 		if transition == nil {
-			return tx.Delete(&models.ServiceStartTransition{}, serviceID).Error
-		}
-		if err := lockStartStatuses(tx, *transition); err != nil {
+			if err := tx.Delete(&models.ServiceStartTransition{}, serviceID).Error; err != nil {
+				return err
+			}
+		} else if err := lockStartStatuses(tx, *transition); err != nil {
 			return err
-		}
-		return tx.Clauses(clause.OnConflict{
+		} else if err := tx.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "service_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"from_status_id", "to_status_id"}),
-		}).Create(transition).Error
+		}).Create(transition).Error; err != nil {
+			return err
+		}
+		return checkDisputeSettings(tx, serviceID)
 	})
 }
 
