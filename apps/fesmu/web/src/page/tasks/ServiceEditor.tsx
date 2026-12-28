@@ -35,7 +35,7 @@ import { DictionaryData, SaveButton, dictionaryCard, dictionaryPage, selectClass
 import { ServiceRouteFields } from "./service-routing";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { ServiceFormFields } from "./service-configuration-fields";
-import { transitionProblem, resolveNewTransitions, type TransitionDrafts } from "./service-transition-settings";
+import { disputeReturnStatuses, transitionProblem, resolveNewTransitions, type TransitionDrafts } from "./service-transition-settings";
 import { DeadlineFields, ServiceTransitions } from "./service-transitions";
 import { AutoPrioritySettings } from "./auto-priority-settings";
 import { ServiceRoomsSettings } from "./service-rooms-settings";
@@ -151,7 +151,11 @@ export default function TaskServiceEditor() {
                       inline={!!c?.form?.fields.some((f) => f.type === FormFieldType.ROOM)}
                     />
                   ) : section === "review" ? (
-                    <ServiceWorkflowSettings serviceId={service.id} statuses={data.statuses} />
+                    <ServiceWorkflowSettings
+                      serviceId={service.id}
+                      statuses={data.statuses}
+                      returnStatuses={disputeReturnStatuses(data.statuses, c?.processing)}
+                    />
                   ) : section === "templates" ? (
                     <DocumentTemplates serviceId={service.id} templateId={templateId} />
                   ) : section === "result" ? (

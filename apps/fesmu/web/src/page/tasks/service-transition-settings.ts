@@ -23,6 +23,15 @@ export function availableStatuses(statuses: Status[], terminal: boolean) {
   return statuses.filter((status) => status.active && Boolean(status.terminal) === terminal);
 }
 
+export function disputeReturnStatuses(statuses: Status[], processing?: Partial<Record<TransitionKind, Transition>>) {
+  const { start, complete } = processing ?? {};
+  const sources = availableStatuses(statuses, false);
+  if (!complete || !canSaveTransition(complete, sources, availableStatuses(statuses, true))) return [];
+  return sources.filter(({ id }) =>
+    id === complete.fromStatusId || (id === start?.fromStatusId && start.toStatusId === complete.fromStatusId),
+  );
+}
+
 export function canSaveTransition(
   { fromStatusId, toStatusId }: Transition,
   fromStatuses: Status[],
