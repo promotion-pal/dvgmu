@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -349,10 +350,13 @@ func TestUnassignedVisibilityBulkJSON(t *testing.T) {
 	db := testDatabase(t)
 	users, profiles := startTestDirectory(t, visibilityDirectory{})
 	token := rand.Text()
-	_, server := startTestRPC(t, service.New(storage.New(db), time.UTC, grpc.Students(profiles)), token, users, profiles)
+	svc := service.New(storage.New(db), time.UTC, grpc.Students(profiles))
+	_, server := startTestRPC(t, svc, token, users, profiles)
 	client := serviceconnect.NewSchedulaServiceClient(server.Client(), server.URL, connect.WithProtoJSON())
 	as := headersFor(token)
-	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: baseTestCatalog()}, as("admin"))); err != nil {
+	catalog := baseTestCatalog()
+	catalog.Terms[0].DateFrom, catalog.Terms[0].DateTo = "2099-09-01", "2099-12-31"
+	if _, err := client.CatalogSave(ctx, signed(&rpc.CatalogSaveRequest{Catalog: catalog}, as("admin"))); err != nil {
 		t.Fatal(err)
 	}
 	const total = 13000
@@ -360,7 +364,7 @@ func TestUnassignedVisibilityBulkJSON(t *testing.T) {
 		INSERT INTO events(id,revision,status,term_id,subject_id,type,audiences,date,start_minute,duration_minutes,author_id,created_at,updated_at)
 		SELECT lpad(translate(i::text,'0189','ABCD'),26,'X'),1,1,'term','subject',2,
 			jsonb_build_array(jsonb_build_object('Group','visibility-group-' || (i % 1000),'Course',3)),
-			DATE '2026-09-07' + (i / 1000) * 7,510,100,'scheduler',now(),now()
+			DATE '2099-09-07' + (i / 1000) * 7,510,100,'scheduler',now(),now()
 		FROM generate_series(0, ?) i`, total-1).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -379,6 +383,14 @@ func TestUnassignedVisibilityBulkJSON(t *testing.T) {
 		return rows.Msg.Rows
 	}
 	rows := fetch(false)
+	f := &lessonInbox{t: t, db: db, svc: svc}
+	var recipients []string
+	for i := range 1000 {
+		recipients = append(recipients, fmt.Sprintf("visibility-group-%d", i))
+	}
+	dir := inboxDirectory{roster: func(_ context.Context, group string, _ int32) ([]string, error) {
+		return []string{group}, nil
+	}}
 	for _, visible := range []bool{true, false} {
 		req := &rpc.UnassignedVisibilityUpdateRequest{TermId: "term"}
 		for _, row := range rows {
@@ -401,5 +413,21 @@ func TestUnassignedVisibilityBulkJSON(t *testing.T) {
 			t.Fatalf("set visible=%t: %v, %v", visible, result, err)
 		}
 		rows = fetch(visible)
+		var jobs int64
+		if err := db.Table("inbox_outbox").Count(&jobs).Error; err != nil || jobs != 1 {
+			t.Fatalf("batch jobs: %d %v", jobs, err)
+		}
+		label := "Предварительное расписание"
+		if !visible {
+			label = "Снято"
+		}
+		got := f.deliver(dir, recipients...)
+		for _, m := range got {
+			checkPreviewAlert(t, m, "2099-09-07", label)
+			if !strings.HasSuffix(m.CurrentSlot, "занятий 13") || m.ArchiveAt.AsTime().Format(time.DateOnly) != "2099-11-30" {
+				t.Fatal(m)
+			}
+		}
+		t.Logf("visible=%t rows=%d jobs=%d recipients=%d summary=%s", visible, total, jobs, len(got), got[recipients[0]].CurrentSlot)
 	}
 }

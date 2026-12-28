@@ -68,11 +68,11 @@ func (s *Service) publicationAlerts(ctx context.Context, directory AlertDirector
 	if err := people.loadMemberships(ctx, s.store, events); err != nil {
 		return nil, err
 	}
-	type summary struct {
-		first, last, end time.Time
-		count            int
+	byUser := lessonSummaries{}
+	label := "Опубликовано расписание на"
+	if withdrawn {
+		label = "Снято с расписания ·"
 	}
-	byUser := map[string]summary{}
 	// Prefer the last published slot. Prior slots only add participants missing from it.
 	type assignment struct{ user, event string }
 	counted := map[assignment]bool{}
@@ -85,20 +85,39 @@ func (s *Service) publicationAlerts(ctx context.Context, directory AlertDirector
 				}
 				counted[key] = true
 			}
-			batch := byUser[id]
-			if batch.count == 0 || e.Date.Before(batch.first) {
-				batch.first = *e.Date
-			}
-			if e.Date.After(batch.last) {
-				batch.last = *e.Date
-			}
-			batch.count++
-			if end := eventEnd(e, s.location); end.After(batch.end) {
-				batch.end = end
-			}
-			byUser[id] = batch
+			byUser.add(id, label, *e.Date, eventEnd(e, s.location))
 		}
 	}
+	return byUser.alerts(), nil
+}
+
+type lessonSummaries map[string]struct {
+	label            string
+	first, last, end time.Time
+	count            int
+}
+
+func (byUser lessonSummaries) add(id, label string, day, end time.Time) {
+	batch := byUser[id]
+	if batch.count == 0 {
+		batch.label = label
+	} else if batch.label != label {
+		batch.label = "Изменено предварительное расписание ·"
+	}
+	if batch.count == 0 || day.Before(batch.first) {
+		batch.first = day
+	}
+	if day.After(batch.last) {
+		batch.last = day
+	}
+	if end.After(batch.end) {
+		batch.end = end
+	}
+	batch.count++
+	byUser[id] = batch
+}
+
+func (byUser lessonSummaries) alerts() []*pb.PublishRequest {
 	var alerts []*pb.PublishRequest
 	for _, id := range slices.Sorted(maps.Keys(byUser)) {
 		batch := byUser[id]
@@ -106,15 +125,11 @@ func (s *Service) publicationAlerts(ctx context.Context, directory AlertDirector
 		if !batch.first.Equal(batch.last) {
 			dates += " – " + batch.last.Format("02.01.2006")
 		}
-		text := fmt.Sprintf("Опубликовано расписание на %s · занятий %d", dates, batch.count)
-		if withdrawn {
-			text = fmt.Sprintf("Снято с расписания · %s · занятий %d", dates, batch.count)
-		}
 		alerts = append(alerts, &pb.PublishRequest{
 			Kind: pb.InboxKind_INBOX_KIND_SCHEDULE_CHANGE, RecipientUuid: id,
 			TargetId: "day", Period: batch.first.Format(time.DateOnly), ArchiveAt: timestamppb.New(batch.end),
-			CurrentSlot: text,
+			CurrentSlot: fmt.Sprintf("%s %s · занятий %d", batch.label, dates, batch.count),
 		})
 	}
-	return alerts, nil
+	return alerts
 }

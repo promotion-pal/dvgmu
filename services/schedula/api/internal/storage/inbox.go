@@ -18,6 +18,33 @@ func (s *Storage) Publications(ctx context.Context, key string) ([]models.Event,
 	return events, err
 }
 
+type PreviewLesson struct {
+	models.Event
+	Previous bool
+}
+
+func (s *Storage) PreviewLessons(ctx context.Context, key string) ([]PreviewLesson, error) {
+	var lessons []PreviewLesson
+	err := s.db.WithContext(ctx).Raw(`WITH batch AS NOT MATERIALIZED (
+			SELECT * FROM inbox_previews WHERE event_key = ?
+		)
+		SELECT true AS previous, p.event_id AS id, p.date, p.start_minute, p.duration_minutes, p.subject_id, p.type, p.audiences
+		FROM batch p
+		WHERE p.date IS NOT NULL AND NOT EXISTS (
+			SELECT 1 FROM events e WHERE e.id = p.event_id AND e.status IN ?
+			AND e.audiences @> jsonb_build_array(jsonb_build_object('Group', p.group_name))
+		)
+		UNION ALL
+		SELECT false, events.id, events.date, events.start_minute, events.duration_minutes, events.subject_id, events.type,
+			(SELECT jsonb_agg(a) FROM jsonb_array_elements(events.audiences) a WHERE a->>'Group' = v.group_name)
+		FROM batch p JOIN unassigned_visibility v USING (event_id, group_name)
+		JOIN events ON events.id = v.event_id AND events.revision = v.revision
+		WHERE events.status = ? AND events.deleted_at IS NULL AND `+unassignedEventSQL+`
+		ORDER BY previous DESC`,
+		key, []en.EventStatus{en.EventStatus_EVENT_STATUS_PUBLISHED, en.EventStatus_EVENT_STATUS_CANCELLED}, en.EventStatus_EVENT_STATUS_DRAFT).Scan(&lessons).Error
+	return lessons, err
+}
+
 func (s *Storage) Withdrawals(ctx context.Context, key string) ([]models.Event, error) {
 	var events []models.Event
 	err := s.db.WithContext(ctx).Unscoped().Table("inbox_withdrawals").

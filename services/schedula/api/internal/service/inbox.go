@@ -41,6 +41,9 @@ func slotLabel(e models.Event) string {
 
 func (s *Service) ChangeAlerts(directory AlertDirectory) inboxdelivery.Resolve {
 	return func(ctx context.Context, job inboxdelivery.Event) ([]*pb.PublishRequest, error) {
+		if job.Target == "preview" {
+			return s.previewAlerts(ctx, directory, job.Key)
+		}
 		if job.Target == "publication" || job.Target == "withdrawal" {
 			return s.publicationAlerts(ctx, directory, job)
 		}

@@ -36,6 +36,7 @@ python3 -B dev/schedule-logins.py --seed
 - [Compose](docker-compose.yml) требует `traefik-network`, отдельный том PostgreSQL, `POSTGRES_PASSWORD`, `SCHEDULA_INTERNAL_TOKEN`, `PACKAGE_MDM`, `PACKAGE_FACILITIES`, `FACILITIES_INTERNAL_TOKEN`.
 - `SCHEDULA_PUBLIC_ARCHIVE_TERMS` — ID открытых семестров через запятую, пусто — архив закрыт.
 - `SCHEDULA_LECTURE_HALL_IDS` — ID учебных помещений Facilities без кафедры через запятую, пусто — лекции без зала.
+- Для [уведомлений расписания](../../docs/PORTAL_NOTIFICATIONS.md#расписание) задайте `PACKAGE_NOTIFICATION` и общий с notification `INBOX_SCHEDULA_TOKEN`. Для пилота укажите UUID получателей в `INBOX_PILOT_UUIDS`. Миграции 00045–00049 применяются при старте Schedula. Почта и MAX настраиваются в notification.
 
 Без Docker — `go run ./cmd` из `services/schedula/api` с `DB_*`, токеном Schedula и `PACKAGE_MDM`. Для синхронизации нужны обе переменные Facilities. [По умолчанию](api/internal/config/config.go) порт 4000, Asia/Vladivostok. На старте применяются [миграции Goose](api/migrations). `GET /healthz` проверяет только БД (204/503).
 
