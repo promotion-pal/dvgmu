@@ -1,3 +1,5 @@
+name: ${STAND:+dvgmu_apps_${STAND}_}notification
+
 services:
   inbox_db:
     image: postgres:17-alpine
@@ -14,8 +16,8 @@ services:
       interval: 3s
       retries: 30
 
-  dvgmu_apps_notification_api:
-    container_name: "dvgmu_apps_notification_api"
+  notification_api:
+    container_name: "dvgmu_apps${STAND:+_${STAND}}_notification_api"
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/notification/api/Dockerfile"
@@ -57,10 +59,11 @@ services:
     labels:
       - "traefik.enable=${MAX_ENABLED:-false}"
       - "traefik.docker.network=traefik-network"
-      - "traefik.http.routers.fesmu-max.rule=Host(`${APP_DOMAIN:-core.fesmu.ru}`) && Path(`/hooks/max`) && Method(`POST`)"
-      - "traefik.http.routers.fesmu-max.entrypoints=websecure"
-      - "traefik.http.routers.fesmu-max.tls.certresolver=letsencrypt"
-      - "traefik.http.services.fesmu-max.loadbalancer.server.port=4000"
+      - "traefik.http.routers.fesmu-max${STAND:+-${STAND}}.rule=Host(`${APP_DOMAIN:-core.fesmu.ru}`) && Path(`/hooks/max`) && Method(`POST`)"
+      - "traefik.http.routers.fesmu-max${STAND:+-${STAND}}.entrypoints=websecure"
+      - "traefik.http.routers.fesmu-max${STAND:+-${STAND}}.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.fesmu-max${STAND:+-${STAND}}.service=fesmu-max${STAND:+-${STAND}}"
+      - "traefik.http.services.fesmu-max${STAND:+-${STAND}}.loadbalancer.server.port=4000"
     networks:
       - traefik-network
       - inbox-private

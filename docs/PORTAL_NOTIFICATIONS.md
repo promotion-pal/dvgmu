@@ -26,7 +26,7 @@
 ## Подключение
 
 1. Сначала разверните `services/notification/docker-compose.yml` с отдельным томом PostgreSQL. В [шаблоне окружения](../services/notification/.env.example) задайте пароль БД, токен чтения и разные случайные токены для нужных источников. Пустой токен запрещает публикацию от этого источника. Для запуска без Compose сервис принимает `NOTIFICATION_DSN`. Миграции применяются при старте. SMTP для ленты не требуется.
-2. Обновите API портала и веб-клиент. В `apps/fesmu/.env` задайте `PACKAGE_NOTIFICATION=http://dvgmu_apps_notification_api:4000` и тот же `INBOX_READER_TOKEN`. Через шлюз доступны четыре метода ленты и метод настроек `ChannelSettings` (Connect JSON, google.protobuf.Struct). Шлюз сам берёт UUID из сессии. Оставьте `InboxPublisherService` во внутренней сети. Токены нужны только серверным процессам.
+2. Обновите API портала и веб-клиент. В `apps/fesmu/.env` задайте `PACKAGE_NOTIFICATION=http://dvgmu_apps_notification_api:4000` и тот же `INBOX_READER_TOKEN`. На [стенде](stand.md#уведомления) с `STAND=3_0` адрес меняется на `http://dvgmu_apps_3_0_notification_api:4000`. Через шлюз доступны четыре метода ленты и метод настроек `ChannelSettings` (Connect JSON, google.protobuf.Struct). Шлюз сам берёт UUID из сессии. Оставьте `InboxPublisherService` во внутренней сети. Токены нужны только серверным процессам.
 3. Подключайте источники по одному. В окружении каждого укажите `PACKAGE_NOTIFICATION` и его токен из таблицы. Для пилота до запуска обработчика задайте `INBOX_PILOT_UUIDS` списком UUID через запятую. Пустое значение разрешает всех получателей. Обработанные события для остальных пользователей пропускаются без последующей рассылки. После изменения окружения пересоздайте соответствующие контейнеры.
 4. Для локальной проверки используйте [основной стенд](../dev/docker-compose.yml) или [стенд Salaria](../dev/compose.salaria.yml). Пересоберите изменённые сервисы через `docker compose -f dev/docker-compose.yml up -d --build` либо подставьте файл Salaria. Сохраните существующие тома. Локальные ключи из этих файлов предназначены только для стенда.
 
@@ -103,11 +103,11 @@ DELIVERY_MAX_ATTEMPTS=5
 - При MAX_ENABLED=true Traefik публикует только POST /hooks/max на APP_DOMAIN через websecure. Нужны рабочие DNS, HTTPS, сеть traefik-network и доступ из контейнера к platform-api2.max.ru:443. Сервис регистрирует подписку bot_started при запуске. Для другого прокси задайте MAX_WEBHOOK_URL и направьте этот маршрут на порт 4000 notification с сохранением X-Max-Bot-Api-Secret. Остальные маршруты сервиса оставьте внутри сети.
 - Если необходим дополнительный доверенный корневой сертификат, получите проверенный PEM у ИТ-службы, задайте NOTIFICATION_CA_FILE абсолютным путём и добавьте к docker compose параметры `-f docker-compose.yml -f compose.ca.yml`. Проверку TLS не отключайте.
 
-Из services/notification выполните при первом развёртывании и после изменения .env
+Из `services/notification` выполните при первом развёртывании и после изменения `.env` команды ниже. При обновлении прежнего проекта `notification` ключ сервиса меняется на `notification_api`. Сначала проверьте список контейнеров через `docker compose ps -a`. Если единственный устаревший контейнер — старый API, добавьте `--remove-orphans` к `up` при первом обновлении. Имя контейнера и тома без `STAND` сохраняются.
 
 ```sh
-docker compose up -d --build dvgmu_apps_notification_api
-docker compose logs --tail=100 dvgmu_apps_notification_api
+docker compose up -d --build notification_api
+docker compose logs --tail=100 notification_api
 ```
 
 Для контрольной проверки подключите оба канала на тестовом аккаунте, отметьте «Заявки», создайте обычную заявку и сравните номер в ленте, письме и MAX. Снимите отметку у одного канала и повторите с новой заявкой. Не используйте конфиденциальную услугу.

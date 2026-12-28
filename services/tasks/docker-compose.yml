@@ -25,7 +25,7 @@ services:
       dvgmu_tasks_db:
         condition: service_healthy
     environment:
-      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION:-}
+      PACKAGE_NOTIFICATION: ${PACKAGE_NOTIFICATION-${STAND:+http://dvgmu_apps_${STAND}_notification_api:4000}}
       INBOX_PILOT_UUIDS: ${INBOX_PILOT_UUIDS:-}
       INBOX_TASKS_TOKEN: ${INBOX_TASKS_TOKEN:-}
       INBOX_SLA_WARNING: "${INBOX_SLA_WARNING:-}"
