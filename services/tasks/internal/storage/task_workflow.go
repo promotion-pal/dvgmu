@@ -164,7 +164,7 @@ func (s *TaskStorage) ExecuteWorkflowAction(ctx context.Context, uuid, actor, co
 					return ErrTaskWorkflowComment
 				}
 				result, err = applyWorkflowAction(tx, task, workflow, action, actor, comment)
-				if err != nil || result.CompletedAt == nil {
+				if err != nil || action.CloseStatusID <= 0 {
 					return err
 				}
 				return s.saveWorkflowResultPDF(ctx, tx, task, stage.Code, action)
@@ -193,7 +193,7 @@ func requireWorkflowExecutor(tx *gorm.DB, task models.Task, actor string, lock b
 
 func actionableWorkflowStage(tx *gorm.DB, task models.Task, workflow models.TaskWorkflow) (models.WorkflowStage, error) {
 	stage, ok := workflow.FindStage(workflow.StageCode)
-	if !ok || task.CompletedAt != nil || task.StatusID == nil || *task.StatusID != stage.StatusID ||
+	if !ok || task.CompletedAt != nil || task.ResultSubmittedAt != nil || task.StatusID == nil || *task.StatusID != stage.StatusID ||
 		task.QueueID == nil || *task.QueueID != stage.QueueCode {
 		return stage, ErrTaskWorkflowUnavailable
 	}
@@ -301,7 +301,16 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		if err := lockWorkflowStatus(tx, action.CloseStatusID, true); err != nil {
 			return result, err
 		}
-		result.StatusID, result.CompletedAt = action.CloseStatusID, &now
+		review, err := prepareResultReview(tx, task, action.CloseStatusID, now, true)
+		if err != nil {
+			return result, err
+		}
+		if review == nil {
+			result.StatusID, result.CompletedAt = action.CloseStatusID, &now
+			changes["completed_at"], event.Kind = now, "completed"
+		} else {
+			result.StatusID, event.Kind = review.WaitingStatusID, "result_submitted"
+		}
 		switch {
 		case comment != "":
 			changes["result"] = comment
@@ -310,8 +319,7 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		default:
 			changes["result"] = action.Name
 		}
-		changes["result_submitted_at"], changes["completed_at"] = now, now
-		event.Kind = "completed"
+		changes["result_submitted_at"] = now
 	case action.ClarificationStatusID > 0:
 		if err := requestWorkflowClarification(tx, task, action.ClarificationStatusID, actor, comment, now); err != nil {
 			return result, err

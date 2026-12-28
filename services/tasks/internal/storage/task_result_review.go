@@ -109,6 +109,11 @@ func finishResultReview(tx *gorm.DB, task *models.Task, review *models.TaskResul
 	}
 	if task.CompletedAt == nil {
 		changes["result_submitted_at"] = nil
+		if err := tx.Exec(`UPDATE task_reports r SET accepted_at = NULL
+			FROM task_workflows w WHERE w.task_id = ? AND r.task_id = w.task_id
+			AND r.stage_code = w.stage_code AND r.accepted_at IS NOT NULL`, task.ID).Error; err != nil {
+			return err
+		}
 	}
 	if err := tx.Model(task).Updates(changes).Error; err != nil {
 		return err
@@ -127,7 +132,10 @@ func finishResultReview(tx *gorm.DB, task *models.Task, review *models.TaskResul
 	return tx.Create(&models.TaskEvent{TaskID: task.ID, Kind: kind, ActorID: actor, Data: string(data), CreatedAt: now}).Error
 }
 
-func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now time.Time) (*models.TaskResultReview, error) {
+func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now time.Time, workflow bool) (*models.TaskResultReview, error) {
+	if task.ServiceID == nil {
+		return nil, nil
+	}
 	var config models.ServiceResultReviewSettings
 	err := tx.Clauses(clause.Locking{Strength: "SHARE"}).Take(&config, *task.ServiceID).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -137,9 +145,13 @@ func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now
 		return nil, err
 	}
 	if config.WaitingStatusID == *task.StatusID {
-		return nil, ErrResultReviewUnavailable
-	}
-	if err := lockTransitionStatuses(tx, *task.StatusID, config.WaitingStatusID, false); err != nil {
+		if !workflow {
+			return nil, ErrResultReviewUnavailable
+		}
+		if err := lockWorkflowStatus(tx, config.WaitingStatusID, false); err != nil {
+			return nil, err
+		}
+	} else if err := lockTransitionStatuses(tx, *task.StatusID, config.WaitingStatusID, false); err != nil {
 		return nil, err
 	}
 	reviewer := task.AuthorID
@@ -149,10 +161,11 @@ func prepareResultReview(tx *gorm.DB, task models.Task, finalStatusID int64, now
 	if reviewer == "" {
 		return nil, ErrResultReviewUnavailable
 	}
-	return &models.TaskResultReview{
+	review := &models.TaskResultReview{
 		TaskID: task.ID, FromStatusID: *task.StatusID, WaitingStatusID: config.WaitingStatusID, FinalStatusID: finalStatusID,
 		ReviewerUUID: reviewer, DueAt: now.AddDate(0, 0, int(config.ReviewTimeoutMinutes/1440)).Add(time.Duration(config.ReviewTimeoutMinutes%1440) * time.Minute),
-	}, nil
+	}
+	return review, tx.Create(review).Error
 }
 
 func (s *ServiceSettingsStorage) GetResultReviewSettings(ctx context.Context, id int64) (models.ServiceResultReviewSettings, error) {

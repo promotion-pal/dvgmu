@@ -78,7 +78,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 			if advanced, err := advanceTaskStage(tx, &task, actorID, *result, now); err != nil || advanced {
 				return err
 			}
-			review, err = prepareResultReview(tx, task, transition.ToStatusID, now)
+			review, err = prepareResultReview(tx, task, transition.ToStatusID, now, false)
 			if err != nil {
 				return err
 			}
@@ -86,9 +86,6 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 				transition.ToStatusID = review.WaitingStatusID
 				eventKind = "result_submitted"
 				task.ReviewDueAt = &review.DueAt
-				if err := tx.Create(review).Error; err != nil {
-					return err
-				}
 			}
 		}
 		data, err := json.Marshal(struct {
