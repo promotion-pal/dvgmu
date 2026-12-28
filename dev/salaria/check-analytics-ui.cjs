@@ -131,7 +131,15 @@ async function run(browser) {
   assert.equal(await rector.getByText(/Соколова|Орлов/).count(), 0);
   await month(rector, "Ноябрь 2026", "Январь 2026");
   await text(rector, "Январь – декабрь 2026");
-  await rector.getByRole("group", { name: "Начисления по месяцам" }).getByRole("button", { name: "Декабрь 2026, Нет данных" }).waitFor();
+  await rector.setViewportSize({ width: 320, height: 900 });
+  const months = rector.getByRole("group", { name: "Начисления по месяцам" });
+  await months.getByRole("button", { name: "Декабрь 2026, Нет данных" }).waitFor();
+  const sizes = await months.getByRole("button").evaluateAll((buttons) =>
+    buttons.map((button) => [button.getBoundingClientRect().width, button.getBoundingClientRect().height]));
+  assert.equal(sizes.length, 12);
+  assert.ok(sizes.every(([width, height]) => width >= 24 && height >= 24));
+  await months.getByRole("button", { name: /^Октябрь 2026,/ }).press("Enter");
+  await button(rector, "Октябрь 2026").waitFor();
   await button(rector, "Все суммы по месяцам").click();
   const table = rector.getByRole("dialog").getByRole("table");
   assert.equal(await table.locator("tbody tr").count(), 12);
@@ -139,7 +147,8 @@ async function run(browser) {
   assert.match(await table.getByRole("row", { name: /Май 2026/ }).innerText(), /1\s052\s650,00/);
   assert.match(await table.getByRole("row", { name: /Декабрь 2026/ }).innerText(), /Ожидаются листки/);
   await rector.keyboard.press("Escape");
-  await month(rector, "Январь 2026", "Весь 2026 год");
+  await rector.setViewportSize({ width: 1440, height: 930 });
+  await month(rector, "Октябрь 2026", "Весь 2026 год");
   await text(rector, "11\u00a0166\u00a0400,55\u00a0₽");
   await text(rector, "16 чел.");
   await text(rector, "697\u00a0900,03\u00a0₽");
