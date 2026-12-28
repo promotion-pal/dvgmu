@@ -64,9 +64,9 @@ func (s *Service) Schedule(ctx context.Context, input *rpc.ScheduleFetchRequest,
 	if result.CompactCalendar {
 		snapshot = calendarEventSnapshot
 	}
-	withDrafts := !byGroup && input.IncludeDrafts && actor.CanSeeDrafts() && !input.Personal
-	loadDrafts := withDrafts || !byGroup && groupOptionsIncluded && actor.CanSeeDrafts()
 	personal := !byGroup && (actor.personalOnly() || (input.Personal && !hasAudience))
+	withDrafts := !byGroup && (input.IncludeDrafts && actor.CanSeeDrafts() && !input.Personal || personal && actor.Student)
+	loadDrafts := withDrafts || !byGroup && groupOptionsIncluded && actor.CanSeeDrafts()
 	var scope *storage.PersonalCalendar
 	if personal && !groupOptionsIncluded {
 		scope = personalCalendar(actor)
