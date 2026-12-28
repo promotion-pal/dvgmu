@@ -165,7 +165,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
     const saved = () => { close(); reload(); };
     const oneDay = Boolean(from && to && from === to);
     const weekRange = Boolean(from && to && to > from && to <= addDays(from, 6));
-    const showGrid = !mobile && !upcoming && weekRange && !list;
+    const showGrid = !mobile && !upcoming && (oneDay || weekRange) && !list;
     const selectedWeekIncludesToday = from && to && from <= calendarDay && calendarDay <= to;
     const initialDay = page?.paged
         ? (selectedWeekIncludesToday ? skipSunday(calendarDay) : page.dateFrom)
@@ -437,7 +437,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                 </div>
                 <div className="schedule-controls" role="group" aria-label="Вид расписания">
                     <SectionButton active={showGrid}
-                        onClick={() => weekRange ? changeLayout(false) : jumpToWeek("grid")}>Сетка</SectionButton>
+                        onClick={() => changeLayout(false)}>Сетка</SectionButton>
                     <SectionButton active={!showGrid}
                         onClick={() => changeLayout(true)}>Список</SectionButton>
                 </div>
