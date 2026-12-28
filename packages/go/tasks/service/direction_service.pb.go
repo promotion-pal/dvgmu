@@ -23,12 +23,13 @@ const (
 )
 
 type CreateDirectionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	SortOrder     int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Code            string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name            string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	SortOrder       int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	ReviewQueueCode *string                `protobuf:"bytes,4,opt,name=review_queue_code,json=reviewQueueCode,proto3,oneof" json:"review_queue_code,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CreateDirectionRequest) Reset() {
@@ -80,6 +81,13 @@ func (x *CreateDirectionRequest) GetSortOrder() int32 {
 		return x.SortOrder
 	}
 	return 0
+}
+
+func (x *CreateDirectionRequest) GetReviewQueueCode() string {
+	if x != nil && x.ReviewQueueCode != nil {
+		return *x.ReviewQueueCode
+	}
+	return ""
 }
 
 type CreateDirectionResponse struct {
@@ -319,14 +327,15 @@ func (x *ListDirectionsResponse) GetNextAfterId() int64 {
 }
 
 type UpdateDirectionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Code          *string                `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	SortOrder     *int32                 `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
-	Active        *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code            *string                `protobuf:"bytes,2,opt,name=code,proto3,oneof" json:"code,omitempty"`
+	Name            *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	SortOrder       *int32                 `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
+	Active          *bool                  `protobuf:"varint,5,opt,name=active,proto3,oneof" json:"active,omitempty"`
+	ReviewQueueCode *string                `protobuf:"bytes,6,opt,name=review_queue_code,json=reviewQueueCode,proto3,oneof" json:"review_queue_code,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateDirectionRequest) Reset() {
@@ -392,6 +401,13 @@ func (x *UpdateDirectionRequest) GetActive() bool {
 		return *x.Active
 	}
 	return false
+}
+
+func (x *UpdateDirectionRequest) GetReviewQueueCode() string {
+	if x != nil && x.ReviewQueueCode != nil {
+		return *x.ReviewQueueCode
+	}
+	return ""
 }
 
 type UpdateDirectionResponse struct {
@@ -530,12 +546,14 @@ var File_tasks_service_direction_service_proto protoreflect.FileDescriptor
 
 const file_tasks_service_direction_service_proto_rawDesc = "" +
 	"\n" +
-	"%tasks/service/direction_service.proto\x12\rtasks.service\x1a\x1ctasks/entity/direction.proto\"_\n" +
+	"%tasks/service/direction_service.proto\x12\rtasks.service\x1a\x1ctasks/entity/direction.proto\"\xa6\x01\n" +
 	"\x16CreateDirectionRequest\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\x03 \x01(\x05R\tsortOrder\"P\n" +
+	"sort_order\x18\x03 \x01(\x05R\tsortOrder\x12/\n" +
+	"\x11review_queue_code\x18\x04 \x01(\tH\x00R\x0freviewQueueCode\x88\x01\x01B\x14\n" +
+	"\x12_review_queue_code\"P\n" +
 	"\x17CreateDirectionResponse\x125\n" +
 	"\tdirection\x18\x01 \x01(\v2\x17.tasks.entity.DirectionR\tdirection\"%\n" +
 	"\x13GetDirectionRequest\x12\x0e\n" +
@@ -549,18 +567,20 @@ const file_tasks_service_direction_service_proto_rawDesc = "" +
 	"\n" +
 	"directions\x18\x01 \x03(\v2\x17.tasks.entity.DirectionR\n" +
 	"directions\x12\"\n" +
-	"\rnext_after_id\x18\x02 \x01(\x03R\vnextAfterId\"\xc7\x01\n" +
+	"\rnext_after_id\x18\x02 \x01(\x03R\vnextAfterId\"\x8e\x02\n" +
 	"\x16UpdateDirectionRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tH\x00R\x04code\x88\x01\x01\x12\x17\n" +
 	"\x04name\x18\x03 \x01(\tH\x01R\x04name\x88\x01\x01\x12\"\n" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\x05H\x02R\tsortOrder\x88\x01\x01\x12\x1b\n" +
-	"\x06active\x18\x05 \x01(\bH\x03R\x06active\x88\x01\x01B\a\n" +
+	"\x06active\x18\x05 \x01(\bH\x03R\x06active\x88\x01\x01\x12/\n" +
+	"\x11review_queue_code\x18\x06 \x01(\tH\x04R\x0freviewQueueCode\x88\x01\x01B\a\n" +
 	"\x05_codeB\a\n" +
 	"\x05_nameB\r\n" +
 	"\v_sort_orderB\t\n" +
-	"\a_active\"P\n" +
+	"\a_activeB\x14\n" +
+	"\x12_review_queue_code\"P\n" +
 	"\x17UpdateDirectionResponse\x125\n" +
 	"\tdirection\x18\x01 \x01(\v2\x17.tasks.entity.DirectionR\tdirection\"(\n" +
 	"\x16DeleteDirectionRequest\x12\x0e\n" +
@@ -629,6 +649,7 @@ func file_tasks_service_direction_service_proto_init() {
 	if File_tasks_service_direction_service_proto != nil {
 		return
 	}
+	file_tasks_service_direction_service_proto_msgTypes[0].OneofWrappers = []any{}
 	file_tasks_service_direction_service_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

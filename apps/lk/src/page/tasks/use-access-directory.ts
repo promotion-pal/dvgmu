@@ -31,3 +31,9 @@ export function useAccessDirectory() {
 
   return { directory, directoryError, retryDirectory, users };
 }
+
+export function executorName(key: string, users: ReadonlyMap<string, User>, groups: ReadonlyMap<string, string>) {
+  if (key.startsWith("group:")) return groups.get(key.slice(6)) ?? "Группа № " + key.slice(6);
+  const u = users.get(key);
+  return u ? [u.lastName, u.firstName, u.patronymic].filter(Boolean).join(" ") || u.email : "Сотрудник";
+}

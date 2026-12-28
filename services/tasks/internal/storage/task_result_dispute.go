@@ -12,6 +12,7 @@ import (
 )
 
 var ErrResultDisputeUnavailable = errors.New("result dispute is unavailable for the current task state")
+var ErrDisputeReturnPath = errors.New("Из статуса возврата после оспаривания нельзя завершить заявку. Проверьте переходы начала и завершения работы.")
 
 func (s *TaskStorage) DisputeResult(ctx context.Context, author, uuid string, version int64, reason string) (models.Task, error) {
 	var task models.Task
@@ -24,9 +25,12 @@ func (s *TaskStorage) DisputeResult(ctx context.Context, author, uuid string, ve
 			return ErrTaskVersionConflict
 		}
 		now := time.Now().UTC()
-		if task.CompletedAt == nil || task.StatusID == nil || task.DisputeDueAt == nil ||
+		if task.CompletedAt == nil || task.StatusID == nil || task.ServiceID == nil || task.DisputeDueAt == nil ||
 			task.DisputeReturnStatusID == nil || !now.Before(*task.DisputeDueAt) {
 			return ErrResultDisputeUnavailable
+		}
+		if err := lockDisputeReturnStatus(tx, *task.ServiceID, *task.DisputeReturnStatusID); err != nil {
+			return err
 		}
 
 		data, err := json.Marshal(struct {
@@ -60,7 +64,7 @@ func openResultDisputeWindow(tx *gorm.DB, task *models.Task, now time.Time, chan
 	if err != nil {
 		return err
 	}
-	if err := lockDisputeReturnStatus(tx, config.ReturnStatusID); err != nil {
+	if err := lockDisputeReturnStatus(tx, *task.ServiceID, config.ReturnStatusID); err != nil {
 		return err
 	}
 	minutes := config.DisputeTimeoutMinutes
@@ -88,7 +92,7 @@ func (s *ServiceSettingsStorage) UpdateResultDisputeSettings(ctx context.Context
 		if config == nil {
 			return tx.Delete(&models.ServiceResultDisputeSettings{}, serviceID).Error
 		}
-		if err := lockDisputeReturnStatus(tx, config.ReturnStatusID); err != nil {
+		if err := lockDisputeReturnStatus(tx, serviceID, config.ReturnStatusID); err != nil {
 			return err
 		}
 		return tx.Clauses(clause.OnConflict{
@@ -98,11 +102,39 @@ func (s *ServiceSettingsStorage) UpdateResultDisputeSettings(ctx context.Context
 	})
 }
 
-func lockDisputeReturnStatus(tx *gorm.DB, id int64) error {
+func checkDisputeSettings(tx *gorm.DB, serviceID int64) error {
+	var config models.ServiceResultDisputeSettings
+	err := tx.Take(&config, serviceID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return lockDisputeReturnStatus(tx, serviceID, config.ReturnStatusID)
+}
+
+func lockDisputeReturnStatus(tx *gorm.DB, serviceID, id int64) error {
 	var status models.Status
 	err := tx.Select("id").Where("active AND NOT terminal").Clauses(clause.Locking{Strength: "SHARE"}).Take(&status, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return ErrResultDisputeUnavailable
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	var reachable bool
+	if err := tx.Raw(`SELECT EXISTS (
+		SELECT 1 FROM service_complete_transitions c
+		JOIN statuses src ON src.id = c.from_status_id AND src.active AND NOT src.terminal
+		JOIN statuses dst ON dst.id = c.to_status_id AND dst.active AND dst.terminal
+		LEFT JOIN service_start_transitions s ON s.service_id = c.service_id AND s.to_status_id = c.from_status_id
+		WHERE c.service_id = ? AND (c.from_status_id = ? OR s.from_status_id = ?)
+	)`, serviceID, id, id).Scan(&reachable).Error; err != nil {
+		return err
+	}
+	if !reachable {
+		return ErrDisputeReturnPath
+	}
+	return nil
 }

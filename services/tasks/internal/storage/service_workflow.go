@@ -36,8 +36,11 @@ func readServiceWorkflow(db *gorm.DB, serviceID int64) (models.ServiceWorkflow, 
 func (s *ServiceRoutesStorage) ReplaceWorkflow(ctx context.Context, workflow models.ServiceWorkflow, expectedVersion int64) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var entry models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&entry, workflow.ServiceID).Error; err != nil {
+		if err := tx.Select("id", "certificate_journal").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&entry, workflow.ServiceID).Error; err != nil {
 			return err
+		}
+		if entry.CertificateJournal && len(workflow.Stages) > 0 {
+			return ErrJournalOptions
 		}
 		current, err := readServiceWorkflow(tx, workflow.ServiceID)
 		if err != nil {
@@ -63,9 +66,6 @@ func checkEntryAfterFormChange(tx *gorm.DB, id int64) error {
 	workflow, err := readServiceWorkflow(tx, id)
 	if err != nil {
 		return err
-	}
-	if len(workflow.Stages) == 0 || workflow.Stages[0].EntryByField == nil {
-		return nil
 	}
 	return checkWorkflowFormReferences(tx, workflow)
 }
@@ -147,7 +147,7 @@ func checkWorkflowReferences(tx *gorm.DB, stages []models.WorkflowStage) error {
 	for _, status := range statuses {
 		byID[status.ID] = status
 	}
-	activeQueues, err := lockRouteQueues(tx, queues)
+	activeQueues, err := lockRouteQueues(tx, queues, 0)
 	if err != nil {
 		return err
 	}

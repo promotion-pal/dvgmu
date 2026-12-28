@@ -38,7 +38,7 @@ func (s *TaskStorage) Transfer(ctx context.Context, taskUUID, actorID, target, r
 		if !slices.Contains(targets, target) {
 			return ErrTransferQueueUnavailable
 		}
-		queues, err := lockRouteQueues(tx, []string{target})
+		queues, err := lockRouteQueues(tx, []string{target}, *current.DirectionID)
 		if err != nil {
 			return err
 		}
@@ -56,11 +56,11 @@ func (s *TaskStorage) Transfer(ctx context.Context, taskUUID, actorID, target, r
 		}
 
 		now := time.Now().UTC()
-		current.QueueID, current.AssigneeUUID = &target, nil
+		current.QueueID, current.AssigneeUUID, current.StageDirectionID = &target, nil, nil
 		current.Version++
 		current.UpdatedAt = now
 		if err := tx.Model(&current).Updates(map[string]any{
-			"queue_id": target, "assignee_uuid": nil, "version": current.Version, "updated_at": now,
+			"queue_id": target, "stage_direction_id": nil, "assignee_uuid": nil, "version": current.Version, "updated_at": now,
 		}).Error; err != nil {
 			return err
 		}
@@ -86,7 +86,7 @@ func (s *TaskStorage) ListTransferTargets(ctx context.Context, taskUUID, actorID
 			return err
 		}
 		active := true
-		queues, err = listQueues(tx.Model(&models.Queue{}).Where("queues.code IN ?", targets), after, &active, limit)
+		queues, err = listQueues(tx.Model(&models.Queue{}).Where("queues.code IN ? AND queues.direction_id=?", targets, *current.DirectionID), after, &active, limit)
 		return err
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	return queues, err

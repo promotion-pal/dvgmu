@@ -46,6 +46,9 @@ const AssignedTasksPage = lazy(() => import("./tasks/AssignedTasks").then(({ def
 const AssignedTaskPage = lazy(() => import("./tasks/AssignedTask").then(({ default: page }) => ({ default: page })));
 const TaskReviewPage = lazy(() => import("./tasks/TaskReview").then(({ default: page }) => ({ default: page })));
 const WorkQueuesPage = lazy(() => import("./tasks/WorkQueues").then(({ default: page }) => ({ default: page })));
+const TaskWorkspace = lazy(() => import("./tasks/TaskWorkspace").then(m => ({ default: m.TaskWorkspace })));
+const WorkspaceList = lazy(() => import("./tasks/WorkspaceList").then(m => ({ default: m.WorkspaceList })));
+const TaskArchive = lazy(() => import("./tasks/TaskArchive").then(m => ({ default: m.TaskArchive })));
 const TaskSlaReportPage = lazy(() => import("./tasks/TaskSlaReport").then(({ default: page }) => ({ default: page })));
 const TaskDictionariesPage = lazy(() => import("./tasks/Dictionaries").then(({ default: page }) => ({ default: page })));
 const TaskServiceEditorPage = lazy(() => import("./tasks/ServiceEditor").then(({ default: page }) => ({ default: page })));
@@ -66,8 +69,17 @@ export function PageRoutes() {
       <Route element={<ServiceAccess policy={SERVICE_ACCESS.tasks} deniedTitle="Нет доступа к заявкам" />}>
         <Route element={<TasksModuleLayout />}>
           <Route path={ROUTER.TASKS} element={<Suspense fallback={<SectionPage title="Загружаем услуги…" />}><TasksCatalogPage /></Suspense>} />
+          <Route element={<Suspense fallback={<SectionPage title="Загружаем заявки…" />}><TaskWorkspace /></Suspense>}>
+            <Route path={ROUTER.TASK_WORK} element={null} />
           <Route path={ROUTER.MY_TASKS} element={<Suspense fallback={<SectionPage title="Загружаем заявки…" />}><MyTasksPage /></Suspense>} />
           <Route path={ROUTER.MY_TASK} element={<Suspense fallback={<SectionPage title="Загружаем заявку…" />}><MyTaskPage /></Suspense>} />
+          <Route element={<TaskAccessGate requires="canDispatch" />}>
+            <Route path={ROUTER.TASK_DISPATCH} element={<Suspense fallback={<SectionPage title="Загружаем заявки…" />}><WorkspaceList /></Suspense>} />
+          </Route>
+          <Route element={<TaskAccessGate requires="canViewRegistry" />}>
+            <Route path={ROUTER.TASK_REGISTRY} element={<Suspense fallback={<SectionPage title="Загружаем реестр…" />}><WorkspaceList registry /></Suspense>} />
+          </Route>
+          <Route path={ROUTER.TASK_ARCHIVE} element={<Suspense fallback={<SectionPage title="Загружаем архив…" />}><TaskArchive /></Suspense>} />
           <Route element={<TaskAccessGate requires="canExecute" />}>
             <Route path={ROUTER.ASSIGNED_TASKS} element={<Suspense fallback={<SectionPage title="Загружаем назначенные заявки…" />}><AssignedTasksPage /></Suspense>} />
             <Route path={ROUTER.ASSIGNED_TASK} element={<Suspense fallback={<SectionPage title="Загружаем заявку…" />}><AssignedTaskPage /></Suspense>} />
@@ -84,6 +96,7 @@ export function PageRoutes() {
             <Route path={ROUTER.TASK_DICTIONARIES} element={<Suspense fallback={<SectionPage title="Загружаем справочники…" />}><TaskDictionariesPage /></Suspense>} />
             <Route path={ROUTER.TASK_SERVICE_NEW} element={<Suspense fallback={<SectionPage title="Загружаем услугу…" />}><TaskServiceEditorPage /></Suspense>} />
             <Route path={ROUTER.TASK_SERVICE_EDIT} element={<Suspense fallback={<SectionPage title="Загружаем услугу…" />}><TaskServiceEditorPage /></Suspense>} />
+          </Route>
           </Route>
         </Route>
       </Route>

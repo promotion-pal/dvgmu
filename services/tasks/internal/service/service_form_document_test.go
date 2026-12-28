@@ -27,7 +27,7 @@ func TestFormChangeChecksPublishedTaskPDF(t *testing.T) {
 	catalog := NewCatalogService(storage.NewServiceStorage(tx), nil)
 	question := &entity.FormField{Code: "topic", Name: "Тема", Type: entity.FormFieldType_FORM_FIELD_TYPE_SHORT_TEXT, Required: proto.Bool(true)}
 	schema := &entity.ServiceFormSchema{Fields: []*entity.FormField{question}}
-	id, err := catalog.SaveConfiguration(ctx, models.Service{Code: "workshop", Name: "Практикум", DirectionID: 1, Active: true}, "", schema, nil, nil)
+	id, err := catalog.SaveConfiguration(ctx, models.Service{Code: "workshop", Name: "Практикум", DirectionID: 1, Active: false}, "", schema, nil, nil)
 	must(err)
 	templates := storage.DocumentTemplates{DB: tx}
 	field := &api.DocumentField{Name: "subject", Label: "Тема", Type: "text", SourceKey: "task.field", TaskFields: map[string]string{fmt.Sprint(id): "topic"}, Required: true}

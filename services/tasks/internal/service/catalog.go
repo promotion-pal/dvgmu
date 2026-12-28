@@ -7,6 +7,7 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
+	api "fesmu/contract/tasks/service"
 )
 
 var ErrInvalidService = errors.New("invalid service")
@@ -36,7 +37,7 @@ func (s *CatalogService) Create(ctx context.Context, directionID int64, code, na
 		Name:        strings.TrimSpace(name),
 		Description: strings.TrimSpace(description),
 		SortOrder:   sortOrder,
-		Active:      true,
+		Active:      false,
 	}
 	if !validService(entry) {
 		return models.Service{}, ErrInvalidService
@@ -127,27 +128,27 @@ func (s *CatalogService) Delete(ctx context.Context, id int64) (models.Service, 
 
 var ErrCatalogRoomUnavailable = errors.New("помещение не найдено или недоступно")
 
-func (s *CatalogService) ListRequestServices(ctx context.Context, roomID string, afterID int64, pageSize int32) ([]models.Service, string, int64, error) {
+func (s *CatalogService) ListRequestServices(ctx context.Context, roomID string, afterID int64, pageSize int32) ([]models.Service, *api.ServiceRoom, int64, error) {
 	if afterID < 0 || pageSize < 0 || pageSize > 100 || !validRoomID(roomID) {
-		return nil, "", 0, ErrInvalidService
+		return nil, nil, 0, ErrInvalidService
 	}
 	if pageSize == 0 {
 		pageSize = 50
 	}
-	var roomName string
+	var selected *api.ServiceRoom
 	if roomID != "" {
 		room, err := findActiveRoom(ctx, s.rooms, roomID)
 		if err != nil {
-			return nil, "", 0, err
+			return nil, nil, 0, err
 		}
-		roomName = room.GetName()
+		selected = &api.ServiceRoom{Id: room.Id, Name: room.Name, Location: room.Location}
 	}
 	entries, err := s.storage.ListRequestServices(ctx, roomID, afterID, int(pageSize)+1)
 	if err != nil {
-		return nil, "", 0, err
+		return nil, nil, 0, err
 	}
 	if len(entries) > int(pageSize) {
-		return entries[:pageSize], roomName, entries[pageSize-1].ID, nil
+		return entries[:pageSize], selected, entries[pageSize-1].ID, nil
 	}
-	return entries, roomName, 0, nil
+	return entries, selected, 0, nil
 }

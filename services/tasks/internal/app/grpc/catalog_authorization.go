@@ -26,7 +26,7 @@ func catalogAuthorization(applicant *access.ApplicantResolver) connect.UnaryInte
 				user, err = applicant.Resolve(ctx, req.Header())
 				ctx = access.WithApplicant(ctx, user)
 			case serviceconnect.QueueServiceListMyQueuesProcedure, serviceconnect.QueueServiceGetReviewQueueProcedure,
-				serviceconnect.QueueServiceUpdateReviewQueueProcedure:
+				serviceconnect.QueueServiceUpdateReviewQueueProcedure, serviceconnect.QueueServiceRecoverReviewTaskProcedure:
 				// These methods already enforce session or admin access in the controller.
 			default:
 				err = applicant.RequireAdmin(ctx, req.Header())

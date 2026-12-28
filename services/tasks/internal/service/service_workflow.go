@@ -29,6 +29,12 @@ func (s *ServiceRoutesService) UpdateWorkflow(ctx context.Context, serviceID, ex
 	if err := validateWorkflowStages(stages); err != nil {
 		return models.ServiceWorkflow{}, err
 	}
+	stages = normalizeWorkflow(stages)
+	workflow := models.ServiceWorkflow{ServiceID: serviceID, Version: expectedVersion + 1, Stages: stages}
+	return workflow, s.storage.ReplaceWorkflow(ctx, workflow, expectedVersion)
+}
+
+func normalizeWorkflow(stages []models.WorkflowStage) []models.WorkflowStage {
 	stages = append([]models.WorkflowStage{}, stages...)
 	issuePDF := false
 	for i, stage := range stages {
@@ -39,8 +45,7 @@ func (s *ServiceRoutesService) UpdateWorkflow(ctx context.Context, serviceID, ex
 			}
 		}
 	}
-	workflow := models.ServiceWorkflow{ServiceID: serviceID, Version: expectedVersion + 1, Stages: stages}
-	return workflow, s.storage.ReplaceWorkflow(ctx, workflow, expectedVersion)
+	return stages
 }
 
 func validateWorkflowStages(stages []models.WorkflowStage) error {

@@ -38,11 +38,17 @@ func readServiceSettings(db *gorm.DB, serviceID int64) (models.ServiceSettings, 
 func (s *ServiceSettingsStorage) Update(ctx context.Context, settings models.ServiceSettings) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, settings.ServiceID).Error; err != nil {
+		if err := tx.Select("id", "certificate_journal", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, settings.ServiceID).Error; err != nil {
 			return err
 		}
 
-		return writeServiceSettings(tx, settings)
+		if err := writeServiceSettings(tx, settings); err != nil {
+			return err
+		}
+		if service.CertificateJournal && service.Active {
+			return checkJournalSettings(tx, settings.ServiceID)
+		}
+		return nil
 	})
 }
 

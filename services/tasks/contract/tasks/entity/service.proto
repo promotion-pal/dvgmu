@@ -17,4 +17,13 @@ message Service {
   optional bool confidential = 10;
   optional bool required_route = 11;
   optional bool description_required = 12;
+  int32 completion_minutes = 13;
+  bool pdf_available = 14;
+  reserved 15;
+  reserved "certificate_type";
+  // Student orders use the certificate journal instead of the generic form.
+  bool certificate_journal = 16;
+  bool paper = 17;
+  bool electronic = 18;
+  int64 published_version_id = 19;
 }

@@ -24,6 +24,23 @@ func (s *ServiceFormStorage) Get(ctx context.Context, serviceID int64) (models.S
 	return readServiceForm(visibleServices(ctx, s.db.WithContext(ctx), false), serviceID)
 }
 
+// Only expose the IDs for a visible service. The picker reads current
+// names and locations from the active facilities directory.
+func (s *ServiceFormStorage) RoomPolicy(ctx context.Context, id int64) (models.ServiceRoomMode, []models.ServiceRoom, error) {
+	var entry models.Service
+	var rooms []models.ServiceRoom
+	db := s.db.WithContext(ctx)
+	if err := visibleServices(ctx, db, false).Select("room_mode").Take(&entry, id).Error; err != nil {
+		return "", nil, err
+	}
+	if entry.RoomMode == models.ServiceRoomSelected {
+		if err := db.Select("room_id").Where("service_id = ?", id).Order("room_id").Find(&rooms).Error; err != nil {
+			return "", nil, err
+		}
+	}
+	return entry.RoomMode, rooms, nil
+}
+
 func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, error) {
 	var form models.ServiceFormVersion
 	err := db.Table("services").
@@ -33,12 +50,24 @@ func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, e
 	return form, err
 }
 
-func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string, checkPDF FormPDFCheck) (int64, error) {
+func (s *ServiceFormStorage) Replace(ctx context.Context, serviceID, expectedVersion int64, schema string, descriptionHidden bool, checkPDF FormPDFCheck) (int64, error) {
 	nextVersion := expectedVersion + 1
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
+		if err := tx.Select("id", "description_required", "certificate_journal").Clauses(clause.Locking{Strength: "UPDATE"}).Take(&service, serviceID).Error; err != nil {
 			return err
+		}
+		if service.CertificateJournal {
+			var hasFields bool
+			if err := tx.Raw("SELECT COALESCE(jsonb_array_length(?::jsonb->'fields'),0)>0", schema).Scan(&hasFields).Error; err != nil {
+				return err
+			}
+			if hasFields {
+				return ErrJournalOptions
+			}
+		}
+		if descriptionHidden && service.DescriptionRequired {
+			return ErrDescriptionRequired
 		}
 		var current int64
 		if err := tx.Model(&models.ServiceFormVersion{}).

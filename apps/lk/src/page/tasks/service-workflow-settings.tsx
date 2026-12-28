@@ -19,22 +19,25 @@ const units = [
 const maxMinutes = 2147483647;
 const api = taskServiceSettings;
 
-export function ServiceWorkflowSettings({ serviceId, statuses }: { serviceId: bigint; statuses: Status[] }) {
+type WorkflowProps = { serviceId: bigint; statuses: Status[]; returnStatuses: Status[] };
+
+export function ServiceWorkflowSettings({ serviceId, statuses, returnStatuses }: WorkflowProps) {
   const load = useCallback(async (signal: AbortSignal) => {
     const options = { ...taskCallOptions, signal };
     const request = { serviceId };
-    const [clarification, review, dispute, sla] = await Promise.all([
+    const [clarification, review, dispute] = await Promise.all([
       api.getClarificationTransition(request, options),
       api.getResultReviewSettings(request, options),
       api.getResultDisputeSettings(request, options),
-      api.getServiceSla(request, options),
     ]);
-    return { clarification: clarification.transition, review: review.settings, dispute: dispute.settings, sla };
+    return { clarification: clarification.transition, review: review.settings, dispute: dispute.settings };
   }, [serviceId]);
 
   return (
     <DictionaryData load={load}>
-      {(data) => <WorkflowForms data={data} serviceId={serviceId} statuses={availableStatuses(statuses, false)} />}
+      {(data) => (
+        <WorkflowForms data={data} serviceId={serviceId} statuses={availableStatuses(statuses, false)} returnStatuses={returnStatuses} />
+      )}
     </DictionaryData>
   );
 }
@@ -43,14 +46,12 @@ type WorkflowSettings = {
   clarification?: { fromStatusId: bigint; waitingStatusId: bigint };
   review?: { waitingStatusId: bigint; reviewTimeoutMinutes: number; reviewerUuid: string };
   dispute?: { returnStatusId: bigint; disputeTimeoutMinutes: number };
-  sla: { completionMinutes: number };
 };
 
-function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; serviceId: bigint; statuses: Status[] }) {
+function WorkflowForms({ data, serviceId, statuses, returnStatuses }: WorkflowProps & { data: WorkflowSettings }) {
   const [clarification, setClarification] = useState(data.clarification);
   const [review, setReview] = useState(data.review);
   const [dispute, setDispute] = useState(data.dispute);
-  const [sla, setSla] = useState(data.sla);
   const request = { serviceId };
 
   return (
@@ -98,7 +99,10 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
         <DurationFields label="Срок проверки" minutes={review?.reviewTimeoutMinutes} />
         <ReviewerSelect initialUuid={review?.reviewerUuid ?? ""} />
       </SettingsForm>
-      {(!review || dispute) && (
+      {!review && !dispute && !returnStatuses.length && (
+        <p className="text-sm text-muted-foreground">Чтобы включить оспаривание, настройте переход завершения заявки.</p>
+      )}
+      {((!review && returnStatuses.length > 0) || dispute) && (
         <SettingsForm
           title="Оспаривание после прямого завершения"
           canDisable={Boolean(dispute)}
@@ -108,7 +112,7 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
             setDispute(undefined);
           }}
           onSave={async (form) => {
-            const returnStatusId = readStatus(form, "returnStatusId", statuses);
+            const returnStatusId = readStatus(form, "returnStatusId", returnStatuses);
             const disputeTimeoutMinutes = readMinutes(form);
             const { settings } = await api.updateResultDisputeSettings(
               { ...request, settings: { returnStatusId, disputeTimeoutMinutes } }, taskCallOptions,
@@ -116,20 +120,15 @@ function WorkflowForms({ data, serviceId, statuses }: { data: WorkflowSettings; 
             setDispute(settings);
           }}
         >
-          <WorkflowStatus label="Статус после оспаривания" name="returnStatusId" value={dispute?.returnStatusId} statuses={statuses} />
+          <WorkflowStatus label="Статус после оспаривания" name="returnStatusId" value={dispute?.returnStatusId} statuses={returnStatuses} />
+          {dispute && !returnStatuses.some(({ id }) => id === dispute.returnStatusId) && (
+            <p role="alert" className="text-sm text-destructive">
+              Из сохранённого статуса нельзя завершить заявку. Проверьте переходы или отключите оспаривание.
+            </p>
+          )}
           <DurationFields label="Срок оспаривания" minutes={dispute?.disputeTimeoutMinutes} />
         </SettingsForm>
       )}
-      <SettingsForm
-        title="Срок выполнения заявки (SLA)"
-        onSave={async (form) => {
-          const completionMinutes = readMinutes(form, 0);
-          setSla(await api.updateServiceSla({ ...request, completionMinutes }, taskCallOptions));
-        }}
-      >
-        <DurationFields label="Срок выполнения" minutes={sla.completionMinutes} min={0} />
-        <p className="text-sm text-muted-foreground">0 отключает срок для новых заявок.</p>
-      </SettingsForm>
     </>
   );
 }

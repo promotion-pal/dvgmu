@@ -8,4 +8,5 @@ message Direction {
   string name = 3;
   int32 sort_order = 4;
   optional bool active = 5;
+  optional string review_queue_code = 6;
 }

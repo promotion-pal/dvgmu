@@ -48,6 +48,10 @@ export function acceptsSource(type: string, source: DocumentMdmSource) {
     (type === "text" && source.type !== "multiline");
 }
 
+export function fieldForInput(field: DocumentField) {
+  return field.sourceKey === "registry.number" && field.maxLength ? { ...field, maxLength: 0 } : field;
+}
+
 export function sourcePatch(field: DocumentField, source?: DocumentMdmSource): Partial<DocumentField> {
   const patch = source && !acceptsSource(field.type, source)
     ? fieldTypePatch(field, source.key === "task.field" ? "text" : source.type)
@@ -55,6 +59,7 @@ export function sourcePatch(field: DocumentField, source?: DocumentMdmSource): P
   const mdm = source && sourceCategory(source) === "МДМ";
   return {
     ...patch,
+    ...(source?.key === "registry.number" ? { maxLength: 0 } : {}),
     mdmKey: mdm ? source.key : "",
     sourceKey: !mdm && source ? source.key : "",
     serviceValues: source?.key === "service.value" ? field.serviceValues : {},

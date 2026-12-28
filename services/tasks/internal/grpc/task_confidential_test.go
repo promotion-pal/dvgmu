@@ -35,7 +35,7 @@ func TestConfidentialDispatch(t *testing.T) {
 	controller := NewTaskController(tasks, resolver, slog.Default())
 	author, dispatcher, first, next, other := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('triage','Triage')").Error)
-	must(db.Exec("INSERT INTO review_queue_settings VALUES (1,'triage')").Error)
+
 	var settings models.ServiceSettings
 	must(db.Raw("SELECT s.id AS initial_status_id,p.id AS default_priority_id FROM statuses s CROSS JOIN priorities p WHERE s.code='certificate-new' AND p.code='certificate-standard'").Scan(&settings).Error)
 	form := &entity.ServiceFormSchema{Fields: []*entity.FormField{{
@@ -47,7 +47,8 @@ func TestConfidentialDispatch(t *testing.T) {
 	for _, code := range []string{"psychology", "security"} {
 		dir := models.Direction{Code: code, Name: code}
 		must(db.Create(&dir).Error)
-		must(db.Create(&models.Queue{Code: code, Name: code, Active: true}).Error)
+		must(db.Exec("UPDATE directions SET review_queue_code='triage' WHERE id=?", dir.ID).Error)
+		must(db.Create(&models.Queue{DirectionID: &dir.ID, Code: code, Name: code, Active: true}).Error)
 		grant := func(user string, role models.DirectionAccessRole) {
 			must(db.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: role, UserUUID: user}).Error)
 		}
@@ -58,8 +59,10 @@ func TestConfidentialDispatch(t *testing.T) {
 			must(db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: user}).Error)
 		}
 		entry := models.Service{Code: code, Name: code, DirectionID: dir.ID, Active: true, Confidential: true}
-		id, err := catalog.SaveConfiguration(ctx, entry, "", form, &settings, nil)
+		id, err := catalog.SaveConfiguration(ctx, entry, "", form, &settings, []models.ServiceRouteRule{{QueueID: code, Active: true}})
 		must(err)
+		// Simulate a queue being disabled after the service went live.
+		must(db.Model(&models.Queue{}).Where("code=?", code).Update("active", false).Error)
 		config, _, err := catalog.GetConfiguration(ctx, id)
 		must(err)
 		if !config.Entry.Confidential {
@@ -71,6 +74,7 @@ func TestConfidentialDispatch(t *testing.T) {
 		if _, err := submit(); !errors.Is(err, storage.ErrRequiredRouteUnavailable) {
 			t.Fatalf("triage fallback: %v", err)
 		}
+		must(db.Model(&models.Queue{}).Where("code=?", code).Update("active", true).Error)
 		version := config.Version()
 
 		_, err = catalog.SaveConfiguration(ctx, config.Entry, version, form, &settings, []models.ServiceRouteRule{{QueueID: code, Active: true}})
@@ -119,6 +123,23 @@ func TestConfidentialDispatch(t *testing.T) {
 		must(assign(first, 1))
 		checkContent(store.GetAssigned(ctx, first, task.UUID))
 		checkHidden(next)
+		for _, actor := range []string{first, other, dispatcher} {
+			active := true
+			all, err := store.ListQueue(ctx, actor, "", models.TaskListFilter{AllQueues: true, QueueActive: &active, PriorityFirst: true}, nil, 10)
+			must(err)
+			found := false
+			for _, row := range all {
+				if row.UUID == task.UUID {
+					found = true
+					if row.QueueCode != code || !row.Confidential || row.ServiceID != 0 || strings.Contains(row.Title, "secret") {
+						t.Fatalf("invalid aggregate row: %+v", row)
+					}
+				}
+			}
+			if found != (actor == dispatcher) {
+				t.Fatal("incorrect aggregate visibility")
+			}
+		}
 		list, err := store.ListQueue(ctx, dispatcher, code, models.TaskListFilter{PriorityFirst: true}, nil, 10)
 		must(err)
 		if len(list) != 1 || list[0].Number != task.Number || list[0].AssigneeUUID != nil || list[0].ServiceID != 0 || strings.Contains(list[0].Title, "secret") {
@@ -180,5 +201,45 @@ func TestConfidentialDispatch(t *testing.T) {
 				t.Fatal("new request should be confidential")
 			}
 		}
+	}
+
+	var leaked int
+	if err := db.Raw(`SELECT count(*) FROM inbox_outbox o JOIN task_events e ON o.event_key='task:'||e.id JOIN tasks t ON e.task_id=t.id WHERE t.confidential`).Scan(&leaked).Error; err != nil || leaked != 0 {
+		t.Fatal("confidential notifications", leaked, err)
+	}
+}
+
+func TestAllQueuesVisibilityAndPaging(t *testing.T) {
+	db := taskAccessDB(t)
+	viewer := uuid.NewString()
+	svc := service.NewTaskService(storage.NewTaskStorage(db), time.UTC, nil)
+	for i, code := range []string{"older", "newer", "private"} {
+		if err := db.Exec("INSERT INTO queues(code,name,active) VALUES (?,?,?)", code, code, i != 0).Error; err != nil {
+			t.Fatal(err)
+		}
+		if code != "private" {
+			if err := db.Create(&models.QueueViewAccess{QueueCode: code, UserUUID: viewer}).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		task := models.Task{Title: code, Number: code, QueueID: &code, AuthorID: uuid.NewString(), RoutingOutcome: models.RouteMatched, CreatedAt: time.Now().Add(time.Duration(i) * time.Minute)}
+		if err := db.Create(&task).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	filter := models.TaskListFilter{AllQueues: true}
+	page, next, err := svc.ListQueue(t.Context(), viewer, "", filter, nil, 1)
+	if err != nil || len(page) != 1 || page[0].QueueCode != "newer" || next == nil {
+		t.Fatalf("first page %v: %v", page, err)
+	}
+	page, next, err = svc.ListQueue(t.Context(), viewer, "", filter, next, 1)
+	if err != nil || len(page) != 1 || page[0].QueueCode != "older" || next != nil {
+		t.Fatalf("second page %v: %v", page, err)
+	}
+	active := false
+	filter.QueueActive = &active
+	page, _, err = svc.ListQueue(t.Context(), viewer, "", filter, nil, 10)
+	if err != nil || len(page) != 1 || page[0].QueueCode != "older" {
+		t.Fatalf("inactive queues %v: %v", page, err)
 	}
 }

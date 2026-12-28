@@ -10,12 +10,17 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/service_form.proto.
  */
 export const file_tasks_entity_service_form: GenFile = /*@__PURE__*/
-  fileDesc("Ch90YXNrcy9lbnRpdHkvc2VydmljZV9mb3JtLnByb3RvEgx0YXNrcy5lbnRpdHkihAMKCUZvcm1GaWVsZBIMCgRjb2RlGAEgASgJEhgKEGFmdGVyX3RpbWVfZmllbGQYCiABKAkSDAoEbmFtZRgCIAEoCRIpCgR0eXBlGAMgASgOMhsudGFza3MuZW50aXR5LkZvcm1GaWVsZFR5cGUSFQoIcmVxdWlyZWQYBCABKAhIAYgBARISCgpzb3J0X29yZGVyGAUgASgFEi4KBHRleHQYBiABKAsyHi50YXNrcy5lbnRpdHkuRm9ybVRleHRTZXR0aW5nc0gAEjIKBm51bWJlchgHIAEoCzIgLnRhc2tzLmVudGl0eS5Gb3JtTnVtYmVyU2V0dGluZ3NIABIyCgZjaG9pY2UYCCABKAsyIC50YXNrcy5lbnRpdHkuRm9ybUNob2ljZVNldHRpbmdzSAASOgoKYXR0YWNobWVudBgJIAEoCzIkLnRhc2tzLmVudGl0eS5Gb3JtQXR0YWNobWVudFNldHRpbmdzSABCCgoIc2V0dGluZ3NCCwoJX3JlcXVpcmVkIiYKEEZvcm1UZXh0U2V0dGluZ3MSEgoKbWF4X2xlbmd0aBgBIAEoBSJIChJGb3JtTnVtYmVyU2V0dGluZ3MSEAoDbWluGAEgASgBSACIAQESEAoDbWF4GAIgASgBSAGIAQFCBgoEX21pbkIGCgRfbWF4IkUKEkZvcm1DaG9pY2VTZXR0aW5ncxIvCgdvcHRpb25zGAEgAygLMh4udGFza3MuZW50aXR5LkZvcm1DaG9pY2VPcHRpb24iLgoQRm9ybUNob2ljZU9wdGlvbhIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkiZAoWRm9ybUF0dGFjaG1lbnRTZXR0aW5ncxIaChJhbGxvd2VkX21pbWVfdHlwZXMYASADKAkSEQoJbWF4X2ZpbGVzGAIgASgFEhsKE21heF9maWxlX3NpemVfYnl0ZXMYAyABKAMiPAoRU2VydmljZUZvcm1TY2hlbWESJwoGZmllbGRzGAEgAygLMhcudGFza3MuZW50aXR5LkZvcm1GaWVsZCrEAgoNRm9ybUZpZWxkVHlwZRIfChtGT1JNX0ZJRUxEX1RZUEVfVU5TUEVDSUZJRUQQABIeChpGT1JNX0ZJRUxEX1RZUEVfU0hPUlRfVEVYVBABEh0KGUZPUk1fRklFTERfVFlQRV9MT05HX1RFWFQQAhIaChZGT1JNX0ZJRUxEX1RZUEVfTlVNQkVSEAMSGAoURk9STV9GSUVMRF9UWVBFX0RBVEUQBBIbChdGT1JNX0ZJRUxEX1RZUEVfQk9PTEVBThAFEiEKHUZPUk1fRklFTERfVFlQRV9TSU5HTEVfQ0hPSUNFEAYSIwofRk9STV9GSUVMRF9UWVBFX01VTFRJUExFX0NIT0lDRRAHEh4KGkZPUk1fRklFTERfVFlQRV9BVFRBQ0hNRU5UEAgSGAoURk9STV9GSUVMRF9UWVBFX1RJTUUQCUKSAQoQY29tLnRhc2tzLmVudGl0eUIQU2VydmljZUZvcm1Qcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
+  fileDesc("Ch90YXNrcy9lbnRpdHkvc2VydmljZV9mb3JtLnByb3RvEgx0YXNrcy5lbnRpdHkisQMKCUZvcm1GaWVsZBIrCgV3aWR0aBgLIAEoDjIcLnRhc2tzLmVudGl0eS5Gb3JtRmllbGRXaWR0aBIMCgRjb2RlGAEgASgJEhgKEGFmdGVyX3RpbWVfZmllbGQYCiABKAkSDAoEbmFtZRgCIAEoCRIpCgR0eXBlGAMgASgOMhsudGFza3MuZW50aXR5LkZvcm1GaWVsZFR5cGUSFQoIcmVxdWlyZWQYBCABKAhIAYgBARISCgpzb3J0X29yZGVyGAUgASgFEi4KBHRleHQYBiABKAsyHi50YXNrcy5lbnRpdHkuRm9ybVRleHRTZXR0aW5nc0gAEjIKBm51bWJlchgHIAEoCzIgLnRhc2tzLmVudGl0eS5Gb3JtTnVtYmVyU2V0dGluZ3NIABIyCgZjaG9pY2UYCCABKAsyIC50YXNrcy5lbnRpdHkuRm9ybUNob2ljZVNldHRpbmdzSAASOgoKYXR0YWNobWVudBgJIAEoCzIkLnRhc2tzLmVudGl0eS5Gb3JtQXR0YWNobWVudFNldHRpbmdzSABCCgoIc2V0dGluZ3NCCwoJX3JlcXVpcmVkIiYKEEZvcm1UZXh0U2V0dGluZ3MSEgoKbWF4X2xlbmd0aBgBIAEoBSJIChJGb3JtTnVtYmVyU2V0dGluZ3MSEAoDbWluGAEgASgBSACIAQESEAoDbWF4GAIgASgBSAGIAQFCBgoEX21pbkIGCgRfbWF4IkUKEkZvcm1DaG9pY2VTZXR0aW5ncxIvCgdvcHRpb25zGAEgAygLMh4udGFza3MuZW50aXR5LkZvcm1DaG9pY2VPcHRpb24iLgoQRm9ybUNob2ljZU9wdGlvbhIMCgRjb2RlGAEgASgJEgwKBG5hbWUYAiABKAkiZAoWRm9ybUF0dGFjaG1lbnRTZXR0aW5ncxIaChJhbGxvd2VkX21pbWVfdHlwZXMYASADKAkSEQoJbWF4X2ZpbGVzGAIgASgFEhsKE21heF9maWxlX3NpemVfYnl0ZXMYAyABKAMiagoRU2VydmljZUZvcm1TY2hlbWESJwoGZmllbGRzGAEgAygLMhcudGFza3MuZW50aXR5LkZvcm1GaWVsZBIsCgViYXNpYxgCIAEoCzIdLnRhc2tzLmVudGl0eS5UYXNrQmFzaWNGaWVsZHMiMQoNVGFza1RpdGxlUGFydBIMCgR0ZXh0GAEgASgJEhIKCmZpZWxkX2NvZGUYAiABKAki7gEKD1Rhc2tCYXNpY0ZpZWxkcxIvCgp0aXRsZV9tb2RlGAEgASgOMhsudGFza3MuZW50aXR5LlRhc2tUaXRsZU1vZGUSEwoLdGl0bGVfbGFiZWwYAiABKAkSEgoKdGl0bGVfaGludBgDIAEoCRIwCgt0aXRsZV9wYXJ0cxgEIAMoCzIbLnRhc2tzLmVudGl0eS5UYXNrVGl0bGVQYXJ0EhoKEmRlc2NyaXB0aW9uX2hpZGRlbhgFIAEoCBIZChFkZXNjcmlwdGlvbl9sYWJlbBgGIAEoCRIYChBkZXNjcmlwdGlvbl9oaW50GAcgASgJKt4CCg1Gb3JtRmllbGRUeXBlEh8KG0ZPUk1fRklFTERfVFlQRV9VTlNQRUNJRklFRBAAEh4KGkZPUk1fRklFTERfVFlQRV9TSE9SVF9URVhUEAESHQoZRk9STV9GSUVMRF9UWVBFX0xPTkdfVEVYVBACEhoKFkZPUk1fRklFTERfVFlQRV9OVU1CRVIQAxIYChRGT1JNX0ZJRUxEX1RZUEVfREFURRAEEhsKF0ZPUk1fRklFTERfVFlQRV9CT09MRUFOEAUSIQodRk9STV9GSUVMRF9UWVBFX1NJTkdMRV9DSE9JQ0UQBhIjCh9GT1JNX0ZJRUxEX1RZUEVfTVVMVElQTEVfQ0hPSUNFEAcSHgoaRk9STV9GSUVMRF9UWVBFX0FUVEFDSE1FTlQQCBIYChRGT1JNX0ZJRUxEX1RZUEVfVElNRRAJEhgKFEZPUk1fRklFTERfVFlQRV9ST09NEAoqYQoORm9ybUZpZWxkV2lkdGgSGQoVRk9STV9GSUVMRF9XSURUSF9BVVRPEAASGQoVRk9STV9GSUVMRF9XSURUSF9GVUxMEAESGQoVRk9STV9GSUVMRF9XSURUSF9IQUxGEAIqZgoNVGFza1RpdGxlTW9kZRIaChZUQVNLX1RJVExFX01PREVfTUFOVUFMEAASGwoXVEFTS19USVRMRV9NT0RFX1NFUlZJQ0UQARIcChhUQVNLX1RJVExFX01PREVfVEVNUExBVEUQAkKSAQoQY29tLnRhc2tzLmVudGl0eUIQU2VydmljZUZvcm1Qcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
 
 /**
  * @generated from message tasks.entity.FormField
  */
 export type FormField = Message<"tasks.entity.FormField"> & {
+  /**
+   * @generated from field: tasks.entity.FormFieldWidth width = 11;
+   */
+  width: FormFieldWidth;
+
   /**
    * @generated from field: string code = 1;
    */
@@ -198,6 +203,11 @@ export type ServiceFormSchema = Message<"tasks.entity.ServiceFormSchema"> & {
    * @generated from field: repeated tasks.entity.FormField fields = 1;
    */
   fields: FormField[];
+
+  /**
+   * @generated from field: tasks.entity.TaskBasicFields basic = 2;
+   */
+  basic?: TaskBasicFields | undefined;
 };
 
 /**
@@ -206,6 +216,77 @@ export type ServiceFormSchema = Message<"tasks.entity.ServiceFormSchema"> & {
  */
 export const ServiceFormSchemaSchema: GenMessage<ServiceFormSchema> = /*@__PURE__*/
   messageDesc(file_tasks_entity_service_form, 6);
+
+/**
+ * @generated from message tasks.entity.TaskTitlePart
+ */
+export type TaskTitlePart = Message<"tasks.entity.TaskTitlePart"> & {
+  /**
+   * Exactly one of these values is set. Field references survive renaming.
+   *
+   * @generated from field: string text = 1;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string field_code = 2;
+   */
+  fieldCode: string;
+};
+
+/**
+ * Describes the message tasks.entity.TaskTitlePart.
+ * Use `create(TaskTitlePartSchema)` to create a new message.
+ */
+export const TaskTitlePartSchema: GenMessage<TaskTitlePart> = /*@__PURE__*/
+  messageDesc(file_tasks_entity_service_form, 7);
+
+/**
+ * @generated from message tasks.entity.TaskBasicFields
+ */
+export type TaskBasicFields = Message<"tasks.entity.TaskBasicFields"> & {
+  /**
+   * @generated from field: tasks.entity.TaskTitleMode title_mode = 1;
+   */
+  titleMode: TaskTitleMode;
+
+  /**
+   * @generated from field: string title_label = 2;
+   */
+  titleLabel: string;
+
+  /**
+   * @generated from field: string title_hint = 3;
+   */
+  titleHint: string;
+
+  /**
+   * @generated from field: repeated tasks.entity.TaskTitlePart title_parts = 4;
+   */
+  titleParts: TaskTitlePart[];
+
+  /**
+   * @generated from field: bool description_hidden = 5;
+   */
+  descriptionHidden: boolean;
+
+  /**
+   * @generated from field: string description_label = 6;
+   */
+  descriptionLabel: string;
+
+  /**
+   * @generated from field: string description_hint = 7;
+   */
+  descriptionHint: string;
+};
+
+/**
+ * Describes the message tasks.entity.TaskBasicFields.
+ * Use `create(TaskBasicFieldsSchema)` to create a new message.
+ */
+export const TaskBasicFieldsSchema: GenMessage<TaskBasicFields> = /*@__PURE__*/
+  messageDesc(file_tasks_entity_service_form, 8);
 
 /**
  * @generated from enum tasks.entity.FormFieldType
@@ -260,6 +341,13 @@ export enum FormFieldType {
    * @generated from enum value: FORM_FIELD_TYPE_TIME = 9;
    */
   TIME = 9,
+
+  /**
+   * At most one per form. The answer travels in CreateTaskRequest.room_id.
+   *
+   * @generated from enum value: FORM_FIELD_TYPE_ROOM = 10;
+   */
+  ROOM = 10,
 }
 
 /**
@@ -267,4 +355,56 @@ export enum FormFieldType {
  */
 export const FormFieldTypeSchema: GenEnum<FormFieldType> = /*@__PURE__*/
   enumDesc(file_tasks_entity_service_form, 0);
+
+/**
+ * @generated from enum tasks.entity.FormFieldWidth
+ */
+export enum FormFieldWidth {
+  /**
+   * @generated from enum value: FORM_FIELD_WIDTH_AUTO = 0;
+   */
+  AUTO = 0,
+
+  /**
+   * @generated from enum value: FORM_FIELD_WIDTH_FULL = 1;
+   */
+  FULL = 1,
+
+  /**
+   * @generated from enum value: FORM_FIELD_WIDTH_HALF = 2;
+   */
+  HALF = 2,
+}
+
+/**
+ * Describes the enum tasks.entity.FormFieldWidth.
+ */
+export const FormFieldWidthSchema: GenEnum<FormFieldWidth> = /*@__PURE__*/
+  enumDesc(file_tasks_entity_service_form, 1);
+
+/**
+ * @generated from enum tasks.entity.TaskTitleMode
+ */
+export enum TaskTitleMode {
+  /**
+   * @generated from enum value: TASK_TITLE_MODE_MANUAL = 0;
+   */
+  MANUAL = 0,
+
+  /**
+   * @generated from enum value: TASK_TITLE_MODE_SERVICE = 1;
+   */
+  SERVICE = 1,
+
+  /**
+   * @generated from enum value: TASK_TITLE_MODE_TEMPLATE = 2;
+   */
+  TEMPLATE = 2,
+}
+
+/**
+ * Describes the enum tasks.entity.TaskTitleMode.
+ */
+export const TaskTitleModeSchema: GenEnum<TaskTitleMode> = /*@__PURE__*/
+  enumDesc(file_tasks_entity_service_form, 2);
 

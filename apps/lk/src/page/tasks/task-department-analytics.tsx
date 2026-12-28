@@ -1,6 +1,6 @@
+import type { UserEmployeeDepartment } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { TaskAssigneeSummary } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useState } from "react";
-import { fetchEmployeeOrganization } from "@/widgets/users/users.api";
+import { DEPARTMENT_LABEL } from "@/shared/config/departments";
 import { dictionaryCard } from "./dictionary-shared";
 import { formatResponseTime } from "./task-sla";
 
@@ -63,7 +63,7 @@ function metricValues(stats: Metrics) {
   ];
 }
 
-function groupByDepartment(assignees: TaskAssigneeSummary[], labels: Map<number, string>, selectedDepartment?: number) {
+function groupByDepartment(assignees: TaskAssigneeSummary[], selectedDepartment?: number) {
   const groups = new Map<number, TaskAssigneeSummary[]>();
   for (const assignee of assignees) {
     const { departmentCodes } = assignee;
@@ -80,7 +80,7 @@ function groupByDepartment(assignees: TaskAssigneeSummary[], labels: Map<number,
       name:
         code === -1
           ? "Несколько отделов"
-          : (labels.get(code) ?? (code > 0 ? `Подразделение ${code}` : "Отдел не указан")),
+          : (DEPARTMENT_LABEL[code as UserEmployeeDepartment] ?? "Отдел не указан"),
       employees: employees.sort((a, b) => a.fullName.localeCompare(b.fullName, "ru")),
       total: employees.reduce(addMetrics, zero),
     }))
@@ -98,15 +98,7 @@ export function TaskDepartmentAnalytics({
   unavailable: boolean;
   selectedDepartment?: number;
 }) {
-  const [labels, setLabels] = useState<Map<number, string>>(() => new Map());
-  useEffect(() => {
-    let active = true;
-    void fetchEmployeeOrganization().then((items) => {
-      if (active) setLabels(new Map(items.map((item) => [Number(item.id), item.name])));
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
-  const departments = groupByDepartment(assignees, labels, selectedDepartment);
+  const departments = groupByDepartment(assignees, selectedDepartment);
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="task-department-analytics">
       <h2 id="task-department-analytics" className="text-lg font-semibold">

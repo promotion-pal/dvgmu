@@ -39,7 +39,7 @@ func readServiceRoutes(db *gorm.DB, serviceID int64) (models.ServiceRoutes, erro
 func (s *ServiceRoutesStorage) Replace(ctx context.Context, routes models.ServiceRoutes, expectedVersion int64) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, routes.ServiceID).Error; err != nil {
+		if err := tx.Select("id", "certificate_journal", "active").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, routes.ServiceID).Error; err != nil {
 			return err
 		}
 		current, err := readServiceRoutes(tx, routes.ServiceID)
@@ -49,28 +49,38 @@ func (s *ServiceRoutesStorage) Replace(ctx context.Context, routes models.Servic
 		if current.Version != expectedVersion {
 			return ErrServiceRoutesVersionConflict
 		}
+		if service.CertificateJournal && service.Active && routes.Resolve("").Outcome != models.RouteMatched {
+			return ErrActivationRoute
+		}
 		return writeServiceRoutes(tx, routes)
 	})
+}
+
+func serviceQueues(tx *gorm.DB, id int64, codes []string) (map[string]bool, error) {
+	var service models.Service
+	if err := tx.Select("direction_id").Take(&service, id).Error; err != nil {
+		return nil, err
+	}
+	return lockRouteQueues(tx, codes, service.DirectionID)
 }
 
 func writeServiceRoutes(tx *gorm.DB, routes models.ServiceRoutes) error {
 	codes := make([]string, 0, len(routes.Rules))
 	for _, rule := range routes.Rules {
-		if rule.Active {
-			codes = append(codes, rule.QueueID)
-		}
+		codes = append(codes, rule.QueueID)
 	}
 	if len(codes) > 0 {
-		active, err := lockRouteQueues(tx, codes)
+		active, err := serviceQueues(tx, routes.ServiceID, codes)
 		if err != nil {
 			return err
 		}
-		for _, code := range codes {
+		for _, rule := range routes.Rules {
+			code := rule.QueueID
 			enabled, exists := active[code]
 			if !exists {
 				return fmt.Errorf("%w: queue %q does not exist", ErrServiceRouteQueueUnavailable, code)
 			}
-			if !enabled {
+			if rule.Active && !enabled {
 				return fmt.Errorf("%w: queue %q is inactive", ErrServiceRouteQueueUnavailable, code)
 			}
 		}

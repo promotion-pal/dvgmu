@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -225,11 +226,134 @@ func TestTaskPDFPublicationAndFormVersion(t *testing.T) {
 			must(err)
 		}
 		cert.Services = &api.DocumentTemplateServices{ServiceIds: []int64{id}}
-		cert.Draft = &api.DocumentDraft{Title: "Справка", Html: "<p>Справка</p>", AutoPdfServiceIds: []int64{id}}
+		cert.Draft = &api.DocumentDraft{Title: "Справка", Html: "<p>Справка</p>", AutoPdfServiceIds: []int64{id},
+			Fields: []*api.DocumentField{
+				{Name: "order_number", Label: "Номер приказа", Type: "text", Required: true},
+				{Name: "order_date", Label: "Дата приказа", Type: "date", Required: true},
+			},
+		}
 		cert, err = templates.Save(ctx, cert)
 		must(err)
-		if _, err := templates.Publish(ctx, cert.Id, cert.Revision, "test"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "выдачи справок") {
+		if _, err := templates.Publish(ctx, cert.Id, cert.Revision, "test"); connect.CodeOf(err) != connect.CodeInvalidArgument || !strings.Contains(err.Error(), "автоматическую выдачу PDF") {
 			t.Fatalf("certificate service %d: %v", id, err)
 		}
+	}
+}
+
+func TestAssignedDocumentPreparation(t *testing.T) {
+	tx := taskPDFTestDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	server := httptest.NewServer(connect.NewUnaryHandler(serviceconnect.FilesServiceRenderDocumentProcedure, func(_ context.Context, req *connect.Request[files.RenderDocumentRequest]) (*connect.Response[files.RenderDocumentResponse], error) {
+		return connect.NewResponse(&files.RenderDocumentResponse{Content: []byte("%PDF-preview")}), nil
+	}))
+	defer server.Close()
+	if endpoint := os.Getenv("TASKS_TEST_RENDER_URL"); endpoint != "" {
+		t.Setenv("PACKAGE_FILES", endpoint)
+	} else {
+		t.Setenv("PACKAGE_FILES", server.URL)
+	}
+	t.Setenv("DOCUMENT_RENDER_TOKEN", "test")
+	actor, author := uuid.NewString(), uuid.NewString()
+	dir := models.Direction{Code: "prepare", Name: "Подготовка"}
+	must(tx.Create(&dir).Error)
+	svc := models.Service{Code: "prepare", Name: "Документ", DirectionID: dir.ID}
+	must(tx.Create(&svc).Error)
+	working, done := models.Status{Code: "prepare", Name: "В работе"}, models.Status{Code: "sent", Name: "Готово", Terminal: true}
+	must(tx.Create(&working).Error)
+	must(tx.Create(&done).Error)
+	must(tx.Exec("INSERT INTO service_complete_transitions VALUES(?,?,?)", svc.ID, working.ID, done.ID).Error)
+	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: actor}).Error)
+	config, err := storage.NewServiceStorage(tx).GetConfiguration(ctx, svc.ID)
+	must(err)
+	if len(config.Warnings) > 0 {
+		t.Fatal(config.Warnings)
+	}
+	task := models.Task{Title: "Заявка", Number: "REQ-1", AuthorID: author, AssigneeUUID: &actor, DirectionID: &dir.ID, ServiceID: &svc.ID, StatusID: &working.ID, ExtraFields: "{}"}
+	must(tx.Create(&task).Error)
+	ids := []int64{svc.ID}
+	templates := DocumentTemplates{storage.DocumentTemplates{DB: tx}}
+	draft := &api.DocumentDraft{Title: "Документ", Html: "{{code}} {{registration}}", Fields: []*api.DocumentField{{Name: "registration", Label: "Регистрация", Type: "text", Required: true, ExecutorInput: true}, {Name: "code", Label: "Номер", Type: "text", SourceKey: "order.task_number"}}, AutoPdfServiceIds: ids, PreparationServiceIds: ids}
+	m, err := templates.Save(ctx, &api.DocumentTemplate{Draft: draft, Services: &api.DocumentTemplateServices{ServiceIds: ids}})
+	must(err)
+	m, err = templates.Publish(ctx, m.Id, m.Revision, "test")
+	must(err)
+	store := storage.NewTaskStorage(tx)
+	service := NewTaskService(store, nil, nil)
+	request := &api.PrepareTaskDocumentRequest{Uuid: task.UUID, ExpectedVersion: task.Version, TemplateVersion: m.Versions[0].Id, Preview: true}
+	if _, err := service.PrepareDocument(ctx, author, request, TaskPDFRenderer{}); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("author: %v", err)
+	}
+	request.Preview = false
+	request.SaveDraft = true
+	request.Manual, _ = structpb.NewStruct(map[string]any{"registration": "A-1"})
+	saved, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
+	must(err)
+	if _, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{}); !errors.Is(err, storage.ErrTaskVersionConflict) {
+		t.Fatal("stale draft", err)
+	}
+	reopened, err := service.PrepareDocument(ctx, actor, &api.PrepareTaskDocumentRequest{Uuid: task.UUID, ExpectedVersion: task.Version}, TaskPDFRenderer{})
+	must(err)
+	if reopened.Document.Resolved.Fields["registration"].GetStringValue() != "A-1" {
+		t.Fatal("draft lost")
+	}
+	request.Preview = true
+	request.SaveDraft = false
+	request.Revision = saved.Revision
+	result, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{})
+	must(err)
+	if !bytes.HasPrefix(result.Document.Content, []byte("%PDF-")) || result.Document.Resolved.Fields["code"].GetStringValue() != task.Number {
+		t.Fatal("incorrect preview")
+	}
+	if ok, err := store.HasResultPDF(ctx, author, task.UUID); ok || err != nil {
+		t.Fatalf("premature issue: %v", err)
+	}
+	request.TemplateVersion++
+	if _, err := service.PrepareDocument(ctx, actor, request, TaskPDFRenderer{}); !errors.Is(err, storage.ErrTaskVersionConflict) {
+		t.Fatalf("stale template: %v", err)
+	}
+	store.SetResultRenderer(TaskPDFRenderer{}.Render)
+	_, err = store.Complete(ctx, task.UUID, actor, task.Version, "Готово")
+	must(err)
+	ok, err := store.HasResultPDF(ctx, author, task.UUID)
+	must(err)
+	if !ok {
+		t.Fatal("missing result")
+	}
+	delivered, err := store.MyResultPDF(ctx, author, task.UUID)
+	must(err)
+	if !bytes.Equal(delivered, result.Document.Content) {
+		t.Fatal("issued PDF differs from preview")
+	}
+	t.Logf("verified preview and delivery: %d bytes", len(delivered))
+}
+
+func TestExecutorFieldsCannotOverrideAutomaticValues(t *testing.T) {
+	f := &api.DocumentField{Name: "registration", Type: "text", Required: true, ExecutorInput: true}
+	d := &api.DocumentDraft{Fields: []*api.DocumentField{f}, AutoPdfServiceIds: []int64{5}}
+	s := DocumentTemplates{}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err == nil {
+		t.Fatal("manual field without preparation")
+	}
+	d.PreparationServiceIds = []int64{5}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err != nil {
+		t.Fatal(err)
+	}
+	values := &structpb.Struct{Fields: map[string]*structpb.Value{}}
+	manual, _ := structpb.NewStruct(map[string]any{"registration": "A-1"})
+	if err := applyExecutorValues(d.Fields, values, manual); err != nil {
+		t.Fatal(err)
+	}
+	f.MdmKey = "first_name"
+	if err := applyExecutorValues(d.Fields, values, manual); err == nil {
+		t.Fatal("manual substitution of MDM field")
+	}
+	if err := s.validateTaskPDF(t.Context(), d, []int64{5}); err == nil {
+		t.Fatal("mixed sources")
 	}
 }

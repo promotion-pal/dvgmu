@@ -14,13 +14,13 @@ const loadSavedRooms = (id: string, options: CallOptions) => taskServiceSettings
 const loadCatalog = (_: string, { signal }: CallOptions) => listTaskServiceRooms(signal);
 const maxRooms = 100;
 
-export function ServiceRoomsSettings({ serviceId }: { serviceId: bigint }) {
+export function ServiceRoomsSettings({ serviceId, inline }: { serviceId: bigint; inline: boolean }) {
   const { state, retry } = useTaskRequest(loadSavedRooms, String(serviceId));
   return (
     <section className={`${dictionaryCard} space-y-3`} aria-labelledby="service-rooms-heading">
       <h2 id="service-rooms-heading" className="text-lg font-semibold">Доступные помещения</h2>
       {state.status === "loading" && <p role="status">Загружаем настройки…</p>}
-      {state.status === "ready" && <RoomsEditor serviceId={serviceId} initial={state.data} />}
+      {state.status === "ready" && <RoomsEditor inline={inline} serviceId={serviceId} initial={state.data} />}
       {(state.status === "error" || state.status === "missing") && (
         <CommonError title="Не удалось загрузить доступные помещения" onRetry={retry} />
       )}
@@ -28,7 +28,7 @@ export function ServiceRoomsSettings({ serviceId }: { serviceId: bigint }) {
   );
 }
 
-function RoomsEditor({ serviceId, initial }: { serviceId: bigint; initial: GetServiceRoomsResponse }) {
+function RoomsEditor({ serviceId, initial, inline }: { inline: boolean; serviceId: bigint; initial: GetServiceRoomsResponse }) {
   const [saved, setSaved] = useState(initial);
   const [mode, setMode] = useState(initial.mode || ServiceRoomMode.NONE);
   const [selected, setSelected] = useState(initial.rooms);
@@ -55,11 +55,14 @@ function RoomsEditor({ serviceId, initial }: { serviceId: bigint; initial: GetSe
       <label className="grid gap-1.5 text-sm font-medium">
         Режим помещения
         <select className={selectClass} value={mode} disabled={pending} onChange={(event) => setMode(Number(event.currentTarget.value))}>
-          <option value={ServiceRoomMode.NONE}>Без помещения</option>
-          <option value={ServiceRoomMode.ANY}>Любое помещение</option>
+          <option value={ServiceRoomMode.NONE}>{inline ? "Как в форме заявки" : "Без помещения"}</option>
+          <option value={ServiceRoomMode.ANY}>{inline ? "Обязательно выбрать любое помещение" : "Любое помещение"}</option>
           <option value={ServiceRoomMode.SELECTED}>Только выбранные помещения</option>
         </select>
       </label>
+      {inline && <p className="text-sm text-muted-foreground">
+        В режиме «Как в форме заявки» обязательность задаётся у поля. Ограничение списка делает выбор обязательным.
+      </p>}
       {needsSelection && <RoomPicker serviceId={serviceId} selected={selected} onChange={setSelected} pending={pending} />}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="button" disabled={!dirty || pending || (needsSelection && !selected.length)} onClick={save}>
@@ -79,8 +82,8 @@ function RoomPicker({ serviceId, selected, onChange, pending }: {
   const catalog = useTaskRequest(loadCatalog, String(serviceId));
   const selectedIds = new Set(selected.map(({ id }) => id));
   const query = search.trim().toLocaleLowerCase("ru");
-  const available = catalog.state.status === "ready" ? catalog.state.data.filter(({ id, name }) =>
-    !selectedIds.has(id) && (name.toLocaleLowerCase("ru").includes(query) || id.toLowerCase().includes(query)),
+  const available = catalog.state.status === "ready" ? catalog.state.data.filter(({ id, name, location }) =>
+    !selectedIds.has(id) && [name, location, id].join(" ").toLocaleLowerCase("ru").includes(query),
   ) : [];
 
   return (
@@ -89,7 +92,7 @@ function RoomPicker({ serviceId, selected, onChange, pending }: {
         <ul className="divide-y overflow-hidden rounded-xl border" aria-label="Выбранные помещения">
           {selected.map((room) => (
             <li key={room.id} className="portal-action-row flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm wrap-anywhere">
-              <span className="min-w-0 wrap-anywhere">{room.name}</span>
+              <span className="min-w-0 wrap-anywhere">{[room.name, room.location].filter(Boolean).join(" · ")}</span>
               <Button type="button" size="sm" variant="ghost" disabled={pending}
                 aria-label={`Убрать ${room.name}`} onClick={() => onChange(selected.filter(({ id }) => id !== room.id))}>
                 Убрать
@@ -109,7 +112,7 @@ function RoomPicker({ serviceId, selected, onChange, pending }: {
             <ul className="max-h-56 divide-y overflow-auto rounded-xl border" aria-label="Справочник помещений">
               {available.map((room) => (
                 <li key={room.id} className="portal-action-row flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm wrap-anywhere">
-                  <span className="min-w-0 wrap-anywhere">{room.name}</span>
+                  <span className="min-w-0 wrap-anywhere">{[room.name, room.location].filter(Boolean).join(" · ")}</span>
                   <Button type="button" size="sm" variant="outline" disabled={pending || selectedIds.size >= maxRooms}
                     aria-label={`Добавить ${room.name}`} onClick={() => onChange([...selected, room])}>
                     Добавить

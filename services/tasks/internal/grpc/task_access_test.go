@@ -32,13 +32,19 @@ import (
 type accessProfiles struct {
 	mdmconnect.UnimplementedUserServiceHandler
 	roles       map[string][]mdmenum.UserRole
-	departments map[string][]mdmenum.UserEmployeeDepartment
+	departments map[string][]int64
 }
 
 func (m accessProfiles) UserFetchByUUID(_ context.Context, req *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error) {
-	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{Departments: m.departments[req.Msg.Uuid], User: &mdmentity.User{
-		Uuid: req.Msg.Uuid, Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: m.roles[req.Msg.Uuid],
+	return connect.NewResponse(&mdm.UserFetchByUUIDResponse{User: &mdmentity.User{
+		Id: 1, Uuid: req.Msg.Uuid, Status: mdmenum.UserStatus_USER_STATUS_ACTIVE, Roles: m.roles[req.Msg.Uuid],
 	}}), nil
+}
+
+func (m accessProfiles) EmployeeDirectoryFetch(_ context.Context, req *connect.Request[mdm.EmployeeDirectoryFetchRequest]) (*connect.Response[mdm.EmployeeDirectoryFetchResponse], error) {
+	var ids []int64
+	ids = append(ids, m.departments[req.Msg.UserUuid]...)
+	return connect.NewResponse(&mdm.EmployeeDirectoryFetchResponse{Employees: []*mdm.EmployeeDirectoryEntry{{UserUuid: req.Msg.UserUuid, DepartmentIds: ids}}}), nil
 }
 
 func taskAccessDB(t *testing.T) *gorm.DB {
@@ -83,6 +89,91 @@ func taskAccessDB(t *testing.T) *gorm.DB {
 	return db
 }
 
+func TestRegistryWorkspacePermissions(t *testing.T) {
+	db := taskAccessDB(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids := map[string]string{
+		"none": uuid.NewString(), "reader": uuid.NewString(), "exporter": uuid.NewString(),
+		"split": uuid.NewString(), "both": uuid.NewString(),
+	}
+	profiles := accessProfiles{roles: map[string][]mdmenum.UserRole{}}
+	for _, id := range ids {
+		profiles.roles[id] = []mdmenum.UserRole{mdmenum.UserRole_USER_ROLE_EMPLOYEE}
+	}
+	resolver, authorize := testTaskAuth(t, profiles)
+	controller := NewTaskController(service.NewTaskService(storage.NewTaskStorage(db), time.UTC, nil), resolver, slog.Default())
+	directions := []models.Direction{{Code: "registry-a", Name: "Registry A"}, {Code: "registry-b", Name: "Registry B"}}
+	must(db.Create(&directions).Error)
+	queues := []models.Queue{{Code: "registry-a", Name: "Registry A"}, {Code: "registry-b", Name: "Registry B"}}
+	must(db.Create(&queues).Error)
+	grants := []models.DirectionAccess{
+		{DirectionID: directions[0].ID, Role: "registry_reader", UserUUID: ids["reader"]},
+		{DirectionID: directions[0].ID, Role: "registry_export", UserUUID: ids["exporter"]},
+		{DirectionID: directions[0].ID, Role: "registry_reader", UserUUID: ids["split"]},
+		{DirectionID: directions[1].ID, Role: "registry_export", UserUUID: ids["split"]},
+		{DirectionID: directions[0].ID, Role: "registry_reader", UserUUID: ids["both"]},
+		{DirectionID: directions[0].ID, Role: "registry_export", UserUUID: ids["both"]},
+	}
+	must(db.Create(&grants).Error)
+	for _, id := range ids {
+		for _, queue := range queues {
+			must(db.Create(&models.QueueViewAccess{QueueCode: queue.Code, UserUUID: id}).Error)
+		}
+	}
+	for i, direction := range directions {
+		queueCode := queues[i].Code
+		must(db.Create(&models.Task{Title: "Registry task", Number: queueCode, DirectionID: &direction.ID, QueueID: &queueCode}).Error)
+	}
+	for _, tc := range []struct {
+		name      string
+		canRead   bool
+		canExport bool
+		wantRows  uint32
+	}{
+		{name: "no registry grant"},
+		{name: "reader only", canRead: true, wantRows: 1},
+		{name: "exporter only"},
+		{name: "grants in different directions", canRead: true, wantRows: 1},
+		{name: "reader and exporter", canRead: true, canExport: true, wantRows: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id := ids[map[string]string{
+				"no registry grant": "none", "reader only": "reader", "exporter only": "exporter",
+				"grants in different directions": "split", "reader and exporter": "both",
+			}[tc.name]]
+			request := func(export bool) *connect.Request[api.ListTaskWorkspaceRequest] {
+				req := connect.NewRequest(&api.ListTaskWorkspaceRequest{Workspace: api.TaskWorkspace_TASK_WORKSPACE_REGISTRY, PageSize: 25, ExportRows: export})
+				authorize(req.Header(), id)
+				return req
+			}
+			read, err := controller.ListTaskWorkspace(ctx, request(false))
+			if !tc.canRead {
+				if connect.CodeOf(err) != connect.CodePermissionDenied {
+					t.Fatalf("registry read: %v", err)
+				}
+			} else if err != nil {
+				t.Fatalf("registry read: %v", err)
+			} else if read.Msg.Total != tc.wantRows {
+				t.Fatalf("registry read total=%v, want %v", read.Msg.Total, tc.wantRows)
+			}
+			_, err = controller.ListTaskWorkspace(ctx, request(true))
+			if tc.canExport {
+				if err != nil {
+					t.Fatalf("registry export: %v", err)
+				}
+			} else if connect.CodeOf(err) != connect.CodePermissionDenied {
+				t.Fatalf("registry export should be denied: %v", err)
+			}
+		})
+	}
+}
+
 func testTaskAuth(t *testing.T, profiles accessProfiles) (*access.ApplicantResolver, func(http.Header, string)) {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -111,8 +202,8 @@ func TestTaskAccess(t *testing.T) {
 	student, executor, dispatcher, admin := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	profiles := accessProfiles{roles: map[string][]mdmenum.UserRole{
 		student:    {mdmenum.UserRole_USER_ROLE_STUDENT},
-		executor:   {mdmenum.UserRole_USER_ROLE_STUDENT, mdmenum.UserRole_USER_ROLE_STAFF},
-		dispatcher: {mdmenum.UserRole_USER_ROLE_STAFF},
+		executor:   {mdmenum.UserRole_USER_ROLE_STUDENT, mdmenum.UserRole_USER_ROLE_EMPLOYEE},
+		dispatcher: {mdmenum.UserRole_USER_ROLE_EMPLOYEE},
 		admin:      {mdmenum.UserRole_USER_ROLE_ADMIN},
 	}}
 	resolver, authorize := testTaskAuth(t, profiles)

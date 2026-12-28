@@ -20,10 +20,11 @@ type DirectionService struct {
 }
 
 type DirectionUpdate struct {
-	Code      *string
-	Name      *string
-	SortOrder *int32
-	Active    *bool
+	ReviewQueueCode *string
+	Code            *string
+	Name            *string
+	SortOrder       *int32
+	Active          *bool
 }
 
 func NewDirectionService(storage *storage.DirectionStorage) *DirectionService {
@@ -31,7 +32,13 @@ func NewDirectionService(storage *storage.DirectionStorage) *DirectionService {
 }
 
 func (s *DirectionService) Create(ctx context.Context, code, name string, sortOrder int32) (models.Direction, error) {
-	direction := models.Direction{Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), SortOrder: sortOrder, Active: true}
+	return s.CreateWithReviewQueue(ctx, code, name, sortOrder, nil)
+}
+func (s *DirectionService) CreateWithReviewQueue(ctx context.Context, code, name string, sortOrder int32, review *string) (models.Direction, error) {
+	if review != nil && !validQueueLookupCode(*review) {
+		return models.Direction{}, ErrInvalidDirection
+	}
+	direction := models.Direction{ReviewQueueCode: review, Code: strings.TrimSpace(code), Name: strings.TrimSpace(name), SortOrder: sortOrder, Active: true}
 	if !catalogCodePattern.MatchString(direction.Code) || !validCatalogName(direction.Name) {
 		return models.Direction{}, ErrInvalidDirection
 	}
@@ -68,6 +75,15 @@ func (s *DirectionService) Update(ctx context.Context, id int64, update Directio
 		return models.Direction{}, ErrInvalidDirection
 	}
 	changes := make(map[string]any)
+	if key := update.ReviewQueueCode; key != nil {
+		if *key == "" {
+			changes["review_queue_code"] = nil
+		} else if validQueueLookupCode(*key) {
+			changes["review_queue_code"] = *key
+		} else {
+			return models.Direction{}, ErrInvalidDirection
+		}
+	}
 	if update.Code != nil {
 		code := strings.TrimSpace(*update.Code)
 		if !catalogCodePattern.MatchString(code) {

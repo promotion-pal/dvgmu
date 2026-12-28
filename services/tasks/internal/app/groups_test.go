@@ -1,8 +1,11 @@
 package app
 
 import (
+	"connectrpc.com/connect"
 	"context"
 	"encoding/json"
+	mdm "fesmu/contract/mdm/service"
+	"fesmu/contract/mdm/service/serviceconnect"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +21,17 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
+
+type testGroupClient struct {
+	serviceconnect.UserServiceClient
+}
+
+func (testGroupClient) PermissionGroupMembersFetch(_ context.Context, req *connect.Request[mdm.PermissionGroupMembersFetchRequest]) (*connect.Response[mdm.PermissionGroupMembersFetchResponse], error) {
+	if req.Msg.GroupId != 7 {
+		return connect.NewResponse(&mdm.PermissionGroupMembersFetchResponse{}), nil
+	}
+	return connect.NewResponse(&mdm.PermissionGroupMembersFetchResponse{Found: true, UserUuids: []string{testUser}}), nil
+}
 
 const testActor = "00000000-0000-4000-8000-000000000001"
 const testUser = "00000000-0000-4000-8000-000000000002"
@@ -46,6 +60,19 @@ func TestTaskGrantValidation(t *testing.T) {
 		}
 	}
 	handler := &groupAccess{resolve: func(context.Context, http.Header) (access.Applicant, error) {
+		return access.Applicant{ID: testUser}, nil
+	}}
+	for _, method := range []string{"GET", "POST"} {
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, httptest.NewRequest(method, "/task-group-access", nil))
+		if res.Code != http.StatusForbidden {
+			t.Fatalf("non-admin %s: %d", method, res.Code)
+		}
+	}
+}
+
+func TestNonAdminGroupAccessDenied(t *testing.T) {
+handler := &groupAccess{resolve: func(context.Context, http.Header) (access.Applicant, error) {
 		return access.Applicant{ID: testUser}, nil
 	}}
 	for _, method := range []string{"GET", "POST"} {
@@ -88,19 +115,8 @@ func TestTaskAccessSources(t *testing.T) {
 		up, _, _ := strings.Cut(string(data), "-- +goose Down")
 		check(tx.Exec(up).Error)
 	}
-	mdm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/internal/v1/groups":
-			fmt.Fprint(w, `{"groups":[{"id":"7"}]}`)
-		case "/internal/v1/groups/7/members":
-			fmt.Fprintf(w, `{"userUuids":[%q]}`, testUser)
-		default:
-			w.WriteHeader(404)
-		}
-	}))
-	defer mdm.Close()
 	handler := &groupAccess{
-		db: tx, url: mdm.URL,
+		db: tx, mdm: testGroupClient{},
 		resolve: func(context.Context, http.Header) (access.Applicant, error) {
 			return access.Applicant{ID: testActor, IsAdmin: true}, nil
 		},

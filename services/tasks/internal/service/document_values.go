@@ -116,7 +116,7 @@ func formatDocumentValue(f *api.DocumentField, v *structpb.Value) (*files.Render
 		if !ok || strings.ContainsRune(text.StringValue, 0) || (f.Type == "text" && strings.ContainsAny(text.StringValue, "\r\n")) {
 			return nil, invalidField(f, "проверьте текст")
 		}
-		if f.MaxLength > 0 && utf8.RuneCountInString(text.StringValue) > int(f.MaxLength) {
+		if f.SourceKey != "registry.number" && f.MaxLength > 0 && utf8.RuneCountInString(text.StringValue) > int(f.MaxLength) {
 			return nil, invalidField(f, fmt.Sprintf("не более %d символов", f.MaxLength))
 		}
 		out.Value = text.StringValue

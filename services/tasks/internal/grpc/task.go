@@ -78,8 +78,8 @@ func (c *TaskController) GetMyTask(ctx context.Context, req *connect.Request[api
 		return nil, c.rpcError(err, failureMessage)
 	}
 	return connect.NewResponse(&api.GetMyTaskResponse{
-		HasResultPdf: details.HasResultPDF,
-		Task:         task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
+		HasResultPdf: details.HasResultPDF, ResultPdfBytes: details.ResultPDFBytes,
+		Task: task, FormSchema: formSchema, ResultRating: details.ResultRating, CanRateResult: details.CanRateResult,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 	}), nil
 }
@@ -116,7 +116,7 @@ func (c *TaskController) GetAssignedTask(ctx context.Context, req *connect.Reque
 		Task: task, FormSchema: formSchema,
 		ServiceName: details.ServiceName, StatusName: details.StatusName, StatusColor: details.StatusColor, PriorityName: details.PriorityName,
 		CanStart: details.CanStart, CanComplete: details.CanComplete, CanRequestClarification: details.CanRequestClarification,
-		ResultReturnReason: details.ResultReturnReason,
+		ResultReturnReason: details.ResultReturnReason, CertificateOrder: details.CertificateOrder,
 	}), nil
 }
 
@@ -228,7 +228,7 @@ func (c *TaskController) rpcError(err error, failureMessage string) error {
 		errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskWorkNoteUnavailable), errors.Is(err, storage.ErrTaskScheduleUnavailable), errors.Is(err, storage.ErrTaskPriorityUnavailable), errors.Is(err, storage.ErrResultRatingUnavailable), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrClarificationUnavailable), errors.Is(err, storage.ErrTaskStartUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable),
-		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable), errors.Is(err, storage.ErrTaskHandoffUnavailable):
+		errors.Is(err, storage.ErrTaskCompleteUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable), errors.Is(err, storage.ErrTaskHandoffUnavailable), errors.Is(err, storage.ErrDisputeReturnPath):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, storage.ErrTaskFormChanged), errors.Is(err, storage.ErrTaskVersionConflict):
 		return connect.NewError(connect.CodeAborted, err)

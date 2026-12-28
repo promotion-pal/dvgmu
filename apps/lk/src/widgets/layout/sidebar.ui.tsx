@@ -108,6 +108,15 @@ export function Sidebar({ children }: { children: ReactNode }) {
         { title: "Мои заявки", description: "Статусы и история ваших обращений", href: ROUTER.MY_TASKS, icon: ClipboardList, group: "Сервис заявок" },
         { title: "На проверке", description: "Проверка результатов заявок", href: ROUTER.TASK_REVIEW, icon: ClipboardList, group: "Сервис заявок" },
       );
+      if (taskAccess?.canDispatch) {
+        sections.push({ title: "Диспетчеризация", description: "Распределение заявок", href: ROUTER.TASK_DISPATCH, icon: ListTodo, group: "Сервис заявок" });
+      }
+      if (taskAccess?.canViewRegistry) {
+        sections.push({ title: "Реестр заявок", description: "Поиск и выгрузка заявок", href: ROUTER.TASK_REGISTRY, icon: ListChecks, group: "Сервис заявок" });
+      }
+      if (taskAccess?.canExecute || taskAccess?.canViewQueues) {
+        sections.push({ title: "Личный архив", description: "История моей работы", href: ROUTER.TASK_ARCHIVE, icon: ClipboardList, group: "Сервис заявок" });
+      }
       if (taskAccess?.canExecute) {
         sections.push({ title: "Назначено мне", description: "Заявки, назначенные вам", href: ROUTER.ASSIGNED_TASKS, icon: ListTodo, group: "Сервис заявок" });
       }

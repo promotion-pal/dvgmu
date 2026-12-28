@@ -38,6 +38,7 @@
     "./tasks/entity/status_pb": "./tasks/entity/status_pb.ts",
     "./tasks/entity/task_pb": "./tasks/entity/task_pb.ts",
     "./tasks/service/catalog_service_pb": "./tasks/service/catalog_service_pb.ts",
+    "./tasks/service/certificate_service_pb": "./tasks/service/certificate_service_pb.ts",
     "./tasks/service/direction_access_service_pb": "./tasks/service/direction_access_service_pb.ts",
     "./tasks/service/direction_service_pb": "./tasks/service/direction_service_pb.ts",
     "./tasks/service/document_template_service_pb": "./tasks/service/document_template_service_pb.ts",

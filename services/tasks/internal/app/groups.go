@@ -134,7 +134,7 @@ func (c *accessChange) valid(now time.Time) bool {
 	switch c.Role {
 	case "view":
 		return c.Scope != "" && len(c.Scope) <= 64
-	case "assigner", "executor", "registrar", "priority_editor", "deadline_editor":
+	case "assigner", "executor", "registrar", "priority_editor", "deadline_editor", "registry_reader", "registry_export":
 		id, err := strconv.ParseInt(c.Scope, 10, 64)
 		return err == nil && id > 0 && strconv.FormatInt(id, 10) == c.Scope
 	}
@@ -225,22 +225,68 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(result)
 		return
 	}
-	var input accessChange
+	// Older clients post one grant. The access editor posts a delta for one person or group.
+	var body struct {
+		accessChange
+		DirectionID string         `json:"directionId"`
+		Changes     []accessChange `json:"changes"`
+	}
 	if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" ||
-		json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&input) != nil || !input.valid(time.Now()) {
+		json.NewDecoder(http.MaxBytesReader(w, r.Body, 512<<10)).Decode(&body) != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	if !input.Remove {
+	changes := body.Changes
+	if changes == nil {
+		changes = []accessChange{body.accessChange}
+	}
+	if len(changes) == 0 || len(changes) > 256 {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	// A direction editor can change just queue grants. Older mixed batches
+	// carry the direction in the role itself.
+	if body.DirectionID == "" {
+		for _, change := range changes {
+			if change.Role != "view" {
+				body.DirectionID = change.Scope
+				break
+			}
+		}
+	}
+	now := time.Now()
+	seen := make(map[GrantTarget]bool)
+	var grant bool
+	for i := range changes {
+		input := &changes[i]
+		if !input.valid(now) || input.UserUUID != changes[0].UserUUID || input.GroupID != changes[0].GroupID || seen[input.GrantTarget] {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		seen[input.GrantTarget] = true
+		if input.Role != "view" && input.Scope != body.DirectionID {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if input.Remove && (input.Role != "view" || body.DirectionID == "") {
+			continue
+		}
+		grant = grant || !input.Remove
 		q := db.Table("directions").Where("id=?", input.Scope)
 		if input.Role == "view" {
 			q = db.Table("queues").Where("code=?", input.Scope)
+			if body.DirectionID != "" {
+				q = q.Where("direction_id::text=?", body.DirectionID)
+			}
 		}
 		var count int64
 		if q.Count(&count).Error != nil || count != 1 {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+	}
+	if grant {
+		input := changes[0]
 		if input.GroupID > 0 {
 			found, err := g.groupExists(ctx, input.GroupID)
 			if err != nil {
@@ -260,7 +306,15 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if input.save(db, actor.ID) != nil {
+	err = db.Transaction(func(tx *gorm.DB) error {
+		for _, change := range changes {
+			if err := change.save(tx, actor.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}

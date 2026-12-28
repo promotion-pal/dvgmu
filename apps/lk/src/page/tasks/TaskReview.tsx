@@ -1,3 +1,8 @@
+import { ArchiveRows } from "./TaskArchive";
+import { useTaskAccess } from "@/features/tasks/task-access";
+import { TaskList } from "./task-list";
+import { taskCallOptions } from "@/features/tasks/api";
+import type { AssignedTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
 import type { CallOptions } from "@connectrpc/connect";
 import type { TaskResultReviewsCursor } from "@fesmu/contract/tasks/service/task_service_pb";
 import { useCallback, useState } from "react";
@@ -13,7 +18,11 @@ import { TaskTime } from "./task-time";
 import { useTaskRequest } from "./use-task-request";
 
 export default function TaskReviewPage() {
-  const [params] = useSearchParams();
+  const [params,setParams] = useSearchParams();
+  const rights = useTaskAccess()?.rights;
+  const reviewed = params.has("reviewed");
+  const page = Math.max(1,Math.min(999999,Number.parseInt(params.get("page") ?? "1",10)||1));
+  const history = rights?.canExecute || rights?.canViewQueues;
   const uuid = params.get("uuid");
   const userUuid = useUserProvider((state) => state.user?.uuid);
 
@@ -23,9 +32,31 @@ export default function TaskReviewPage() {
       <h1 className="h1">{uuid ? "Проверка результата" : "На проверке"}</h1>
       {uuid
         ? <TaskResultReview key={JSON.stringify([userUuid, uuid])} uuid={uuid} standalone />
-        : <ReviewList key={userUuid} />}
+        : <div className="space-y-4" key={userUuid}>
+          {history && <nav aria-label="Проверки" className="flex flex-wrap gap-2">
+            <Button variant={reviewed ? "outline" : "default"} onClick={() => setParams({})}>Ожидают решения</Button>
+            <Button variant={reviewed ? "default" : "outline"} onClick={() => setParams({reviewed:"1"})}>Рассмотренные</Button>
+          </nav>}
+          {reviewed && history ? <>
+            <p>Ваши последние решения по результатам заявок, которые вам доступны.</p>
+            <ArchiveRows key={page} query={`action=review&page=${page}`} page={page}
+              change={n=>setParams({reviewed:"1",page:String(n)})} />
+          </> : <>
+            <h2 className="text-lg font-semibold">Проверка готового результата</h2>
+            <ReviewList />
+            {rights?.canExecute && <>
+              <h2 className="text-lg font-semibold">Этапы маршрута</h2>
+              <p className="text-sm text-muted-foreground">Назначенные вам этапы. Доступные решения и дальнейший маршрут указаны в карточке.</p>
+              <TaskList loadTasks={loadStages} taskPath={ROUTE.ASSIGNED_TASK} search="" emptyMessage="Нет назначенных этапов." />
+            </>}
+          </>}
+        </div>}
     </div>
   );
+}
+
+function loadStages(after: AssignedTasksCursor | undefined, signal: AbortSignal) {
+  return taskClient.listAssignedTasks({pageSize:20,after,workGroup:"workflow"},{...taskCallOptions,signal});
 }
 
 function ReviewList() {

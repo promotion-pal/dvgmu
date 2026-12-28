@@ -53,7 +53,7 @@ func TestTaskResultDocuments(t *testing.T) {
 	must(tx.Create(&dir).Error)
 	service := models.Service{DirectionID: dir.ID, Code: "test", Name: "test"}
 	must(tx.Create(&service).Error)
-	q := models.Queue{Code: "test", Name: "test"}
+	q := models.Queue{DirectionID: &dir.ID, Code: "test", Name: "test"}
 	must(tx.Create(&q).Error)
 	must(tx.Create(&models.DirectionAccess{DirectionID: dir.ID, Role: models.DirectionExecutor, UserUUID: executor}).Error)
 	working, waiting, done := models.Status{Code: "working", Name: "working"}, models.Status{Code: "waiting", Name: "waiting"}, models.Status{Code: "done", Name: "done", Terminal: true}
@@ -192,6 +192,71 @@ func TestTaskResultDocuments(t *testing.T) {
 		return task
 	}
 
+	task = addWorkflow(stage)
+	for range 2 {
+		pending, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "", 1)
+		must(err)
+		if pending.CompletedAt != nil || pending.StatusID != waiting.ID || pending.Version != 2 {
+			t.Fatalf("workflow skipped result review: %+v", pending)
+		}
+	}
+	stored(task, true)
+	check(task, author, "")
+	review, err := store.GetResultReview(ctx, author, task.UUID)
+	must(err)
+	if !review.CanDecide || review.Result != issue.ResultText || calls != 1 {
+		t.Fatal("expected one submission for the author to review", review, calls)
+	}
+	if _, err := store.DecideResult(ctx, executor, task.UUID, 2, true, ""); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatal("executor accepted their own result", err)
+	}
+	_, err = store.DecideResult(ctx, author, task.UUID, 2, false, "Исправьте")
+	must(err)
+	stored(task, false)
+	_, err = store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "Исправлено", 3)
+	must(err)
+	accepted, err := store.DecideResult(ctx, author, task.UUID, 4, true, "")
+	must(err)
+	if accepted.CompletedAt == nil || *accepted.StatusID != done.ID || accepted.Version != 5 {
+		t.Fatal("expected final status after acceptance", accepted)
+	}
+	if _, err := store.DecideResult(ctx, author, task.UUID, 4, true, ""); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatal("accepted twice", err)
+	}
+	check(task, author, "Исправлено")
+
+	settings := NewServiceSettingsStorage(tx)
+	must(settings.UpdateResultReviewSettings(ctx, service.ID, &models.ServiceResultReviewSettings{
+		ServiceID: service.ID, WaitingStatusID: working.ID, ReviewTimeoutMinutes: 1440,
+	}))
+	if _, err := store.Complete(ctx, newTask().UUID, executor, 1, "same status"); !errors.Is(err, ErrResultReviewUnavailable) {
+		t.Fatal("direct completion must use a distinct waiting status", err)
+	}
+	reportStage := stage
+	reportStage.ReportRequired = true
+	reportStage.Actions = []models.WorkflowAction{issue, {Code: "return", ReturnReport: true, RequiresComment: true}}
+	task = addWorkflow(reportStage)
+	_, err = store.SubmitTaskReport(ctx, task.UUID, author, "Автор", 1, []models.TaskReportFile{
+		{Name: "report.pdf", MainReport: true, Content: []byte("%PDF-1.4\nReport")},
+	})
+	must(err)
+	_, err = store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "", 2)
+	must(err)
+	actions, err := store.GetWorkflowActions(ctx, task.UUID, executor)
+	must(err)
+	if len(actions.Actions) != 0 {
+		t.Fatal("workflow actions available while the author is reviewing")
+	}
+	_, err = store.DecideResult(ctx, author, task.UUID, 3, false, "Доработать")
+	must(err)
+	actions, err = store.GetWorkflowActions(ctx, task.UUID, executor)
+	must(err)
+	if len(actions.Actions) == 0 {
+		t.Fatal("returning a result blocked the report stage")
+	}
+
+	must(settings.UpdateResultReviewSettings(ctx, service.ID, nil))
+	calls = 0
 	task = addWorkflow(stage)
 	if _, err := store.ExecuteWorkflowAction(ctx, task.UUID, executor, issue.Code, "fail", 1); !errors.Is(err, broken) {
 		t.Fatal("workflow did not roll back", err)
