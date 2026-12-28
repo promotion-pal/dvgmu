@@ -1,0 +1,101 @@
+.common-wrapper-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 7.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid #d8e0eb;
+  border-radius: 1.5rem;
+  background: linear-gradient(90deg, #e8edf2 0%, rgb(232 237 242 / 96%) 42%, rgb(232 237 242 / 48%) 100%), url("../../../assets/campus.svg") center 62% / cover no-repeat;
+  padding: 1.1rem clamp(1.25rem, 3vw, 2rem);
+}
+
+.common-wrapper-banner::after {
+  position: absolute;
+  z-index: 0;
+  right: -3rem;
+  bottom: -8.5rem;
+  width: 17rem;
+  height: 17rem;
+  border: 1px solid rgb(20 34 126 / 10%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.25rem rgb(20 34 126 / 4%), 0 0 0 2.5rem rgb(20 34 126 / 3%);
+  content: "";
+  pointer-events: none;
+}
+
+.common-wrapper-banner-copy,
+.common-wrapper-banner-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.common-wrapper-banner-copy { gap: 1rem; }
+
+.common-wrapper-banner-icon {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #14227e;
+  color: white;
+  box-shadow: 0 8px 24px rgb(20 34 126 / 20%);
+}
+
+.common-wrapper-banner-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.8;
+}
+
+.common-wrapper-banner-eyebrow {
+  margin: 0 0 0.25rem;
+  color: #14227e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.common-wrapper-banner-title {
+  color: #101a2e;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.common-wrapper-banner-description {
+  margin: 0.45rem 0 0;
+  color: #586b89;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px) {
+  .common-wrapper-banner {
+    min-height: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem;
+  }
+
+  .common-wrapper-banner-actions { align-self: stretch; }
+  .common-wrapper-banner-title { font-size: 1.65rem; }
+}
+
+:where(html.dark) .common-wrapper-banner {
+  border-color: #354154;
+  background: linear-gradient(90deg, #151f2f 0%, rgb(21 31 47 / 96%) 42%, rgb(21 31 47 / 74%) 100%), url("../../../assets/campus.svg") center 62% / cover no-repeat;
+}
+
+:where(html.dark) .common-wrapper-banner-title { color: #edf2fa; }
+:where(html.dark) .common-wrapper-banner-eyebrow { color: #b4cfff; }
+:where(html.dark) .common-wrapper-banner-description { color: #b3c2d5; }

@@ -142,18 +142,10 @@ export function DormitoryView({
   }
 
   return (
-    <CommonWrapperPage className="dormitory-page-shell" contentClassName="dormitory-page-content">
-        <header className="dormitory-page-heading">
-          <div className="dormitory-heading-copy">
-            <span className="dormitory-heading-icon"><Building2 aria-hidden="true" /></span>
-            <div>
-              <p className="dormitory-heading-eyebrow">ОБЩЕЖИТИЕ</p>
-              <h1>Дежурства</h1>
-              <p className="dormitory-heading-description">График, личные записи и управление дежурствами</p>
-            </div>
-          </div>
-          <Button className="dormitory-refresh-button" variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>
-        </header>
+    <CommonWrapperPage className="dormitory-page-shell" contentClassName="dormitory-page-content"
+      title="Дежурства" eyebrow="Общежитие" description="График, личные записи и управление дежурствами"
+      titleVariant="banner" icon={<Building2 aria-hidden="true" />}
+      actions={<Button className="dormitory-refresh-button" variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>}>
 
         <nav className="dormitory-quick-links" aria-label="Быстрые переходы">
           <a href="#dormitory-schedule"><CalendarDays aria-hidden="true" />График</a>

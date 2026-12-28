@@ -6,6 +6,7 @@ import { CalendarDaysIcon, CalendarPlusIcon, ChevronLeftIcon, ChevronRightIcon, 
 import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { Event } from "@fesmu/contract/schedula/entity/schedule.entity_pb";
 import { EventStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
+import { CommonWrapperHeader } from "@/shared/components/wrapper";
 import { useUserProvider } from "@/widgets/session";
 import { CommonFilterMultiSelect, CommonFilterSelect } from "@/widgets/schedula/shared/components/filter";
 import { CommonShareLink } from "@/widgets/schedula/shared/components/share";
@@ -378,14 +379,11 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
             {!upcoming && back !== null && <Button asChild variant="ghost">
                 <Link replace to={{ search: backParams.toString() }}><ChevronLeftIcon />К исходной выборке</Link>
             </Button>}
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-                        <CalendarDaysIcon className="size-5 shrink-0 text-primary" />
-                        {publicView ? "Публичное расписание" : personal ? "Моё расписание" : "Расписание"}
-                    </h1>
-                </div>
-                {!upcoming && <div className="flex flex-wrap gap-2">
+            <CommonWrapperHeader variant="banner" eyebrow="РАСПИСАНИЕ"
+                title={publicView ? "Публичное расписание" : personal ? "Моё расписание" : "Расписание"}
+                description="Занятия, группы и переносы"
+                icon={<CalendarDaysIcon aria-hidden="true" />}
+                actions={!upcoming && <div className="flex flex-wrap gap-2">
                     {!reader && subscriptionGroup && (publicView || shareUrl ?
                         <CalendarSubscription group={subscriptionGroup} /> :
                         <Button variant="outline" disabled><CalendarPlusIcon />Подписаться на календарь</Button>)}
@@ -393,8 +391,7 @@ function SchedulaCalendar({ publicView }: { publicView: boolean }) {
                         <CommonShareLink className="min-h-11 gap-2 px-4 py-2" url={shareUrl} label="Публичная ссылка" /> :
                         <Button variant="outline" disabled><Link2Icon />Публичная ссылка</Button>)}
                     {!groupView && controls?.canOpenPlanner && <Button asChild><Link to={{ pathname: ROUTE.SCHEDULA_PLANNER, search: workloadSearch(search, workloadTerm?.id) }}>Открыть шахматку</Link></Button>}
-                </div>}
-            </header>
+                </div>} />
 
             {viewTabs}
 
