@@ -10,14 +10,14 @@
 - Buf CLI для генерации protobuf
 - Atlas CLI для команд миграций
 
-## Первичная настройка
+## Первичная настройка локальной среды
 
 ```sh
 cp .env.example .env
 pnpm install
 ```
 
-`.env` используется Docker Compose. Локальный файл не добавляется в Git.
+`.env` читается production-командами `make prod-*`. Новый стек запускается с отдельным Compose-проектом `dvgmu-prod`, а `make prod-up` проверяет `APP_DOMAIN=dev.core.fesmu.ru` перед запуском. На сервере с работающим `api.mentor` не перезаписывай существующий `.env` шаблоном: сохрани его секреты, поменяй настройки для нового стека и запускай только `make prod-up`. Запущенный контейнер `api-gateway` не перечитывает изменённый env-файл.
 
 ## Основные команды Make
 
@@ -26,7 +26,7 @@ pnpm install
 | `make dev` | Собирает и запускает Postgres, Tickets, Test, Analytics, MDM, Dormitory, File, Control, Auth и API Gateway в Docker, затем запускает Vite. Фронтенд доступен на `http://localhost:5173`; только Gateway опубликован локально на `127.0.0.1:4052`. Backend-сервисы и PostgreSQL доступны только внутри Docker-сети `dvgmu-dev`. |
 | `make dev-stop` | Останавливает локальные контейнеры. Данные Postgres сохраняются в Docker volumes. |
 | `make dev-reset` | Удаляет dev-контейнеры, volumes БД и файлов, локально собранные образы и сеть `dvgmu-dev`; затем `make dev` создаёт чистое окружение. |
-| `make prod-up` | Собирает и запускает MDM, Test, Tickets, Analytics, Dormitory, File, Control, Auth, Gateway и LK через production Compose. Traefik делит `dev.core.fesmu.ru`: `/api/*` идёт в Gateway, остальные маршруты — в LK. |
+| `make prod-up` | Собирает и запускает изолированный стек `dev.core.fesmu.ru` из `.env` в отдельном Compose-проекте `dvgmu-prod`: отдельные Auth, базы и volumes; `api.mentor.fesmu.ru` остаётся в Compose-проекте `api-gateway`. Перед запуском проверяется домен `dev.core.fesmu.ru`. |
 | `make prod-down` | Останавливает production сервисы без удаления данных Postgres. |
 | `make prod-reset` | Безвозвратно удаляет production-контейнеры, PostgreSQL volumes этого проекта, настроенный каталог файлов и локальные образы приложения; затем `make prod-up` создаёт чистое окружение. Посторонние и legacy volumes, а также внешние сети сохраняются. |
 | `make lk-prod-up` / `make lk-prod-down` | Отдельно запускает или останавливает LK за Traefik, если backend уже поднят. |
@@ -50,7 +50,7 @@ pnpm install
 
 Для локальной разработки сервис использует настройки `services/tickets/config/local.yaml`; значения подключения к Postgres можно менять через `.env`.
 
-Полный перечень настраиваемых параметров сервисов находится в [`.env.example`](.env.example). У каждого сервиса своя PostgreSQL база и свой набор переменных подключения: `*_DB_HOST`, `*_DB_USER`, `*_DB_PASSWORD` и `*_DB_NAME` (у Tasks используется префикс `TASKS_POSTGRES_`). Базы доступны внутри Docker-сети на порту `5432` и не публикуются на хост. `API_INTERNAL_PORT` задаёт общий порт backend API внутри Docker-сетей (по умолчанию `4000`). Для локального фронтенда опубликован только Gateway на `127.0.0.1:4052`. Адреса модулей задаются в `.env` переменными `AUTH_URL`, `TICKETS_URL`, `MDM_URL`, `DORMITORY_URL`, `FILE_URL`, `ANALYTICS_URL`.
+Полный перечень параметров находится в [`.env.example`](.env.example). У каждого сервиса своя PostgreSQL база и свой набор переменных подключения: `*_DB_HOST`, `*_DB_USER`, `*_DB_PASSWORD` и `*_DB_NAME` (у Tasks используется префикс `TASKS_POSTGRES_`). Базы доступны внутри Docker-сети на порту `5432` и не публикуются на хост. `API_INTERNAL_PORT` задаёт общий порт backend API внутри Docker-сетей (по умолчанию `4000`).
 
 Переменные `*_DB_USER`, `*_DB_PASSWORD` и `*_DB_NAME` инициализируют базу соответствующего сервиса только при первом запуске на пустом data volume. Изменение `.env` не переименовывает существующую SQL-базу и не меняет уже сохранённые в ней данные и учётные данные; для существующих volumes значения приложения должны соответствовать реально созданной базе.
 
@@ -82,14 +82,14 @@ Auth выбирает способ проверки по типу входа. С
 - Analytics хранит анкеты и ответы в отдельной базе; поддерживает пять типов опросов и ограничение повторных ответов по IP через `ANALYTICS_REEVALUATION`. В LK список, сводка и ответы отображаются на `/analytics`; публичный просмотр анкеты по ID не раскрывает существующие ответы.
 - Dormitory получает MDM ID из проверенного Gateway-заголовка. Пользователь может создавать и читать свои записи; администрация управляет переносом и ручным созданием по permission `USER_PERMISSION_DORMITORY_MANAGE`. Календарь возвращает только занятые этажи, комнаты и даты.
 - File формирует справки по данным профиля MDM, хранит файлы и заявки в отдельной базе. Студент подаёт заявку с видом документа и количеством экземпляров; деканат управляет статусами и формирует документы. Маршрут `/api/file/*` защищён Gateway.
-- Базы разделены по сервисам: `dvgmu_prod_tickets_db`, `dvgmu_prod_test_db`, `dvgmu_prod_mdm_db`, `dvgmu_auth_db_prod`, `dvgmu_prod_dormitory_db`, `dvgmu_prod_analytics_db` и `dvgmu_prod_file_db`. Auth для `dev.core.fesmu.ru` использует отдельный контейнер `dvgmu_auth_prod` и volume `dvgmu_auth_prod_pgdata`; старые Auth-контейнер и данные не подключаются. В production Compose только Gateway публикуется во внешнюю сеть Traefik; Auth, MDM, Tickets, Test, Analytics, Dormitory и File принимают соединения из внутренней сети сервисов.
+- Базы `dev.core` разделены по сервисам и имеют суффикс `_prod`: `dvgmu_tickets_db_prod`, `dvgmu_test_db_prod`, `dvgmu_mdm_db_prod`, `dvgmu_auth_db_prod`, `dvgmu_dormitory_db_prod`, `dvgmu_analytics_db_prod`, `dvgmu_file_db_prod`, а также отдельные базы Control, Purchase, Facilities, Schedula и Tasks. Auth работает в контейнере `dvgmu_auth_prod` с volume `dvgmu_auth_prod_pgdata`; старые Auth-контейнер и данные не подключаются. В production Compose только Gateway публикуется во внешнюю сеть Traefik; остальные сервисы доступны через отдельную внутреннюю сеть.
 
-В production `.env` задайте `VERSION=prod`, `API_INTERNAL_PORT=4000`, `MDM_URL=http://dvgmu_prod_mdm_api:4000`, `ORIGINS=https://dev.core.fesmu.ru,https://test.core.fesmu.ru`, `AUTH_COOKIE_SECURE=true`, а также `FILE_DB_PASSWORD`, `GATEWAY_SHARED_SECRET`, `INTERNAL_SERVICE_TOKEN` и `JWT_SECRET`. Секреты должны быть уникальными и надёжными; не используйте примерные значения из `.env.example`.
+Для `dev.core` в `.env` задайте `APP_DOMAIN=dev.core.fesmu.ru`, уникальные пароли баз, `FACILITIES_DB_PASSWORD`, `SCHEDULA_DB_PASSWORD`, `TASKS_POSTGRES_PASSWORD`, `GATEWAY_SHARED_SECRET`, `INTERNAL_SERVICE_TOKEN`, `JWT_SECRET` и токены сервисов. Оставьте `AUTH_COOKIE_SECURE=true`. `make prod-up` использует Compose-проект `dvgmu-prod`, поэтому не управляет запущенным проектом `api-gateway`.
 
 
 Убедитесь, что DNS `dev.core.fesmu.ru` указывает на сервер Traefik, доступны его entrypoint `websecure` и certificate resolver `letsencrypt`, а внешняя сеть `traefik-network` уже создана. Make создаёт изолированную сеть `dvgmu-prod-backend`; Gateway подключён к обеим сетям, Auth, MDM и Tickets доступны только внутри backend-сети, а LK — через Traefik.
 
-Traefik маршрутизирует `https://dev.core.fesmu.ru/api/*` в API Gateway; запросы к корню и остальным путям хоста получает LK. Под `/api` находятся `/api/auth/*`, `/api/mdm/*`, `/api/tickets/*`, `/api/analytics/*`, `/api/dormitory/*` и `/api/file/*`. Gateway router имеет больший приоритет, чем SPA-router LK. Для production в корневом `.env` задайте `VERSION=prod`; LK использует текущий домен как базовый адрес API и добавляет `/api/...`. Для локальной разработки используйте `VERSION=dev`, тогда LK обращается к Gateway на `http://localhost:4052`. В `.env` задайте `APP_DOMAIN=dev.core.fesmu.ru`; он используется и для LK, и для API router. `MDM_URL` задаёт общий адрес MDM для сервисов-клиентов и Gateway. Адреса модулей для Gateway задаются через `AUTH_URL`, `TICKETS_URL`, `MDM_URL`, `DORMITORY_URL`, `FILE_URL`, `ANALYTICS_URL`. Эти адреса используют общие Docker DNS имена и порт `API_INTERNAL_PORT`, поэтому одинаково работают в dev и production без переменных с суффиксом `_DEV`. В dev контейнеры соединяются через сеть `dvgmu-dev`, в production — через `dvgmu-prod-backend`, используя общий `API_INTERNAL_PORT=4000`. `ORIGINS` задаёт CORS для всех сервисов: локальный `.env` содержит `http://localhost:5173,http://localhost:3000`, production `.env` — `https://dev.core.fesmu.ru,https://test.core.fesmu.ru`. `AUTH_COOKIE_SECURE` выключен в локальном `.env` и включён (`true`) на production.
+Traefik маршрутизирует `https://dev.core.fesmu.ru/api/*` в отдельный API Gateway; запросы к корню и остальным путям получает отдельный LK. `make prod-up` использует `.env`, изолированный Compose-проект `dvgmu-prod` и сеть `dvgmu-prod-backend`. У Auth и каждого сервиса собственная БД и volume с маркером окружения `prod`.
 
 Plane запускается отдельно от сервисов портала. Описание локального запуска и Traefik-варианта на `mentor.fesmu.ru` находится в `apps/panel/README.md`.
 

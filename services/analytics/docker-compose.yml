@@ -7,7 +7,7 @@ services:
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${ANALYTICS_DB_USER:-root}
       POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
-      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_prod_analytics_db}
+      POSTGRES_DB: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db_prod}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_analytics_pgdata:/var/lib/postgresql/data
@@ -37,7 +37,7 @@ services:
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${ANALYTICS_DB_USER:-root}
       DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-password}
-      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_prod_analytics_db}
+      DB_NAME: ${ANALYTICS_DB_NAME:-dvgmu_analytics_db_prod}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       REEVALUATION: ${ANALYTICS_REEVALUATION:-0}

@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_USER: ${TASKS_POSTGRES_USER:-tasks}
       POSTGRES_PASSWORD: ${TASKS_POSTGRES_PASSWORD:?set TASKS_POSTGRES_PASSWORD}
-      POSTGRES_DB: ${TASKS_POSTGRES_DB:-dvgmu_prod_tasks_db}
+      POSTGRES_DB: ${TASKS_POSTGRES_DB:-dvgmu_tasks_db_prod}
     volumes:
       - dvgmu_tasks_pgdata:/var/lib/postgresql/data
     networks:
@@ -42,7 +42,7 @@ services:
       DB_PORT: "5432"
       DB_USER: ${TASKS_POSTGRES_USER:-tasks}
       DB_PASSWORD: ${TASKS_POSTGRES_PASSWORD:?set TASKS_POSTGRES_PASSWORD}
-      DB_NAME: ${TASKS_POSTGRES_DB:-dvgmu_prod_tasks_db}
+      DB_NAME: ${TASKS_POSTGRES_DB:-dvgmu_tasks_db_prod}
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
     networks:

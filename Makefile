@@ -16,7 +16,7 @@ PURCHASE_COMPOSE := docker compose --env-file .env -f services/purchase/docker-c
 FACILITIES_COMPOSE := docker compose --env-file .env -f services/facilities/docker-compose.dev.yml
 SCHEDULA_COMPOSE := docker compose --env-file .env -f services/schedula/docker-compose.dev.yml
 TASKS_COMPOSE := docker compose --env-file .env -f services/tasks/docker-compose.dev.yml
-PROD_COMPOSE := docker compose --env-file .env
+PROD_COMPOSE := docker compose --project-name dvgmu-prod --env-file .env
 LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
@@ -33,7 +33,7 @@ help:
 	  '    make dev-reset              Удалить dev-контейнеры, данные и образы' \
 	  '' \
 	  '  Production:' \
-	  '    make prod-up                Собрать и запустить production-сервисы' \
+	  '    make prod-up                Запустить изолированный стек dev.core из .env' \
 	  '    make prod-down              Остановить production-сервисы' \
 	  '    make prod-reset             Сбросить production-БД и пересоздать сервисы' \
 	  '    make update                 Обновить Git и перезапустить production' \
@@ -111,6 +111,9 @@ dev-reset:
 	@docker network rm dvgmu-dev >/dev/null 2>&1 || true
 
 prod-up:
+	@test -f .env || (echo "Нет .env. Создай его из .env.example и заполни секреты." >&2; exit 1)
+	@grep -qx 'APP_DOMAIN=dev.core.fesmu.ru' .env || (echo "prod-up запускается только с APP_DOMAIN=dev.core.fesmu.ru; проверь .env, чтобы не перехватить api.mentor.fesmu.ru." >&2; exit 1)
+	@if grep -Eq '=(password|replace-with-)' .env; then echo "В .env остались примерные пароли или токены; замени их перед запуском." >&2; exit 1; fi
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-prod-backend >/dev/null 2>&1 || docker network create dvgmu-prod-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
@@ -155,6 +158,9 @@ prod-reset:
 	@for volume in dvgmu_prod_mdm_pgdata dvgmu_prod_tickets_pgdata dvgmu_prod_analytics_pgdata dvgmu_prod_dormitory_pgdata dvgmu_auth_prod_pgdata dvgmu_prod_file_pgdata dvgmu_prod_test_pgdata dvgmu_prod_purchase_pgdata dvgmu_prod_control_pgdata dvgmu_prod_facilities_pgdata dvgmu_prod_schedula_pgdata dvgmu_prod_tasks_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
 	@$(MAKE) prod-up
 lk-prod-up:
+	@test -f .env || (echo "Нет .env. Создай его из .env.example и заполни секреты." >&2; exit 1)
+	@grep -qx 'APP_DOMAIN=dev.core.fesmu.ru' .env || (echo "lk-prod-up запускается только с APP_DOMAIN=dev.core.fesmu.ru; проверь .env." >&2; exit 1)
+	@if grep -Eq '=(password|replace-with-)' .env; then echo "В .env остались примерные пароли или токены; замени их перед запуском." >&2; exit 1; fi
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@$(LK_PROD_COMPOSE) up -d --build
 

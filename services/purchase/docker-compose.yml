@@ -7,7 +7,7 @@ services:
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${PURCHASE_DB_USER:-root}
       POSTGRES_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
-      POSTGRES_DB: ${PURCHASE_DB_NAME:-dvgmu_prod_purchase_db}
+      POSTGRES_DB: ${PURCHASE_DB_NAME:-dvgmu_purchase_db_prod}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_purchase_pgdata:/var/lib/postgresql/data
@@ -37,7 +37,7 @@ services:
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${PURCHASE_DB_USER:-root}
       DB_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
-      DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_prod_purchase_db}
+      DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_purchase_db_prod}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
