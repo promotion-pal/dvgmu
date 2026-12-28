@@ -12,7 +12,7 @@ services:
     volumes:
       - dvgmu_tickets_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_ticket_db
     restart: unless-stopped
@@ -43,15 +43,15 @@ services:
       MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_ticket_api
           - dvgmu_prod_ticket_api
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   dvgmu_tickets_pgdata:

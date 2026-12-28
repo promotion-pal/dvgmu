@@ -9,7 +9,7 @@ services:
     volumes:
       - dvgmu_tasks_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_tasks_db
     restart: unless-stopped
@@ -46,15 +46,15 @@ services:
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_tasks_api
           - dvgmu_prod_tasks_api
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   dvgmu_tasks_pgdata:

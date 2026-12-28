@@ -12,7 +12,7 @@ services:
     volumes:
       - dvgmu_analytics_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_analytics_db
     restart: unless-stopped
@@ -42,14 +42,14 @@ services:
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       REEVALUATION: ${ANALYTICS_REEVALUATION:-0}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_analytics_api
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   dvgmu_analytics_pgdata:

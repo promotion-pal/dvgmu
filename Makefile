@@ -112,7 +112,7 @@ dev-reset:
 
 prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
-	@docker network inspect dvgmu-backend >/dev/null 2>&1 || docker network create dvgmu-backend
+	@docker network inspect dvgmu-prod-backend >/dev/null 2>&1 || docker network create dvgmu-prod-backend
 	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/facilities/docker-compose.yml up -d --build
 	@$(PROD_COMPOSE) -f services/schedula/docker-compose.yml up -d --build
@@ -151,8 +151,8 @@ prod-down:
 prod-reset:
 	@printf "Сброс удалит только новые production БД и пересоздаст сервисы. Legacy dvgmu_apps_* volumes, старый MDM bind-каталог и загруженные файлы останутся.\nВведите RESET для продолжения: "
 	@read -r confirmation; if [ "$$confirmation" != "RESET" ]; then echo "Сброс отменён."; exit 1; fi
-	@for container in dvgmu_lk dvgmu_api_gateway dvgmu_auth dvgmu_auth_db dvgmu_test_api dvgmu_test_db dvgmu_apps_api dvgmu_ticket_db dvgmu_analytics_api dvgmu_analytics_db dvgmu_dormitory_api dvgmu_dormitory_db dvgmu_file_api dvgmu_file_db dvgmu_mdm_api dvgmu_mdm_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
-	@for volume in dvgmu_mdm_fresh_pgdata dvgmu_tickets_pgdata dvgmu_analytics_pgdata dvgmu_dormitory_pgdata dvgmu_auth_pgdata dvgmu_file_pgdata dvgmu_test_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
+	@for container in dvgmu_prod_lk dvgmu_prod_api_gateway dvgmu_prod_auth_api dvgmu_prod_auth_db dvgmu_prod_test_api dvgmu_prod_test_db dvgmu_prod_ticket_api dvgmu_prod_ticket_db dvgmu_prod_analytics_api dvgmu_prod_analytics_db dvgmu_prod_dormitory_api dvgmu_prod_dormitory_db dvgmu_prod_file_api dvgmu_prod_file_db dvgmu_prod_mdm_api dvgmu_prod_mdm_db dvgmu_prod_purchase_api dvgmu_prod_purchase_db dvgmu_prod_control_api dvgmu_prod_control_db dvgmu_prod_facilities_api dvgmu_prod_facilities_db dvgmu_prod_schedula_api dvgmu_prod_schedula_db dvgmu_prod_tasks_api dvgmu_prod_tasks_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
+	@for volume in dvgmu_prod_mdm_pgdata dvgmu_prod_tickets_pgdata dvgmu_prod_analytics_pgdata dvgmu_prod_dormitory_pgdata dvgmu_prod_auth_pgdata dvgmu_prod_file_pgdata dvgmu_prod_test_pgdata dvgmu_prod_purchase_pgdata dvgmu_prod_control_pgdata dvgmu_prod_facilities_pgdata dvgmu_prod_schedula_pgdata dvgmu_prod_tasks_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
 	@$(MAKE) prod-up
 lk-prod-up:
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
@@ -162,7 +162,7 @@ lk-prod-down:
 	@$(LK_PROD_COMPOSE) down
 
 set-admin:
-	@docker exec -it dvgmu_mdm_api ./mdm-set-admin --config=config/prod.yaml
+	@docker exec -it dvgmu_prod_mdm_api ./mdm-set-admin --config=config/prod.yaml
 
 set-login:
 	@bash -c '\
@@ -171,7 +171,7 @@ set-login:
 		read -r -s -p "Пароль: " password; printf "\\n"; \
 		read -r -s -p "Повторите пароль: " password_confirmation; printf "\\n"; \
 		if [[ "$$password" != "$$password_confirmation" ]]; then echo "Пароли не совпадают." >&2; exit 1; fi; \
-		printf "%s\\n%s\\n" "$$mdm_user_id" "$$password" | docker exec -i dvgmu_auth ./auth-set-login; \
+		printf "%s\\n%s\\n" "$$mdm_user_id" "$$password" | docker exec -i dvgmu_prod_auth_api ./auth-set-login; \
 		unset password password_confirmation'
 
 set-admin-dev:

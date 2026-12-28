@@ -43,7 +43,7 @@ services:
       SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?set SCHEDULA_INTERNAL_TOKEN}
     networks:
       schedula-db: {}
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_schedula_api
     depends_on:
@@ -59,9 +59,9 @@ services:
 networks:
   schedula-db:
     internal: true
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   schedula_pgdata:

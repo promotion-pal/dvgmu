@@ -35,7 +35,7 @@ services:
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
     networks:
       facilities-db: {}
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_facilities_api
     depends_on:
@@ -51,9 +51,9 @@ services:
 networks:
   facilities-db:
     internal: true
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   facilities_pgdata:

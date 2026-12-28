@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${CONTROL_DB_NAME:-dvgmu_prod_control_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_control_db
     volumes:
@@ -39,15 +39,15 @@ services:
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
       CONTROL_ALLOWED_ORIGINS: ${ORIGINS:-${MDM_ALLOWED_ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_control_api
     restart: unless-stopped
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   control_pgdata:

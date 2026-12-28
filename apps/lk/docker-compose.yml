@@ -17,13 +17,13 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.routers.dvgmu-secure.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && !PathPrefix(`/api`)
-      - traefik.http.routers.dvgmu-secure.priority=50
-      - traefik.http.routers.dvgmu-secure.entrypoints=websecure
-      - traefik.http.routers.dvgmu-secure.tls=true
-      - traefik.http.routers.dvgmu-secure.tls.certresolver=letsencrypt
-      - traefik.http.routers.dvgmu-secure.service=dvgmu
-      - traefik.http.services.dvgmu.loadbalancer.server.port=80
+      - traefik.http.routers.dvgmu-prod-secure.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && !PathPrefix(`/api`)
+      - traefik.http.routers.dvgmu-prod-secure.priority=50
+      - traefik.http.routers.dvgmu-prod-secure.entrypoints=websecure
+      - traefik.http.routers.dvgmu-prod-secure.tls=true
+      - traefik.http.routers.dvgmu-prod-secure.tls.certresolver=letsencrypt
+      - traefik.http.routers.dvgmu-prod-secure.service=dvgmu-prod-web
+      - traefik.http.services.dvgmu-prod-web.loadbalancer.server.port=80
 
 networks:
   traefik-network:

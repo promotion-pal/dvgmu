@@ -11,7 +11,7 @@ services:
     volumes:
       - dvgmu_prod_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_test_db
     restart: unless-stopped
@@ -45,16 +45,16 @@ services:
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_test_api
           - dvgmu_prod_api
     restart: unless-stopped
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   dvgmu_prod_pgdata:

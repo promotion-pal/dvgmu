@@ -11,7 +11,7 @@ services:
     volumes:
       - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_file_db
     restart: unless-stopped
@@ -46,15 +46,15 @@ services:
     volumes:
       - ${FILE_STORAGE_HOST_PATH:-./data/files}:${FILE_STORAGE_PATH:-/data/files}
     networks:
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_file_api
     restart: unless-stopped
 
 networks:
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
 
 volumes:
   dvgmu_file_pgdata:

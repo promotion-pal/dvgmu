@@ -65,7 +65,7 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
     networks:
       auth-data: {}
-      dvgmu-backend:
+      dvgmu-prod-backend:
         aliases:
           - dvgmu_prod_auth_api
     restart: unless-stopped
@@ -77,6 +77,6 @@ volumes:
 networks:
   auth-data:
     internal: true
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend

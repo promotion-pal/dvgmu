@@ -27,21 +27,21 @@ services:
       GATEWAY_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
     networks:
       - traefik-network
-      - dvgmu-backend
+      - dvgmu-prod-backend
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.routers.dvgmu-api.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && PathPrefix(`/api`)
-      - traefik.http.routers.dvgmu-api.priority=100
-      - traefik.http.routers.dvgmu-api.entrypoints=websecure
-      - traefik.http.routers.dvgmu-api.tls=true
-      - traefik.http.routers.dvgmu-api.tls.certresolver=letsencrypt
-      - traefik.http.services.dvgmu-api.loadbalancer.server.port=${API_INTERNAL_PORT:-4000}
+      - traefik.http.routers.dvgmu-prod-api.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && PathPrefix(`/api`)
+      - traefik.http.routers.dvgmu-prod-api.priority=100
+      - traefik.http.routers.dvgmu-prod-api.entrypoints=websecure
+      - traefik.http.routers.dvgmu-prod-api.tls=true
+      - traefik.http.routers.dvgmu-prod-api.tls.certresolver=letsencrypt
+      - traefik.http.services.dvgmu-prod-api.loadbalancer.server.port=${API_INTERNAL_PORT:-4000}
     restart: unless-stopped
 
 networks:
   traefik-network:
     external: true
-  dvgmu-backend:
+  dvgmu-prod-backend:
     external: true
-    name: dvgmu-backend
+    name: dvgmu-prod-backend
