@@ -165,7 +165,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
       "deadline",
       Clock3Icon,
       p?.completionMinutes
-        ? `Срок выполнения — ${duration(p.completionMinutes)}.` + reminders
+        ? `Срок выполнения — ${duration(p.completionMinutes).replace(/\.$/, "")}.` + reminders
         : "Срок выполнения не задан." +
           (service.confidential || c.certificateJournal
             ? ""

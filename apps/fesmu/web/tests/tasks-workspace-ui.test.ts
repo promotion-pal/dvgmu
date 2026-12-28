@@ -85,3 +85,20 @@ test("the work entry checks access with and without a trailing slash", async () 
     assert.match(html, /Проверяем доступ/);
   }
 });
+
+test("service overview ends days, hours and minutes with a single period", async () => {
+  const { ServiceOverview } = await vite.ssrLoadModule("/src/page/tasks/service-overview.tsx");
+  for (const [completionMinutes, expected] of [[4320, "3 дн."], [120, "2 ч."], [75, "75 мин."]]) {
+    for (const confidential of [true, false]) {
+      const configuration = {
+        service: { name: "Услуга", confidential }, processing: { completionMinutes, warningHours: 1 },
+        routes: [], readinessWarnings: [], stageNames: [],
+      };
+      const data = { configuration, directions: [], queues: [], statuses: [] };
+      const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(ServiceOverview, { data })));
+      assert.ok(html.includes("Срок выполнения — " + expected));
+      assert.ok(!html.includes(expected + "."));
+      assert.equal(html.includes("Исполнитель получит напоминание"), !confidential);
+    }
+  }
+});
