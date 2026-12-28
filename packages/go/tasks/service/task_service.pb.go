@@ -31,6 +31,7 @@ const (
 	ApplicantAction_APPLICANT_ACTION_COLLECT     ApplicantAction = 2
 	ApplicantAction_APPLICANT_ACTION_REVIEW      ApplicantAction = 3
 	ApplicantAction_APPLICANT_ACTION_REPLY       ApplicantAction = 4
+	ApplicantAction_APPLICANT_ACTION_REPORT      ApplicantAction = 5
 )
 
 // Enum value maps for ApplicantAction.
@@ -40,12 +41,14 @@ var (
 		2: "APPLICANT_ACTION_COLLECT",
 		3: "APPLICANT_ACTION_REVIEW",
 		4: "APPLICANT_ACTION_REPLY",
+		5: "APPLICANT_ACTION_REPORT",
 	}
 	ApplicantAction_value = map[string]int32{
 		"APPLICANT_ACTION_UNSPECIFIED": 0,
 		"APPLICANT_ACTION_COLLECT":     2,
 		"APPLICANT_ACTION_REVIEW":      3,
 		"APPLICANT_ACTION_REPLY":       4,
+		"APPLICANT_ACTION_REPORT":      5,
 	}
 )
 
@@ -8445,12 +8448,13 @@ const file_tasks_service_task_service_proto_rawDesc = "" +
 	"\x10template_version\x18\x02 \x01(\x03R\x0ftemplateVersion\x124\n" +
 	"\x06fields\x18\x03 \x03(\v2\x1c.tasks.service.DocumentFieldR\x06fields\x129\n" +
 	"\bdocument\x18\x04 \x01(\v2\x1d.tasks.service.DocumentResultR\bdocument\x12\x1a\n" +
-	"\brevision\x18\x05 \x01(\x03R\brevision*\x8a\x01\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision*\xa7\x01\n" +
 	"\x0fApplicantAction\x12 \n" +
 	"\x1cAPPLICANT_ACTION_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18APPLICANT_ACTION_COLLECT\x10\x02\x12\x1b\n" +
 	"\x17APPLICANT_ACTION_REVIEW\x10\x03\x12\x1a\n" +
-	"\x16APPLICANT_ACTION_REPLY\x10\x04*\x8c\x01\n" +
+	"\x16APPLICANT_ACTION_REPLY\x10\x04\x12\x1b\n" +
+	"\x17APPLICANT_ACTION_REPORT\x10\x05*\x8c\x01\n" +
 	"\x0eQueueTaskScope\x12 \n" +
 	"\x1cQUEUE_TASK_SCOPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15QUEUE_TASK_SCOPE_OPEN\x10\x01\x12\x1f\n" +

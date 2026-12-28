@@ -62,26 +62,44 @@ type WorkspaceCounts struct {
 	Active, Completed, Assigned, Reviews, Dispatch int64
 }
 
+// Use the task's own route snapshot and latest submission, just as on the detail page.
+const currentWorkflowStage = `SELECT 1 FROM task_workflows wf
+ CROSS JOIN LATERAL jsonb_array_elements(wf.stages) stage
+ LEFT JOIN LATERAL (
+  SELECT return_reason, accepted_at FROM task_reports
+  WHERE task_id=wf.task_id AND stage_code=wf.stage_code ORDER BY id DESC LIMIT 1
+ ) report ON true
+ WHERE wf.task_id=tasks.id AND stage->>'code'=wf.stage_code
+ AND stage->>'queue_code'=tasks.queue_id AND stage->>'status_id'=tasks.status_id::text`
+
+const pendingStageReview = noPendingClarification + " AND " + noPendingResultReview + ` AND EXISTS (
+ ` + currentWorkflowStage + ` AND (stage->>'report_required' IS DISTINCT FROM 'true'
+ OR (report.return_reason='' AND report.accepted_at IS NULL)))`
+
 func (s *TaskStorage) WorkspaceCounts(ctx context.Context, actor string, include, executor, dispatch bool) (WorkspaceCounts, error) {
 	var counts WorkspaceCounts
-	if !include {
-		err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error
-		return counts, err
-	}
-	if err := s.myTasksQuery(ctx, actor).Select("count(*) FILTER (WHERE completed_at IS NULL) AS active, count(completed_at) AS completed").Scan(&counts).Error; err != nil {
-		return counts, err
+	if include {
+		if err := s.myTasksQuery(ctx, actor).Select("count(*) FILTER (WHERE completed_at IS NULL) AS active, count(completed_at) AS completed").Scan(&counts).Error; err != nil {
+			return counts, err
+		}
 	}
 	if err := s.pendingReviews(ctx, actor).Count(&counts.Reviews).Error; err != nil {
 		return counts, err
 	}
-	if dispatch {
+	if include && dispatch {
 		if err := dispatchQuery(s.db.WithContext(ctx), actor).Count(&counts.Dispatch).Error; err != nil {
 			return counts, err
 		}
 	}
 	if executor {
-		err := s.assignedTasksQuery(ctx, actor).Where("tasks.completed_at IS NULL").Count(&counts.Assigned).Error
-		return counts, err
+		var stages struct{ Assigned, Reviews int64 }
+		if err := s.assignedTasksQuery(ctx, actor).Where("tasks.completed_at IS NULL").
+			Select("count(*) AS assigned, count(*) FILTER (WHERE " + pendingStageReview + ") AS reviews").
+			Scan(&stages).Error; err != nil {
+			return counts, err
+		}
+		counts.Assigned = stages.Assigned
+		counts.Reviews += stages.Reviews
 	}
 	return counts, nil
 }

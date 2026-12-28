@@ -89,16 +89,70 @@ func TestTripReportWorkflow(t *testing.T) {
 		_, err := tasks.AssignTask(ctx, dispatcher, task.UUID, actor, version, false, "", func(context.Context, string) error { return nil })
 		must(err)
 	}
+	checkReviews := func(actor string, want uint32) {
+		t.Helper()
+		for _, include := range []bool{false, true} {
+			req := connect.NewRequest(&api.GetMyTaskAccessRequest{IncludeCounts: include})
+			authorize(req.Header(), actor)
+			response, err := controller.GetMyTaskAccess(ctx, req)
+			must(err)
+			if response.Msg.ReviewCount != want {
+				t.Errorf("review count (include=%v): got %d, want %d", include, response.Msg.ReviewCount, want)
+			}
+			if include && response.Msg.CanExecute {
+				list := connect.NewRequest(&api.ListAssignedTasksRequest{WorkGroup: "workflow"})
+				authorize(list.Header(), actor)
+				rows, err := controller.ListAssignedTasks(ctx, list)
+				must(err)
+				if len(rows.Msg.Tasks) != int(want) {
+					t.Errorf("assigned stages: got %d, want %d", len(rows.Msg.Tasks), want)
+				}
+			}
+		}
+	}
+	checkReport := func(want bool) {
+		t.Helper()
+		req := connect.NewRequest(&api.ListMyTasksRequest{Completed: new(bool), Search: task.Number, ServiceId: &serviceID})
+		authorize(req.Header(), author)
+		response, err := controller.ListMyTasks(ctx, req)
+		must(err)
+		if len(response.Msg.Tasks) != 1 || (response.Msg.Tasks[0].Action == api.ApplicantAction_APPLICANT_ACTION_REPORT) != want || get(author).CanSubmit != want {
+			t.Errorf("report submission expected=%v, got %v", want, response.Msg.Tasks)
+		}
+	}
 	if _, err := submit(author, task.Version, report); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("early upload: %v", err)
 	}
 	assign(approver, 1)
+	checkReviews(approver, 1)
+	checkReviews(outsider, 0)
+	checkReviews(dispatcher, 0)
+	checkReport(false)
 	approved, err := tasks.ExecuteWorkflowAction(ctx, approver, task.UUID, "approve", "", 2)
 	must(err)
+	checkReviews(approver, 0)
+	checkReport(true)
 	if approved.CompletedAt != nil || approved.StatusID != waiting.ID || !get(author).CanSubmit {
 		t.Fatal("approval must leave the original task open for the report")
 	}
 	assign(reviewer, approved.Version)
+	checkReviews(reviewer, 0)
+	checkReport(true)
+	other, err := tasks.Create(ctx, service.TaskRegistration{ServiceID: serviceID, FormVersion: config.Form.Version, Title: "Другая командировка", IdempotencyKey: uuid.NewString()}, author, "")
+	must(err)
+	list := connect.NewRequest(&api.ListMyTasksRequest{Completed: new(bool), PageSize: 1})
+	authorize(list.Header(), author)
+	page, err := controller.ListMyTasks(ctx, list)
+	must(err)
+	if len(page.Msg.Tasks) != 1 || page.Msg.Tasks[0].Uuid != task.UUID || page.Msg.NextCursor == nil {
+		t.Fatal("a pending report must precede newer tasks without an action")
+	}
+	list.Msg.After = page.Msg.NextCursor
+	page, err = controller.ListMyTasks(ctx, list)
+	must(err)
+	if len(page.Msg.Tasks) != 1 || page.Msg.Tasks[0].Uuid != other.UUID || page.Msg.NextCursor != nil {
+		t.Fatal("report attention cursor lost the next task")
+	}
 	version := approved.Version + 1
 	if _, err := tasks.ExecuteWorkflowAction(ctx, reviewer, task.UUID, "accept", "", version); !errors.Is(err, storage.ErrTaskReportRequired) {
 		t.Fatalf("accept without report: %v", err)
@@ -111,6 +165,8 @@ func TestTripReportWorkflow(t *testing.T) {
 	}
 	first, err := submit(author, version, report)
 	must(err)
+	checkReport(false)
+	checkReviews(reviewer, 1)
 	reports := get(reviewer).Reports
 	if len(reports) != 1 || reports[0].AuthorName == "" || reports[0].CreatedAt == nil || len(reports[0].Files) != 2 || !reports[0].Files[0].MainReport {
 		t.Fatalf("unexpected report metadata: %v", reports)
@@ -134,6 +190,8 @@ func TestTripReportWorkflow(t *testing.T) {
 	const reason = "Добавьте билеты"
 	returned, err := tasks.ExecuteWorkflowAction(ctx, reviewer, task.UUID, "return", reason, first.Msg.Version)
 	must(err)
+	checkReport(true)
+	checkReviews(reviewer, 0)
 	state := get(author)
 	if !state.CanSubmit || state.Reports[0].ReturnReason != reason || returned.CompletedAt != nil {
 		t.Fatal("return must open resubmission with the reason")
@@ -143,8 +201,11 @@ func TestTripReportWorkflow(t *testing.T) {
 	}
 	second, err := submit(author, returned.Version, &api.TaskReportUpload{Name: "report-v2.pdf", Content: report.Content})
 	must(err)
+	checkReport(false)
+	checkReviews(reviewer, 1)
 	_, err = tasks.ExecuteWorkflowAction(ctx, reviewer, task.UUID, "accept", "", second.Msg.Version)
 	must(err)
+	checkReviews(reviewer, 0)
 	details, err := store.GetMine(ctx, author, task.UUID)
 	must(err)
 	state = get(author)

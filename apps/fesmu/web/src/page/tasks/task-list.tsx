@@ -25,6 +25,7 @@ type TaskSummary = Pick<
 
 const nextStep: Partial<Record<ApplicantAction, string>> = {
   [ApplicantAction.REPLY]: "Ответить на уточнение",
+  [ApplicantAction.REPORT]: "Подать отчёт",
   [ApplicantAction.REVIEW]: "Проверить результат",
   [ApplicantAction.COLLECT]: "Узнать о выдаче",
 };
