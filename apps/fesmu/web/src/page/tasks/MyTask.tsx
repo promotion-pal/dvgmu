@@ -1,5 +1,6 @@
 import { useCertificateRequests } from "@/features/tasks/use-certificate-requests";
-import { CertificateBadge, CertificateRequest } from "./certificate-request";
+import { CertificateBadge, CertificatePickupSync, CertificateRequest } from "./certificate-request";
+import { issuedPaper } from "./certificate-pickup";
 import type { CallOptions } from "@connectrpc/connect";
 import type { GetMyTaskResponse, MyTaskHistoryEvent } from "@fesmu/contract/tasks/service/task_service_pb";
 import { ArrowLeftIcon } from "lucide-react";
@@ -83,6 +84,9 @@ function MyTaskContent({ uuid }: { uuid: string }) {
       {order && (
         <section className={dictionaryCard}>
           <CertificateRequest order={order} onIssued={mine.issued} />
+          {!task.completedAt && issuedPaper(order) && (
+            <CertificatePickupSync uuid={uuid} number={task.number} onClosed={retry} />
+          )}
         </section>
       )}
       {mine.failed && (

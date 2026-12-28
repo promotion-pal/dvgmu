@@ -40,7 +40,9 @@ export function useCertificateRequests(target?: string | null, listQuery?: strin
           timer = window.setTimeout(() => void read(remaining - 1), 2500);
         }
       } catch {
-        if (!signal.aborted) setData({ owner: user!, orders: previous ?? [], failed: true });
+        if (!signal.aborted) setData((old) => ({
+          owner: user!, orders: old && old.owner === user ? old.orders : [], failed: true,
+        }));
       }
     }
     void read(6);
@@ -55,6 +57,7 @@ export function useCertificateRequests(target?: string | null, listQuery?: strin
     loading: !current && (student || !!target),
     failed: current?.failed,
     changed,
+    synced: () => refresh((n) => n + 1),
     retry: () => reload((n) => n + 1),
     issued: (id: bigint) => {
       setData(

@@ -249,7 +249,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	if filter.WorkGroup != "" {
 		query = activeAssigned(query, filter).Select(taskSummaryColumns + ", " + workGroup + " AS work_group")
 		if filter.WorkGroup == "workflow" {
-			query = query.Where("EXISTS (SELECT 1 FROM task_workflows wf WHERE wf.task_id=tasks.id) AND " + noPendingClarification + " AND " + noPendingResultReview)
+			query = query.Where(pendingStageReview)
 		} else if filter.WorkGroup != "open" {
 			query = query.Where("("+workGroup+") = ?", filter.WorkGroup)
 		}
@@ -612,6 +612,8 @@ func listApplicantWorkspace(query *gorm.DB, filter models.TaskListFilter, after 
 	const rank = `CASE
  WHEN tasks.completed_at IS NOT NULL THEN 0
  WHEN NOT (` + noPendingClarification + `) THEN 4
+ WHEN EXISTS (` + currentWorkflowStage + ` AND stage->>'report_required' = 'true'
+   AND report.return_reason IS DISTINCT FROM '') THEN 5
  WHEN EXISTS (SELECT 1 FROM task_result_reviews r WHERE r.task_id=tasks.id AND r.waiting_status_id=tasks.status_id AND r.reviewer_uuid::text=tasks.author_id AND r.due_at > statement_timestamp()) THEN 3
  WHEN tasks.certificate_ready_at IS NOT NULL AND tasks.certificate_delivery_method='paper' THEN 2
  WHEN tasks.assignee_uuid IS NOT NULL THEN 1 ELSE 0 END`

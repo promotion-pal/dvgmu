@@ -24,6 +24,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { CommonFilterSelect } from "@/shared/components/filter";
 import { dictionaryPage, DictionaryHeading } from "./tasks/dictionary-shared";
+import { catalogCard } from "./tasks/catalog-card";
 
 type CatalogGroup = { direction: Direction; services: Service[] };
 type CatalogState =
@@ -120,18 +121,13 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
           }))
           .filter((group) => group.services.length)
       : [];
-  const query = search.trim().toLocaleLowerCase("ru");
+  const query = search.trim();
   const results = groups
     .filter(({ direction }) => !directionId || String(direction.id) === directionId)
     .map(({ direction, services }) => ({
       direction,
       services: services.filter(
-        ({ name, description, registrationOnly, certificateJournal }) =>
-          (!quick || !registrationOnly) &&
-          [name, description, certificateJournal ? "Справки" : ""]
-            .join(" ")
-            .toLocaleLowerCase("ru")
-            .includes(query),
+        (service) => (!quick || !service.registrationOnly) && catalogCard(service).matches(query),
       ),
     }))
     .filter(({ services }) => services.length > 0);
@@ -266,6 +262,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                   <h3 className="wrap-anywhere text-lg font-semibold tracking-tight">{direction.name}</h3>
                   <ul className="portal-pair mt-3">
                     {services.map((service) => {
+                      const { delivery } = catalogCard(service);
                       return (
                         <li
                           key={String(service.id)}
@@ -274,12 +271,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
                           <div className="min-w-0 flex-[1_1_12rem] space-y-1 wrap-anywhere">
                             <h4 className="font-semibold">{service.name}</h4>
                             {service.description && <p className="text-sm text-muted-foreground">{service.description}</p>}
-                            {service.certificateJournal && (
-                              <p className="text-sm text-muted-foreground">
-                                {service.paper && service.electronic ? "Бумажная или электронная справка"
-                                  : service.paper ? "Бумажная справка" : "Электронная справка"}
-                              </p>
-                            )}
+                            {delivery && <p className="text-sm text-muted-foreground">{delivery}</p>}
                             {service.completionMinutes > 0 && (
                               <p className="text-sm">
                                 Срок исполнения ·{" "}

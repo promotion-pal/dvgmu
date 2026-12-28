@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 export function TaskWorkspace() {
   const access = useTaskAccess();
   const admin = useUserProvider(s => s.hasRole(...ACCESS.ADMIN));
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/\/+$/, "");
   const links = workSections(access?.rights, admin);
   const mine = pathname === ROUTE.MY_TASKS || pathname.startsWith(ROUTE.MY_TASKS + "/");
   const entry = pathname === ROUTE.TASK_WORK;

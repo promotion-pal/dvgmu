@@ -150,13 +150,14 @@ export function searchSections(groups: ReturnType<typeof sectionGroups>, query: 
   const term = normalize(query);
   if (!term) return groups;
   const words = term.split(/\s+/);
-  const exact = (item: Section) => normalize(item.title) === term || normalize(item.action ?? "") === term;
+  const exact = (item: Section) =>
+    [item.title, item.action, ...(item.aliases ?? [])].some(label => label && normalize(label) === term);
   return groups
     .map((group) => ({
       ...group,
       items: group.items
         .filter((item) => {
-          const text = normalize([item.title, item.source, group.label, item.action].join(" "));
+          const text = normalize([item.title, item.source, group.label, item.action, ...(item.aliases ?? [])].join(" "));
           return words.every((word) => text.includes(word));
         })
         .sort((a, b) => Number(exact(b)) - Number(exact(a))),

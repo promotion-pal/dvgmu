@@ -4,7 +4,7 @@ import { RegistryRows } from "./RegistryRows";
 import { QuickAssignment } from "./QuickAssignment";
 import { TaskWorkspace } from "@fesmu/contract/tasks/service/task_service_pb";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
-import { generatePath, Link, useSearchParams } from "react-router-dom";
+import { generatePath, Link } from "react-router-dom";
 import type { CallOptions } from "@connectrpc/connect";
 import { listMyQueues, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
@@ -14,6 +14,7 @@ import { Input } from "@/shared/ui/input";
 import { dictionaryPage, dictionaryCard, selectClass } from "./dictionary-shared";
 import { readDate, readId, readTaskFilters } from "./read-task-filters";
 import { TaskFilters } from "./task-filters";
+import { useTaskSearch } from "./use-task-search";
 import { TaskTime } from "./task-time";
 import { useTaskRequest } from "./use-task-request";
 
@@ -35,7 +36,7 @@ function pageNumber(params: URLSearchParams) {
 }
 
 export function WorkspaceList({ registry = false }: { registry?: boolean }) {
-  const [params, setParams] = useSearchParams();
+  const { params, setParams, resetSearch, inputKey } = useTaskSearch();
   const queues = useTaskRequest(loadQueues, "");
   const page = pageNumber(params);
   const query = params.toString();
@@ -49,7 +50,7 @@ export function WorkspaceList({ registry = false }: { registry?: boolean }) {
   return (
     <div className={dictionaryPage + " space-y-4"}>
       <h1 className="h1">{registry ? "Все заявки" : "Распределение заявок"}</h1>
-      <form className="flex flex-wrap gap-2" onSubmit={event => {
+      <form className="flex flex-wrap gap-2" onReset={resetSearch} onSubmit={event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
         const next = new URLSearchParams(params);
@@ -61,12 +62,12 @@ export function WorkspaceList({ registry = false }: { registry?: boolean }) {
         }
         setParams(next);
       }}>
-        <Input type="search" key={params.get("q")} name="q" maxLength={200} defaultValue={params.get("q") ?? ""}
+        <Input type="search" key={inputKey("q")} name="q" maxLength={200} defaultValue={params.get("q") ?? ""}
           className="min-w-0 flex-[1_1_18rem]" placeholder="Номер, название или заявитель" aria-label="Поиск заявок" />
-        {registry && <Input type="search" key={"assignee-" + params.get("assignee")} name="assignee" maxLength={200}
+        {registry && <Input type="search" key={inputKey("assignee")} name="assignee" maxLength={200}
           className="min-w-0 flex-[1_1_12rem]" defaultValue={params.get("assignee") ?? ""} placeholder="ФИО исполнителя" aria-label="Исполнитель" />}
         <Button type="submit">Найти</Button>
-        <Button type="button" variant="outline" onClick={() => setParams({})}>Сбросить всё</Button>
+        <Button type="reset" variant="outline">Сбросить всё</Button>
       </form>
       <div className="grid items-end gap-3 @min-[42rem]/page:grid-cols-3">
         <label className="grid min-w-0 gap-1 text-sm">Очередь

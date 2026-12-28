@@ -135,6 +135,20 @@ const origin = "http://127.0.0.1:" + (Number(process.env.PORT) || 4173);
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
         if (target === "dispatch") {
+          await page.goto(origin + "/lk/tasks/dispatch?q=REQ-2");
+          const search = page.getByRole("searchbox", { name: "Поиск заявок" });
+          await search.fill("Черновик");
+          const reset = page.getByRole("button", { name: "Сбросить всё" });
+          assert.equal(await reset.evaluate(button => {
+            button.click();
+            const value = button.form.elements.namedItem("q").value;
+            history.back();
+            return value;
+          }), "");
+          await page.waitForURL(origin + "/lk/tasks/dispatch?q=REQ-2");
+          await page.waitForFunction(() => document.querySelector('input[name="q"]')?.value === "REQ-2");
+          await reset.click();
+          await page.waitForURL(origin + "/lk/tasks/dispatch");
           await page.getByText("Заявка на распределение", { exact: true }).waitFor();
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           await page.getByRole("button", { name: "Назначить", exact: true }).click();
