@@ -1,13 +1,13 @@
 services:
   dvgmu_purchase_db:
-    container_name: dvgmu_purchase_db
+    container_name: dvgmu_test_purchase_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
       POSTGRES_USER: ${PURCHASE_DB_USER:-root}
       POSTGRES_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
-      POSTGRES_DB: ${PURCHASE_DB_NAME:-dvgmu_purchase_db}
+      POSTGRES_DB: ${PURCHASE_DB_NAME:-dvgmu_test_purchase_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_purchase_pgdata:/var/lib/postgresql/data
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   dvgmu_apps_api:
-    container_name: dvgmu_purchase_api
+    container_name: dvgmu_test_purchase_api
     build:
       context: "../.."
       dockerfile: "services/purchase/Dockerfile"
@@ -37,7 +37,7 @@ services:
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${PURCHASE_DB_USER:-root}
       DB_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
-      DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_purchase_db}
+      DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_test_purchase_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       MDM_URL: ${MDM_URL:-http://dvgmu_test_mdm_api:4000}
@@ -55,4 +55,4 @@ networks:
 
 volumes:
   dvgmu_purchase_pgdata:
-    name: dvgmu_purchase_pgdata
+    name: ${PURCHASE_DB_VOLUME:-dvgmu_test_purchase_pgdata}

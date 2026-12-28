@@ -1,12 +1,12 @@
 services:
   dvgmu_mdm_db:
-    container_name: dvgmu_mdm_db
+    container_name: dvgmu_test_mdm_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
       POSTGRES_USER: ${MDM_DB_USER:-root}
       POSTGRES_PASSWORD: ${MDM_DB_PASSWORD:-password}
-      POSTGRES_DB: ${MDM_DB_NAME:-dvgmu_mdm_db}
+      POSTGRES_DB: ${MDM_DB_NAME:-dvgmu_test_mdm_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_mdm_fresh_pgdata:/var/lib/postgresql/data
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   dvgmu_mdm_api:
-    container_name: dvgmu_mdm_api
+    container_name: dvgmu_test_mdm_api
     build:
       context: ../..
       dockerfile: services/mdm/Dockerfile
@@ -35,7 +35,7 @@ services:
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${MDM_DB_USER:-root}
       DB_PASSWORD: ${MDM_DB_PASSWORD:-password}
-      DB_NAME: ${MDM_DB_NAME:-dvgmu_mdm_db}
+      DB_NAME: ${MDM_DB_NAME:-dvgmu_test_mdm_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
@@ -54,4 +54,4 @@ networks:
 
 volumes:
   dvgmu_mdm_fresh_pgdata:
-    name: dvgmu_mdm_fresh_pgdata
+    name: ${MDM_DB_VOLUME:-dvgmu_test_mdm_pgdata}

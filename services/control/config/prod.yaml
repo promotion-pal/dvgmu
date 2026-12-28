@@ -8,5 +8,5 @@ database:
   host: dvgmu_test_control_db
   port: 5432
   user: root
-  dbname: dvgmu_control_db
+  dbname: dvgmu_test_control_db
   sslmode: disable

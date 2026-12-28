@@ -2,11 +2,11 @@ services:
   dvgmu_auth_db:
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
-    container_name: dvgmu_auth_db
+    container_name: dvgmu_test_auth_db
     environment:
       POSTGRES_USER: ${AUTH_DB_USER:-root}
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
-      POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_auth_db}
+      POSTGRES_DB: ${AUTH_DB_NAME:-dvgmu_test_auth_db}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
       - dvgmu_auth_pgdata:/var/lib/postgresql/data
@@ -22,7 +22,7 @@ services:
     restart: unless-stopped
 
   dvgmu_auth:
-    container_name: dvgmu_auth
+    container_name: dvgmu_test_auth_api
     build:
       context: ../..
       dockerfile: services/auth/Dockerfile
@@ -59,7 +59,7 @@ services:
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${AUTH_DB_USER:-root}
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD}
-      DB_NAME: ${AUTH_DB_NAME:-dvgmu_auth_db}
+      DB_NAME: ${AUTH_DB_NAME:-dvgmu_test_auth_db}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
@@ -72,7 +72,7 @@ services:
 
 volumes:
   dvgmu_auth_pgdata:
-    name: dvgmu_auth_pgdata
+    name: ${AUTH_DB_VOLUME:-dvgmu_test_auth_pgdata}
 
 networks:
   auth-data:

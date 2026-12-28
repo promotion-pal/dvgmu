@@ -10,7 +10,7 @@ database:
   port: 5432
   user: root
   password: ""
-  dbname: dvgmu_test_db
+  dbname: dvgmu_test_test_db
   sslmode: disable
 mdm:
   url: http://dvgmu_test_mdm_api:4000
