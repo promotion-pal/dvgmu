@@ -7,7 +7,7 @@ import { PurchaseService } from "@fesmu/contract/fesmu/service/v3/purchase.servi
 import { RoomPurpose } from "@fesmu/contract/facilities/service/room.service_pb";
 import { TaskSlaState } from "@fesmu/contract/tasks/entity/task_pb";
 import { ChangeStatus } from "@fesmu/contract/schedula/enum/schedule.enum_pb";
-import { certificateClient } from "@/features/certificate/certificate.fn";
+import { certificateClient, certificateStatus } from "@/features/certificate/certificate.fn";
 import { libraryApi } from "@/features/library/library.api";
 import { taskClient } from "@/features/tasks/api";
 import { connectTransport } from "@/shared/config/api";
@@ -77,14 +77,15 @@ async function studentTests(signal: AbortSignal): Promise<Update | undefined> {
   return summary("Нет открытых или предстоящих тестов");
 }
 
-async function task(assigned: boolean, signal: AbortSignal): Promise<Update | undefined> {
-  const load = assigned ? taskClient.listAssignedTasks : taskClient.listMyTasks;
-  const { tasks } = await load({ pageSize: 20 }, { signal });
+async function task(assigned: boolean, signal: AbortSignal): Promise<Update> {
+  const { tasks } = assigned
+    ? await taskClient.listAssignedTasks({ pageSize: 20, workGroup: "open" }, { signal })
+    : await taskClient.listMyTasks({ pageSize: 20, completed: false }, { signal });
   const overdue = tasks.find(t => t.sla?.state === TaskSlaState.OVERDUE);
   const active = tasks.filter(t => t.sla?.state === TaskSlaState.IN_TIME && t.sla.dueAt);
   active.sort((a, b) => Number(a.sla?.dueAt?.seconds) - Number(b.sla?.dueAt?.seconds));
   const item = overdue ?? active[0] ?? tasks[0];
-  if (!item) return summary(assigned ? "Нет назначенных заявок" : "У вас пока нет заявок");
+  if (!item) return summary(assigned ? "Нет назначенных заявок" : "Нет активных заявок");
   const due = item.sla?.dueAt;
   return {
     title: item.title,
@@ -92,6 +93,37 @@ async function task(assigned: boolean, signal: AbortSignal): Promise<Update | un
     to: generatePath(assigned ? ROUTE.ASSIGNED_TASK : ROUTE.MY_TASK, { uuid: item.uuid }),
     urgent: !!overdue,
   };
+}
+
+async function certificate(signal: AbortSignal): Promise<Update> {
+  const { orders } = await certificateClient.certificateMyFetch({}, { signal });
+  const entries = ENV.LOCAL_TASKS ? orders.filter(o => !o.taskNumber) : orders;
+  const ready = entries.find(o => o.status === CertificateOrderStatus.READY && o.deliveryMethod === "paper");
+  const order = ready ?? entries.find(o => o.status === CertificateOrderStatus.READY)
+    ?? entries.find(o => o.status === CertificateOrderStatus.ORDERED);
+  if (!order) return summary("Нет активных заказов", "Заказать справку");
+  return {
+    title: ready ? "Справка готова" : "Заявка на справку",
+    to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS + "?certificate=" + order.id : ROUTE.MY.CERTIFICATE,
+    detail: certificateStatus(order).hint,
+    urgent: !!ready,
+  };
+}
+
+async function studentRequests(signal: AbortSignal): Promise<Update> {
+  const [mine, order] = await Promise.allSettled([task(false, signal), certificate(signal)]);
+  if (mine.status === "rejected") {
+    if (order.status === "fulfilled" && !order.value.summaryOnly) return order.value;
+    throw mine.reason;
+  }
+  if (order.status === "rejected") {
+    if (!mine.value.summaryOnly) return mine.value;
+    throw order.reason;
+  }
+  if (order.value.summaryOnly) return mine.value;
+  if (mine.value.summaryOnly) return order.value;
+  const [main, extra] = order.value.urgent ? [order.value, mine.value] : [mine.value, order.value];
+  return { ...main, links: [{ title: extra.title, detail: extra.detail, to: extra.to ?? ROUTE.MY_TASKS }] };
 }
 
 const campusClock = new Intl.DateTimeFormat("ru-RU", {
@@ -132,7 +164,9 @@ async function halls(reviewer: boolean, signal: AbortSignal): Promise<Update> {
   };
 }
 
-export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<string, Loader> {
+export function updateLoaders(signal: AbortSignal, { reviewHalls, student, canExecute }: {
+  reviewHalls: boolean; student?: boolean; canExecute?: boolean;
+}): Map<string, Loader> {
   let progress: ReturnType<typeof libraryApi.progress> | undefined;
   async function reading(kind: "item" | "manual"): Promise<Update> {
     progress ??= libraryApi.progress(undefined, undefined, signal).catch(() => []);
@@ -156,7 +190,6 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
     return { title: heading, detail: "", links };
   }
   const loaders = new Map<string, Loader>([
-    [ROUTE.ASSIGNED_TASKS, () => task(true, signal)],
     [ROUTE.TASK_REVIEW, async () => {
       const { reviews } = await taskClient.listTaskResultReviews({ pageSize: 1 }, { signal });
       const first = reviews[0];
@@ -167,21 +200,8 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
       return summary("Нет результатов на проверке");
     }],
     [ROUTE.EXAM_TEST, () => studentTests(signal)],
-    [ROUTE.MY.CERTIFICATE, async () => {
-      const { orders } = await certificateClient.certificateMyFetch({}, { signal });
-      const ready = orders.find(o => o.status === CertificateOrderStatus.READY);
-      if (ready) return {
-        title: "Справка готова",
-        to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+ready.id : ROUTE.MY.CERTIFICATE,
-        detail: ready.deliveryMethod === "electronic" ? "Электронная справка подготовлена" : "Заберите в деканате",
-        urgent: true,
-      };
-      const order = orders.find(o => o.status === CertificateOrderStatus.ORDERED);
-      if (order) return { title: "Заявка на справку", to: ENV.LOCAL_TASKS ? ROUTE.MY_TASKS+"?certificate="+order.id : ROUTE.MY.CERTIFICATE, detail: "Деканат готовит справку" };
-      return summary("Нет активных заказов", "Заказать справку");
-    }],
     [ROUTE.SCHEDULA_PLANNER, () => planner(signal)],
-    [ROUTE.MY_TASKS, () => task(false, signal)],
+    [ROUTE.MY_TASKS, () => student ? studentRequests(signal) : task(false, signal)],
     [ROUTE.ADMIN.CERTIFICATES, async () => {
       const { orders } = await certificateClient.certificateFetch({ status: CertificateOrderStatus.ORDERED }, { signal });
       if (orders.length) return { title: "Подготовьте справки", detail: "Новых заказов — " + orders.length };
@@ -220,6 +240,8 @@ export function updateLoaders(signal: AbortSignal, reviewHalls: boolean): Map<st
     [ROUTE.LIBRARY.MANUALS, () => reading("manual")],
     [ROUTE.LIBRARY.CATALOG, () => reading("item")],
   ]);
+  if (student && !ENV.LOCAL_TASKS) loaders.set(ROUTE.MY.CERTIFICATE, () => certificate(signal));
+  if (canExecute) loaders.set(ROUTE.TASK_WORK, () => task(true, signal));
   const rooms = loaders.get(ROUTE.FACILITIES);
   if (rooms) loaders.set(ROUTE.USER.INFRASTRUCTURE, rooms);
   return loaders;
