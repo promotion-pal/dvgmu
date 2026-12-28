@@ -26,7 +26,7 @@ func NewQueueController(service *service.QueueService, viewer *access.ApplicantR
 }
 
 func (c *QueueController) CreateQueue(ctx context.Context, req *connect.Request[api.CreateQueueRequest]) (*connect.Response[api.CreateQueueResponse], error) {
-	queue, err := c.service.Create(ctx, req.Msg.Code, req.Msg.Name)
+	queue, err := c.service.Create(ctx, req.Msg.Code, req.Msg.Name, req.Msg.DirectionId)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
@@ -65,7 +65,7 @@ func (c *QueueController) ListMyQueues(ctx context.Context, req *connect.Request
 }
 
 func (c *QueueController) UpdateQueue(ctx context.Context, req *connect.Request[api.UpdateQueueRequest]) (*connect.Response[api.UpdateQueueResponse], error) {
-	queue, err := c.service.Update(ctx, req.Msg.Code, req.Msg.Name, req.Msg.Active)
+	queue, err := c.service.Update(ctx, req.Msg.Code, req.Msg.Name, req.Msg.Active, req.Msg.DirectionId)
 	if err != nil {
 		return nil, c.rpcError(err)
 	}
@@ -73,7 +73,11 @@ func (c *QueueController) UpdateQueue(ctx context.Context, req *connect.Request[
 }
 
 func queueMessage(queue models.Queue) *entity.Queue {
-	return &entity.Queue{Code: queue.Code, Name: queue.Name, Active: &queue.Active}
+	var owner int64
+	if queue.DirectionID != nil {
+		owner = *queue.DirectionID
+	}
+	return &entity.Queue{DirectionId: owner, Code: queue.Code, Name: queue.Name, Active: &queue.Active}
 }
 
 func queueMessages(queues []models.Queue) []*entity.Queue {
@@ -90,7 +94,7 @@ func (c *QueueController) rpcError(err error) error {
 		return connect.NewError(connect.CodePermissionDenied, err)
 	case errors.Is(err, service.ErrInvalidQueue):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, storage.ErrReviewQueueInactive):
+	case errors.Is(err, storage.ErrReviewQueueInactive), errors.Is(err, storage.ErrQueueDirection):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("queue not found"))

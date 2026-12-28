@@ -58,11 +58,11 @@ func (c *ServiceSettingsController) UpdateServiceSettings(ctx context.Context, r
 
 func (c *ServiceSettingsController) rpcError(err error) error {
 	switch {
-	case errors.Is(err, service.ErrInvalidServiceSettings), errors.Is(err, service.ErrInvalidStartTransition), errors.Is(err, service.ErrInvalidCompleteTransition):
+	case errors.Is(err, storage.ErrJournalOptions), errors.Is(err, storage.ErrJournalSettings), errors.Is(err, service.ErrInvalidServiceSettings), errors.Is(err, service.ErrInvalidStartTransition), errors.Is(err, service.ErrInvalidCompleteTransition):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("service not found"))
-	case errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
+	case errors.Is(err, storage.ErrDisputeReturnPath), errors.Is(err, storage.ErrResultDisputeUnavailable), errors.Is(err, storage.ErrResultReviewUnavailable), errors.Is(err, storage.ErrInitialStatusUnavailable), errors.Is(err, storage.ErrDefaultPriorityUnavailable), errors.Is(err, storage.ErrStartStatusesUnavailable), errors.Is(err, storage.ErrCompleteStatusesUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err

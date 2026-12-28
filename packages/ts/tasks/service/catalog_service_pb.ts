@@ -8,9 +8,9 @@ import type { Service } from "../entity/service_pb";
 import { file_tasks_entity_service } from "../entity/service_pb";
 import type { ServiceFormSchema } from "../entity/service_form_pb";
 import { file_tasks_entity_service_form } from "../entity/service_form_pb";
-import type { ServiceRouteRule } from "./service_routes_service_pb";
+import type { ServiceRouteRule, WorkflowStage } from "./service_routes_service_pb";
 import { file_tasks_service_service_routes_service } from "./service_routes_service_pb";
-import type { ServiceRoom, ServiceSettings } from "./service_settings_service_pb";
+import type { CompleteTaskTransition, GetServiceRoomsResponse, ServiceRoom, ServiceSettings, StartTaskTransition } from "./service_settings_service_pb";
 import { file_tasks_service_service_settings_service } from "./service_settings_service_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/service/catalog_service.proto.
  */
 export const file_tasks_service_catalog_service: GenFile = /*@__PURE__*/
-  fileDesc("CiN0YXNrcy9zZXJ2aWNlL2NhdGFsb2dfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSJxChRDcmVhdGVTZXJ2aWNlUmVxdWVzdBIUCgxkaXJlY3Rpb25faWQYASABKAMSDAoEY29kZRgCIAEoCRIMCgRuYW1lGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhIKCnNvcnRfb3JkZXIYBSABKAUiPwoVQ3JlYXRlU2VydmljZVJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZSIfChFHZXRTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAyI8ChJHZXRTZXJ2aWNlUmVzcG9uc2USJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlImYKE0xpc3RTZXJ2aWNlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhAKCGFmdGVyX2lkGAIgASgDEhkKDGRpcmVjdGlvbl9pZBgDIAEoA0gAiAEBQg8KDV9kaXJlY3Rpb25faWQiVgoUTGlzdFNlcnZpY2VzUmVzcG9uc2USJwoIc2VydmljZXMYASADKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIvgBChRVcGRhdGVTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAxIZCgxkaXJlY3Rpb25faWQYAiABKANIAIgBARIRCgRjb2RlGAMgASgJSAGIAQESEQoEbmFtZRgEIAEoCUgCiAEBEhgKC2Rlc2NyaXB0aW9uGAUgASgJSAOIAQESFwoKc29ydF9vcmRlchgGIAEoBUgEiAEBEhMKBmFjdGl2ZRgHIAEoCEgFiAEBQg8KDV9kaXJlY3Rpb25faWRCBwoFX2NvZGVCBwoFX25hbWVCDgoMX2Rlc2NyaXB0aW9uQg0KC19zb3J0X29yZGVyQgkKB19hY3RpdmUiPwoVVXBkYXRlU2VydmljZVJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZSIiChREZWxldGVTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAyI/ChVEZWxldGVTZXJ2aWNlUmVzcG9uc2USJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlIjQKHkdldFNlcnZpY2VDb25maWd1cmF0aW9uUmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDIuwBCh9HZXRTZXJ2aWNlQ29uZmlndXJhdGlvblJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRItCgRmb3JtGAIgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hEjAKCHNldHRpbmdzGAMgASgLMh4udGFza3Muc2VydmljZS5TZXJ2aWNlU2V0dGluZ3MSLwoGcm91dGVzGAQgAygLMh8udGFza3Muc2VydmljZS5TZXJ2aWNlUm91dGVSdWxlEg8KB3ZlcnNpb24YBSABKAki9QEKH1NhdmVTZXJ2aWNlQ29uZmlndXJhdGlvblJlcXVlc3QSJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlEi0KBGZvcm0YAiABKAsyHy50YXNrcy5lbnRpdHkuU2VydmljZUZvcm1TY2hlbWESMAoIc2V0dGluZ3MYAyABKAsyHi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VTZXR0aW5ncxIvCgZyb3V0ZXMYBCADKAsyHy50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb3V0ZVJ1bGUSGAoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoCSI2CiBTYXZlU2VydmljZUNvbmZpZ3VyYXRpb25SZXNwb25zZRISCgpzZXJ2aWNlX2lkGAEgASgDIlIKGkxpc3RSZXF1ZXN0U2VydmljZXNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRIQCghhZnRlcl9pZBgCIAEoAxIPCgdyb29tX2lkGAMgASgJIocBChtMaXN0UmVxdWVzdFNlcnZpY2VzUmVzcG9uc2USJwoIc2VydmljZXMYASADKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRIVCg1uZXh0X2FmdGVyX2lkGAIgASgDEigKBHJvb20YAyABKAsyGi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb29tMrUGCg5DYXRhbG9nU2VydmljZRJaCg1DcmVhdGVTZXJ2aWNlEiMudGFza3Muc2VydmljZS5DcmVhdGVTZXJ2aWNlUmVxdWVzdBokLnRhc2tzLnNlcnZpY2UuQ3JlYXRlU2VydmljZVJlc3BvbnNlElEKCkdldFNlcnZpY2USIC50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VSZXF1ZXN0GiEudGFza3Muc2VydmljZS5HZXRTZXJ2aWNlUmVzcG9uc2USVwoMTGlzdFNlcnZpY2VzEiIudGFza3Muc2VydmljZS5MaXN0U2VydmljZXNSZXF1ZXN0GiMudGFza3Muc2VydmljZS5MaXN0U2VydmljZXNSZXNwb25zZRJsChNMaXN0UmVxdWVzdFNlcnZpY2VzEikudGFza3Muc2VydmljZS5MaXN0UmVxdWVzdFNlcnZpY2VzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuTGlzdFJlcXVlc3RTZXJ2aWNlc1Jlc3BvbnNlEloKDVVwZGF0ZVNlcnZpY2USIy50YXNrcy5zZXJ2aWNlLlVwZGF0ZVNlcnZpY2VSZXF1ZXN0GiQudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlUmVzcG9uc2USWgoNRGVsZXRlU2VydmljZRIjLnRhc2tzLnNlcnZpY2UuRGVsZXRlU2VydmljZVJlcXVlc3QaJC50YXNrcy5zZXJ2aWNlLkRlbGV0ZVNlcnZpY2VSZXNwb25zZRJ4ChdHZXRTZXJ2aWNlQ29uZmlndXJhdGlvbhItLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZUNvbmZpZ3VyYXRpb25SZXF1ZXN0Gi4udGFza3Muc2VydmljZS5HZXRTZXJ2aWNlQ29uZmlndXJhdGlvblJlc3BvbnNlEnsKGFNhdmVTZXJ2aWNlQ29uZmlndXJhdGlvbhIuLnRhc2tzLnNlcnZpY2UuU2F2ZVNlcnZpY2VDb25maWd1cmF0aW9uUmVxdWVzdBovLnRhc2tzLnNlcnZpY2UuU2F2ZVNlcnZpY2VDb25maWd1cmF0aW9uUmVzcG9uc2VCmwEKEWNvbS50YXNrcy5zZXJ2aWNlQhNDYXRhbG9nU2VydmljZVByb3RvUAFaHGZlc211L2NvbnRyYWN0L3Rhc2tzL3NlcnZpY2WiAgNUU1iqAg1UYXNrcy5TZXJ2aWNlygINVGFza3NcU2VydmljZeICGVRhc2tzXFNlcnZpY2VcR1BCTWV0YWRhdGHqAg5UYXNrczo6U2VydmljZWIGcHJvdG8z", [file_tasks_entity_service, file_tasks_entity_service_form, file_tasks_service_service_routes_service, file_tasks_service_service_settings_service]);
+  fileDesc("CiN0YXNrcy9zZXJ2aWNlL2NhdGFsb2dfc2VydmljZS5wcm90bxINdGFza3Muc2VydmljZSJxChRDcmVhdGVTZXJ2aWNlUmVxdWVzdBIUCgxkaXJlY3Rpb25faWQYASABKAMSDAoEY29kZRgCIAEoCRIMCgRuYW1lGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhIKCnNvcnRfb3JkZXIYBSABKAUiPwoVQ3JlYXRlU2VydmljZVJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZSIfChFHZXRTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAyI8ChJHZXRTZXJ2aWNlUmVzcG9uc2USJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlImYKE0xpc3RTZXJ2aWNlc1JlcXVlc3QSEQoJcGFnZV9zaXplGAEgASgFEhAKCGFmdGVyX2lkGAIgASgDEhkKDGRpcmVjdGlvbl9pZBgDIAEoA0gAiAEBQg8KDV9kaXJlY3Rpb25faWQiVgoUTGlzdFNlcnZpY2VzUmVzcG9uc2USJwoIc2VydmljZXMYASADKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRIVCg1uZXh0X2FmdGVyX2lkGAIgASgDIvgBChRVcGRhdGVTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAxIZCgxkaXJlY3Rpb25faWQYAiABKANIAIgBARIRCgRjb2RlGAMgASgJSAGIAQESEQoEbmFtZRgEIAEoCUgCiAEBEhgKC2Rlc2NyaXB0aW9uGAUgASgJSAOIAQESFwoKc29ydF9vcmRlchgGIAEoBUgEiAEBEhMKBmFjdGl2ZRgHIAEoCEgFiAEBQg8KDV9kaXJlY3Rpb25faWRCBwoFX2NvZGVCBwoFX25hbWVCDgoMX2Rlc2NyaXB0aW9uQg0KC19zb3J0X29yZGVyQgkKB19hY3RpdmUiPwoVVXBkYXRlU2VydmljZVJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZSIiChREZWxldGVTZXJ2aWNlUmVxdWVzdBIKCgJpZBgBIAEoAyI/ChVEZWxldGVTZXJ2aWNlUmVzcG9uc2USJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlIjQKHkdldFNlcnZpY2VDb25maWd1cmF0aW9uUmVxdWVzdBISCgpzZXJ2aWNlX2lkGAEgASgDIrUECh9HZXRTZXJ2aWNlQ29uZmlndXJhdGlvblJlc3BvbnNlEiYKB3NlcnZpY2UYASABKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRItCgRmb3JtGAIgASgLMh8udGFza3MuZW50aXR5LlNlcnZpY2VGb3JtU2NoZW1hEjAKCHNldHRpbmdzGAMgASgLMh4udGFza3Muc2VydmljZS5TZXJ2aWNlU2V0dGluZ3MSLwoGcm91dGVzGAQgAygLMh8udGFza3Muc2VydmljZS5TZXJ2aWNlUm91dGVSdWxlEg8KB3ZlcnNpb24YBSABKAkSGgoScmVhZGluZXNzX3dhcm5pbmdzGAYgAygJEhMKC3N0YWdlX25hbWVzGAcgAygJEjQKCnByb2Nlc3NpbmcYCCABKAsyIC50YXNrcy5zZXJ2aWNlLlNlcnZpY2VQcm9jZXNzaW5nEhYKDmV4ZWN1dG9yX2NvdW50GAkgASgFEhQKDHBkZl90ZW1wbGF0ZRgKIAEoCRIWCg5yZXZpZXdfZW5hYmxlZBgLIAEoCBIbChNjZXJ0aWZpY2F0ZV9qb3VybmFsGAwgASgIEjsKC3Jvb21fcG9saWN5GA0gASgLMiYudGFza3Muc2VydmljZS5HZXRTZXJ2aWNlUm9vbXNSZXNwb25zZRJAChVwdWJsaXNoZWRfY2VydGlmaWNhdGUYDiABKAsyIS50YXNrcy5zZXJ2aWNlLkluaXRpYWxQZGZUZW1wbGF0ZSLKAQoRU2VydmljZVByb2Nlc3NpbmcSMQoFc3RhcnQYASABKAsyIi50YXNrcy5zZXJ2aWNlLlN0YXJ0VGFza1RyYW5zaXRpb24SNwoIY29tcGxldGUYAiABKAsyJS50YXNrcy5zZXJ2aWNlLkNvbXBsZXRlVGFza1RyYW5zaXRpb24SGgoSY29tcGxldGlvbl9taW51dGVzGAMgASgFEhUKDXdhcm5pbmdfaG91cnMYBCABKAUSFgoObm90aWZ5X292ZXJkdWUYBSABKAgiogMKH1NhdmVTZXJ2aWNlQ29uZmlndXJhdGlvblJlcXVlc3QSJgoHc2VydmljZRgBIAEoCzIVLnRhc2tzLmVudGl0eS5TZXJ2aWNlEi0KBGZvcm0YAiABKAsyHy50YXNrcy5lbnRpdHkuU2VydmljZUZvcm1TY2hlbWESMAoIc2V0dGluZ3MYAyABKAsyHi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VTZXR0aW5ncxIvCgZyb3V0ZXMYBCADKAsyHy50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb3V0ZVJ1bGUSGAoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoCRI0Cgpwcm9jZXNzaW5nGAYgASgLMiAudGFza3Muc2VydmljZS5TZXJ2aWNlUHJvY2Vzc2luZxI0Cg5pbml0aWFsX3N0YWdlcxgHIAMoCzIcLnRhc2tzLnNlcnZpY2UuV29ya2Zsb3dTdGFnZRI/ChRpbml0aWFsX3BkZl90ZW1wbGF0ZRgIIAEoCzIhLnRhc2tzLnNlcnZpY2UuSW5pdGlhbFBkZlRlbXBsYXRlImgKEkluaXRpYWxQZGZUZW1wbGF0ZRIcChRwdWJsaXNoZWRfdmVyc2lvbl9pZBgEIAEoAxIKCgJpZBgBIAEoAxIQCghyZXZpc2lvbhgCIAEoA0oECAMQBFIQY2VydGlmaWNhdGVfdHlwZSI2CiBTYXZlU2VydmljZUNvbmZpZ3VyYXRpb25SZXNwb25zZRISCgpzZXJ2aWNlX2lkGAEgASgDIlIKGkxpc3RSZXF1ZXN0U2VydmljZXNSZXF1ZXN0EhEKCXBhZ2Vfc2l6ZRgBIAEoBRIQCghhZnRlcl9pZBgCIAEoAxIPCgdyb29tX2lkGAMgASgJIocBChtMaXN0UmVxdWVzdFNlcnZpY2VzUmVzcG9uc2USJwoIc2VydmljZXMYASADKAsyFS50YXNrcy5lbnRpdHkuU2VydmljZRIVCg1uZXh0X2FmdGVyX2lkGAIgASgDEigKBHJvb20YAyABKAsyGi50YXNrcy5zZXJ2aWNlLlNlcnZpY2VSb29tMrUGCg5DYXRhbG9nU2VydmljZRJaCg1DcmVhdGVTZXJ2aWNlEiMudGFza3Muc2VydmljZS5DcmVhdGVTZXJ2aWNlUmVxdWVzdBokLnRhc2tzLnNlcnZpY2UuQ3JlYXRlU2VydmljZVJlc3BvbnNlElEKCkdldFNlcnZpY2USIC50YXNrcy5zZXJ2aWNlLkdldFNlcnZpY2VSZXF1ZXN0GiEudGFza3Muc2VydmljZS5HZXRTZXJ2aWNlUmVzcG9uc2USVwoMTGlzdFNlcnZpY2VzEiIudGFza3Muc2VydmljZS5MaXN0U2VydmljZXNSZXF1ZXN0GiMudGFza3Muc2VydmljZS5MaXN0U2VydmljZXNSZXNwb25zZRJsChNMaXN0UmVxdWVzdFNlcnZpY2VzEikudGFza3Muc2VydmljZS5MaXN0UmVxdWVzdFNlcnZpY2VzUmVxdWVzdBoqLnRhc2tzLnNlcnZpY2UuTGlzdFJlcXVlc3RTZXJ2aWNlc1Jlc3BvbnNlEloKDVVwZGF0ZVNlcnZpY2USIy50YXNrcy5zZXJ2aWNlLlVwZGF0ZVNlcnZpY2VSZXF1ZXN0GiQudGFza3Muc2VydmljZS5VcGRhdGVTZXJ2aWNlUmVzcG9uc2USWgoNRGVsZXRlU2VydmljZRIjLnRhc2tzLnNlcnZpY2UuRGVsZXRlU2VydmljZVJlcXVlc3QaJC50YXNrcy5zZXJ2aWNlLkRlbGV0ZVNlcnZpY2VSZXNwb25zZRJ4ChdHZXRTZXJ2aWNlQ29uZmlndXJhdGlvbhItLnRhc2tzLnNlcnZpY2UuR2V0U2VydmljZUNvbmZpZ3VyYXRpb25SZXF1ZXN0Gi4udGFza3Muc2VydmljZS5HZXRTZXJ2aWNlQ29uZmlndXJhdGlvblJlc3BvbnNlEnsKGFNhdmVTZXJ2aWNlQ29uZmlndXJhdGlvbhIuLnRhc2tzLnNlcnZpY2UuU2F2ZVNlcnZpY2VDb25maWd1cmF0aW9uUmVxdWVzdBovLnRhc2tzLnNlcnZpY2UuU2F2ZVNlcnZpY2VDb25maWd1cmF0aW9uUmVzcG9uc2VCmwEKEWNvbS50YXNrcy5zZXJ2aWNlQhNDYXRhbG9nU2VydmljZVByb3RvUAFaHGZlc211L2NvbnRyYWN0L3Rhc2tzL3NlcnZpY2WiAgNUU1iqAg1UYXNrcy5TZXJ2aWNlygINVGFza3NcU2VydmljZeICGVRhc2tzXFNlcnZpY2VcR1BCTWV0YWRhdGHqAg5UYXNrczo6U2VydmljZWIGcHJvdG8z", [file_tasks_entity_service, file_tasks_entity_service_form, file_tasks_service_service_routes_service, file_tasks_service_service_settings_service]);
 
 /**
  * @generated from message tasks.service.CreateServiceRequest
@@ -300,6 +300,51 @@ export type GetServiceConfigurationResponse = Message<"tasks.service.GetServiceC
    * @generated from field: string version = 5;
    */
   version: string;
+
+  /**
+   * @generated from field: repeated string readiness_warnings = 6;
+   */
+  readinessWarnings: string[];
+
+  /**
+   * @generated from field: repeated string stage_names = 7;
+   */
+  stageNames: string[];
+
+  /**
+   * @generated from field: tasks.service.ServiceProcessing processing = 8;
+   */
+  processing?: ServiceProcessing | undefined;
+
+  /**
+   * @generated from field: int32 executor_count = 9;
+   */
+  executorCount: number;
+
+  /**
+   * @generated from field: string pdf_template = 10;
+   */
+  pdfTemplate: string;
+
+  /**
+   * @generated from field: bool review_enabled = 11;
+   */
+  reviewEnabled: boolean;
+
+  /**
+   * @generated from field: bool certificate_journal = 12;
+   */
+  certificateJournal: boolean;
+
+  /**
+   * @generated from field: tasks.service.GetServiceRoomsResponse room_policy = 13;
+   */
+  roomPolicy?: GetServiceRoomsResponse | undefined;
+
+  /**
+   * @generated from field: tasks.service.InitialPdfTemplate published_certificate = 14;
+   */
+  publishedCertificate?: InitialPdfTemplate | undefined;
 };
 
 /**
@@ -308,6 +353,45 @@ export type GetServiceConfigurationResponse = Message<"tasks.service.GetServiceC
  */
 export const GetServiceConfigurationResponseSchema: GenMessage<GetServiceConfigurationResponse> = /*@__PURE__*/
   messageDesc(file_tasks_service_catalog_service, 11);
+
+/**
+ * @generated from message tasks.service.ServiceProcessing
+ */
+export type ServiceProcessing = Message<"tasks.service.ServiceProcessing"> & {
+  /**
+   * @generated from field: tasks.service.StartTaskTransition start = 1;
+   */
+  start?: StartTaskTransition | undefined;
+
+  /**
+   * @generated from field: tasks.service.CompleteTaskTransition complete = 2;
+   */
+  complete?: CompleteTaskTransition | undefined;
+
+  /**
+   * @generated from field: int32 completion_minutes = 3;
+   */
+  completionMinutes: number;
+
+  /**
+   * -1 inherits the portal settings.
+   *
+   * @generated from field: int32 warning_hours = 4;
+   */
+  warningHours: number;
+
+  /**
+   * @generated from field: bool notify_overdue = 5;
+   */
+  notifyOverdue: boolean;
+};
+
+/**
+ * Describes the message tasks.service.ServiceProcessing.
+ * Use `create(ServiceProcessingSchema)` to create a new message.
+ */
+export const ServiceProcessingSchema: GenMessage<ServiceProcessing> = /*@__PURE__*/
+  messageDesc(file_tasks_service_catalog_service, 12);
 
 /**
  * @generated from message tasks.service.SaveServiceConfigurationRequest
@@ -341,6 +425,27 @@ export type SaveServiceConfigurationRequest = Message<"tasks.service.SaveService
    * @generated from field: string expected_version = 5;
    */
   expectedVersion: string;
+
+  /**
+   * When present, save these settings atomically with the service.
+   *
+   * @generated from field: tasks.service.ServiceProcessing processing = 6;
+   */
+  processing?: ServiceProcessing | undefined;
+
+  /**
+   * Only for creation. Existing workflows have their own optimistic version.
+   *
+   * @generated from field: repeated tasks.service.WorkflowStage initial_stages = 7;
+   */
+  initialStages: WorkflowStage[];
+
+  /**
+   * Link a draft or connect a published certificate without publishing draft edits.
+   *
+   * @generated from field: tasks.service.InitialPdfTemplate initial_pdf_template = 8;
+   */
+  initialPdfTemplate?: InitialPdfTemplate | undefined;
 };
 
 /**
@@ -348,7 +453,34 @@ export type SaveServiceConfigurationRequest = Message<"tasks.service.SaveService
  * Use `create(SaveServiceConfigurationRequestSchema)` to create a new message.
  */
 export const SaveServiceConfigurationRequestSchema: GenMessage<SaveServiceConfigurationRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_catalog_service, 12);
+  messageDesc(file_tasks_service_catalog_service, 13);
+
+/**
+ * @generated from message tasks.service.InitialPdfTemplate
+ */
+export type InitialPdfTemplate = Message<"tasks.service.InitialPdfTemplate"> & {
+  /**
+   * @generated from field: int64 published_version_id = 4;
+   */
+  publishedVersionId: bigint;
+
+  /**
+   * @generated from field: int64 id = 1;
+   */
+  id: bigint;
+
+  /**
+   * @generated from field: int64 revision = 2;
+   */
+  revision: bigint;
+};
+
+/**
+ * Describes the message tasks.service.InitialPdfTemplate.
+ * Use `create(InitialPdfTemplateSchema)` to create a new message.
+ */
+export const InitialPdfTemplateSchema: GenMessage<InitialPdfTemplate> = /*@__PURE__*/
+  messageDesc(file_tasks_service_catalog_service, 14);
 
 /**
  * @generated from message tasks.service.SaveServiceConfigurationResponse
@@ -365,7 +497,7 @@ export type SaveServiceConfigurationResponse = Message<"tasks.service.SaveServic
  * Use `create(SaveServiceConfigurationResponseSchema)` to create a new message.
  */
 export const SaveServiceConfigurationResponseSchema: GenMessage<SaveServiceConfigurationResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_catalog_service, 13);
+  messageDesc(file_tasks_service_catalog_service, 15);
 
 /**
  * @generated from message tasks.service.ListRequestServicesRequest
@@ -394,7 +526,7 @@ export type ListRequestServicesRequest = Message<"tasks.service.ListRequestServi
  * Use `create(ListRequestServicesRequestSchema)` to create a new message.
  */
 export const ListRequestServicesRequestSchema: GenMessage<ListRequestServicesRequest> = /*@__PURE__*/
-  messageDesc(file_tasks_service_catalog_service, 14);
+  messageDesc(file_tasks_service_catalog_service, 16);
 
 /**
  * @generated from message tasks.service.ListRequestServicesResponse
@@ -421,7 +553,7 @@ export type ListRequestServicesResponse = Message<"tasks.service.ListRequestServ
  * Use `create(ListRequestServicesResponseSchema)` to create a new message.
  */
 export const ListRequestServicesResponseSchema: GenMessage<ListRequestServicesResponse> = /*@__PURE__*/
-  messageDesc(file_tasks_service_catalog_service, 15);
+  messageDesc(file_tasks_service_catalog_service, 17);
 
 /**
  * @generated from service tasks.service.CatalogService

@@ -20,10 +20,10 @@ func (g *groupAccess) reconcile(ctx context.Context) error {
 	for i := 0; i < 100; i++ {
 		err := g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			var task models.Task
-			err := tx.Raw(`SELECT t.id,t.direction_id,t.assignee_uuid,t.version FROM tasks t
+			err := tx.Raw(`SELECT t.id,COALESCE(t.stage_direction_id,t.direction_id) AS direction_id,t.assignee_uuid,t.version FROM tasks t
  WHERE t.completed_at IS NULL AND t.result_submitted_at IS NULL
  AND t.assignee_uuid IS NOT NULL AND t.direction_id IS NOT NULL AND t.queue_id IS NOT NULL
- AND NOT EXISTS (SELECT FROM effective_direction_access a WHERE a.direction_id=t.direction_id
+ AND NOT EXISTS (SELECT FROM effective_direction_access a WHERE a.direction_id=COALESCE(t.stage_direction_id,t.direction_id)
  AND a.role='executor' AND a.user_uuid=t.assignee_uuid AND task_stage_allows(t.id,a.user_uuid))
  ORDER BY t.id LIMIT 1 FOR UPDATE OF t SKIP LOCKED`).Scan(&task).Error
 			if err != nil {

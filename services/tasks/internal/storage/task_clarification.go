@@ -50,7 +50,7 @@ func (s *TaskStorage) ChangeClarification(ctx context.Context, actor, uuid strin
 		if task.Version != version {
 			return ErrTaskVersionConflict
 		}
-		if task.StatusID == nil || task.CompletedAt != nil {
+		if task.StatusID == nil || task.CompletedAt != nil || task.CertificateVersionID != nil {
 			return ErrClarificationUnavailable
 		}
 

@@ -12,8 +12,9 @@ import (
 )
 
 type EligibleAssignee struct {
-	UserUUID string
-	FullName string
+	UserUUID  string
+	FullName  string
+	OpenTasks uint32
 }
 
 func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUUID, after string, pageSize int32, activeUserFullName func(context.Context, string) (string, error)) ([]EligibleAssignee, string, error) {
@@ -43,6 +44,10 @@ func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUU
 		roster = roster[:limit]
 		next = roster[limit-1]
 	}
+	workload, err := s.storage.VisibleWorkload(ctx, actorID, roster)
+	if err != nil {
+		return nil, "", err
+	}
 	users := make([]EligibleAssignee, 0, len(roster))
 	for _, user := range roster {
 		name, err := activeUserFullName(ctx, user)
@@ -52,7 +57,7 @@ func (s *TaskService) ListEligibleAssignees(ctx context.Context, actorID, taskUU
 		if err != nil {
 			return nil, "", err
 		}
-		users = append(users, EligibleAssignee{UserUUID: user, FullName: name})
+		users = append(users, EligibleAssignee{UserUUID: user, FullName: name, OpenTasks: workload[user]})
 	}
 	return users, next, nil
 }

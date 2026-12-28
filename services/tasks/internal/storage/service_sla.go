@@ -7,15 +7,23 @@ import (
 	"gorm.io/gorm"
 )
 
-func (s *ServiceSettingsStorage) GetSLA(ctx context.Context, id int64) (int32, error) {
-	var service models.Service
-	err := s.db.WithContext(ctx).Select("sla_completion_minutes").Take(&service, id).Error
-	return service.SLACompletionMinutes, err
+func (s *ServiceSettingsStorage) GetSLA(ctx context.Context, id int64) (int32, int32, bool, error) {
+	var service struct {
+		SLACompletionMinutes, WarningHours int32
+		NotifyOverdue                      bool
+	}
+	err := s.db.WithContext(ctx).Model(&models.Service{}).Select("sla_completion_minutes", "warning_hours", "notify_overdue").Where("id=?", id).Take(&service).Error
+	return service.SLACompletionMinutes, service.WarningHours, service.NotifyOverdue, err
 }
 
-func (s *ServiceSettingsStorage) UpdateSLA(ctx context.Context, id int64, minutes int32) error {
+func (s *ServiceSettingsStorage) UpdateSLA(ctx context.Context, id int64, minutes int32, hours *int32, overdue bool) error {
+	updates := map[string]any{"sla_completion_minutes": minutes}
+	if hours != nil {
+		updates["warning_hours"] = *hours
+		updates["notify_overdue"] = overdue
+	}
 	result := s.db.WithContext(ctx).Model(&models.Service{}).
-		Where("id = ?", id).Update("sla_completion_minutes", minutes)
+		Where("id = ?", id).Updates(updates)
 	if result.Error != nil {
 		return result.Error
 	}

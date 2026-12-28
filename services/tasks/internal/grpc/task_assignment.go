@@ -21,7 +21,7 @@ func (c *TaskController) ListEligibleAssignees(ctx context.Context, req *connect
 	response := &api.ListEligibleAssigneesResponse{NextAfterUserUuid: next}
 	for _, user := range users {
 		response.UserUuids = append(response.UserUuids, user.UserUUID)
-		response.Assignees = append(response.Assignees, &api.EligibleAssignee{UserUuid: user.UserUUID, FullName: user.FullName})
+		response.Assignees = append(response.Assignees, &api.EligibleAssignee{UserUuid: user.UserUUID, FullName: user.FullName, OpenTasks: user.OpenTasks})
 	}
 	return connect.NewResponse(response), nil
 }

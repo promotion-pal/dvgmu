@@ -10,6 +10,8 @@ import (
 
 	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
+	entity "fesmu/contract/tasks/entity"
+	"google.golang.org/protobuf/encoding/protojson"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -56,10 +58,10 @@ func (s *TaskStorage) assignedTasksQuery(ctx context.Context, assigneeID string)
 func (s *TaskStorage) GetAssigned(ctx context.Context, assigneeID, taskUUID string) (models.TaskDetails, error) {
 	var task models.TaskDetails
 	err := taskDetailsQuery(s.assignedTasksQuery(ctx, assigneeID), taskUUID).
-		Select(taskDetailsColumns+`, `+
+		Select(taskDetailsColumns+`, tasks.certificate_version_id IS NOT NULL AS certificate_order, `+
 			assignedTransitionAvailable("service_start_transitions", "to_status_id")+` AS can_start, `+
-			assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
-			assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
+			"tasks.certificate_version_id IS NULL AND "+assignedTransitionAvailable("service_complete_transitions", "to_status_id")+` AS can_complete, `+
+			"tasks.certificate_version_id IS NULL AND "+assignedTransitionAvailable("service_clarification_transitions", "waiting_status_id")+` AS can_request_clarification,
 			COALESCE((
 				SELECT CASE WHEN event.kind IN ('result_returned', 'result_disputed') THEN event.data->>'reason' END
 				FROM task_events event
@@ -97,11 +99,11 @@ func (s *TaskStorage) GetInQueue(ctx context.Context, viewerID, queueCode, taskU
 		err := taskDetailsQuery(normal, taskUUID).Select(taskDetailsColumns+`,
 			tasks.completed_at IS NULL AND EXISTS (
 				SELECT 1 FROM effective_direction_access grants
-				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+				WHERE grants.direction_id = COALESCE(tasks.stage_direction_id,tasks.direction_id) AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_priority,
 			tasks.completed_at IS NULL AND EXISTS (
 				SELECT 1 FROM effective_direction_access grants
-				WHERE grants.direction_id = tasks.direction_id AND grants.user_uuid = ? AND grants.role = ?
+				WHERE grants.direction_id = COALESCE(tasks.stage_direction_id,tasks.direction_id) AND grants.user_uuid = ? AND grants.role = ?
 			) AS can_update_deadline`, viewerID, models.DirectionPriorityEditor, viewerID, models.DirectionDeadlineEditor).
 			Take(&task).Error
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -184,7 +186,7 @@ func (s *TaskStorage) ListMine(ctx context.Context, authorID string, filter mode
 
 func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	err := s.withQueueView(ctx, viewerID, queueCode, func(query *gorm.DB) error {
+	read := func(query *gorm.DB) error {
 		var err error
 		if filter.QueueScope != "" {
 			query = query.Where("tasks.completed_at IS NULL")
@@ -203,10 +205,22 @@ func (s *TaskStorage) ListQueue(ctx context.Context, viewerID, queueCode string,
 		for i, item := range tasks {
 			if item.Confidential {
 				tasks[i] = dispatchSummary(item)
+				tasks[i].QueueCode = item.QueueCode
 			}
 		}
 		return err
-	})
+	}
+	var err error
+	if filter.AllQueues {
+		query := s.db.WithContext(ctx).Model(&models.Task{}).
+			Where("EXISTS (SELECT 1 FROM effective_queue_view_access v WHERE v.queue_code=tasks.queue_id AND v.user_uuid=?)", viewerID)
+		if filter.QueueActive != nil {
+			query = query.Where("EXISTS (SELECT 1 FROM queues q WHERE q.code=tasks.queue_id AND q.active=?)", *filter.QueueActive)
+		}
+		err = read(query)
+	} else {
+		err = s.withQueueView(ctx, viewerID, queueCode, read)
+	}
 	return tasks, err
 }
 
@@ -227,28 +241,25 @@ func (s *TaskStorage) withQueueView(ctx context.Context, viewerID, queueCode str
 
 func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
 	var tasks []models.TaskListItem
-	query = filterTaskDepartments(tasksWithCatalog(query).Select(taskSummaryColumns), filter.AssigneeIDs, filter.ApplicantDepartmentID)
-	if filter.DirectionID != nil {
-		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
+	columns := taskSummaryColumns
+	if filter.AllQueues {
+		columns += ", tasks.queue_id AS queue_code"
 	}
-	if filter.ServiceID != nil {
-		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
+	query = filterTaskRows(tasksWithCatalog(query).Select(columns), filter)
+	if filter.WorkGroup != "" {
+		query = activeAssigned(query, filter).Select(taskSummaryColumns + ", " + workGroup + " AS work_group")
+		if filter.WorkGroup == "workflow" {
+			query = query.Where(pendingStageReview)
+		} else if filter.WorkGroup != "open" {
+			query = query.Where("("+workGroup+") = ?", filter.WorkGroup)
+		}
 	}
-	if filter.StatusID != nil {
-		query = query.Where("tasks.status_id = ?", *filter.StatusID)
-	}
-	if filter.PriorityID != nil {
-		query = query.Where("tasks.priority_id = ?", *filter.PriorityID)
-	}
-	if filter.CreatedFrom != nil {
-		query = query.Where("tasks.created_at >= ?", *filter.CreatedFrom)
-	}
-	if filter.CreatedBefore != nil {
-		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
+	if filter.Completed != nil {
+		return listApplicantWorkspace(query, filter, after, limit)
 	}
 	const priorityOrder = "CASE WHEN tasks.confidential THEN 0 ELSE COALESCE(priorities.sort_order::bigint, -2147483649) END"
 	if filter.PriorityFirst {
-		query = query.Select(taskSummaryColumns + ", " + priorityOrder + " AS priority_order").
+		query = query.Select(columns + ", " + priorityOrder + " AS priority_order").
 			Order(priorityOrder + " DESC")
 	}
 	if after != nil {
@@ -263,7 +274,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID, formVersion int64, year int, intake *models.TaskIntake, validateForm func(string) error, resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(*entity.ServiceFormSchema, models.Service, models.Task) (string, error), resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if intake != nil {
 			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
@@ -280,7 +291,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 
 		var service models.Service
-		if err := tx.Select("id", "direction_id", "active", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := tx.Select("id", "name", "direction_id", "active", "certificate_journal", "confidential", "required_route", "description_required", "applicant_role", "sla_completion_minutes", "room_mode", "auto_priority_rules").Clauses(clause.Locking{Strength: "SHARE"}).
 			Take(&service, serviceID).Error; err != nil {
 			return err
 		}
@@ -289,7 +300,20 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			Take(&direction, service.DirectionID).Error; err != nil {
 			return err
 		}
-		if !service.Active || !direction.Active {
+		if !direction.Active || service.CertificateJournal != (task.CertificateVersionID != nil) {
+			return ErrTaskServiceUnavailable
+		}
+		if service.CertificateJournal {
+			// The portal checked availability and delivery before accepting this
+			// order. Disabling new orders must not strand its delayed delivery.
+			if *task.CertificateVersionID <= 0 || task.CertificateDeliveryMethod == nil ||
+				(*task.CertificateDeliveryMethod != "paper" && *task.CertificateDeliveryMethod != "electronic") {
+				return ErrTaskServiceUnavailable
+			}
+			if _, err := (DocumentTemplates{DB: tx}).CertificateVersion(ctx, serviceID, *task.CertificateVersionID); err != nil {
+				return err
+			}
+		} else if !service.Active {
 			return ErrTaskServiceUnavailable
 		}
 
@@ -318,14 +342,14 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err != nil {
 			return err
 		}
-		if form.Version != formVersion {
+		if expectedVersion != nil && form.Version != *expectedVersion {
 			return ErrTaskFormChanged
 		}
-		if err := validateForm(form.Schema); err != nil {
-			return err
+		var schema entity.ServiceFormSchema
+		if err := protojson.Unmarshal([]byte(form.Schema), &schema); err != nil {
+			return fmt.Errorf("decode stored form schema: %w", err)
 		}
-
-		if err := validateRegistrationRoom(tx, service, task.RoomID); err != nil {
+		if err := validateRegistrationRoom(tx, service, task.RoomID, &schema); err != nil {
 			return err
 		}
 		if task.RoomID != "" {
@@ -335,6 +359,10 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			}
 		}
 
+		task.Title, err = resolveTitle(&schema, service, task)
+		if err != nil {
+			return err
+		}
 		task.Confidential = service.Confidential
 		if task.Confidential {
 			task.Title = confidentialTitle
@@ -347,8 +375,8 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			return err
 		}
 		task.PriorityID = &priorityID
-		if formVersion != 0 {
-			task.FormVersion = &formVersion
+		if form.Version != 0 {
+			task.FormVersion = &form.Version
 		}
 		config, err := readServiceWorkflow(tx, serviceID)
 		if err != nil {
@@ -365,12 +393,12 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 				return err
 			}
 			entryCode = entry.Code
-			if err := lockWorkflowStageDestination(tx, entry); err != nil {
+			if err := lockWorkflowStageDestination(tx, entry, &task.StageDirectionID); err != nil {
 				return err
 			}
 			task.QueueID, task.StatusID, task.RoutingOutcome = &entry.QueueCode, &entry.StatusID, models.RouteMatched
 		} else {
-			routeVersion, err = routeNewTask(tx, &task, serviceID, service.RequiredRoute || task.Confidential)
+			routeVersion, err = routeNewTask(tx, &task, serviceID, service.DirectionID, service.RequiredRoute || task.Confidential)
 			if err != nil {
 				return err
 			}
@@ -419,7 +447,7 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 	return task, err
 }
 
-func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool) (int64, error) {
+func routeNewTask(tx *gorm.DB, task *models.Task, serviceID, directionID int64, required bool) (int64, error) {
 	routes, err := readServiceRoutes(tx, serviceID)
 	if err != nil {
 		return 0, err
@@ -431,7 +459,7 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool
 	}
 	resolution := routes.Resolve(routeKey)
 	if resolution.Outcome == models.RouteMatched {
-		active, err := lockRouteQueues(tx, []string{resolution.QueueID})
+		active, err := lockRouteQueues(tx, []string{resolution.QueueID}, directionID)
 		if err != nil {
 			return 0, err
 		}
@@ -447,7 +475,10 @@ func routeNewTask(tx *gorm.DB, task *models.Task, serviceID int64, required bool
 	} else if required {
 		return 0, ErrRequiredRouteUnavailable
 	} else {
-		task.QueueID, err = activeReviewQueue(tx)
+		task.QueueID, err = activeReviewQueue(tx, directionID)
+		if err == nil && task.QueueID == nil {
+			return 0, ErrRequiredRouteUnavailable
+		}
 	}
 	return routes.Version, err
 }
@@ -503,8 +534,18 @@ func recordTaskRegistration(tx *gorm.DB, task models.Task, routeVersion int64, i
 	return tx.Create(&events).Error
 }
 
-func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string) error {
+func validateRegistrationRoom(tx *gorm.DB, service models.Service, roomID string, schema *entity.ServiceFormSchema) error {
+	// A room field allows selection within the form. Existing catalog restrictions
+	// still require a room and apply the same allowed-room list as before.
 	if service.RoomMode == models.ServiceRoomNone {
+		for _, field := range schema.Fields {
+			if field.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
+				if field.GetRequired() && roomID == "" {
+					return ErrTaskRoomRequired
+				}
+				return nil
+			}
+		}
 		if roomID != "" {
 			return ErrTaskRoomNotAllowed
 		}
@@ -555,13 +596,64 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 				return err
 			}
 			task.QueueID = &stage.QueueCode
-		} else if _, err := routeNewTask(tx, &task, id, entry.RequiredRoute || entry.Confidential); err != nil {
+		} else if _, err := routeNewTask(tx, &task, id, entry.DirectionID, entry.RequiredRoute || entry.Confidential); err != nil {
 			return err
 		}
 		if task.QueueID == nil {
 			return nil
 		}
-		return tx.Where("code=? AND active", *task.QueueID).Take(&queue).Error
+		return tx.Where("code=? AND active AND direction_id IN (SELECT id FROM directions WHERE active)", *task.QueueID).Take(&queue).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	return queue, err
+}
+
+// Applied only to the owner's query, never to the redacted queue projection.
+func listApplicantWorkspace(query *gorm.DB, filter models.TaskListFilter, after *models.TaskListCursor, limit int) ([]models.TaskListItem, error) {
+	const rank = `CASE
+ WHEN tasks.completed_at IS NOT NULL THEN 0
+ WHEN NOT (` + noPendingClarification + `) THEN 4
+ WHEN EXISTS (` + currentWorkflowStage + ` AND stage->>'report_required' = 'true'
+   AND report.return_reason IS DISTINCT FROM '') THEN 5
+ WHEN EXISTS (SELECT 1 FROM task_result_reviews r WHERE r.task_id=tasks.id AND r.waiting_status_id=tasks.status_id AND r.reviewer_uuid::text=tasks.author_id AND r.due_at > statement_timestamp()) THEN 3
+ WHEN tasks.certificate_ready_at IS NOT NULL AND tasks.certificate_delivery_method='paper' THEN 2
+ WHEN tasks.assignee_uuid IS NOT NULL THEN 1 ELSE 0 END`
+	query = query.Where("(tasks.completed_at IS NOT NULL) = ?", *filter.Completed)
+	if filter.Search != "" {
+		query = query.Where("(strpos(lower(tasks.number),lower(?)) > 0 OR strpos(lower(tasks.title),lower(?)) > 0)", filter.Search, filter.Search)
+	}
+	query = query.Select(taskSummaryColumns + ", tasks.updated_at AS list_updated_at, left(tasks.result, 200) AS result_excerpt, " + rank + " AS attention")
+	if !filter.LatestFirst && !*filter.Completed {
+		query = query.Order("attention DESC")
+		if after != nil {
+			query = query.Where("("+rank+", tasks.updated_at, tasks.uuid) < (?, ?, CAST(? AS uuid))", after.Attention, after.ListUpdatedAt, after.UUID)
+		}
+	} else if after != nil {
+		query = query.Where("(tasks.updated_at,tasks.uuid) < (?, CAST(? AS uuid))", after.ListUpdatedAt, after.UUID)
+	}
+	var rows []models.TaskListItem
+	err := query.Order("tasks.updated_at DESC, tasks.uuid DESC").Limit(limit).Find(&rows).Error
+	return rows, err
+}
+
+func filterTaskRows(query *gorm.DB, filter models.TaskListFilter) *gorm.DB {
+	query = filterTaskDepartments(query, filter.AssigneeIDs, filter.ApplicantDepartmentID)
+	if filter.DirectionID != nil {
+		query = query.Where("tasks.direction_id = ?", *filter.DirectionID)
+	}
+	if filter.ServiceID != nil {
+		query = query.Where("tasks.service_id = ?", *filter.ServiceID)
+	}
+	if filter.StatusID != nil {
+		query = query.Where("tasks.status_id = ?", *filter.StatusID)
+	}
+	if filter.PriorityID != nil {
+		query = query.Where("tasks.priority_id = ?", *filter.PriorityID)
+	}
+	if filter.CreatedFrom != nil {
+		query = query.Where("tasks.created_at >= ?", *filter.CreatedFrom)
+	}
+	if filter.CreatedBefore != nil {
+		query = query.Where("tasks.created_at < ?", *filter.CreatedBefore)
+	}
+	return query
 }

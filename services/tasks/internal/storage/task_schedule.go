@@ -34,7 +34,7 @@ func (s *TaskStorage) UpdateSchedule(ctx context.Context, actor, uuid string, ve
 		if priorityID != nil {
 			role, kind = models.DirectionPriorityEditor, "priority_changed"
 		}
-		if err := directionGrant(tx, *task.DirectionID, role, actor, true); err != nil {
+		if err := directionGrant(tx, task.WorkDirection(), role, actor, true); err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrTaskScheduleAccessDenied
 			}

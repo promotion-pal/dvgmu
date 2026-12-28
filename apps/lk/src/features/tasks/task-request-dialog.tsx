@@ -1,11 +1,13 @@
+import { fieldWidths, requestDialog, requestHeader, requestBody, requestFooter } from "./request-layout";
+import { ServiceRoomMode } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "./task-toggle-row";
 import { create, type JsonObject } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Service } from "@fesmu/contract/tasks/entity/service_pb";
-import { FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
+import { TaskTitleMode, FormFieldType, type FormField } from "@fesmu/contract/tasks/entity/service_form_pb";
 import { CreateTaskRequestSchema } from "@fesmu/contract/tasks/service/task_service_pb";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { generatePath, Link } from "react-router";
 import { ROUTE } from "@/shared/config/path";
 import { signIn } from "@/shared/config/session";
@@ -20,8 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
-import { Textarea } from "@/shared/ui/textarea";
+import { TaskBasicInputs, defaultTitleLabel, defaultDescriptionLabel } from "./task-basic-fields";
 import { getTaskServiceForm, taskCallOptions, taskClient } from "./api";
 import type { TaskSubmission } from "./pending-task-submission";
 import type { QuickTaskDraft } from "./quick-task-draft";
@@ -89,9 +90,6 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
   const inFlight = useRef(false);
   const privateRetry = useRef<TaskSubmission | undefined>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
-  const titleErrorId = useId();
-  const titleHintId = useId();
-  const descriptionErrorId = useId();
   const fieldError = submission.status === "error" && submission.fieldName ? submission : undefined;
 
   useEffect(() => {
@@ -119,7 +117,10 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
     }
   }, [fieldError]);
 
+  const basic = form.current?.schema?.basic;
   const fields = form.current?.schema?.fields ?? emptyFields;
+  const roomField = fields.find(f => f.type === FormFieldType.ROOM);
+  const policy = form.current?.roomPolicy;
   const restoredFields =
     restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
   const choices = useMemo(() => {
@@ -188,18 +189,26 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
 
     const element = event.currentTarget;
     const data = new FormData(element);
-    const title = String(data.get("title") ?? "").trim();
+    // Keep a title in the retry payload. The server resolves automatic titles from the locked form.
+    const title = service.confidential ? "Конфиденциальное обращение"
+      : basic && basic.titleMode !== TaskTitleMode.MANUAL ? service.name
+      : String(data.get("title") ?? "").trim();
     if (!title || title.includes("\0") || Array.from(title).length > 150) {
       setSubmission({
         status: "error",
         fieldName: "title",
-        message: "Укажите заголовок от 1 до 150 символов.",
+        message: `Поле «${basic?.titleLabel || defaultTitleLabel}» должно содержать от 1 до 150 символов.`,
       });
       return;
     }
     const description = String(data.get("description") ?? "").trim();
-    if (service.descriptionRequired && !description) {
-      setSubmission({ status: "error", fieldName: "description", message: "Заполните описание заявки." });
+    if (!basic?.descriptionHidden && service.descriptionRequired && !description) {
+      setSubmission({ status: "error", fieldName: "description", message: `Заполните поле «${basic?.descriptionLabel || defaultDescriptionLabel}».` });
+      return;
+    }
+    const roomId = roomField ? String(data.get(fieldName(roomField)) ?? "") : room?.id ?? "";
+    if (roomField && !roomId && (roomField.required || policy?.mode === ServiceRoomMode.ANY || policy?.mode === ServiceRoomMode.SELECTED)) {
+      setSubmission({ status: "error", fieldName: fieldName(roomField), message: "Выберите помещение из справочника." });
       return;
     }
     let intake: TaskSubmission["intake"];
@@ -238,7 +247,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
     void send({
       task: create(CreateTaskRequestSchema, {
         serviceId,
-        roomId: room?.id ?? "",
+        roomId,
         title,
         description,
         expectedQueueCode: recipient.code,
@@ -251,19 +260,29 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
     });
   }
 
+  const half = fieldWidths(fields);
+  const success = submission.status === "success";
   return (
     <DialogContent
-      className="sm:max-w-xl"
+      className={success ? "sm:max-w-xl" : requestDialog}
+      showCloseButton={!sending}
       onInteractOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={(event) => {
         if (inFlight.current) event.preventDefault();
       }}
     >
-      <DialogHeader>
-        <DialogTitle className="text-lg">
-          {submission.status === "success" ? "Заявка создана" : "Новая заявка"}
+      <DialogHeader className={success ? undefined : requestHeader}>
+        <DialogTitle className="text-xl font-semibold sm:text-2xl">
+          {success ? "Заявка создана" : service.name}
         </DialogTitle>
-        <DialogDescription className="wrap-anywhere">{service.name}{room && ` · ${room.name}`}</DialogDescription>
+        <DialogDescription className="wrap-anywhere" aria-live="polite">
+          {success ? service.name : <>
+            {room && !roomField && room.name + " · "}
+            {waitingForApplicant ? "Выберите заявителя" : recipient?.status === "ready" && recipient.name
+              ? "Получатель — " + recipient.name : recipient?.status === "waiting"
+                ? "Получатель зависит от выбранного варианта" : "Подача заявки"}
+          </>}
+        </DialogDescription>
       </DialogHeader>
 
       {submission.status === "success" ? (
@@ -288,9 +307,15 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
         <form
           ref={formRef}
           aria-busy={sending || form.status === "loading"}
-          className="grid min-w-0 gap-4"
+          className="flex min-h-0 flex-auto flex-col"
           noValidate
           onSubmit={submit}
+          onInput={event => {
+            const target = event.target;
+            if (target instanceof HTMLInputElement && target.type === "file" && fieldError?.fieldName === target.name) {
+              setSubmission({ status: "idle" });
+            }
+          }}
           onChange={(event) => {
             const target = event.target;
             if (target instanceof HTMLSelectElement) {
@@ -302,124 +327,96 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
             }
           }}
         >
-          {form.current && (
-            <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
-              <p className="text-sm text-muted-foreground">Звёздочкой отмечены обязательные поля.</p>
-              {!service.confidential && (intakeAccess === "allowed" || delegated) && (
-                <TaskToggleRow className="font-medium">
-                  <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => {
-                    setDelegated(target.checked);
-                    if (fieldError) setSubmission({ status: "idle" });
-                  }} />
-                  Зарегистрировать за сотрудника
-                </TaskToggleRow>
-              )}
-              {delegated && intakeAccess === "allowed" && (
-                <TaskIntakeFields
-                  serviceId={serviceId}
-                  fieldError={fieldError}
-                  selected={applicant}
-                  setSelected={setApplicant}
-                  initialChannel={restored?.intake?.channel}
-                  initialReceivedAt={restored?.intake?.receivedAt}
-                />
-              )}
-              {!service.confidential && intakeAccess === "error" && (
-                <p className="text-sm text-muted-foreground">
-                  Не удалось проверить доступ регистратора.{" "}
-                  <Button type="button" variant="link" onClick={retryIntake}>Повторить</Button>
-                </p>
-              )}
-              {!waitingForApplicant && (
-                <div className="text-sm" aria-live="polite">
-                  {recipient?.status === "waiting" && "Выберите вариант в форме, чтобы определить получателя."}
-                  {!recipient && "Проверяем получателя…"}
-                  {recipient?.status === "ready" && (
-                    <p>Получатель · <strong>{recipient.name || "Пока не назначен"}</strong></p>
-                  )}
-                  {recipient?.status === "error" && (
-                    <p role="alert" className="text-destructive">
-                      {recipient.message}{" "}
-                      <Button type="button" variant="link" onClick={refreshRecipient}>Проверить ещё раз</Button>
-                    </p>
-                  )}
-                </div>
-              )}
-              {service.confidential && (
-                <p className="rounded-md bg-muted p-3 text-sm">
-                  Ваше сообщение и файлы увидите только вы и назначенный специалист службы «{service.name}».
-                  Диспетчер назначит специалиста без доступа к тексту и файлам.
-                </p>
-              )}
-              <div className="grid gap-1.5">
-                <label className="grid min-w-0 gap-1.5 font-medium">
-                  {service.confidential ? "Заголовок" : "Заголовок *"}
-                  {!service.confidential && <span id={titleHintId} className="text-sm font-normal text-muted-foreground">От 1 до 150 символов</span>}
-                  <Input
-                    name="title"
-                    readOnly={service.confidential}
-                    defaultValue={service.confidential ? "Конфиденциальное обращение" : restored?.task.title}
-                    required
-                    aria-invalid={fieldError?.fieldName === "title" || undefined}
-                    aria-describedby={[!service.confidential && titleHintId, fieldError?.fieldName === "title" && titleErrorId].filter(Boolean).join(" ") || undefined}
+          <div className={requestBody}>
+            {form.current && (
+              <fieldset disabled={!canSubmit} className="grid min-w-0 gap-4">
+                {!service.confidential && (intakeAccess === "allowed" || delegated) && (
+                  <TaskToggleRow className="font-medium">
+                    <input type="checkbox" disabled={service.registrationOnly} checked={delegated} onChange={({ target }) => {
+                      setDelegated(target.checked);
+                      if (fieldError) setSubmission({ status: "idle" });
+                    }} />
+                    Зарегистрировать за сотрудника
+                  </TaskToggleRow>
+                )}
+                {delegated && intakeAccess === "allowed" && (
+                  <TaskIntakeFields
+                    serviceId={serviceId}
+                    fieldError={fieldError}
+                    selected={applicant}
+                    setSelected={setApplicant}
+                    initialChannel={restored?.intake?.channel}
+                    initialReceivedAt={restored?.intake?.receivedAt}
                   />
-                </label>
-                {fieldError?.fieldName === "title" && (
-                  <p id={titleErrorId} role="alert" className="text-sm text-destructive">{fieldError.message}</p>
                 )}
-              </div>
-              <label className="grid gap-1.5 font-medium">
-                {service.descriptionRequired ? "Описание *" : "Описание"}
-                <Textarea name="description" rows={3} required={service.descriptionRequired}
-                  aria-invalid={fieldError?.fieldName === "description" || undefined}
-                  aria-describedby={fieldError?.fieldName === "description" ? descriptionErrorId : undefined}
-                  defaultValue={restored?.task.description ?? draft?.description}
-                  onChange={draft && ((event) => draft.setDescription(event.currentTarget.value))} />
-                {fieldError?.fieldName === "description" && (
-                  <span id={descriptionErrorId} role="alert" className="text-sm text-destructive">{fieldError.message}</span>
+                {!service.confidential && intakeAccess === "error" && (
+                  <p className="text-sm text-muted-foreground">
+                    Не удалось проверить доступ регистратора.{" "}
+                    <Button type="button" variant="link" onClick={retryIntake}>Повторить</Button>
+                  </p>
                 )}
-              </label>
-              <div key={String(form.current.version)} className="contents">
-                {fields.map((field) => {
-                  const name = fieldName(field);
-                  return (
-                    <TaskRequestField
-                      key={field.code}
-                      field={field}
-                      name={name}
-                      defaultValue={
-                        restoredFields && Object.hasOwn(restoredFields, field.code)
-                          ? restoredFields[field.code]
-                          : undefined
-                      }
-                      error={fieldError?.fieldName === name ? fieldError.message : undefined}
-                    />
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
+                {!waitingForApplicant && recipient?.status === "error" && (
+                  <p role="alert" className="text-destructive">
+                    {recipient.message}{" "}
+                    <Button type="button" variant="link" onClick={refreshRecipient}>Проверить ещё раз</Button>
+                  </p>
+                )}
+                {service.confidential && (
+                  <p className="rounded-md bg-muted p-3 text-sm">
+                    Ваше сообщение и файлы увидите только вы и назначенный специалист службы «{service.name}».
+                    Диспетчер назначит специалиста без доступа к тексту и файлам.
+                  </p>
+                )}
+                <TaskBasicInputs basic={basic} confidential={service.confidential} descriptionRequired={service.descriptionRequired}
+                  title={restored?.task.title} description={restored?.task.description ?? draft?.description}
+                  onDescription={draft?.setDescription} error={fieldError} />
+                <div key={String(form.current.version)} className="grid min-w-0 gap-4 sm:grid-cols-2">
+                  {fields.map((field, index) => {
+                    const name = fieldName(field);
+                    return (
+                      <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
+                        <TaskRequestField
+                          field={field}
+                          name={name}
+                          roomPolicy={policy}
+                          initialRoom={restored?.task.roomId && restored.task.roomId !== room?.id
+                            ? { id: restored.task.roomId, name: "Помещение из предыдущей отправки" } : room}
+                          onRoomChange={() => { if (fieldError?.fieldName === name) setSubmission({ status: "idle" }); }}
+                          defaultValue={
+                            restoredFields && Object.hasOwn(restoredFields, field.code)
+                              ? restoredFields[field.code]
+                              : undefined
+                          }
+                          error={fieldError?.fieldName === name ? fieldError.message : undefined}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
 
-          {form.status === "loading" && <p role="status">Загружаем форму…</p>}
-          {form.status === "error" && (
-            <p role="alert" className="text-destructive">Не удалось загрузить форму услуги.</p>
-          )}
-          {submission.status === "stale" && (
-            <p role="alert">
-              Форма услуги изменилась. После обновления заполните дополнительные поля заново.
-              Заголовок и описание сохранятся.
-            </p>
-          )}
-          {submission.status === "signedOut" && (
-            <p role="alert" className="text-destructive">Сессия истекла. Войдите в портал снова.</p>
-          )}
-          {((submission.status === "error" && !fieldError) || submission.status === "retry") && (
-            <p role="alert" className="text-destructive">{submission.message}</p>
-          )}
+            {form.status === "loading" && <p role="status">Загружаем форму…</p>}
+            {form.status === "error" && (
+              <p role="alert" className="text-destructive">Не удалось загрузить форму услуги.</p>
+            )}
+            {submission.status === "stale" && (
+              <p role="alert">
+                Форма услуги изменилась. После обновления заполните дополнительные поля заново.
+                Проверьте основные поля перед отправкой.
+              </p>
+            )}
+            {submission.status === "signedOut" && (
+              <p role="alert" className="text-destructive">Сессия истекла. Войдите в портал снова.</p>
+            )}
+            {((submission.status === "error" && !fieldError) || submission.status === "retry") && (
+              <p role="alert" className="text-destructive">{submission.message}</p>
+            )}
 
-          <DialogFooter>
+          </div>
+          <DialogFooter className={requestFooter}>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={sending}>Закрыть</Button>
+              <Button type="button" variant="ghost" disabled={sending}>Отмена</Button>
             </DialogClose>
             {(form.status === "error" || (form.status === "ready" && submission.status === "stale")) && (
               <Button type="button" onClick={reloadForm}>Обновить форму</Button>
@@ -473,6 +470,7 @@ async function readExtraFields(form: HTMLFormElement, data: FormData, fields: Fo
   const extra: JsonObject = {};
   let attachmentBytes = 0;
   for (const field of fields) {
+    if (field.type === FormFieldType.ROOM) continue; // Sent once in roomId.
     const name = fieldName(field);
     const error = (message: string): FieldError => ({ fieldName: name, message });
     const control = form.elements.namedItem(name);
@@ -483,12 +481,10 @@ async function readExtraFields(form: HTMLFormElement, data: FormData, fields: Fo
         continue;
       }
       if (field.settings.case !== "attachment") return error("Настройки вложения недоступны.");
-      const { maxFiles, maxFileSizeBytes } = field.settings.value;
+      const { maxFiles } = field.settings.value;
       if (files.length > maxFiles) return error(`Можно прикрепить не больше ${maxFiles} файлов.`);
       for (const file of files) {
-        if (file.size === 0 || BigInt(file.size) > maxFileSizeBytes) {
-          return error(`Файл «${file.name}» пустой или превышает допустимый размер.`);
-        }
+        if (!file.size) return error(`Файл «${file.name}» пустой.`);
         attachmentBytes += file.size;
         if (attachmentBytes > maxTaskAttachmentBytes) return error("Общий размер вложений превышает 5 МБ.");
       }
@@ -591,7 +587,7 @@ function rejectedSubmission(
             : "Проверьте значение поля.",
         };
       }
-      return { status: "error", message: "Проверьте заголовок, описание и поля заявки." };
+      return { status: "error", message: "Проверьте заполнение полей заявки." };
     }
     case Code.Aborted:
       return { status: "stale" };
@@ -602,7 +598,7 @@ function rejectedSubmission(
       };
     case Code.FailedPrecondition:
       if (rawMessage === "task description required") {
-        return { status: "error", fieldName: "description", message: "Заполните описание заявки." };
+        return { status: "error", fieldName: "description", message: "Заполните обязательное поле." };
       }
       if (rawMessage === "task recipient changed") {
         return { status: "error", message: "Получатель изменился. Проверьте его и отправьте заявку ещё раз." };

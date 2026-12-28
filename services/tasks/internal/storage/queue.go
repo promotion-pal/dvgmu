@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 
 	"dvgmu/tasks/internal/domain/models"
 	"gorm.io/gorm"
@@ -17,7 +18,15 @@ func NewQueueStorage(db *gorm.DB) *QueueStorage {
 }
 
 func (s *QueueStorage) Create(ctx context.Context, queue *models.Queue) error {
-	return s.db.WithContext(ctx).Create(queue).Error
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if queue.DirectionID == nil {
+			return ErrQueueDirection
+		}
+		if err := activeOwner(tx, *queue.DirectionID); err != nil {
+			return err
+		}
+		return tx.Create(queue).Error
+	})
 }
 
 func (s *QueueStorage) Get(ctx context.Context, code string) (models.Queue, error) {
@@ -56,15 +65,30 @@ func listQueues(query *gorm.DB, afterCode string, active *bool, limit int) ([]mo
 
 func (s *QueueStorage) Update(ctx context.Context, code string, changes map[string]any) (models.Queue, error) {
 	var queue models.Queue
-	result := s.db.WithContext(ctx).Model(&queue).Clauses(clause.Returning{}).
-		Where("code = ?", code).Updates(changes)
-	if result.Error != nil {
-		return queue, result.Error
-	}
-	if result.RowsAffected == 0 {
-		return queue, gorm.ErrRecordNotFound
-	}
-	return queue, nil
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if id, ok := changes["direction_id"].(int64); ok {
+			if err := activeOwner(tx, id); err != nil {
+				return err
+			}
+			var old models.Queue
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("code=?", code).Take(&old).Error; err != nil {
+				return err
+			}
+			if old.DirectionID != nil && *old.DirectionID != id {
+				return ErrQueueDirection
+			}
+		}
+		result := tx.Model(&queue).Clauses(clause.Returning{}).
+			Where("code = ?", code).Updates(changes)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
+	return queue, err
 }
 
 func (s *QueueStorage) GrantAccess(ctx context.Context, permission models.QueuePermission, code, userUUID string) error {
@@ -89,9 +113,24 @@ func (s *QueueStorage) RevokeAccess(ctx context.Context, permission models.Queue
 	return s.db.WithContext(ctx).Table(string(permission)).Delete(&models.QueueViewAccess{}, "queue_code = ? AND user_uuid = ?", code, userUUID).Error
 }
 
-func lockRouteQueues(tx *gorm.DB, codes []string) (map[string]bool, error) {
+var ErrQueueDirection = errors.New("Выберите активное направление. У назначенной очереди менять направление нельзя.")
+
+func activeOwner(tx *gorm.DB, id int64) error {
+	var d models.Direction
+	err := tx.Select("id").Clauses(clause.Locking{Strength: "SHARE"}).Where("id=? AND active", id).Take(&d).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrQueueDirection
+	}
+	return err
+}
+
+func lockRouteQueues(tx *gorm.DB, codes []string, directionID int64) (map[string]bool, error) {
 	var queues []models.Queue
-	err := tx.Select("code", "active").Clauses(clause.Locking{Strength: "SHARE"}).
+	query := tx.Model(&models.Queue{}).Where("direction_id IN (SELECT id FROM directions WHERE active)")
+	if directionID != 0 {
+		query = query.Where("direction_id=?", directionID)
+	}
+	err := query.Select("code", "active").Clauses(clause.Locking{Strength: "SHARE"}).
 		Where("code IN ?", codes).Order("code ASC").Find(&queues).Error
 	if err != nil {
 		return nil, err

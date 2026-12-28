@@ -16,6 +16,13 @@ import (
 	"gorm.io/gorm"
 )
 
+func facultyRoute(destination int32) string {
+	if destination > 0 {
+		return fmt.Sprintf("faculty:%d", destination)
+	}
+	return ""
+}
+
 func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access.ApplicantResolver, token string, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if token == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
@@ -25,9 +32,35 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 		var order struct {
 			storage.CertificateProgress
 			Type, Copies, Destination int32
-			DeliveryMethod, Label     string
+			Label                     string
 		}
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&order) != nil || order.ID <= 0 || order.Copies < 1 || order.Copies > 10 || uuid.Validate(order.Author) != nil {
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&order) != nil {
+			w.WriteHeader(400)
+			return
+		}
+		if order.Type > 0 && order.ServiceID == 0 && order.VersionID == 0 {
+			if order.DeliveryMethod == "" {
+				order.DeliveryMethod = "paper"
+			}
+			err := db.WithContext(r.Context()).Table("legacy_certificate_services").Select("service_id").Where("type_id=?", order.Type).Row().Scan(&order.ServiceID)
+			if err != nil {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			if r.URL.Path == "/internal/certificate-orders" {
+				entry, err := (storage.DocumentTemplates{DB: db}).CertificateVersion(r.Context(), order.ServiceID, 0)
+				if err != nil {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				order.VersionID = entry.PublishedVersionID
+			} else if err := db.WithContext(r.Context()).Table("tasks").Select("certificate_version_id").Where("uuid=? AND service_id=? AND author_id=?", order.TaskUUID, order.ServiceID, order.Author).Row().Scan(&order.VersionID); err != nil {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+		}
+		if order.ID <= 0 || order.ServiceID <= 0 || order.VersionID <= 0 || uuid.Validate(order.Author) != nil ||
+			order.Copies < 1 || order.Copies > 10 || (order.DeliveryMethod != "paper" && (order.DeliveryMethod != "electronic" || order.Copies != 1)) {
 			w.WriteHeader(400)
 			return
 		}
@@ -39,8 +72,8 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 				valid = valid && order.RefusedAt != nil && order.IssuedAt == nil &&
 					strings.TrimSpace(order.CancelReason) != "" && utf8.RuneCountInString(order.CancelReason) <= 500
 			} else {
-				valid = valid && order.RefusedAt == nil && order.DeliveryMethod == "paper" &&
-					((pickup && order.IssuedAt != nil && uuid.Validate(order.PickupActor) == nil) ||
+				valid = valid && order.RefusedAt == nil &&
+					((pickup && order.DeliveryMethod == "paper" && order.IssuedAt != nil && uuid.Validate(order.PickupActor) == nil) ||
 						(!pickup && order.ReadyAt != nil && order.IssuedAt == nil))
 			}
 			if !valid {
@@ -56,47 +89,29 @@ func certificateIntake(db *gorm.DB, tasks *service.TaskService, resolver *access
 			return
 		}
 		delivery := fmt.Sprintf("Бумажная копия, %d экз.", order.Copies)
-		switch order.DeliveryMethod {
-		case "", "paper":
-		case "electronic":
+		if order.DeliveryMethod == "electronic" {
 			delivery = "Электронная справка."
-		default:
-			w.WriteHeader(http.StatusBadRequest)
+		}
+		if resolver == nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
 			return
-		}
-		var entry struct {
-			ServiceID     int64
-			ApplicantRole string
-		}
-		if err := db.WithContext(r.Context()).Table("certificate_services").Joins("JOIN services ON services.id = certificate_services.service_id").Select("service_id, services.applicant_role").Where("type_id=?", order.Type).Take(&entry).Error; err != nil {
-			log.Error("certificate service lookup", "error", err)
-			w.WriteHeader(503)
-			return
-		}
-		route := ""
-		if order.Destination > 0 {
-			route = fmt.Sprintf("faculty:%d", order.Destination)
 		}
 		ctx := r.Context()
-		if entry.ApplicantRole != "all" {
-			if resolver == nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
-			}
-			applicant, err := resolver.ResolveApplicant(ctx, order.Author)
-			if err != nil {
-				log.Error("certificate applicant lookup", "order", order.ID, "error", err)
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
-			}
-			ctx = access.WithApplicant(ctx, applicant)
+		applicant, err := resolver.ResolveApplicant(ctx, order.Author)
+		if err != nil {
+			log.Error("certificate applicant lookup", "order", order.ID, "error", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
 		}
-		task, err := tasks.Create(ctx, service.TaskRegistration{
-			ServiceID: entry.ServiceID, Title: order.Label,
-			Description:      fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
-			IdempotencyKey:   fmt.Sprintf("fesmu-certificate:%d", order.ID),
-			CertificateRoute: route,
-		}, order.Author, "")
+		ctx = access.WithApplicant(ctx, applicant)
+		task, err := tasks.CreateFromOrder(ctx, service.TaskRegistration{
+			ServiceID: order.ServiceID, Title: order.Label,
+			Description:               fmt.Sprintf("Заказ справки №%d. %s", order.ID, delivery),
+			IdempotencyKey:            fmt.Sprintf("fesmu-certificate:%d", order.ID),
+			CertificateRoute:          facultyRoute(order.Destination),
+			CertificateVersionID:      order.VersionID,
+			CertificateDeliveryMethod: order.DeliveryMethod,
+		}, order.Author)
 		if err != nil {
 			log.Error("certificate registration", "order", order.ID, "error", err)
 			w.WriteHeader(503)

@@ -133,7 +133,7 @@ export default function HomeOverviewPage() {
       result.push({ title: "Пользователи", description: "Профили и роли", href: ROUTER.USERS, icon: UsersRound, color: "#475569" });
     }
     return result;
-  }, [canUseCurrentTesting, canUseExamTesting, canUseSchedule, canUseTasks, canViewDean, canViewDormitory, canViewFacilities, canViewInventory, isStudent, user]);
+  }, [canUseCurrentTesting, canUseSchedule, canUseTasks, canViewDean, canViewDormitory, canViewFacilities, canViewInventory, isStudent, user]);
 
   const sectionsByHref = new Map(sections.map((section) => [section.href, section]));
   const favoriteSections = favorites.flatMap((href) => {

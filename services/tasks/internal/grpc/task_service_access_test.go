@@ -31,7 +31,7 @@ func TestServiceAccess(t *testing.T) {
 	ctx := t.Context()
 	student, staff, registrar := uuid.NewString(), uuid.NewString(), uuid.NewString()
 	resolver, authorize := testTaskAuth(t, accessProfiles{roles: map[string][]mdmenum.UserRole{
-		student: {mdmenum.UserRole_USER_ROLE_STUDENT}, staff: {mdmenum.UserRole_USER_ROLE_STAFF}, registrar: {mdmenum.UserRole_USER_ROLE_STUDENT},
+		student: {mdmenum.UserRole_USER_ROLE_STUDENT}, staff: {mdmenum.UserRole_USER_ROLE_EMPLOYEE}, registrar: {mdmenum.UserRole_USER_ROLE_STUDENT},
 	}})
 	store := storage.NewTaskStorage(db)
 	controller := NewTaskController(service.NewTaskService(store, time.UTC, nil), resolver, slog.Default())
@@ -68,6 +68,7 @@ func TestServiceAccess(t *testing.T) {
 		}
 	}
 	must(db.Exec("INSERT INTO queues(code,name) VALUES ('source','Source'),('valid','Valid'),('off','Off'),('outside','Outside')").Error)
+ must(db.Exec("UPDATE queues SET direction_id=? WHERE direction_id IS NULL",dir.ID).Error)
 	routes := models.ServiceRoutes{ServiceID: entry.ID, Version: 1, Rules: []models.ServiceRouteRule{
 		{QueueID: "source", Active: true}, {ApplicantDepartmentID: "hr", QueueID: "valid", Active: true}, {ApplicantDepartmentID: "it", QueueID: "off"},
 	}}

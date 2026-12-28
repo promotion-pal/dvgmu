@@ -12,6 +12,7 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
+	entity "fesmu/contract/tasks/entity"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -24,17 +25,19 @@ var (
 )
 
 type TaskRegistration struct {
-	ExpectedQueueCode    *string
-	ExpectedConfidential *bool
-	CertificateRoute     string
-	RoomID               string
-	ServiceID            int64
-	FormVersion          int64
-	Title                string
-	Description          string
-	ExtraFields          *structpb.Struct
-	IdempotencyKey       string
-	Intake               *models.TaskIntake
+	ExpectedQueueCode         *string
+	ExpectedConfidential      *bool
+	CertificateRoute          string
+	CertificateVersionID      int64
+	CertificateDeliveryMethod string
+	RoomID                    string
+	ServiceID                 int64
+	FormVersion               int64
+	Title                     string
+	Description               string
+	ExtraFields               *structpb.Struct
+	IdempotencyKey            string
+	Intake                    *models.TaskIntake
 }
 
 type TaskService struct {
@@ -54,7 +57,8 @@ func (s *TaskService) GetMine(ctx context.Context, applicantID, taskUUID string)
 	}
 	details, err := s.storage.GetMine(ctx, applicantID, id)
 	if err == nil && details.CompletedAt != nil {
-		details.HasResultPDF, err = s.storage.HasResultPDF(ctx, applicantID, id)
+		details.ResultPDFBytes, err = s.storage.ResultPDFSize(ctx, applicantID, id)
+		details.HasResultPDF = details.ResultPDFBytes > 0
 	}
 	return details, err
 }
@@ -122,6 +126,10 @@ func (s *TaskService) GetAssigned(ctx context.Context, assigneeID, taskUUID stri
 	return s.storage.GetAssigned(ctx, assigneeID, id)
 }
 
+func (s *TaskService) WorkGroups(ctx context.Context, actor string, f models.TaskListFilter) (map[string]uint32, error) {
+	return s.storage.WorkGroups(ctx, actor, f)
+}
+
 func (s *TaskService) ListAssigned(ctx context.Context, assigneeID string, filter models.TaskListFilter, after *models.TaskListCursor, pageSize int32) ([]models.TaskListItem, *models.TaskListCursor, error) {
 	if strings.TrimSpace(assigneeID) == "" {
 		return nil, nil, ErrTaskApplicantRequired
@@ -143,8 +151,8 @@ func (s *TaskService) ListQueue(ctx context.Context, viewerID, queueCode string,
 		return nil, nil, ErrTaskApplicantRequired
 	}
 	queueCode = strings.TrimSpace(queueCode)
-	if !validQueueLookupCode(queueCode) {
-		return nil, nil, fmt.Errorf("%w: provide a valid queue_code", ErrInvalidTask)
+	if (filter.AllQueues && queueCode != "") || (!filter.AllQueues && (!validQueueLookupCode(queueCode) || filter.QueueActive != nil)) {
+		return nil, nil, fmt.Errorf("%w: specify either queue_code or all_queues; queue_active requires all_queues", ErrInvalidTask)
 	}
 	if after != nil && (after.PriorityOrder != nil) != filter.PriorityFirst {
 		return nil, nil, fmt.Errorf("%w: cursor does not match the queue ordering", ErrInvalidTask)
@@ -188,10 +196,20 @@ func taskListPage(tasks []models.TaskListItem, limit int) ([]models.TaskListItem
 		return tasks, nil
 	}
 	last := tasks[limit-1]
-	return tasks[:limit], &models.TaskListCursor{CreatedAt: last.CreatedAt, UUID: last.UUID}
+	return tasks[:limit], &models.TaskListCursor{CreatedAt: last.CreatedAt, UUID: last.UUID, ListUpdatedAt: last.ListUpdatedAt, Attention: last.Attention}
 }
 
 func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applicantID, departmentID string) (models.Task, error) {
+	return s.create(ctx, input, applicantID, departmentID, &input.FormVersion)
+}
+
+// CreateFromOrder is for trusted internal orders. They have no applicant form
+// snapshot and provide their own delivery details even if the input is hidden.
+func (s *TaskService) CreateFromOrder(ctx context.Context, input TaskRegistration, applicantID string) (models.Task, error) {
+	return s.create(ctx, input, applicantID, "", nil)
+}
+
+func (s *TaskService) create(ctx context.Context, input TaskRegistration, applicantID, departmentID string, expectedVersion *int64) (models.Task, error) {
 	if strings.TrimSpace(applicantID) == "" {
 		return models.Task{}, ErrTaskApplicantRequired
 	}
@@ -202,12 +220,15 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 	if !validRoomID(input.RoomID) {
 		return models.Task{}, fmt.Errorf("%w: invalid room_id", ErrInvalidTask)
 	}
-	if !validCatalogName(title) {
+	if title != "" && !validCatalogName(title) {
 		return models.Task{}, fmt.Errorf("%w: title must contain 1 to 150 characters", ErrInvalidTask)
 	}
 	key := strings.TrimSpace(input.IdempotencyKey)
 	if key == "" || len(key) > 128 || strings.ContainsRune(key, 0) {
 		return models.Task{}, fmt.Errorf("%w: idempotency_key must contain 1 to 128 bytes", ErrInvalidTask)
+	}
+	if strings.HasPrefix(key, "fesmu-certificate:") != (expectedVersion == nil) {
+		return models.Task{}, fmt.Errorf("%w: invalid registration key", ErrInvalidTask)
 	}
 	if strings.ContainsRune(input.Description, 0) {
 		return models.Task{}, fmt.Errorf("%w: invalid description", ErrInvalidTask)
@@ -236,8 +257,14 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		UpdatedAt:                    now,
 	}
 	// Validation and persistence use the same form snapshot under the storage transaction.
-	validate := func(schema string) error {
-		return validateTaskFields(schema, extra.Fields)
+	validate := func(schema *entity.ServiceFormSchema, service models.Service, resolved models.Task) (string, error) {
+		if err := validateTaskFields(schema, extra.Fields); err != nil {
+			return "", err
+		}
+		if expectedVersion != nil && schema.GetBasic().GetDescriptionHidden() && task.Description != "" {
+			return "", fmt.Errorf("%w: description is hidden", ErrInvalidTask)
+		}
+		return registrationTitle(resolved, service, schema)
 	}
 	encoded, err := protojson.Marshal(extra)
 	if err != nil {
@@ -247,6 +274,12 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 	fingerprint, err := taskFingerprint(input.ServiceID, input.FormVersion, task.Title, task.Description, extra)
 	if err != nil {
 		return models.Task{}, fmt.Errorf("encode task fingerprint: %w", err)
+	}
+	if expectedVersion == nil {
+		task.CertificateVersionID = &input.CertificateVersionID
+		task.CertificateDeliveryMethod = &input.CertificateDeliveryMethod
+		digest := sha256.Sum256(fmt.Appendf(nil, "%s:%d:%s:%s", fingerprint, input.CertificateVersionID, input.CertificateDeliveryMethod, input.CertificateRoute))
+		fingerprint = hex.EncodeToString(digest[:])
 	}
 	if input.Intake != nil {
 		encoded, err := json.Marshal(struct {
@@ -265,7 +298,7 @@ func (s *TaskService) Create(ctx context.Context, input TaskRegistration, applic
 		fingerprint = hex.EncodeToString(digest[:])
 	}
 	registration := models.TaskRegistrationKey{AuthorID: applicantID, Key: key, Fingerprint: fingerprint}
-	return s.storage.Create(ctx, task, registration, input.ServiceID, input.FormVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
+	return s.storage.Create(ctx, task, registration, input.ServiceID, expectedVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
 		room, err := findActiveRoom(ctx, s.rooms, roomID)
 		if err != nil {
 			return "", "", err
@@ -311,4 +344,19 @@ func (s *TaskService) PreviewRecipient(ctx context.Context, id int64, department
 		return models.Queue{}, ErrInvalidTask
 	}
 	return s.storage.PreviewRecipient(ctx, id, department, choices)
+}
+
+func (s *TaskService) WorkspaceCounts(ctx context.Context, actor string, include, executor, dispatch bool) (storage.WorkspaceCounts, error) {
+	return s.storage.WorkspaceCounts(ctx, actor, include, executor, dispatch)
+}
+
+func (s *TaskService) Workspace(ctx context.Context, actor string, f storage.WorkspaceFilter, size int32, resolve func([]string) []string) (storage.WorkspacePage, error) {
+	limit, err := taskListPageSize(f.TaskListFilter, size)
+	if err != nil {
+		return storage.WorkspacePage{}, err
+	}
+	if len(f.Search) > 1024 || strings.ContainsRune(f.Search, 0) || (f.Queue != "" && !validQueueLookupCode(f.Queue)) {
+		return storage.WorkspacePage{}, ErrInvalidTask
+	}
+	return s.storage.Workspace(ctx, actor, f, limit, resolve)
 }

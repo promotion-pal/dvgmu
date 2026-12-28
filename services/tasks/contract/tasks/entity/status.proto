@@ -11,4 +11,6 @@ message Status {
   optional bool terminal = 6;
   // RGB hex color (#RRGGBB). Empty means the default appearance.
   string color = 7;
+  // Read-only. The certificate journal relies on the code and lifecycle flags.
+  bool certificate_journal = 8;
 }

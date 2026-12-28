@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/status.proto.
  */
 export const file_tasks_entity_status: GenFile = /*@__PURE__*/
-  fileDesc("Chl0YXNrcy9lbnRpdHkvc3RhdHVzLnByb3RvEgx0YXNrcy5lbnRpdHkilwEKBlN0YXR1cxIKCgJpZBgBIAEoAxIMCgRjb2RlGAIgASgJEgwKBG5hbWUYAyABKAkSEgoKc29ydF9vcmRlchgEIAEoBRITCgZhY3RpdmUYBSABKAhIAIgBARIVCgh0ZXJtaW5hbBgGIAEoCEgBiAEBEg0KBWNvbG9yGAcgASgJQgkKB19hY3RpdmVCCwoJX3Rlcm1pbmFsQo0BChBjb20udGFza3MuZW50aXR5QgtTdGF0dXNQcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
+  fileDesc("Chl0YXNrcy9lbnRpdHkvc3RhdHVzLnByb3RvEgx0YXNrcy5lbnRpdHkitAEKBlN0YXR1cxIKCgJpZBgBIAEoAxIMCgRjb2RlGAIgASgJEgwKBG5hbWUYAyABKAkSEgoKc29ydF9vcmRlchgEIAEoBRITCgZhY3RpdmUYBSABKAhIAIgBARIVCgh0ZXJtaW5hbBgGIAEoCEgBiAEBEg0KBWNvbG9yGAcgASgJEhsKE2NlcnRpZmljYXRlX2pvdXJuYWwYCCABKAhCCQoHX2FjdGl2ZUILCglfdGVybWluYWxCjQEKEGNvbS50YXNrcy5lbnRpdHlCC1N0YXR1c1Byb3RvUAFaG2Zlc211L2NvbnRyYWN0L3Rhc2tzL2VudGl0eaICA1RFWKoCDFRhc2tzLkVudGl0ecoCDFRhc2tzXEVudGl0eeICGFRhc2tzXEVudGl0eVxHUEJNZXRhZGF0YeoCDVRhc2tzOjpFbnRpdHliBnByb3RvMw");
 
 /**
  * @generated from message tasks.entity.Status
@@ -52,6 +52,13 @@ export type Status = Message<"tasks.entity.Status"> & {
    * @generated from field: string color = 7;
    */
   color: string;
+
+  /**
+   * Read-only. The certificate journal relies on the code and lifecycle flags.
+   *
+   * @generated from field: bool certificate_journal = 8;
+   */
+  certificateJournal: boolean;
 };
 
 /**

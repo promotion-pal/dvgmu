@@ -2,6 +2,7 @@ import type { CallOptions } from "@connectrpc/connect";
 import { Code, ConnectError } from "@connectrpc/connect";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import type { GetQueueTaskResponse, QueueTasksCursor } from "@fesmu/contract/tasks/service/task_service_pb";
+import { SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { Button } from "@/shared/ui/button";
 import { readQueueTaskFilters } from "./read-task-filters";
 import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
 import { TaskAssignment } from "./task-assignment";
+import { StatusBadge } from "./status-badge";
 import { TaskDetails } from "./task-details";
 import { TaskFilters } from "./task-filters";
 import { QueueTaskHistory } from "./task-history";
@@ -30,7 +32,17 @@ export default function WorkQueuesPage() {
   return <WorkQueues key={userUuid} />;
 }
 
+function listSearch(search: string) {
+  const params = new URLSearchParams(search);
+  if (params.get("allQueues") === "1") {
+    params.delete("queue");
+    params.delete("allQueues");
+  }
+  return params.toString();
+}
+
 function WorkQueues() {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const { uuid } = useParams<"uuid">();
   const [result, setResult] = useState<QueuesResult>();
@@ -43,6 +55,10 @@ function WorkQueues() {
   const query = params.toString();
   const queues = state.status === "ready" ? state.queues : [];
   const selectedQueue = queues.find(({ code }) => code === queueCode);
+  const registry = params.get("registry");
+  const archive = params.get("archive");
+  const origin = params.get("dispatch");
+  const filterCount = [...params.keys()].filter(key => key !== "queue").length;
   const activityQuery = active === undefined ? "" : `queueActive=${active}`;
 
   const refreshQueues = useCallback(() => {
@@ -68,15 +84,17 @@ function WorkQueues() {
 
   function changeActivity(value: boolean | undefined) {
     const keepQueue = selectedQueue && (value === undefined || selectedQueue.active === value);
-    const next = new URLSearchParams(keepQueue ? params : undefined);
+    const next = new URLSearchParams(params);
+    if (!keepQueue) next.delete("queue");
     if (value === undefined) next.delete("queueActive");
     else next.set("queueActive", String(value));
     setParams(next);
   }
 
   function changeQueue(value: string) {
-    const next = new URLSearchParams(activityQuery);
+    const next = new URLSearchParams(params);
     if (value) next.set("queue", value);
+    else next.delete("queue");
     setParams(next);
   }
 
@@ -95,7 +113,7 @@ function WorkQueues() {
       )}
       {uuid && (
         <Button asChild variant="outline">
-          <Link to={{ pathname: ROUTE.WORK_QUEUES, search: selectedQueue ? query : activityQuery }}>
+          <Link to={registry !== null ? { pathname: ROUTE.TASK_REGISTRY, search: registry } : archive !== null ? { pathname: ROUTE.TASK_ARCHIVE, search: archive } : origin !== null ? { pathname: ROUTE.TASK_DISPATCH, search: origin } : { pathname: ROUTE.WORK_QUEUES, search: selectedQueue || params.has("allQueues") ? listSearch(query) : activityQuery }}>
             {selectedQueue ? "К списку заявок" : "К рабочим очередям"}
           </Link>
         </Button>
@@ -108,33 +126,34 @@ function WorkQueues() {
         </p>
       )}
       {!uuid && (
-        <div className="portal-pair portal-filters items-end rounded-2xl bg-muted p-4">
-          <ActivityFilter value={active} onChange={changeActivity} allLabel="Все очереди" />
-          {queues.length > 0 && (
-            <label className="grid gap-1 text-sm font-medium text-muted-foreground">
+        <>
+          <div className="portal-filters flex flex-wrap items-end gap-3">
+            <label className="grid min-w-0 flex-1 basis-56 gap-1 text-sm font-medium text-muted-foreground">
               Очередь
-              <select
-                className={selectClass}
-                value={selectedQueue?.code ?? ""}
-                onChange={({ target }) => changeQueue(target.value)}
-              >
-                <option value="">Выберите очередь</option>
+              <select className={selectClass} value={queueCode} onChange={({ target }) => changeQueue(target.value)}>
+                <option value="">Все доступные очереди</option>
+                {queueCode && !selectedQueue && <option value={queueCode} disabled>Очередь недоступна</option>}
                 {queues.map(({ code, name, active }) => (
                   <option key={code} value={code}>{name}{active ? "" : " (неактивна)"}</option>
                 ))}
               </select>
             </label>
+            <Button variant="outline" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}>
+              <SlidersHorizontal aria-hidden="true" /> Фильтры{filterCount > 0 && ` · ${filterCount}`}
+            </Button>
+          </div>
+          {filtersOpen && (
+            <TaskFilters queueCode={queueCode}>
+              <ActivityFilter label="Состояние очереди" value={active} onChange={changeActivity} allLabel="Все очереди" />
+            </TaskFilters>
           )}
-        </div>
+        </>
       )}
       {checkedAccess && uuid && queueCode && (
         <QueueTaskCard key={JSON.stringify([queueCode, uuid])} queueCode={queueCode} uuid={uuid} onDenied={refreshQueues} />
       )}
-      {!uuid && selectedQueue && (
-        <>
-          <TaskFilters queueCode={queueCode} />
-          <QueueTasks key={query} queueCode={queueCode} query={query} onDenied={refreshQueues} />
-        </>
+      {!uuid && (selectedQueue || (!queueCode && queues.length > 0)) && (
+        <QueueTasks key={query} queueCode={queueCode} active={active} queues={queues} query={query} onDenied={refreshQueues} />
       )}
       {!uuid && state.status === "ready" && queueCode && !selectedQueue && (
         <p role="alert" className="text-sm text-destructive">
@@ -146,25 +165,26 @@ function WorkQueues() {
   );
 }
 
-function QueueTasks({ queueCode, query, onDenied }: { queueCode: string; query: string; onDenied: () => void }) {
+function QueueTasks({ queueCode, active, queues, query, onDenied }: { active?: boolean; queues: Queue[]; queueCode: string; query: string; onDenied: () => void }) {
   const loadTasks = useCallback(
     (after: QueueTasksCursor | undefined, signal: AbortSignal) =>
       taskClient.listQueueTasks(
-        { queueCode, pageSize: 20, after, ...readQueueTaskFilters(query) },
+        { queueCode, allQueues: !queueCode, queueActive: queueCode ? undefined : active, pageSize: 20, after, ...readQueueTaskFilters(query) },
         { ...taskCallOptions, signal },
       ),
-    [queueCode, query],
+    [queueCode, query, active],
   );
   const hasFilters = [...new URLSearchParams(query).keys()].some((key) => key !== "queue" && key !== "queueActive");
 
   return (
     <TaskList
+      queueNames={queueCode ? undefined : new Map(queues.map(q => [q.code, q.name]))}
       loadTasks={loadTasks}
       onDenied={onDenied}
       showAssignee
       taskPath={ROUTE.QUEUE_TASK}
       search={query}
-      emptyMessage={hasFilters ? "По этим фильтрам заявки не найдены." : "В очереди пока нет заявок"}
+      emptyMessage={hasFilters ? "По этим фильтрам заявки не найдены." : queueCode ? "В очереди пока нет заявок" : "В доступных очередях пока нет заявок"}
     />
   );
 }
@@ -262,8 +282,9 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
       {state.status === "ready" && task && (
         <>
           <div className="space-y-1">
+            <h2 className="h1 wrap-anywhere">{task.title}</h2>
+            {state.data.statusName && <StatusBadge name={state.data.statusName} color={state.data.statusColor} />}
             <p className="text-sm text-muted-foreground">Заявка № {task.number}</p>
-            <h2 className="wrap-anywhere text-2xl font-semibold">{task.title}</h2>
           </div>
           {task.assignmentOnly ? (
             <div className="space-y-3">
@@ -307,7 +328,7 @@ function QueueTaskCard({ queueCode, uuid, onDenied }: {
           "Не удалось передать заявку. Попробуйте ещё раз.",
           () => {
             toast.success("Заявка передана в другую очередь.");
-            navigate({ pathname: ROUTE.WORK_QUEUES, search }, { replace: true });
+            navigate({ pathname: ROUTE.WORK_QUEUES, search: listSearch(search) }, { replace: true });
           },
         )} />
       )}

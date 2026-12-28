@@ -13,9 +13,18 @@ enum FormFieldType {
   FORM_FIELD_TYPE_MULTIPLE_CHOICE = 7;
   FORM_FIELD_TYPE_ATTACHMENT = 8;
   FORM_FIELD_TYPE_TIME = 9;
+  // At most one per form. The answer travels in CreateTaskRequest.room_id.
+  FORM_FIELD_TYPE_ROOM = 10;
+}
+
+enum FormFieldWidth {
+  FORM_FIELD_WIDTH_AUTO = 0;
+  FORM_FIELD_WIDTH_FULL = 1;
+  FORM_FIELD_WIDTH_HALF = 2;
 }
 
 message FormField {
+  FormFieldWidth width = 11;
   string code = 1;
   // For a same-day end time, require a strictly earlier start time.
   string after_time_field = 10;
@@ -57,4 +66,27 @@ message FormAttachmentSettings {
 
 message ServiceFormSchema {
   repeated FormField fields = 1;
+  TaskBasicFields basic = 2;
+}
+
+enum TaskTitleMode {
+  TASK_TITLE_MODE_MANUAL = 0;
+  TASK_TITLE_MODE_SERVICE = 1;
+  TASK_TITLE_MODE_TEMPLATE = 2;
+}
+
+message TaskTitlePart {
+  // Exactly one of these values is set. Field references survive renaming.
+  string text = 1;
+  string field_code = 2;
+}
+
+message TaskBasicFields {
+  TaskTitleMode title_mode = 1;
+  string title_label = 2;
+  string title_hint = 3;
+  repeated TaskTitlePart title_parts = 4;
+  bool description_hidden = 5;
+  string description_label = 6;
+  string description_hint = 7;
 }

@@ -31,7 +31,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 	}
 	var task models.Task
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Select("confidential", "certificate_ready_at", "id", "service_id", "status_id", "version", "completed_at", "author_id", "queue_id").
+		if err := tx.Select("confidential", "certificate_ready_at", "certificate_version_id", "id", "service_id", "status_id", "version", "completed_at", "author_id", "queue_id").
 			Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("uuid = ? AND "+assignedExecutor, taskUUID, actorID).
 			Where(noTaskWorkflow).
@@ -41,7 +41,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 		if task.Version != expectedVersion {
 			return ErrTaskVersionConflict
 		}
-		if task.CertificateReadyAt != nil || task.ServiceID == nil || task.StatusID == nil || task.CompletedAt != nil {
+		if task.CertificateReadyAt != nil || (result != nil && task.CertificateVersionID != nil) || task.ServiceID == nil || task.StatusID == nil || task.CompletedAt != nil {
 			return unavailable
 		}
 
@@ -78,7 +78,7 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 			if advanced, err := advanceTaskStage(tx, &task, actorID, *result, now); err != nil || advanced {
 				return err
 			}
-			review, err = prepareResultReview(tx, task, transition.ToStatusID, now)
+			review, err = prepareResultReview(tx, task, transition.ToStatusID, now, false)
 			if err != nil {
 				return err
 			}
@@ -86,9 +86,6 @@ func (s *TaskStorage) transitionAssignedTask(ctx context.Context, taskUUID, acto
 				transition.ToStatusID = review.WaitingStatusID
 				eventKind = "result_submitted"
 				task.ReviewDueAt = &review.DueAt
-				if err := tx.Create(review).Error; err != nil {
-					return err
-				}
 			}
 		}
 		data, err := json.Marshal(struct {

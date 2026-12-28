@@ -1,10 +1,11 @@
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useSearchParams } from "react-router";
 import { listTaskDirections, listTaskPriorities, listTaskServices, listTaskStatuses } from "@/features/tasks/api";
+import type { UserEmployeeDepartment } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { CommonFilterSelect } from "@/shared/components/filter";
+import { DepartmentFilter } from "@/shared/components/department/department-picker";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { useUserProvider } from "@/widgets/session";
 import { selectClass } from "./dictionary-shared";
 import { queueTaskScopes, readDepartment } from "./read-task-filters";
 
@@ -24,28 +25,18 @@ const dateFilters = [
   { name: "createdTo", label: "Дата подачи по" },
 ] as const;
 type DateFilterName = typeof dateFilters[number]["name"];
-type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "scope" | "sort" | typeof departmentFilters[number]["name"];
+type FilterName = typeof dictionaryFilters[number]["name"] | DateFilterName | "queueActive" | "scope" | "sort" | typeof departmentFilters[number]["name"];
 type DateRange = Record<DateFilterName, string>;
 
-export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: string; forSlaReport?: boolean }) {
+export function TaskFilters({ children, queueCode, registry = false, archive = false, workspace = false, forSlaReport = false }: { children?: ReactNode; registry?: boolean; archive?: boolean; workspace?: boolean; queueCode?: string; forSlaReport?: boolean }) {
   const [params, setParams] = useSearchParams();
   const errorId = useId();
   const departmentId = useId();
-  const fetchEmployeeOrganization = useUserProvider((state) => state.fetchEmployeeOrganization);
-  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
-  useEffect(() => {
-    let active = true;
-    void fetchEmployeeOrganization().then((items) => {
-      if (active) setDepartments(items.map(({ id, name }) => ({ id: id.toString(), name })));
-    }).catch(() => {
-      if (active) setDepartments([]);
-    });
-    return () => { active = false; };
-  }, [fetchEmployeeOrganization]);
   const appliedDates = {
     createdFrom: params.get("createdFrom") ?? "",
     createdTo: params.get("createdTo") ?? "",
   };
+  const forQueue = queueCode !== undefined;
   const rangeKey = JSON.stringify([queueCode, appliedDates.createdFrom, appliedDates.createdTo]);
   const [dateDraft, setDateDraft] = useState<{ key: string; range: DateRange }>();
   const invalidRange = dateDraft?.key === rangeKey;
@@ -53,6 +44,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
 
   function apply(values: Partial<Record<FilterName, string>>) {
     const next = new URLSearchParams(params);
+    if (workspace) next.delete("page");
     for (const [name, value] of Object.entries(values)) {
       if (value) next.set(name, value);
       else next.delete(name);
@@ -75,7 +67,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
 
   function reset() {
     setDateDraft(undefined);
-    apply({ ...((forSlaReport || queueCode) && { directionId: "", assigneeDepartment: "", applicantDepartment: "" }), ...(queueCode && { scope: "", sort: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
+    apply({ ...((registry || workspace || forSlaReport || forQueue) && { directionId: "", assigneeDepartment: "", applicantDepartment: "" }), ...(forQueue && { scope: "", sort: "", queueActive: "" }), serviceId: "", statusId: "", priorityId: "", createdFrom: "", createdTo: "" });
   }
 
   return (
@@ -83,10 +75,11 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
       aria-label={forSlaReport ? "Фильтры аналитики заявок" : "Фильтры заявок"}
       className="portal-filters space-y-3 rounded-2xl bg-muted p-4"
     >
-      <div className={`grid gap-3 @min-[30rem]/page:grid-cols-2 ${forSlaReport || queueCode
+      <div className={`grid gap-3 @min-[30rem]/page:grid-cols-2 ${forSlaReport || forQueue
         ? "@min-[45rem]/page:grid-cols-3 @min-[56rem]/page:grid-cols-4"
         : "@min-[45rem]/page:grid-cols-3"}`}>
-        {dictionaryFilters.filter(({ name }) => name !== "directionId" || forSlaReport || !!queueCode).map(({ name, ...filter }) => (
+        {children}
+        {dictionaryFilters.filter(({ name }) => name !== "directionId" || workspace || forSlaReport || forQueue).map(({ name, ...filter }) => (
           <DictionaryFilter
             key={name}
             value={params.get(name) ?? ""}
@@ -94,37 +87,33 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             {...filter}
           />
         ))}
-        {queueCode && (
+        {forQueue && (
           <label className="grid min-w-0 content-start gap-1 text-sm font-medium text-muted-foreground">
-            Состояние очереди
+            Показать
             <select className={selectClass} value={params.get("scope") ?? ""} onChange={(event) => apply({ scope: event.currentTarget.value })}>
               <option value="">Все заявки</option>
               {queueTaskScopes.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
         )}
-        {(forSlaReport || queueCode) && departmentFilters.map(({ name, label }) => {
+        {(registry || forSlaReport || forQueue) && departmentFilters.map(({ name, label }) => {
           const department = readDepartment(params, name);
           const id = `${departmentId}-${name}`;
           return (
             <div key={name} className="grid min-w-0 content-start gap-1 text-sm">
               <label htmlFor={id} className="font-medium text-muted-foreground">{label}</label>
-              <select
+              <DepartmentFilter
                 id={id}
-                className={selectClass}
-                value={department === undefined ? "" : String(department)}
-                onChange={(event) => apply({ [name]: event.currentTarget.value })}
-              >
-                <option value="">Все подразделения</option>
-                <option value="0">Не указано</option>
-                {departments.map(({ id: value, name: label }) => <option key={value} value={value}>{label}</option>)}
-              </select>
+                className="h-auto w-full min-w-0 max-w-none text-left [&>span]:whitespace-normal"
+                value={department === undefined ? "all" : department === 0 ? "none" : department as UserEmployeeDepartment}
+                onChange={(value) => apply({ [name]: value === "all" ? "" : value === "none" ? "0" : String(value) })}
+              />
             </div>
           );
         })}
         {dateFilters.map(({ name, label }) => (
           <label key={name} className="grid min-w-0 content-start gap-1 text-sm font-medium text-muted-foreground">
-            {forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
+            {archive ? (name === "createdFrom" ? "Действие с" : "Действие по") : forSlaReport ? (name === "createdFrom" ? "Период с" : "Период по") : label}
             <Input
               type="date"
               className="bg-background font-normal text-foreground"
@@ -139,7 +128,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             />
           </label>
         ))}
-        {queueCode && (
+        {forQueue && (
           <label className="grid gap-1 text-sm font-medium text-muted-foreground">
             Сортировка
             <select className={selectClass} value={params.get("sort") ?? ""} onChange={(event) => apply({ sort: event.currentTarget.value })}>
@@ -148,9 +137,7 @@ export function TaskFilters({ queueCode, forSlaReport = false }: { queueCode?: s
             </select>
           </label>
         )}
-      </div>
-      <div className="flex justify-end border-t pt-3">
-        <Button type="button" variant="outline" className="min-h-9" onClick={reset}>Сбросить</Button>
+        <Button type="button" variant="outline" className="self-end justify-self-start" onClick={reset}>Сбросить</Button>
       </div>
       {invalidRange && (
         <p id={errorId} role="alert" className="text-sm text-destructive">

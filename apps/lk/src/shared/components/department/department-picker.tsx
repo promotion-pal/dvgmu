@@ -16,11 +16,10 @@ const DepartmentList: FC<{
     onPick: (d: UserEmployeeDepartment) => void;
     top?: ReactNode;
     filter?: boolean;
-}> = ({ isSelected, onPick, top, filter }) => {
+}> = ({ isSelected, onPick, top }) => {
     const [query, setQuery] = useState("");
     const q = query.trim().toLowerCase();
     const options = DEPARTMENT_FILTER_OPTIONS.filter(o =>
-        (filter || !o.legacy || isSelected(o.value)) &&
         (o.label.toLowerCase().includes(q) || String(o.value).includes(q)));
 
     return (

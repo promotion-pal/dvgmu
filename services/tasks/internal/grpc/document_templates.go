@@ -25,7 +25,7 @@ func (c *DocumentTemplateController) rpcError(err error) error {
 		return connect.NewError(connect.CodeNotFound, errors.New("шаблон не найден"))
 	case errors.Is(err, storage.ErrTemplateServiceTaken):
 		return connect.NewError(connect.CodeAlreadyExists, err)
-	case errors.Is(err, storage.ErrTemplateServiceGone):
+	case errors.Is(err, storage.ErrTemplateServiceGone), errors.Is(err, storage.ErrJournalBinding):
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, storage.ErrTemplateConflict):
 		return connect.NewError(connect.CodeAborted, err)

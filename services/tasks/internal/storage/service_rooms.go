@@ -24,8 +24,11 @@ func (s *ServiceSettingsStorage) GetRooms(ctx context.Context, serviceID int64) 
 func (s *ServiceSettingsStorage) ReplaceRooms(ctx context.Context, serviceID int64, mode models.ServiceRoomMode, rooms []models.ServiceRoom) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var service models.Service
-		if err := tx.Select("id").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, serviceID).Error; err != nil {
+		if err := tx.Select("id", "certificate_journal").Clauses(clause.Locking{Strength: "NO KEY UPDATE"}).Take(&service, serviceID).Error; err != nil {
 			return err
+		}
+		if service.CertificateJournal && mode != models.ServiceRoomNone {
+			return ErrJournalOptions
 		}
 		if err := tx.Where("service_id = ?", serviceID).Delete(&models.ServiceRoom{}).Error; err != nil {
 			return err

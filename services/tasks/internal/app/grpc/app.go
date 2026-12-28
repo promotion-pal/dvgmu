@@ -45,18 +45,23 @@ func New(
 	directionAccess serviceconnect.DirectionAccessServiceHandler,
 	groups http.Handler,
 	certificates http.Handler,
-	studyCertificate http.Handler,
+	certificateDocument http.Handler,
+ journal serviceconnect.CertificateServiceHandler,
 ) *App {
 	mux := http.NewServeMux()
+ if journal!=nil { mux.Handle(serviceconnect.NewCertificateServiceHandler(journal)) }
 	mux.Handle("/task-group-access", groups)
 	mux.Handle("POST /internal/certificate-orders", certificates)
 	mux.Handle("POST /internal/certificate-orders/pickup", certificates)
 	mux.Handle("POST /internal/certificate-orders/ready", certificates)
 	mux.Handle("POST /internal/certificate-orders/refusal", certificates)
-	mux.Handle("GET /internal/certificate-orders/study-document", studyCertificate)
-	mux.Handle("POST /internal/certificate-orders/study-document", studyCertificate)
-	mux.Handle("GET /internal/certificate-orders/enrollment-document", studyCertificate)
-	mux.Handle("POST /internal/certificate-orders/enrollment-document", studyCertificate)
+	for _, path := range []string{"/internal/certificate-orders/study-document","/internal/certificate-orders/enrollment-document"} {
+ mux.Handle("GET "+path,certificateDocument)
+ mux.Handle("POST "+path,certificateDocument)
+ }
+ mux.Handle("GET /internal/certificate-orders/catalog", certificateDocument)
+	mux.Handle("GET /internal/certificate-orders/document", certificateDocument)
+	mux.Handle("POST /internal/certificate-orders/document", certificateDocument)
 	catalogAuth := connect.WithInterceptors(catalogAuthorization(applicant))
 	mux.Handle(serviceconnect.NewDirectionServiceHandler(directions, catalogAuth))
 	mux.Handle(serviceconnect.NewCatalogServiceHandler(catalog.Services, catalogAuth))

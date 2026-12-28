@@ -5,7 +5,7 @@ import { Card } from "@/shared/ui/card";
 import { Button } from "@/shared/ui/button";
 import { KPI } from "./test-common.ui";
 import { useTestingLanguage } from "./testing-i18n";
-import { formatSessionDate, sessionDate } from "./testing.utils";
+import { formatSessionDate, sessionDate, testCategoryTitle } from "./testing.utils";
 
 type AnalyticsRow = { session: TestSession; statistics: SessionStatistics; passed: number; failed: number };
 type QuestionRow = { id: string; prompt: string; section: string; attempts: number; correct: number; sessions: number };

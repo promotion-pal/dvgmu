@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tasks/entity/direction.proto.
  */
 export const file_tasks_entity_direction: GenFile = /*@__PURE__*/
-  fileDesc("Chx0YXNrcy9lbnRpdHkvZGlyZWN0aW9uLnByb3RvEgx0YXNrcy5lbnRpdHkiZwoJRGlyZWN0aW9uEgoKAmlkGAEgASgDEgwKBGNvZGUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpzb3J0X29yZGVyGAQgASgFEhMKBmFjdGl2ZRgFIAEoCEgAiAEBQgkKB19hY3RpdmVCkAEKEGNvbS50YXNrcy5lbnRpdHlCDkRpcmVjdGlvblByb3RvUAFaG2Zlc211L2NvbnRyYWN0L3Rhc2tzL2VudGl0eaICA1RFWKoCDFRhc2tzLkVudGl0ecoCDFRhc2tzXEVudGl0eeICGFRhc2tzXEVudGl0eVxHUEJNZXRhZGF0YeoCDVRhc2tzOjpFbnRpdHliBnByb3RvMw");
+  fileDesc("Chx0YXNrcy9lbnRpdHkvZGlyZWN0aW9uLnByb3RvEgx0YXNrcy5lbnRpdHkinQEKCURpcmVjdGlvbhIKCgJpZBgBIAEoAxIMCgRjb2RlGAIgASgJEgwKBG5hbWUYAyABKAkSEgoKc29ydF9vcmRlchgEIAEoBRITCgZhY3RpdmUYBSABKAhIAIgBARIeChFyZXZpZXdfcXVldWVfY29kZRgGIAEoCUgBiAEBQgkKB19hY3RpdmVCFAoSX3Jldmlld19xdWV1ZV9jb2RlQpABChBjb20udGFza3MuZW50aXR5Qg5EaXJlY3Rpb25Qcm90b1ABWhtmZXNtdS9jb250cmFjdC90YXNrcy9lbnRpdHmiAgNURViqAgxUYXNrcy5FbnRpdHnKAgxUYXNrc1xFbnRpdHniAhhUYXNrc1xFbnRpdHlcR1BCTWV0YWRhdGHqAg1UYXNrczo6RW50aXR5YgZwcm90bzM");
 
 /**
  * @generated from message tasks.entity.Direction
@@ -40,6 +40,11 @@ export type Direction = Message<"tasks.entity.Direction"> & {
    * @generated from field: optional bool active = 5;
    */
   active?: boolean | undefined;
+
+  /**
+   * @generated from field: optional string review_queue_code = 6;
+   */
+  reviewQueueCode?: string | undefined;
 };
 
 /**
