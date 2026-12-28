@@ -1,6 +1,6 @@
 services:
   dvgmu_ticket_db:
-    container_name: dvgmu_prod_ticket_db
+    container_name: dvgmu_devcore_ticket_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
@@ -12,9 +12,9 @@ services:
     volumes:
       - dvgmu_tickets_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_ticket_db
+          - dvgmu_devcore_ticket_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   dvgmu_apps_api:
-    container_name: "dvgmu_prod_ticket_api"
+    container_name: "dvgmu_devcore_ticket_api"
     build:
       context: "../.."
       dockerfile: "services/tickets/Dockerfile"
@@ -33,26 +33,26 @@ services:
       dvgmu_ticket_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_prod_ticket_db}
+      DB_HOST: ${TICKETS_DB_HOST:-dvgmu_devcore_ticket_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TICKETS_DB_USER:-root}
       DB_PASSWORD: ${TICKETS_DB_PASSWORD:-password}
       DB_NAME: ${TICKETS_DB_NAME:-dvgmu_tickets_db_prod}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
-      MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
           - dvgmu_ticket_api
-          - dvgmu_prod_ticket_api
+          - dvgmu_devcore_ticket_api
 
 networks:
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
 
 volumes:
   dvgmu_tickets_pgdata:
-    name: ${TICKETS_DB_VOLUME:-dvgmu_prod_tickets_pgdata}
+    name: ${TICKETS_DB_VOLUME:-dvgmu_devcore_tickets_pgdata}

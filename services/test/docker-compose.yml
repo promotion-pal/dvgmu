@@ -1,6 +1,6 @@
 services:
-  dvgmu_prod_db:
-    container_name: dvgmu_prod_test_db
+  dvgmu_devcore_db:
+    container_name: dvgmu_devcore_test_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
@@ -9,11 +9,11 @@ services:
       POSTGRES_DB: ${TEST_DB_NAME:-dvgmu_test_db_prod}
       DB_INTERNAL_PORT: ${DB_INTERNAL_PORT:-5432}
     volumes:
-      - dvgmu_prod_pgdata:/var/lib/postgresql/data
+      - dvgmu_devcore_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_test_db
+          - dvgmu_devcore_test_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -21,18 +21,18 @@ services:
       timeout: 3s
       retries: 10
 
-  dvgmu_prod_api:
-    container_name: dvgmu_prod_test_api
+  dvgmu_devcore_api:
+    container_name: dvgmu_devcore_test_api
     build:
       context: ../..
       dockerfile: services/test/Dockerfile
       network: host
     command: ["./test", "--config=config/prod.yaml"]
     depends_on:
-      dvgmu_prod_db:
+      dvgmu_devcore_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${TEST_DB_HOST:-dvgmu_prod_test_db}
+      DB_HOST: ${TEST_DB_HOST:-dvgmu_devcore_test_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${TEST_DB_USER:-root}
       DB_PASSWORD: ${TEST_DB_PASSWORD:-${MDM_DB_PASSWORD:-password}}
@@ -40,22 +40,22 @@ services:
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       GRPC_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
-      MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
-      FILE_URL: ${FILE_URL:-http://dvgmu_prod_file_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
+      FILE_URL: ${FILE_URL:-http://dvgmu_devcore_file_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_test_api
-          - dvgmu_prod_api
+          - dvgmu_devcore_test_api
+          - dvgmu_devcore_api
     restart: unless-stopped
 
 networks:
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
 
 volumes:
-  dvgmu_prod_pgdata:
-    name: ${TEST_DB_VOLUME:-dvgmu_prod_test_pgdata}
+  dvgmu_devcore_pgdata:
+    name: ${TEST_DB_VOLUME:-dvgmu_devcore_test_pgdata}

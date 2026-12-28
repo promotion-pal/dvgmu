@@ -16,8 +16,21 @@ PURCHASE_COMPOSE := docker compose --env-file .env -f services/purchase/docker-c
 FACILITIES_COMPOSE := docker compose --env-file .env -f services/facilities/docker-compose.dev.yml
 SCHEDULA_COMPOSE := docker compose --env-file .env -f services/schedula/docker-compose.dev.yml
 TASKS_COMPOSE := docker compose --env-file .env -f services/tasks/docker-compose.dev.yml
-PROD_COMPOSE := docker compose --project-name dvgmu-prod --env-file .env
-LK_PROD_COMPOSE := $(PROD_COMPOSE) -f apps/lk/docker-compose.yml
+PROD_COMPOSE := docker compose --env-file .env
+MDM_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-mdm -f services/mdm/docker-compose.yml
+FACILITIES_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-facilities -f services/facilities/docker-compose.yml
+SCHEDULA_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-schedula -f services/schedula/docker-compose.yml
+TASKS_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-tasks -f services/tasks/docker-compose.yml
+TEST_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-test -f services/test/docker-compose.yml
+TICKETS_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-tickets -f services/tickets/docker-compose.yml
+ANALYTICS_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-analytics -f services/analytics/docker-compose.yml
+DORMITORY_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-dormitory -f services/dormitory/docker-compose.yml
+FILE_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-file -f services/file/docker-compose.yml
+CONTROL_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-control -f services/control/docker-compose.yml
+AUTH_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-auth -f services/auth/docker-compose.yml
+PURCHASE_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-purchase -f services/purchase/docker-compose.yml
+GATEWAY_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-gateway -f services/api-gateway/docker-compose.yml
+LK_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-lk -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
 PANEL_TRAEFIK_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml -f apps/panel/plane-app/docker-compose.traefik.yaml --env-file apps/panel/plane-app/plane.env --env-file apps/panel/plane-app/plane.prod.env
 
@@ -115,20 +128,20 @@ prod-up:
 	@grep -qx 'APP_DOMAIN=dev.core.fesmu.ru' .env || (echo "prod-up запускается только с APP_DOMAIN=dev.core.fesmu.ru; проверь .env, чтобы не перехватить api.mentor.fesmu.ru." >&2; exit 1)
 	@if grep -Eq '=(password|replace-with-)' .env; then echo "В .env остались примерные пароли или токены; замени их перед запуском." >&2; exit 1; fi
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
-	@docker network inspect dvgmu-prod-backend >/dev/null 2>&1 || docker network create dvgmu-prod-backend
-	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/facilities/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/schedula/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/tasks/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/test/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/file/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/control/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/purchase/docker-compose.yml up -d --build
-	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml up -d --build
+	@docker network inspect dvgmu-devcore-backend >/dev/null 2>&1 || docker network create dvgmu-devcore-backend
+	@$(MDM_PROD_COMPOSE) up -d --build
+	@$(FACILITIES_PROD_COMPOSE) up -d --build
+	@$(SCHEDULA_PROD_COMPOSE) up -d --build
+	@$(TASKS_PROD_COMPOSE) up -d --build
+	@$(TEST_PROD_COMPOSE) up -d --build
+	@$(TICKETS_PROD_COMPOSE) up -d --build
+	@$(ANALYTICS_PROD_COMPOSE) up -d --build
+	@$(DORMITORY_PROD_COMPOSE) up -d --build
+	@$(FILE_PROD_COMPOSE) up -d --build
+	@$(CONTROL_PROD_COMPOSE) up -d --build
+	@$(AUTH_PROD_COMPOSE) up -d --build
+	@$(PURCHASE_PROD_COMPOSE) up -d --build
+	@$(GATEWAY_PROD_COMPOSE) up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
 
 update:
@@ -137,25 +150,25 @@ update:
 
 prod-down:
 	@$(LK_PROD_COMPOSE) down
-	@$(PROD_COMPOSE) -f services/api-gateway/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/schedula/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/tasks/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/facilities/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/purchase/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/auth/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/test/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/tickets/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/analytics/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/dormitory/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/file/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/control/docker-compose.yml down
-	@$(PROD_COMPOSE) -f services/mdm/docker-compose.yml down
+	@$(GATEWAY_PROD_COMPOSE) down
+	@$(SCHEDULA_PROD_COMPOSE) down
+	@$(TASKS_PROD_COMPOSE) down
+	@$(FACILITIES_PROD_COMPOSE) down
+	@$(PURCHASE_PROD_COMPOSE) down
+	@$(AUTH_PROD_COMPOSE) down
+	@$(TEST_PROD_COMPOSE) down
+	@$(TICKETS_PROD_COMPOSE) down
+	@$(ANALYTICS_PROD_COMPOSE) down
+	@$(DORMITORY_PROD_COMPOSE) down
+	@$(FILE_PROD_COMPOSE) down
+	@$(CONTROL_PROD_COMPOSE) down
+	@$(MDM_PROD_COMPOSE) down
 
 prod-reset:
 	@printf "Сброс удалит только новые production БД и пересоздаст сервисы. Legacy dvgmu_apps_* volumes, старый MDM bind-каталог и загруженные файлы останутся.\nВведите RESET для продолжения: "
 	@read -r confirmation; if [ "$$confirmation" != "RESET" ]; then echo "Сброс отменён."; exit 1; fi
-	@for container in dvgmu_prod_lk dvgmu_prod_api_gateway dvgmu_auth_prod dvgmu_auth_db_prod dvgmu_prod_test_api dvgmu_prod_test_db dvgmu_prod_ticket_api dvgmu_prod_ticket_db dvgmu_prod_analytics_api dvgmu_prod_analytics_db dvgmu_prod_dormitory_api dvgmu_prod_dormitory_db dvgmu_prod_file_api dvgmu_prod_file_db dvgmu_prod_mdm_api dvgmu_prod_mdm_db dvgmu_prod_purchase_api dvgmu_prod_purchase_db dvgmu_prod_control_api dvgmu_prod_control_db dvgmu_prod_facilities_api dvgmu_prod_facilities_db dvgmu_prod_schedula_api dvgmu_prod_schedula_db dvgmu_prod_tasks_api dvgmu_prod_tasks_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
-	@for volume in dvgmu_prod_mdm_pgdata dvgmu_prod_tickets_pgdata dvgmu_prod_analytics_pgdata dvgmu_prod_dormitory_pgdata dvgmu_auth_prod_pgdata dvgmu_prod_file_pgdata dvgmu_prod_test_pgdata dvgmu_prod_purchase_pgdata dvgmu_prod_control_pgdata dvgmu_prod_facilities_pgdata dvgmu_prod_schedula_pgdata dvgmu_prod_tasks_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
+	@for container in dvgmu_devcore_lk dvgmu_devcore_api_gateway dvgmu_auth_prod dvgmu_auth_db_prod dvgmu_devcore_test_api dvgmu_devcore_test_db dvgmu_devcore_ticket_api dvgmu_devcore_ticket_db dvgmu_devcore_analytics_api dvgmu_devcore_analytics_db dvgmu_devcore_dormitory_api dvgmu_devcore_dormitory_db dvgmu_devcore_file_api dvgmu_devcore_file_db dvgmu_devcore_mdm_api dvgmu_devcore_mdm_db dvgmu_devcore_purchase_api dvgmu_devcore_purchase_db dvgmu_devcore_control_api dvgmu_devcore_control_db dvgmu_devcore_facilities_api dvgmu_devcore_facilities_db dvgmu_devcore_schedula_api dvgmu_devcore_schedula_db dvgmu_devcore_tasks_api dvgmu_devcore_tasks_db; do docker rm -f "$$container" >/dev/null 2>&1 || true; done
+	@for volume in dvgmu_devcore_mdm_pgdata dvgmu_devcore_tickets_pgdata dvgmu_devcore_analytics_pgdata dvgmu_devcore_dormitory_pgdata dvgmu_devcore_auth_pgdata dvgmu_devcore_file_pgdata dvgmu_devcore_test_pgdata dvgmu_devcore_purchase_pgdata dvgmu_devcore_control_pgdata dvgmu_devcore_facilities_pgdata dvgmu_devcore_schedula_pgdata dvgmu_devcore_tasks_pgdata; do if docker volume inspect "$$volume" >/dev/null 2>&1; then docker volume rm "$$volume"; fi; done
 	@$(MAKE) prod-up
 lk-prod-up:
 	@test -f .env || (echo "Нет .env. Создай его из .env.example и заполни секреты." >&2; exit 1)
@@ -168,7 +181,7 @@ lk-prod-down:
 	@$(LK_PROD_COMPOSE) down
 
 set-admin:
-	@docker exec -it dvgmu_prod_mdm_api ./mdm-set-admin --config=config/prod.yaml
+	@docker exec -it dvgmu_devcore_mdm_api ./mdm-set-admin --config=config/prod.yaml
 
 set-login:
 	@bash -c '\

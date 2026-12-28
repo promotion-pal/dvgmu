@@ -53,7 +53,7 @@ services:
       AUTH_ADFS_CA_FILE: "${AUTH_ADFS_CA_CERT_PATH:+/run/adfs-ca.pem}"
       AUTH_ADFS_INSECURE_SKIP_VERIFY: "${AUTH_ADFS_INSECURE_SKIP_VERIFY:-false}"
       AUTH_ADFS_TIMEOUT: ${AUTH_ADFS_TIMEOUT:-10s}
-      AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
+      AUTH_MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
       DB_HOST: ${AUTH_DB_HOST:-dvgmu_auth_db_prod}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
@@ -65,18 +65,18 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
     networks:
       auth-data: {}
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
           - dvgmu_auth_prod
     restart: unless-stopped
 
 volumes:
   dvgmu_auth_pgdata:
-    name: ${AUTH_DB_VOLUME:-dvgmu_auth_prod_pgdata}
+    name: ${AUTH_DB_VOLUME:-dvgmu_devcore_auth_pgdata}
 
 networks:
   auth-data:
     internal: true
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend

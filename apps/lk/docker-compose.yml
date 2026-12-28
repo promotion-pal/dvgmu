@@ -3,7 +3,7 @@ name: dvgmu
 services:
   dvgmu:
     image: dvgmu:latest
-    container_name: dvgmu_prod_lk
+    container_name: dvgmu_devcore_lk
     build:
       context: ../..
       dockerfile: apps/lk/Dockerfile
@@ -17,13 +17,13 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.routers.dvgmu-prod-secure.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && !PathPrefix(`/api`)
-      - traefik.http.routers.dvgmu-prod-secure.priority=50
-      - traefik.http.routers.dvgmu-prod-secure.entrypoints=websecure
-      - traefik.http.routers.dvgmu-prod-secure.tls=true
-      - traefik.http.routers.dvgmu-prod-secure.tls.certresolver=letsencrypt
-      - traefik.http.routers.dvgmu-prod-secure.service=dvgmu-prod-web
-      - traefik.http.services.dvgmu-prod-web.loadbalancer.server.port=80
+      - traefik.http.routers.dvgmu-devcore-secure.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && !PathPrefix(`/api`)
+      - traefik.http.routers.dvgmu-devcore-secure.priority=50
+      - traefik.http.routers.dvgmu-devcore-secure.entrypoints=websecure
+      - traefik.http.routers.dvgmu-devcore-secure.tls=true
+      - traefik.http.routers.dvgmu-devcore-secure.tls.certresolver=letsencrypt
+      - traefik.http.routers.dvgmu-devcore-secure.service=dvgmu-devcore-web
+      - traefik.http.services.dvgmu-devcore-web.loadbalancer.server.port=80
 
 networks:
   traefik-network:

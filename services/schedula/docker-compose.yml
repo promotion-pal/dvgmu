@@ -2,7 +2,7 @@ name: dvgmu_apps${STAND:+_${STAND:-}}_schedula
 
 services:
   schedula_db:
-    container_name: dvgmu_prod_schedula_db
+    container_name: dvgmu_devcore_schedula_db
     image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${SCHEDULA_DB_USER:-root}
@@ -13,7 +13,7 @@ services:
     networks:
       schedula-db:
         aliases:
-          - dvgmu_prod_schedula_db
+          - dvgmu_devcore_schedula_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   schedula_api:
-    container_name: dvgmu_prod_schedula_api
+    container_name: dvgmu_devcore_schedula_api
     build:
       context: "../.."
       dockerfile: "services/schedula/api/Dockerfile"
@@ -31,9 +31,9 @@ services:
       DB_USER: ${SCHEDULA_DB_USER:-root}
       DB_PASSWORD: ${SCHEDULA_DB_PASSWORD:?set SCHEDULA_DB_PASSWORD}
       DB_NAME: ${SCHEDULA_DB_NAME:-dvgmu_schedula_db_prod}
-      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_prod_facilities_api:4000}
+      PACKAGE_FACILITIES: ${PACKAGE_FACILITIES:-http://dvgmu_devcore_facilities_api:4000}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?set FACILITIES_INTERNAL_TOKEN}
-      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_prod_mdm_api:4000}
+      PACKAGE_MDM: ${PACKAGE_MDM:-http://dvgmu_devcore_mdm_api:4000}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?set INTERNAL_SERVICE_TOKEN}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?set GATEWAY_SHARED_SECRET}
       SCHEDULA_PUBLIC_ARCHIVE_TERMS: "${SCHEDULA_PUBLIC_ARCHIVE_TERMS:-}"
@@ -43,9 +43,9 @@ services:
       SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?set SCHEDULA_INTERNAL_TOKEN}
     networks:
       schedula-db: {}
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_schedula_api
+          - dvgmu_devcore_schedula_api
     depends_on:
       schedula_db:
         condition: service_healthy
@@ -59,10 +59,10 @@ services:
 networks:
   schedula-db:
     internal: true
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
 
 volumes:
   schedula_pgdata:
-    name: ${SCHEDULA_DB_VOLUME:-dvgmu_prod_schedula_pgdata}
+    name: ${SCHEDULA_DB_VOLUME:-dvgmu_devcore_schedula_pgdata}

@@ -1,6 +1,6 @@
 services:
   dvgmu_purchase_db:
-    container_name: dvgmu_prod_purchase_db
+    container_name: dvgmu_devcore_purchase_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
@@ -12,9 +12,9 @@ services:
     volumes:
       - dvgmu_purchase_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_purchase_db
+          - dvgmu_devcore_purchase_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -23,7 +23,7 @@ services:
       retries: 10
 
   dvgmu_apps_api:
-    container_name: dvgmu_prod_purchase_api
+    container_name: dvgmu_devcore_purchase_api
     build:
       context: "../.."
       dockerfile: "services/purchase/Dockerfile"
@@ -33,26 +33,26 @@ services:
       dvgmu_purchase_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${PURCHASE_DB_HOST:-dvgmu_prod_purchase_db}
+      DB_HOST: ${PURCHASE_DB_HOST:-dvgmu_devcore_purchase_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${PURCHASE_DB_USER:-root}
       DB_PASSWORD: ${PURCHASE_DB_PASSWORD:-password}
       DB_NAME: ${PURCHASE_DB_NAME:-dvgmu_purchase_db_prod}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
-      MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET in .env}
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
           - dvgmu_purchase_api
-          - dvgmu_prod_purchase_api
+          - dvgmu_devcore_purchase_api
 
 networks:
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
 
 volumes:
   dvgmu_purchase_pgdata:
-    name: ${PURCHASE_DB_VOLUME:-dvgmu_prod_purchase_pgdata}
+    name: ${PURCHASE_DB_VOLUME:-dvgmu_devcore_purchase_pgdata}

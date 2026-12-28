@@ -1,6 +1,6 @@
 services:
   dvgmu_file_db:
-    container_name: dvgmu_prod_file_db
+    container_name: dvgmu_devcore_file_db
     image: ${POSTGRES_IMAGE:-postgres:17}
     command: ["postgres", "-p", "${DB_INTERNAL_PORT:-5432}"]
     environment:
@@ -11,9 +11,9 @@ services:
     volumes:
       - dvgmu_file_pgdata:/var/lib/postgresql/data
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_file_db
+          - dvgmu_devcore_file_db
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -p $${DB_INTERNAL_PORT}"]
@@ -22,7 +22,7 @@ services:
       retries: 10
 
   dvgmu_file_api:
-    container_name: dvgmu_prod_file_api
+    container_name: dvgmu_devcore_file_api
     build:
       context: ../..
       dockerfile: services/file/Dockerfile
@@ -31,7 +31,7 @@ services:
       dvgmu_file_db:
         condition: service_healthy
     environment:
-      DB_HOST: ${FILE_DB_HOST:-dvgmu_prod_file_db}
+      DB_HOST: ${FILE_DB_HOST:-dvgmu_devcore_file_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${FILE_DB_USER:-root}
       DB_PASSWORD: ${FILE_DB_PASSWORD:?Set FILE_DB_PASSWORD}
@@ -39,23 +39,23 @@ services:
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       GRPC_PORT: "${API_INTERNAL_PORT:-4000}"
       FILE_STORAGE_PATH: ${FILE_STORAGE_PATH:-/data/files}
-      FILE_MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
+      FILE_MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
       GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
       TZ: ${TZ:-Asia/Vladivostok}
     volumes:
       - ${FILE_STORAGE_HOST_PATH:-./data/files}:${FILE_STORAGE_PATH:-/data/files}
     networks:
-      dvgmu-prod-backend:
+      dvgmu-devcore-backend:
         aliases:
-          - dvgmu_prod_file_api
+          - dvgmu_devcore_file_api
     restart: unless-stopped
 
 networks:
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
 
 volumes:
   dvgmu_file_pgdata:
-    name: ${FILE_DB_VOLUME:-dvgmu_prod_file_pgdata}
+    name: ${FILE_DB_VOLUME:-dvgmu_devcore_file_pgdata}

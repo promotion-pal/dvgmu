@@ -1,23 +1,23 @@
 services:
   dvgmu_api_gateway:
-    container_name: dvgmu_prod_api_gateway
+    container_name: dvgmu_devcore_api_gateway
     build:
       context: ../..
       dockerfile: services/api-gateway/Dockerfile
     environment:
       GATEWAY_PORT: "${API_INTERNAL_PORT:-4000}"
       AUTH_URL: ${AUTH_URL:-http://dvgmu_auth_prod:${API_INTERNAL_PORT:-4000}}
-      MDM_URL: ${MDM_URL:-http://dvgmu_prod_mdm_api:4000}
-      TICKETS_URL: ${TICKETS_URL:-http://dvgmu_prod_ticket_api:${API_INTERNAL_PORT:-4000}}
-      TEST_URL: ${TEST_URL:-http://dvgmu_prod_test_api:${API_INTERNAL_PORT:-4000}}
-      DORMITORY_URL: ${DORMITORY_URL:-http://dvgmu_prod_dormitory_api:${API_INTERNAL_PORT:-4000}}
-      FILE_URL: ${FILE_URL:-http://dvgmu_prod_file_api:${API_INTERNAL_PORT:-4000}}
-      ANALYTICS_URL: ${ANALYTICS_URL:-http://dvgmu_prod_analytics_api:${API_INTERNAL_PORT:-4000}}
-      CONTROL_URL: ${CONTROL_URL:-http://dvgmu_prod_control_api:${API_INTERNAL_PORT:-4000}}
-      PURCHASE_URL: ${PURCHASE_URL:-http://dvgmu_prod_purchase_api:${API_INTERNAL_PORT:-4000}}
-      SCHEDULA_URL: ${SCHEDULA_URL:-http://dvgmu_prod_schedula_api:4000}
-      TASKS_URL: ${TASKS_URL:-http://dvgmu_prod_tasks_api:4000}
-      FACILITIES_URL: ${FACILITIES_URL:-http://dvgmu_prod_facilities_api:4000}
+      MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
+      TICKETS_URL: ${TICKETS_URL:-http://dvgmu_devcore_ticket_api:${API_INTERNAL_PORT:-4000}}
+      TEST_URL: ${TEST_URL:-http://dvgmu_devcore_test_api:${API_INTERNAL_PORT:-4000}}
+      DORMITORY_URL: ${DORMITORY_URL:-http://dvgmu_devcore_dormitory_api:${API_INTERNAL_PORT:-4000}}
+      FILE_URL: ${FILE_URL:-http://dvgmu_devcore_file_api:${API_INTERNAL_PORT:-4000}}
+      ANALYTICS_URL: ${ANALYTICS_URL:-http://dvgmu_devcore_analytics_api:${API_INTERNAL_PORT:-4000}}
+      CONTROL_URL: ${CONTROL_URL:-http://dvgmu_devcore_control_api:${API_INTERNAL_PORT:-4000}}
+      PURCHASE_URL: ${PURCHASE_URL:-http://dvgmu_devcore_purchase_api:${API_INTERNAL_PORT:-4000}}
+      SCHEDULA_URL: ${SCHEDULA_URL:-http://dvgmu_devcore_schedula_api:4000}
+      TASKS_URL: ${TASKS_URL:-http://dvgmu_devcore_tasks_api:4000}
+      FACILITIES_URL: ${FACILITIES_URL:-http://dvgmu_devcore_facilities_api:4000}
       FACILITIES_READ_TOKEN: ${FACILITIES_READ_TOKEN:?Set FACILITIES_READ_TOKEN in .env}
       FACILITIES_INTERNAL_TOKEN: ${FACILITIES_INTERNAL_TOKEN:?Set FACILITIES_INTERNAL_TOKEN in .env}
       SCHEDULA_INTERNAL_TOKEN: ${SCHEDULA_INTERNAL_TOKEN:?Set SCHEDULA_INTERNAL_TOKEN}
@@ -27,21 +27,21 @@ services:
       GATEWAY_ALLOWED_ORIGINS: ${ORIGINS:-https://dev.core.fesmu.ru,https://test.core.fesmu.ru}
     networks:
       - traefik-network
-      - dvgmu-prod-backend
+      - dvgmu-devcore-backend
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-network
-      - traefik.http.routers.dvgmu-prod-api.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && PathPrefix(`/api`)
-      - traefik.http.routers.dvgmu-prod-api.priority=100
-      - traefik.http.routers.dvgmu-prod-api.entrypoints=websecure
-      - traefik.http.routers.dvgmu-prod-api.tls=true
-      - traefik.http.routers.dvgmu-prod-api.tls.certresolver=letsencrypt
-      - traefik.http.services.dvgmu-prod-api.loadbalancer.server.port=${API_INTERNAL_PORT:-4000}
+      - traefik.http.routers.dvgmu-devcore-api.rule=Host(`${APP_DOMAIN:-dev.core.fesmu.ru}`) && PathPrefix(`/api`)
+      - traefik.http.routers.dvgmu-devcore-api.priority=100
+      - traefik.http.routers.dvgmu-devcore-api.entrypoints=websecure
+      - traefik.http.routers.dvgmu-devcore-api.tls=true
+      - traefik.http.routers.dvgmu-devcore-api.tls.certresolver=letsencrypt
+      - traefik.http.services.dvgmu-devcore-api.loadbalancer.server.port=${API_INTERNAL_PORT:-4000}
     restart: unless-stopped
 
 networks:
   traefik-network:
     external: true
-  dvgmu-prod-backend:
+  dvgmu-devcore-backend:
     external: true
-    name: dvgmu-prod-backend
+    name: dvgmu-devcore-backend
