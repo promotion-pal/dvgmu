@@ -84,7 +84,7 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 	mdm := mdmclient.New(mdmRPC, cfg.MDMInternalToken)
 	provider := authdb.New(identities, mdm, adfsAuthenticator).WithActivation(
 		identities,
-		authdb.NewNotificationMail(cfg.NotificationURL),
+		authdb.NewNotificationMail(cfg.NotificationURL, cfg.NotificationInternalToken),
 		cfg.PortalURL,
 	)
 	core, err := auth.New(auth.Config{

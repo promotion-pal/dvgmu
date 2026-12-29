@@ -60,12 +60,14 @@ type MailSender interface {
 
 type notificationMail struct {
 	client serviceconnect.NotificationServiceClient
+	token  string
 }
 
 func (m notificationMail) Send(ctx context.Context, recipient, subject, body string) error {
 	req := connect.NewRequest(&notificationpb.NotificationSendRequest{Message: &entity.NotificationMessage{
 		Channel: enum.NotificationChannel_NOTIFICATION_CHANNEL_EMAIL, Recipient: recipient, Subject: subject, Body: body, IsHtml: true,
 	}})
+	interservice.SetInternalServiceToken(req.Header(), m.token)
 	response, err := m.client.NotificationSend(ctx, req)
 	if err != nil {
 		return err
@@ -76,12 +78,12 @@ func (m notificationMail) Send(ctx context.Context, recipient, subject, body str
 	return nil
 }
 
-func NewNotificationMail(baseURL string) MailSender {
+func NewNotificationMail(baseURL, token string) MailSender {
 	if strings.TrimSpace(baseURL) == "" {
 		return nil
 	}
 	client := serviceconnect.NewNotificationServiceClient(interservice.NewHTTPClient(35*time.Second), strings.TrimRight(baseURL, "/"), interservice.GRPCOption())
-	return notificationMail{client: client}
+	return notificationMail{client: client, token: token}
 }
 
 type EmployeeResolver interface {

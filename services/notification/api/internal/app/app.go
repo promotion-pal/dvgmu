@@ -41,7 +41,7 @@ func New(
 	cfg *config.Config,
 ) *App {
 	notificationService := service.NewNotificationService(log, newManager(log, cfg))
-	notificationHandler := grpc.NotificationNewController(notificationService, log)
+	notificationHandler := grpc.NotificationNewController(notificationService, log, nil, cfg.InternalToken)
 
 	var feed *inbox.Server
 	var db *sql.DB
@@ -59,6 +59,7 @@ func New(
 			"halls": cfg.Halls, "certificates": cfg.Certificates, "tasks": cfg.Tasks, "schedula": cfg.Schedula, "salaria": cfg.Salaria,
 		}}
 		feed.StartDelivery(cfg.SMTP)
+		notificationHandler.SetDirectEmailSender(feed)
 	}
 	grpcApp := grpcapp.New(
 		log,

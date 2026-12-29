@@ -38,6 +38,15 @@ func (s *Server) Mount(mux *http.ServeMux) {
 	mux.Handle(rpc.NewInboxPublisherServiceHandler(s))
 }
 
+func (s *Server) SendDirectEmail(ctx context.Context, recipient, subject, body string, isHTML bool) error {
+	if s.email == nil {
+		return utils.ErrChannelNotConfigured
+	}
+	return s.email.Send(ctx, utils.Message{
+		Channel: utils.ChannelEmail, Recipient: recipient, Subject: subject, Body: body, HTML: isHTML,
+	})
+}
+
 var campus, _ = time.LoadLocation("Asia/Vladivostok")
 var uuid = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 var taskNumber = regexp.MustCompile(`^[A-Za-z0-9/-]{1,64}$`)
