@@ -110,8 +110,8 @@ export function LoginPage() {
               </div>
             ) : linkSent ? (
               <div className="login-activation-message" role="status">
-                <p>{tr("Если данные подходят, мы отправили ссылку для активации на указанную почту.")}</p>
-                <p>{tr("Открой письмо и перейди по ссылке. Она действует 30 минут.")}</p>
+                <p>{tr("На вашу электронную почту отправлено письмо со ссылкой для входа.")}</p>
+                <p>{tr("Ссылка действует 30 минут.")}</p>
               </div>
             ) : (
               <form className="login-form" onSubmit={submit}>
