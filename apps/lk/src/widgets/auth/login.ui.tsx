@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { useLocation } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff, GraduationCap, UserRound, BriefcaseBusiness } from "lucide-react";
 import { useUserProvider } from "@/widgets/session";
 import { completeStudentActivation, requestStudentActivation } from "./auth.api";
@@ -13,8 +12,7 @@ type StudentMode = "activate" | "password";
 
 export function LoginPage() {
   const { tr } = useAppLanguage();
-  const location = useLocation();
-  const activationToken = new URLSearchParams(location.search).get("activation") ?? "";
+  const activationToken = new URLSearchParams(window.location.search).get("activation") ?? "";
   const login = useUserProvider((state) => state.login);
   const refreshUser = useUserProvider((state) => state.me);
   const providerError = useUserProvider((state) => state.error);
