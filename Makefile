@@ -29,6 +29,7 @@ FILE_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-file -f servic
 CONTROL_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-control -f services/control/docker-compose.yml
 AUTH_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-auth -f services/auth/docker-compose.yml
 PURCHASE_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-purchase -f services/purchase/docker-compose.yml
+NOTIFICATION_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-notification -f services/notification/docker-compose.yml
 GATEWAY_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-gateway -f services/api-gateway/docker-compose.yml
 LK_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-lk -f apps/lk/docker-compose.yml
 PANEL_COMPOSE := docker compose -f apps/panel/plane-app/docker-compose.yaml --env-file apps/panel/plane-app/plane.env
@@ -141,6 +142,7 @@ prod-up:
 	@$(CONTROL_PROD_COMPOSE) up -d --build
 	@$(AUTH_PROD_COMPOSE) up -d --build
 	@$(PURCHASE_PROD_COMPOSE) up -d --build
+	@$(NOTIFICATION_PROD_COMPOSE) up -d --build
 	@$(GATEWAY_PROD_COMPOSE) up -d --build
 	@$(LK_PROD_COMPOSE) up -d --build
 
@@ -151,6 +153,7 @@ update:
 prod-down:
 	@$(LK_PROD_COMPOSE) down
 	@$(GATEWAY_PROD_COMPOSE) down
+	@$(NOTIFICATION_PROD_COMPOSE) down
 	@$(SCHEDULA_PROD_COMPOSE) down
 	@$(TASKS_PROD_COMPOSE) down
 	@$(FACILITIES_PROD_COMPOSE) down
