@@ -80,7 +80,7 @@ func NewNotificationMail(baseURL string) MailSender {
 	if strings.TrimSpace(baseURL) == "" {
 		return nil
 	}
-	client := serviceconnect.NewNotificationServiceClient(interservice.NewHTTPClient(5*time.Second), strings.TrimRight(baseURL, "/"), interservice.GRPCOption())
+	client := serviceconnect.NewNotificationServiceClient(interservice.NewHTTPClient(35*time.Second), strings.TrimRight(baseURL, "/"), interservice.GRPCOption())
 	return notificationMail{client: client}
 }
 
