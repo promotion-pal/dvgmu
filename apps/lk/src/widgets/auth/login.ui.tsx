@@ -54,6 +54,18 @@ export function LoginPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    if (activationToken && password !== passwordConfirmation) {
+      setError("Пароли не совпадают.");
+      return;
+    }
+    if (activationToken && Array.from(password).length < 8) {
+      setError("Пароль должен содержать не менее 8 символов.");
+      return;
+    }
+    if (activationToken && new TextEncoder().encode(password).length > 72) {
+      setError("Пароль слишком длинный. Сократите его и попробуйте снова.");
+      return;
+    }
     setLoading(true);
     try {
       if (activationToken) {

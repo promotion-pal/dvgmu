@@ -300,8 +300,20 @@ func (p *Provider) completeStudentActivation(w http.ResponseWriter, r *http.Requ
 	}
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&input) != nil || len(input.Token) != 64 || len([]rune(input.Password)) < 8 || len([]byte(input.Password)) > 72 || input.Password != input.Confirm {
-		http.Error(w, "invalid activation data; passwords must match and contain at least 8 characters", http.StatusBadRequest)
+	if decoder.Decode(&input) != nil || len(input.Token) != 64 {
+		http.Error(w, "Ссылка активации повреждена. Запросите новую.", http.StatusBadRequest)
+		return
+	}
+	if input.Password != input.Confirm {
+		http.Error(w, "Пароли не совпадают.", http.StatusBadRequest)
+		return
+	}
+	if len([]rune(input.Password)) < 8 {
+		http.Error(w, "Пароль должен содержать не менее 8 символов.", http.StatusBadRequest)
+		return
+	}
+	if len([]byte(input.Password)) > 72 {
+		http.Error(w, "Пароль слишком длинный. Сократите его и попробуйте снова.", http.StatusBadRequest)
 		return
 	}
 	digest := sha256.Sum256([]byte(input.Token))
