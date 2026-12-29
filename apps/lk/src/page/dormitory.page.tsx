@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RegistrationView } from "@fesmu/contract/dormitory/service/dormitory.service_pb";
 import type { CalendarSlot } from "@fesmu/contract/dormitory/service/dormitory.service_pb";
-import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { UserPermission, UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import { useFetchState } from "@/shared/lib/fetch-state.fn";
 import { useCommonModal } from "@/shared/components/modal";
@@ -65,6 +65,7 @@ export function useDormitory() {
   const canGenerateDocs = userHasPermission(user, UserPermission.DORMITORY_GENERATE_DOCS);
   const canRegisterDuty = userHasPermission(user, UserPermission.DORMITORY_REGISTER);
   const canEmployeeRegisterDuty = userHasPermission(user, UserPermission.DORMITORY_EMPLOYEE_REGISTER);
+  const isEmployee = user?.roles.includes(UserRole.EMPLOYEE) ?? false;
   const profile = fullProfiles[0];
   const student = profile?.student;
   const employee = profile?.employee;
@@ -211,6 +212,7 @@ export function useDormitory() {
     canGenerateDocs,
     canRegisterDuty,
     canEmployeeRegisterDuty,
+    isEmployee,
     employee,
     userCandidates,
     userSearchLoading,

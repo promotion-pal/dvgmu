@@ -41,6 +41,7 @@ interface DormitoryViewProps {
   canGenerateDocs: boolean;
   canRegisterDuty: boolean;
   canEmployeeRegisterDuty: boolean;
+  isEmployee: boolean;
   editModalOpen: boolean;
   editingRegistration: RegistrationView | null;
   openEdit: (registration: RegistrationView) => void;
@@ -65,7 +66,7 @@ export function DormitoryView({
   registrations, registrationsLoading, registrationsError,
   managedRegistrations, managedRegistrationsLoading, managedRegistrationsError,
   calendar, calendarLoading, calendarError, student, employee, residence, studentLoading, studentError,
-  saving, actionError, notice, canManage, canViewRegistrations, canEdit, canGenerateDocs, canRegisterDuty, canEmployeeRegisterDuty,
+  saving, actionError, notice, canManage, canViewRegistrations, canEdit, canGenerateDocs, canRegisterDuty, canEmployeeRegisterDuty, isEmployee,
   editModalOpen, editingRegistration, openEdit, closeEdit, onEditModalOpenChange,
   reload, createDuty, createManagedDuty,
   userCandidates, userSearchLoading, userSearchError, userSearchMessage, searchUsers, updateDuty,
@@ -151,12 +152,12 @@ export function DormitoryView({
 
   return (
     <CommonWrapperPage className="dormitory-page-shell" contentClassName="dormitory-page-content"
-      title="Дежурства" eyebrow="Общежитие" description="График, личные записи и управление дежурствами"
+      title="Дежурства" eyebrow="Общежитие" description={isEmployee ? "Личные записи и запись на дежурство" : "График, личные записи и управление дежурствами"}
       titleVariant="banner" icon={<Building2 aria-hidden="true" />}
       actions={<Button className="dormitory-refresh-button" variant="outline" onClick={() => void reload()} disabled={calendarLoading || registrationsLoading}><RefreshCw aria-hidden="true" className="size-4" />Обновить</Button>}>
 
         <nav className="dormitory-quick-links" aria-label="Быстрые переходы">
-          <a href="#dormitory-schedule"><CalendarDays aria-hidden="true" />График</a>
+          {!isEmployee && <a href="#dormitory-schedule"><CalendarDays aria-hidden="true" />График</a>}
           {hasPersonalDutiesCard && <a href="#dormitory-personal"><Building2 aria-hidden="true" />Мои дежурства</a>}
           {canBookDuty && <a href="#dormitory-book"><CalendarDays aria-hidden="true" />Записаться</a>}
           {canManage && <a href="#dormitory-manage"><Building2 aria-hidden="true" />Управление</a>}
@@ -165,7 +166,7 @@ export function DormitoryView({
         {notice && <p className="dormitory-notice" role="status">{notice}</p>}
         {actionError && <p className="dormitory-alert" role="alert">{actionError}</p>}
 
-        <Card id="dormitory-schedule" tabIndex={-1} className="dormitory-card dormitory-schedule-card py-0">
+        {!isEmployee && <Card id="dormitory-schedule" tabIndex={-1} className="dormitory-card dormitory-schedule-card py-0">
           <CardHeader className="flex w-full flex-col items-start justify-between gap-3 border-b border-slate-100 px-4 pt-4 pb-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:pt-5">
             <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><h2 className="text-xl font-semibold capitalize text-slate-900">График на {scheduleMonthLabel}</h2><p className="mt-0.5 text-xs text-slate-500">{canViewRegistrations ? "Общежитие, этаж, дата и пользователь" : "Занятые этажи и комнаты"}</p></div></div>
             <div className="dormitory-schedule-controls flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
@@ -188,7 +189,7 @@ export function DormitoryView({
                 <div className="grid gap-2 sm:grid-cols-2">{calendar.map((slot) => <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3" key={`${slot.building}-${dateKey(slot.dutyDate)}-${slot.floor}`}><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><CalendarDays aria-hidden="true" className="size-4" /></span><div className="min-w-0"><p className="m-0 text-sm font-semibold text-slate-900">{formatDutyDate(slot.dutyDate)}</p><p className="m-0 mt-1 text-xs text-slate-500">Общежитие {slot.building} · этаж {slot.floor} · комната {slot.room}</p></div></div>)}</div>}
             </CommonControlState>
           </CardContent>
-        </Card>
+        </Card>}
 
         {(canBookDuty || hasPersonalDutiesCard) && <div className="grid items-stretch gap-5 lg:grid-cols-2">
           {hasPersonalDutiesCard && <Card id="dormitory-personal" tabIndex={-1} className={`dormitory-card dormitory-panel-card h-full py-0 ${canBookDuty ? "" : "lg:col-span-2"}`}>
