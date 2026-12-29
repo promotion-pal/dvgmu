@@ -65,11 +65,11 @@ services:
       - "traefik.http.routers.fesmu-max${STAND:+-${STAND}}.service=fesmu-max${STAND:+-${STAND}}"
       - "traefik.http.services.fesmu-max${STAND:+-${STAND}}.loadbalancer.server.port=4000"
     networks:
-      - traefik-network
+      traefik-network: {}
       dvgmu-devcore-backend:
         aliases:
           - dvgmu_apps_notification_api
-      - inbox-private
+      inbox-private: {}
 
 volumes:
   inbox-pgdata:
