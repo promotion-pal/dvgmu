@@ -43,9 +43,9 @@ export function InventoryList({ list, state, roomId, ...status }: InventoryListP
     return (
         <>
             <CommonControlState {...status}>
-                <section className="portal-pair" aria-label="Объекты инвентаря">
+                <section className="grid grid-cols-1 gap-4 @min-[45rem]/page:grid-cols-2 *:min-w-0" aria-label="Объекты инвентаря">
                     {list.map(item => (
-                        <Card key={item.id} className="portal-action-card border-divider p-4 wrap-anywhere">
+                        <Card key={item.id} className="portal-action-card gap-4 border-divider p-4 wrap-anywhere">
                             <InventoryListItem item={item} locationLabel={locationLabel(item, labels)} />
                             <div className="mt-auto flex flex-wrap gap-2 border-t border-divider pt-3">
                                 <Button aria-describedby={`inventory-${item.id}`} variant="outline" onClick={() => modal.openModal("view", item.id)}>

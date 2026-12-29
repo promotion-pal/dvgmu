@@ -9,6 +9,7 @@ import { Building2Icon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
 import { CommonFilter, CommonFilterMultiSelect, CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
+import { FacilitiesWrapper } from "./facilities-wrapper";
 import { Card } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { fetchRooms, fetchSites, roomClient } from "./facilities.api";
@@ -158,19 +159,16 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         archived === undefined ? "Все помещения" : archived && "Архив",
     ].filter(Boolean).join(" · ");
     const filtered = !!(search || purposes.length || typeCodes.length || ownerships.length || siteIds.length || floors.length || archived !== false);
-    return <section className="portal-page @container/page grid w-full min-w-0 grid-cols-1 gap-3 px-(--gutter) py-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="h1">Реестр помещений</h1>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-                {canEditRoom && <>
-                    <Button size="sm" variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
-                    <Button size="sm" variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
-                    <Button size="sm" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
-                </>}
-                {viewToggle}
-            </div>
-        </header>
-        <CommonFilter
+    return <FacilitiesWrapper title="Реестр помещений"
+        actions={<>
+            {canEditRoom && <>
+                <Button size="sm" variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
+                <Button size="sm" variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
+                <Button size="sm" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
+            </>}
+            {viewToggle}
+        </>}
+        filters={<CommonFilter
             search={<CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" />}
             defaultExpanded={false}
             collapsedSummary={summary}
@@ -181,9 +179,9 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                 if (siteIds.length) setSiteIds([]);
                 setArchived(false);
             }) : undefined}
-            className="[&>div[id]]:w-full [&>div[id]>div]:grid [&>div[id]>div]:w-full [&>div[id]>div]:grid-cols-1 [&>div[id]>div]:gap-3 @min-[45rem]/page:[&>div[id]>div]:grid-cols-2 @min-[65rem]/page:[&>div[id]>div]:grid-cols-3"
+            className="[&>div[id]]:w-full"
         >
-            <div className="grid w-full grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
+            <div className="grid w-full grid-cols-1 items-end gap-3 @min-[34rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
                 <CommonFilterMultiSelect wrap label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
                 <CommonFilterMultiSelect wrap label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
                 <CommonFilterMultiSelect wrap label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
@@ -194,7 +192,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                     <option value="active">Действующие</option><option value="archive">Архив</option><option value="all">Все помещения</option>
                 </select></Field>
             </div>
-        </CommonFilter>
+        </CommonFilter>}>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             {rows && <p role="status" className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground tabular-nums">
                 <span>Помещений <strong className="text-foreground">{rows.length}</strong></span>
@@ -210,7 +208,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         <CommonControlState isLoading={!rows && !error} isError={!!error} isEmpty={rows?.length === 0}
             error={<CommonServiceError hint={error} onRetry={refresh} />} filtered={filtered}
             empty={roomId ? <p>Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив.</p> : <div className="rounded-2xl border border-dashed border-border bg-muted/30 px-5 py-10 text-center"><p className="m-0 text-base font-semibold text-foreground">{filtered ? "Помещения не найдены" : "Список помещений пуст"}</p><p className="mt-1 text-sm text-muted-foreground">{filtered ? "Измените условия поиска или сбросьте фильтры." : "Добавьте помещение, чтобы начать вести реестр."}</p>{canEditRoom && !filtered && <Button className="mt-4" size="sm" onClick={() => setEditing("new")} disabled={catalogUnavailable}><PlusIcon />Добавить помещение</Button>}</div>}>
-            <div className="grid gap-3">{pageItems.map(record => {
+            <div className="grid grid-cols-1 gap-4">{pageItems.map(record => {
                 const room = record.room!;
                 const titleId = `room-${encodeURIComponent(room.id)}`;
                 const showInventory = (roomId || inventoryRoomId) === room.id;
@@ -238,5 +236,5 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         {editingEquipment && <EquipmentForm names={equipmentNames} loadError={equipmentError} onRetry={refreshEquipment}
             onClose={() => setEditingEquipment(false)} onSaved={() => { setEditingEquipment(false); refreshEquipment(); }}
             onDeleted={name => { setEquipmentNames(names => names?.filter(item => item !== name)); refreshEquipment(); }} />}
-    </section>;
+    </FacilitiesWrapper>;
 }

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { ArrowUpRightIcon, BoxIcon, ListIcon, MapPinIcon, XIcon } from "lucide-react";
 import { CommonFilter, CommonFilterChips, CommonFilterMultiSelect, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonError, CommonServiceError } from "@/shared/components/state";
-import { CommonWrapper } from "@/shared/components/wrapper";
+import { FacilitiesWrapper } from "@/widgets/facilities/facilities-wrapper";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ROUTER } from "@/shared/config/path";
@@ -50,14 +50,14 @@ function BasicMap({ toggle }: { toggle: React.ReactNode }) {
     }, [version]);
     const current = floor ?? map?.floors[0]?.floor;
     const selectRoom = (id?: string) => { const room = id && map?.rooms.get(id); if (room) setFloor(room.floor); setSelected(id); };
-    return <CommonWrapper title="Карта помещений" description={map && `Учебный корпус № ${map.building}`} actions={toggle}>
+    return <FacilitiesWrapper title="Карта помещений" description={map && `Учебный корпус № ${map.building}`} actions={toggle}>
         {failed ? <CommonError title="Не удалось загрузить карту" onRetry={() => { setFailed(false); setVersion(v => v + 1); }} /> : !map ? loadingMap : current === undefined ? <p role="status">На карте пока нет помещений.</p> :
             <div className="grid min-w-0 grid-cols-1 gap-4">
                 <div className="flex flex-wrap items-end gap-4"><div role="group" aria-label="Этаж" className="grid gap-1"><span className="text-xs font-medium text-muted-foreground">Этаж</span><div className="flex flex-wrap gap-1.5">{map.floors.map(item => <Button key={item.floor} type="button" className="min-w-11 px-3" aria-label={`${item.floor} этаж`} aria-pressed={item.floor === current} variant={item.floor === current ? "default" : "outline"} onClick={() => { setFloor(item.floor); setSelected(undefined); }}>{item.floor}</Button>)}</div></div>
                     <CommonFilterSelect searchable wrap className="max-w-sm flex-1 basis-64" label="Номер кабинета" allLabel="Выберите кабинет" options={map.options} value={selected} onChange={selectRoom} /></div>
                 <Suspense fallback={loadingMap}><InfrastructureModel plan={map.floors} highlighted={map.highlighted} basic floors={[current]} facilities={map.rooms} selectedFacility={selected} onSelect={selectRoom} /></Suspense>
             </div>}
-    </CommonWrapper>;
+    </FacilitiesWrapper>;
 }
 
 function BuildingMap({ facilityId, onSelect, toggle }: { facilityId?: string; onSelect: (id?: string) => void; toggle: React.ReactNode }) {
@@ -68,7 +68,7 @@ function BuildingMap({ facilityId, onSelect, toggle }: { facilityId?: string; on
     const { highlighted, floors, floorOptions, options, visibleSelection } = filterInfrastructureMap(map.plan?.floors ?? [], facilities, filter, facilityId);
     const facility = visibleSelection ? selected : undefined;
     const summary = [...(floors.length ? [`Этажи ${floors.join(", ")}`] : []), ...filter.typeFilter.options.filter(o => filter.typeFilter.values.includes(o.value)).map(o => o.label)].join(" · ");
-    return <CommonWrapper title="Инфраструктура" description="Макет помещений · корпус № 1" actions={toggle}
+    return <FacilitiesWrapper title="Инфраструктура" description="Макет помещений · корпус № 1" actions={toggle}
         filters={<CommonFilter count={map.data ? highlighted.size : undefined} collapsedSummary={summary} onReset={filter.search || filter.floors.length || filter.typeCodes.length ? filter.reset : undefined}
             search={<CommonSearchInput value={filter.search} onChange={filter.setSearch} placeholder="Номер или название помещения" />}>
             <CommonFilterChips label="Этаж" options={floorOptions} value={floors} onChange={filter.setFloors} />
@@ -85,5 +85,5 @@ function BuildingMap({ facilityId, onSelect, toggle }: { facilityId?: string; on
                 {map.data && !facilityId && <p role="status" className="flex items-start gap-2 rounded-xl bg-muted p-4 text-sm text-muted-foreground"><MapPinIcon className="size-5 shrink-0 text-brand" />{options.length ? "Нажмите на кабинет на макете, чтобы увидеть его карточку." : "По выбранным фильтрам помещений нет."}</p>}
             </aside>
         </div>
-    </CommonWrapper>;
+    </FacilitiesWrapper>;
 }

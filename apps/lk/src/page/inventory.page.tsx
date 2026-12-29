@@ -1,4 +1,4 @@
-import { CommonWrapper } from "@/shared/components/wrapper";
+import { FacilitiesWrapper } from "@/widgets/facilities/facilities-wrapper";
 import { CommonFilter, CommonFilterSelect, CommonSearchInput } from "@/shared/components/filter";
 import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
@@ -19,7 +19,7 @@ export default function InventoryPage() {
     const filtered = !!search.trim() || !!roomId || unmapped;
 
     return (
-        <CommonWrapper
+        <FacilitiesWrapper
             title="Инвентарь"
             description="Список объектов инвентаря"
             actions={
@@ -70,6 +70,6 @@ export default function InventoryPage() {
                 isEmpty={!filteredList.length}
                 filtered={filtered}
             />
-        </CommonWrapper>
+        </FacilitiesWrapper>
     );
 }
