@@ -250,6 +250,8 @@ func isPublicAuthRoute(r *http.Request) bool {
 	switch {
 	case r.Method == http.MethodPost && r.URL.Path == "/api/auth/v1/auth/token":
 		return true
+	case r.Method == http.MethodPost && (r.URL.Path == "/api/auth/v1/auth/student/activation" || r.URL.Path == "/api/auth/v1/auth/student/activation/complete"):
+		return true
 	case r.Method == http.MethodGet && r.URL.Path == "/api/auth/v1/auth/session":
 		return true
 	case r.Method == http.MethodPost && r.URL.Path == "/api/auth/v1/auth/logout":

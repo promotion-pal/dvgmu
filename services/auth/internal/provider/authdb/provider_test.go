@@ -66,6 +66,10 @@ func (missingIdentityLookup) ByLogin(context.Context, string) (*storage.AuthIden
 	return nil, utils.ErrIdentityNotFound
 }
 
+func (missingIdentityLookup) ByUserID(context.Context, int64) (*storage.AuthIdentity, error) {
+	return nil, utils.ErrIdentityNotFound
+}
+
 func (missingIdentityLookup) AliasType(context.Context, int64, string) (string, error) {
 	return "", utils.ErrIdentityNotFound
 }

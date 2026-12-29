@@ -82,7 +82,11 @@ func New(cfg config.Config, log *slog.Logger) (*App, error) {
 		interservice.GRPCOption(),
 	)
 	mdm := mdmclient.New(mdmRPC, cfg.MDMInternalToken)
-	provider := authdb.New(identities, mdm, adfsAuthenticator)
+	provider := authdb.New(identities, mdm, adfsAuthenticator).WithActivation(
+		identities,
+		authdb.NewNotificationMail(cfg.NotificationURL),
+		cfg.PortalURL,
+	)
 	core, err := auth.New(auth.Config{
 		Port:         cfg.Port,
 		JWTSecret:    cfg.JWTSecret,

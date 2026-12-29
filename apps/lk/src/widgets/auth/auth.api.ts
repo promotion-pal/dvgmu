@@ -29,6 +29,26 @@ export async function loginRequest(login: string, password: string): Promise<big
   return readUserId(response, "Не удалось войти");
 }
 
+export async function requestStudentActivation(login: string, email: string): Promise<void> {
+  const response = await fetch(`${ENV.AUTH}/v1/auth/student/activation`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, email }),
+  });
+  if (!response.ok) throw new Error((await response.text()).trim() || "Не удалось отправить ссылку");
+}
+
+export async function completeStudentActivation(token: string, password: string, passwordConfirmation: string): Promise<void> {
+  const response = await fetch(`${ENV.AUTH}/v1/auth/student/activation/complete`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password, password_confirmation: passwordConfirmation }),
+  });
+  if (!response.ok) throw new Error((await response.text()).trim() || "Не удалось активировать аккаунт");
+}
+
 export async function logoutRequest(): Promise<void> {
   await fetch(`${ENV.AUTH}/v1/auth/logout`, { method: "POST", credentials: "include" });
 }

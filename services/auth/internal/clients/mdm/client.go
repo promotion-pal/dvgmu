@@ -101,6 +101,24 @@ func (c *Client) IsStudent(ctx context.Context, userID int64) (bool, error) {
 	return len(response.Msg.GetStudents()) > 0, nil
 }
 
+func (c *Client) IsEligibleStudent(ctx context.Context, userID int64) (bool, error) {
+	request := connect.NewRequest(&mdmservice.StudentFetchByUserIDRequest{UserId: userID})
+	interservice.SetInternalServiceToken(request.Header(), c.internalToken)
+	response, err := c.client.StudentFetchByUserID(ctx, request)
+	if err != nil {
+		return false, err
+	}
+	for _, student := range response.Msg.GetStudents() {
+		switch student.GetStatus() {
+		case mdmenum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING,
+			mdmenum.UserStudentStatus_USER_STUDENT_STATUS_ACADEMIC_LEAVE,
+			mdmenum.UserStudentStatus_USER_STUDENT_STATUS_RESTORED:
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func mapUser(user *entity.User) *auth.User {
 	roles := make([]string, 0, len(user.GetRoles()))
 	for _, role := range user.GetRoles() {

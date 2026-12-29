@@ -13,6 +13,8 @@ type Config struct {
 	JWTIssuer              string
 	MDMURL                 string
 	MDMInternalToken       string
+	NotificationURL        string
+	PortalURL              string
 	CookieSecure           bool
 	CookieDomain           string
 	ADFSMode               string
@@ -44,6 +46,8 @@ func Load() Config {
 		JWTIssuer:              env("JWT_ISSUER", "dvgmu-auth"),
 		MDMURL:                 env("AUTH_MDM_URL", "http://dvgmu_mdm_api:4000"),
 		MDMInternalToken:       os.Getenv("AUTH_MDM_INTERNAL_TOKEN"),
+		NotificationURL:        env("AUTH_NOTIFICATION_URL", "http://dvgmu_apps_notification_api:4000"),
+		PortalURL:              env("AUTH_PORTAL_URL", "http://localhost:5173"),
 		CookieSecure:           envBool("AUTH_COOKIE_SECURE", os.Getenv("ENV") == "production"),
 		CookieDomain:           os.Getenv("AUTH_COOKIE_DOMAIN"),
 		ADFSMode:               env("AUTH_ADFS_MODE", "ws-trust"),

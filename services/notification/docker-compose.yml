@@ -66,6 +66,7 @@ services:
       - "traefik.http.services.fesmu-max${STAND:+-${STAND}}.loadbalancer.server.port=4000"
     networks:
       - traefik-network
+      - dvgmu-devcore-backend
       - inbox-private
 
 volumes:
@@ -76,3 +77,6 @@ networks:
     internal: true
   traefik-network:
     external: true
+  dvgmu-devcore-backend:
+    external: true
+    name: dvgmu-devcore-backend
