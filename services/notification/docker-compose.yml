@@ -2,6 +2,7 @@ name: dvgmu-devcore-notification${STAND:+-${STAND}}
 
 services:
   inbox_db:
+    container_name: dvgmu_notification_db_prod
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -17,7 +18,7 @@ services:
       retries: 30
 
   notification_api:
-    container_name: "dvgmu_devcore${STAND:+_${STAND}}_notification_api"
+    container_name: dvgmu_notification_api_prod
     build:
       context: "../.."  # корень монорепо: нужен packages/go
       dockerfile: "services/notification/api/Dockerfile"
@@ -69,6 +70,7 @@ services:
       traefik-network: {}
       dvgmu-devcore-backend:
         aliases:
+          - dvgmu_notification_api_prod
           - dvgmu_apps_notification_api
       inbox-private: {}
 
