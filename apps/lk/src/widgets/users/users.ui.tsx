@@ -471,9 +471,9 @@ function PermissionForm({ user, groups, onSave, onClose }: {
   };
   return (
     <div className="users-permission-form">
-      {isAdmin && <div className="users-permission-admin-note"><span aria-hidden="true"><ShieldCheck className="size-5" /></span><p>Роль ADMIN автоматически предоставляет все разрешения.</p></div>}
-      {!isAdmin && <>
-        <div className="users-permission-summary"><div><strong>Группы доступа</strong><span>Выберите, какие наборы разрешений назначить пользователю.</span></div><span className="users-permission-count">{groupIds.length} из {groups.length}</span></div>
+      {isAdmin && <div className="users-permission-admin-note"><span aria-hidden="true"><ShieldCheck className="size-5" /></span><p>ADMIN уже имеет все разрешения MDM. Добавьте администратора в выбранные группы, если сервисы (например, заявки) назначают роли по членству в группе.</p></div>}
+      <>
+        <div className="users-permission-summary"><div><strong>Группы доступа</strong><span>{isAdmin ? "Выберите группы для ролей в подключённых сервисах." : "Выберите, какие наборы разрешений назначить пользователю."}</span></div><span className="users-permission-count">{groupIds.length} из {groups.length}</span></div>
         {groups.length === 0 ? <p className="users-permission-empty">Групп пока нет. Создайте группу через раздел «Группы доступов».</p> : <div className="users-permission-options">{groups.map((group) => {
           const selected = groupIds.includes(group.id);
           return <label className="users-permission-option" data-selected={selected} key={group.id.toString()}>
@@ -482,17 +482,17 @@ function PermissionForm({ user, groups, onSave, onClose }: {
             <span className="users-permission-option-count">{group.permissions.length}</span>
           </label>;
         })}</div>}
-        {(user.permission?.directPermissions.length ?? 0) > 0 && <div className="users-direct-permissions">
+        {!isAdmin && (user.permission?.directPermissions.length ?? 0) > 0 && <div className="users-direct-permissions">
           <div><p className="m-0 font-semibold">Индивидуальные доступы</p><p className="m-0 mt-1">У пользователя сохранены разрешения прежнего формата.</p></div>
           <div className="users-permission-tags">{user.permission?.directPermissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</div>
           <label className="users-clear-direct"><input className="size-4 accent-amber-700" type="checkbox" checked={clearDirectPermissions} onChange={(event) => setClearDirectPermissions(event.target.checked)} /><span>Удалить индивидуальные разрешения при сохранении групп</span></label>
         </div>}
-        <p className="users-permission-help">Разрешение на запись на дежурство для студентов предоставляется автоматически.</p>
-      </>}
+        {!isAdmin && <p className="users-permission-help">Разрешение на запись на дежурство для студентов предоставляется автоматически.</p>}
+      </>
       {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
       <div className="users-permission-actions">
         <Button variant="outline" type="button" onClick={onClose}>Отмена</Button>
-        <Button type="button" disabled={savingGroups || isAdmin} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
+        <Button type="button" disabled={savingGroups} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, isAdmin ? false : clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
           {savingGroups ? "Сохраняю…" : "Сохранить доступы"}
         </Button>
       </div>
