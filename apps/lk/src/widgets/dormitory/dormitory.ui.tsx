@@ -4,7 +4,6 @@ import type { CalendarSlot, RegistrationView } from "@fesmu/contract/dormitory/s
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { Dormitory } from "@fesmu/contract/mdm/entity/dormitory.entity_pb";
 import type { Student } from "@fesmu/contract/mdm/entity/student.entity_pb";
-import type { Employee } from "@fesmu/contract/mdm/entity/employee.entity_pb";
 import { UserStudentStatus } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader } from "@/shared/ui/card";
@@ -28,7 +27,6 @@ interface DormitoryViewProps {
   calendarLoading: boolean;
   calendarError: boolean;
   student: Student | undefined;
-  employee: Employee | undefined;
   residence: Dormitory | undefined;
   studentLoading: boolean;
   studentError: boolean;
@@ -65,7 +63,7 @@ const scheduleMonths = ["Январь", "Февраль", "Март", "Апре�
 export function DormitoryView({
   registrations, registrationsLoading, registrationsError,
   managedRegistrations, managedRegistrationsLoading, managedRegistrationsError,
-  calendar, calendarLoading, calendarError, student, employee, residence, studentLoading, studentError,
+  calendar, calendarLoading, calendarError, student, residence, studentLoading, studentError,
   saving, actionError, notice, canManage, canViewRegistrations, canEdit, canGenerateDocs, canRegisterDuty, canEmployeeRegisterDuty, isEmployee,
   editModalOpen, editingRegistration, openEdit, closeEdit, onEditModalOpenChange,
   reload, createDuty, createManagedDuty,
@@ -100,8 +98,9 @@ export function DormitoryView({
   const currentEditDate = dateKey(editingRegistration?.registration?.dutyDate);
   const editOccupiedDates = calendar.filter((slot) => slot.floor === editFloor && slot.building === editingRegistration?.dormitory?.building).map((slot) => dateKey(slot.dutyDate)).filter((key) => key !== currentEditDate);
   const isEligibleStudent = canRegisterDuty && student?.status === UserStudentStatus.STUDYING;
-  const isEligibleEmployee = canEmployeeRegisterDuty && Boolean(employee);
+  const isEligibleEmployee = canEmployeeRegisterDuty && isEmployee;
   const canBookDuty = (isEligibleStudent || isEligibleEmployee) && Boolean(residence);
+  const employeeNeedsResidence = isEligibleEmployee && !residence;
   const hasPersonalDutiesCard = registrationsLoading || registrationsError || registrations.length > 0;
   const visibleManagedRegistrations = managedRegistrations.filter((view) => {
     const dutyMonth = dateKey(view.registration?.dutyDate).slice(0, 7);
@@ -204,7 +203,7 @@ export function DormitoryView({
           {canBookDuty && <Card id="dormitory-book" tabIndex={-1} className="dormitory-card dormitory-panel-card h-full py-0 lg:col-span-2">
             <CardHeader className="dormitory-panel-heading border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5"><div><h2 className="text-xl font-semibold text-slate-900">Записаться на дежурство</h2><p className="mt-1 text-xs text-slate-500">Запись доступна на следующий месяц</p></div></CardHeader>
             <CardContent className="px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
-              <CommonControlState isLoading={studentLoading} isError={studentError} isEmpty={!(isEligibleStudent || isEligibleEmployee) || !residence} error={<CommonServiceError service="MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
+              <CommonControlState isLoading={studentLoading || calendarLoading} isError={studentError || calendarError} isEmpty={!(isEligibleStudent || isEligibleEmployee) || !residence} error={<CommonServiceError service="общежития и MDM" onRetry={() => void reload()} />} empty={null} styleWrapper="min-h-0">
                 <form className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-between" onSubmit={submitDuty}>
                   <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5 lg:w-[35%] lg:max-w-[26rem]">
                     <div className="mb-3 flex items-center justify-between gap-3 px-1">
@@ -234,6 +233,11 @@ export function DormitoryView({
             </CardContent>
           </Card>}
         </div>}
+
+        {employeeNeedsResidence && <Card className="dormitory-card dormitory-panel-card py-0">
+          <CardHeader className="border-b border-slate-100 px-4 py-4 sm:px-5"><h2 className="m-0 text-xl font-semibold text-slate-900">Запись на дежурство</h2></CardHeader>
+          <CardContent className="p-4 sm:p-5"><p className="m-0 text-sm text-slate-600">Доступ выдан, но в MDM не указано место проживания. Попросите администратора общежития добавить корпус и комнату в ваш профиль.</p></CardContent>
+        </Card>}
 
         {canManage && <Card id="dormitory-manage" tabIndex={-1} className="dormitory-card dormitory-panel-card py-0">
           <CardHeader className="dormitory-panel-heading dormitory-manage-heading flex flex-row items-center justify-between gap-3 border-b border-slate-100 px-4 pt-4 pb-4 sm:px-5 sm:pt-5">

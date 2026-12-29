@@ -34,6 +34,7 @@ export function EmployeeDutyAccessRequest() {
   const [reason, setReason] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [historyError, setHistoryError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -42,15 +43,18 @@ export function EmployeeDutyAccessRequest() {
     let active = true;
     setLoading(true);
     setLoadError("");
-    void Promise.all([fetchEmployeeDutyRequestableGroups(), fetchDutyAccessRequests()])
-      .then(([availableGroups, ownRequests]) => {
+    setHistoryError("");
+    void Promise.allSettled([fetchEmployeeDutyRequestableGroups(), fetchDutyAccessRequests()] as const)
+      .then(([groupResult, requestResult]) => {
         if (!active) return;
-        setGroups(availableGroups);
-        setRequests(ownRequests);
-        setGroupId((current) => availableGroups.some((group) => group.id.toString() === current) ? current : availableGroups[0]?.id.toString() ?? "");
-      })
-      .catch((cause) => {
-        if (active) setLoadError(cause instanceof Error ? cause.message : "Не удалось загрузить доступные группы MDM.");
+        if (groupResult.status === "fulfilled") {
+          setGroups(groupResult.value);
+          setGroupId((current) => groupResult.value.some((group) => group.id.toString() === current) ? current : groupResult.value[0]?.id.toString() ?? "");
+        } else {
+          setLoadError(groupResult.reason instanceof Error ? groupResult.reason.message : "Не удалось загрузить доступные группы MDM.");
+        }
+        if (requestResult.status === "fulfilled") setRequests(requestResult.value);
+        else setHistoryError(requestResult.reason instanceof Error ? requestResult.reason.message : "Не удалось загрузить историю запросов.");
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -86,6 +90,7 @@ export function EmployeeDutyAccessRequest() {
       </div>
       {loading && <p role="status" className="m-0 text-sm text-slate-500">Проверяем профиль и доступные группы…</p>}
       {loadError && <p role="alert" className="m-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{loadError}</p>}
+      {historyError && <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><span>{historyError}</span><Button type="button" size="sm" variant="outline" onClick={() => setRevision((value) => value + 1)}>Повторить загрузку</Button></div>}
       {!loading && !loadError && groups.length === 0 && <p className="m-0 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Сейчас нет групп MDM, доступных для запроса. Если запрос уже одобрен, группа появится в ваших правах.</p>}
       {!loading && !loadError && groups.length > 0 && <form className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-end" onSubmit={(event) => void submit(event)}>
         <label className="grid gap-1 text-sm font-medium text-slate-700">
@@ -100,7 +105,7 @@ export function EmployeeDutyAccessRequest() {
           Зачем нужен доступ?
           <input className="h-11 rounded-lg border border-slate-300 px-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15" maxLength={500} minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Например: проживаю в общежитии и участвую в дежурствах" required />
         </label>
-        <Button type="submit" disabled={saving || !groupId || reason.trim().length < 5 || selectedGroupHasOpenRequest}>{saving ? "Отправляем…" : "Запросить доступ"}</Button>
+        <Button type="submit" disabled={saving || Boolean(historyError) || !groupId || reason.trim().length < 5 || selectedGroupHasOpenRequest}>{saving ? "Отправляем…" : "Запросить доступ"}</Button>
       </form>}
       {error && <p role="alert" className="m-0 text-sm text-red-700">{error}</p>}
       {selectedGroupHasOpenRequest && <p className="m-0 rounded-lg bg-blue-50 p-3 text-sm text-blue-900">Запрос на эту группу уже рассматривается или ожидает повторной выдачи. Вы можете выбрать другую группу.</p>}

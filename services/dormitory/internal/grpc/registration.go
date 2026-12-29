@@ -417,8 +417,8 @@ func (c *RegistrationController) AccessRequestReview(ctx context.Context, req *c
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	if req.Msg.GetApprove() {
-		if _, checkErr := c.activeEmployeeResidentProfile(ctx, request.UserID); checkErr != nil {
-			request, err = c.accessRequests.FinishReview(ctx, request.ID, actorID, false, "Не удалось подтвердить профиль сотрудника и место проживания.")
+		if _, checkErr := c.activeEmployeeProfile(ctx, request.UserID); checkErr != nil {
+			request, err = c.accessRequests.FinishReview(ctx, request.ID, actorID, false, "Не удалось подтвердить активную учётную запись сотрудника.")
 		} else {
 			err = c.accessMDM.MDMAddEmployeeDutyGroupMember(ctx, request.UserID, request.GroupID, actorID, request.ID)
 			if err != nil {
@@ -447,7 +447,7 @@ func (c *RegistrationController) AccessRequestReview(ctx context.Context, req *c
 	return nil, connect.NewError(connect.CodeNotFound, errors.New("заявка не найдена"))
 }
 
-func (c *RegistrationController) activeEmployeeResidentProfile(ctx context.Context, userID int64) (*mdmentity.UserFull, error) {
+func (c *RegistrationController) activeEmployeeProfile(ctx context.Context, userID int64) (*mdmentity.UserFull, error) {
 	profile, err := c.accessMDM.MDMUserFullByID(ctx, userID)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("не удалось проверить профиль MDM"))
@@ -456,7 +456,7 @@ func (c *RegistrationController) activeEmployeeResidentProfile(ctx context.Conte
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("профиль MDM не найден"))
 	}
 	user := profile.GetUser()
-	if user == nil || user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE || profile.GetEmployee() == nil {
+	if user == nil || user.GetStatus() != mdmenum.UserStatus_USER_STATUS_ACTIVE {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("запрос доступен только активному сотруднику"))
 	}
 	isEmployee := false
@@ -466,18 +466,29 @@ func (c *RegistrationController) activeEmployeeResidentProfile(ctx context.Conte
 			break
 		}
 	}
+	if !isEmployee && profile.GetEmployee() == nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("запрос доступен только сотруднику с ролью сотрудника в MDM"))
+	}
+	return profile, nil
+}
+
+func (c *RegistrationController) activeEmployeeResidentProfile(ctx context.Context, userID int64) (*mdmentity.UserFull, error) {
+	profile, err := c.activeEmployeeProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
 	residence := profile.GetDormitory()
-	if !isEmployee || residence == nil || residence.GetBuilding() == mdmenum.UserDormitoryBuilding_USER_DORMITORY_BUILDING_UNSPECIFIED {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("нужны активный профиль сотрудника и место проживания в общежитии"))
+	if residence == nil || residence.GetBuilding() == mdmenum.UserDormitoryBuilding_USER_DORMITORY_BUILDING_UNSPECIFIED {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("для записи на дежурство укажите общежитие, корпус и комнату в MDM"))
 	}
 	if _, err := roomNumber(residence.GetRoom()); err != nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("укажите корпус и комнату в профиле MDM"))
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("для записи на дежурство укажите общежитие, корпус и комнату в MDM"))
 	}
 	return profile, nil
 }
 
 func (c *RegistrationController) requestableEmployeeDutyGroups(ctx context.Context, userID int64) ([]*mdmentity.PermissionGroup, error) {
-	profile, err := c.activeEmployeeResidentProfile(ctx, userID)
+	profile, err := c.activeEmployeeProfile(ctx, userID)
 	if err != nil {
 		return nil, err
 	}

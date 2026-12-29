@@ -404,7 +404,7 @@ function ProfilePage() {
             <ProfileList label="Группы прав" values={(user.permission?.groups ?? []).map((group) => group.name)} emptyText="Группы не назначены." />
           </div>
         </CardContent>}
-        {user?.roles.includes(UserRole.EMPLOYEE) && employee && <EmployeeDutyAccessRequest />}
+        {(user?.roles.includes(UserRole.EMPLOYEE) || Boolean(employee)) && <EmployeeDutyAccessRequest />}
         {user && (profileLoading || profileError || hasProfileData || hasLinkedProfile) && <CardContent className="space-y-4 border-t border-slate-100 py-5 sm:py-6">
           <div>
             <h2 className="mb-1 mt-0 text-lg font-semibold text-slate-900">Сведения из профиля ДВГМУ</h2>
