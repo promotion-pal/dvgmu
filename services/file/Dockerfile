@@ -8,7 +8,9 @@ COPY services/file ./
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 GOOS=linux go build -o /out/file ./cmd
 
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata weasyprint font-liberation
+RUN --network=none --mount=type=bind,source=services/file/internal/service/render.py,target=/render.py \
+    echo '<p>Справка</p>' | python3 -I -B /render.py > /dev/null
 WORKDIR /app
 COPY --from=build /out/file ./file
 COPY services/file/config ./config

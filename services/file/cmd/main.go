@@ -59,6 +59,8 @@ func main() {
 	path, handler := fileconnect.NewFileServiceHandler(controller, connect.WithReadMaxBytes(21<<20), connect.WithSendMaxBytes(21<<20))
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)
+	renderPath, renderHandler := fileconnect.NewFilesServiceHandler(controller, connect.WithReadMaxBytes(8<<20), connect.WithSendMaxBytes(5<<20))
+	mux.Handle(renderPath, renderHandler)
 	tableParser := filegrpc.NewTableParserController(tableparse.New(), cfg.GatewaySecret)
 	tableParserPath, tableParserHandler := fileconnect.NewTableParserServiceHandler(
 		tableParser,
