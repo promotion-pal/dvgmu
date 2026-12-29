@@ -7,6 +7,7 @@ import type { Attempt, AttemptResult, StudentSession, TestSession } from "./test
 import { educationCourseTitle } from "@/widgets/education/education.catalog";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { CommonWrapperHeader } from "@/shared/components/wrapper";
 import { localizedDateTime, localizedQuestionCount, useTestingLanguage } from "@/widgets/test/testing-i18n";
 import type { CatalogCategory } from "./testing.types";
 import { EmptyPanel } from "./test-common.ui";
@@ -44,7 +45,7 @@ export function StudentSessions({ category, sessions, historySessions = sessions
   return <div className="testing-student-content space-y-5">
     {result && (category === "current" || category === "all") && <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-emerald-700"><CheckCircle2 aria-hidden="true" className="size-5" /></span><div><p className="m-0 text-sm font-semibold text-emerald-900">{resultTitle} · {t("resultPublished")}</p><p className="mb-0 mt-0.5 text-sm text-emerald-800">{t("resultScore").replace("{correct}", String(result.correctCount)).replace("{total}", String(result.totalCount)).replace("{score}", String(Math.round(result.scorePercent)))}{gradeLabel ? " · " + t("grade") + ": " + tr(gradeLabel) : ""}</p></div></div>}
     {showFullHistory ? <section className="space-y-3" aria-label={historyTitle}>
-      <header className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="m-0 text-xl font-semibold text-slate-900">{historyTitle}</h2><p className="mb-0 mt-1 text-sm text-slate-500">{historyDescription}</p></div><Button className="shrink-0 gap-2" type="button" variant="outline" onClick={() => setShowFullHistory(false)}><ArrowLeft aria-hidden="true" className="size-4" />{t("backToTests")}</Button></header>
+      <CommonWrapperHeader title={historyTitle} description={historyDescription} icon={<CalendarDays aria-hidden="true" className="size-5" />} iconClassName="bg-blue-50 text-blue-800" actions={<Button className="shrink-0 gap-2" type="button" variant="outline" onClick={() => setShowFullHistory(false)}><ArrowLeft aria-hidden="true" className="size-4" />{t("backToTests")}</Button>} />
       {completed.length ? <StudentHistoryJournal sessions={completed} /> : <EmptyPanel title={t("noHistory")} description={emptyHistoryDescription} />}
     </section> : <>
       {completedCurrent.length > 0 && (category === "current" || category === "all") && <StudentExamOverview title={t("myCurrentResults")} description={t("finishedCurrent")} sessions={completedCurrent} onViewHistory={() => setShowFullHistory(true)} />}
