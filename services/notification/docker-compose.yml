@@ -71,7 +71,6 @@ services:
       dvgmu-devcore-backend:
         aliases:
           - dvgmu_notification_api_prod
-          - dvgmu_apps_notification_api
       inbox-private: {}
 
 volumes:

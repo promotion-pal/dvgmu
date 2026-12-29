@@ -47,7 +47,7 @@ func Load() Config {
 		JWTIssuer:                 env("JWT_ISSUER", "dvgmu-auth"),
 		MDMURL:                    env("AUTH_MDM_URL", "http://dvgmu_mdm_api:4000"),
 		MDMInternalToken:          os.Getenv("AUTH_MDM_INTERNAL_TOKEN"),
-		NotificationURL:           env("AUTH_NOTIFICATION_URL", "http://dvgmu_apps_notification_api:4000"),
+		NotificationURL:           env("AUTH_NOTIFICATION_URL", "http://dvgmu_notification_api_prod:4000"),
 		NotificationInternalToken: os.Getenv("AUTH_NOTIFICATION_INTERNAL_TOKEN"),
 		PortalURL:                 env("AUTH_PORTAL_URL", "http://localhost:5173"),
 		CookieSecure:              envBool("AUTH_COOKIE_SECURE", os.Getenv("ENV") == "production"),

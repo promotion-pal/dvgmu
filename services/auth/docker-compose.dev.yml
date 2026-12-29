@@ -42,7 +42,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-dvgmu-auth}
       AUTH_MDM_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
-      AUTH_NOTIFICATION_URL: ${AUTH_NOTIFICATION_URL:-http://dvgmu_apps_notification_api:4000}
+      AUTH_NOTIFICATION_URL: ${AUTH_NOTIFICATION_URL:-http://dvgmu_notification_api_prod:4000}
       AUTH_NOTIFICATION_INTERNAL_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in .env}
       AUTH_PORTAL_URL: ${AUTH_PORTAL_URL:-http://localhost:5173}
     networks:

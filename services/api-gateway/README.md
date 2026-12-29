@@ -19,6 +19,6 @@
 
 ## Локальные уведомления
 
-Сначала задайте в корневом `.env` отдельные случайные значения для `INBOX_READER_TOKEN`, `INBOX_TASKS_TOKEN` и `INBOX_DB_PASSWORD`. Reader token должен совпадать у Gateway и Notification; task token — у Tasks и Notification. Запустите inbox и его БД командой `docker compose -f services/notification/docker-compose.dev.yml up -d --build`, затем перезапустите Gateway и Tasks. В `.env` для обоих сервисов должен быть адрес `http://dvgmu_apps_notification_api:4000`; клиентский интерфейс доступен через Gateway на `http://localhost:4052`.
+Сначала задайте в корневом `.env` отдельные случайные значения для `INBOX_READER_TOKEN`, `INBOX_TASKS_TOKEN` и `INBOX_DB_PASSWORD`. Reader token должен совпадать у Gateway и Notification; task token — у Tasks и Notification. Запустите inbox и его БД командой `docker compose -f services/notification/docker-compose.dev.yml up -d --build`, затем перезапустите Gateway и Tasks. Для production используйте адрес `http://dvgmu_notification_api_prod:4000`; клиентский интерфейс доступен через Gateway на `http://localhost:4052`.
 
 Email и MAX настраиваются отдельно через переменные `EMAIL_ENABLED`/`SMTP_*` и `MAX_ENABLED`/`MAX_*`. Для проверки inbox без внешней доставки оставьте оба канала выключенными.
