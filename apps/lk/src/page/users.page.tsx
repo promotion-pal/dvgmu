@@ -8,6 +8,7 @@ import { useUserProvider } from "@/widgets/session";
 import { useCommonModal } from "@/shared/components/modal";
 import { UsersView } from "@/widgets/users";
 import type { CreateUserInput } from "@/widgets/users/users.utils";
+import { fetchActiveTaskGroupIds } from "./tasks/use-group-directory";
 
 export function UsersPage() {
   const user = useUserProvider((state) => state.user);
@@ -51,6 +52,8 @@ export function UsersPage() {
   const [notice, setNotice] = useState("");
   const [pendingUser, setPendingUser] = useState<User | null>(null);
   const [permissionGroups, setPermissionGroups] = useState<PermissionGroup[]>([]);
+  const [taskPermissionGroupIds, setTaskPermissionGroupIds] = useState<Set<string>>();
+  const [taskPermissionGroupsError, setTaskPermissionGroupsError] = useState(false);
   const [employeeDepartments, setEmployeeDepartments] = useState<import("@fesmu/contract/mdm/entity/employee.entity_pb").EmployeeDepartment[]>([]);
   const modal = useCommonModal({ initialType: "create" });
   const isAdmin = user?.roles.includes(UserRole.ADMIN) ?? false;
@@ -68,8 +71,16 @@ export function UsersPage() {
   }, [fetchUsers, setError, setList, setLoading]);
 
   const reloadPermissionGroups = useCallback(async () => {
-    try { setPermissionGroups(await fetchPermissionGroups()); }
-    catch (cause) { setSaveError(cause instanceof Error ? cause.message : "Не удалось загрузить группы доступов"); }
+    setTaskPermissionGroupIds(undefined);
+    setTaskPermissionGroupsError(false);
+    const [mdmResult, tasksResult] = await Promise.allSettled([
+      fetchPermissionGroups(),
+      fetchActiveTaskGroupIds(),
+    ]);
+    if (mdmResult.status === "fulfilled") setPermissionGroups(mdmResult.value);
+    else setSaveError(mdmResult.reason instanceof Error ? mdmResult.reason.message : "Не удалось загрузить группы доступов");
+    if (tasksResult.status === "fulfilled") setTaskPermissionGroupIds(tasksResult.value);
+    else setTaskPermissionGroupsError(true);
   }, [fetchPermissionGroups]);
 
   const loadProfileDetails = useCallback(async (id: bigint) => {
@@ -242,6 +253,8 @@ export function UsersPage() {
       onReload={() => void reloadUsers()}
       onCreate={handleCreate}
       permissionGroups={permissionGroups}
+      taskPermissionGroupIds={taskPermissionGroupIds}
+      taskPermissionGroupsError={taskPermissionGroupsError}
       employeeDepartments={employeeDepartments}
       onReloadEmployeeOrganization={() => void reloadEmployeeOrganization()}
       onSaveEmployeeDepartment={async(name)=>{await saveEmployeeDepartment({name});await reloadEmployeeOrganization();}}

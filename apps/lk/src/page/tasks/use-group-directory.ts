@@ -16,6 +16,14 @@ type Details = {
   effective: { groupId?: string; userUuid: string; scope: string; role: string }[];
 };
 
+export async function fetchActiveTaskGroupIds(signal?: AbortSignal): Promise<Set<string>> {
+  const response = await fetch(groupAccessUrl + "?details=1", { credentials: "include", signal });
+  if (!response.ok) throw new Error("Не удалось загрузить назначения групп в Tasks");
+  const data = await response.json() as Partial<Details>;
+  if (!Array.isArray(data.groups)) throw new Error("Tasks не вернул список групп");
+  return new Set(data.groups.filter(group => group.groupId && !group.expired).map(group => group.groupId));
+}
+
 export function useGroupDirectory() {
   const [groups, setGroups] = useState(new Map<string, string>());
   const [details, setDetails] = useState<Details>();

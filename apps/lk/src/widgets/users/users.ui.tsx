@@ -55,6 +55,8 @@ interface UsersViewProps {
   onReload: () => void;
   onCreate: (input: CreateUserInput) => Promise<boolean>;
   permissionGroups: PermissionGroup[];
+  taskPermissionGroupIds?: Set<string>;
+  taskPermissionGroupsError: boolean;
   employeeDepartments: EmployeeDepartment[];
   onReloadEmployeeOrganization: () => void;
   onSaveEmployeeDepartment: (name:string) => Promise<void>;
@@ -137,6 +139,8 @@ export function UsersView({
   onSaveEmployeeSector,
   onSaveEmployeePosition,
   onSetUserGroups,
+  taskPermissionGroupIds,
+  taskPermissionGroupsError,
   onSavePermissionGroup,
   onDeletePermissionGroup,
   onReloadPermissionGroups,
@@ -383,7 +387,7 @@ export function UsersView({
         description={permissionUser ? `${permissionUser.lastName} ${permissionUser.firstName} · UUID ${permissionUser.uuid}` : undefined}
         className="max-w-xl"
       >
-        {permissionUser && <PermissionForm user={permissionUser} groups={permissionGroups} onSave={onSetUserGroups} onClose={() => setPermissionUser(null)} />}
+        {permissionUser && <PermissionForm user={permissionUser} groups={permissionGroups} taskGroupIds={taskPermissionGroupIds} taskGroupsError={taskPermissionGroupsError} onRetryTaskGroups={onReloadPermissionGroups} onSave={onSetUserGroups} onClose={() => setPermissionUser(null)} />}
       </CommonModal>
       <CommonModal
         open={groupManagerOpen}
@@ -455,9 +459,12 @@ export function UsersView({
   );
 }
 
-function PermissionForm({ user, groups, onSave, onClose }: {
+function PermissionForm({ user, groups, taskGroupIds, taskGroupsError, onRetryTaskGroups, onSave, onClose }: {
   user: User;
   groups: PermissionGroup[];
+  taskGroupIds?: Set<string>;
+  taskGroupsError: boolean;
+  onRetryTaskGroups: () => void;
   onSave: (id: bigint, groupIds: bigint[], clearDirectPermissions: boolean) => Promise<void>;
   onClose: () => void;
 }) {
@@ -466,6 +473,10 @@ function PermissionForm({ user, groups, onSave, onClose }: {
   const [clearDirectPermissions, setClearDirectPermissions] = useState(false);
   const [error, setError] = useState("");
   const isAdmin = user.roles.includes(UserRole.ADMIN);
+  const visibleGroups = isAdmin ? groups.filter(group => taskGroupIds?.has(String(group.id))) : groups;
+  const selectedCount = isAdmin && taskGroupIds
+    ? groupIds.filter(id => taskGroupIds.has(String(id))).length
+    : groupIds.length;
   const toggleGroup = (groupId: bigint, checked: boolean) => {
     setGroupIds((current) => checked ? [...current, groupId] : current.filter((value) => value !== groupId));
   };
@@ -473,15 +484,19 @@ function PermissionForm({ user, groups, onSave, onClose }: {
     <div className="users-permission-form">
       {isAdmin && <div className="users-permission-admin-note"><span aria-hidden="true"><ShieldCheck className="size-5" /></span><p>ADMIN уже имеет все разрешения MDM. Добавьте администратора в выбранные группы, если сервисы (например, заявки) назначают роли по членству в группе.</p></div>}
       <>
-        <div className="users-permission-summary"><div><strong>Группы доступа</strong><span>{isAdmin ? "Выберите группы для ролей в подключённых сервисах." : "Выберите, какие наборы разрешений назначить пользователю."}</span></div><span className="users-permission-count">{groupIds.length} из {groups.length}</span></div>
-        {groups.length === 0 ? <p className="users-permission-empty">Групп пока нет. Создайте группу через раздел «Группы доступов».</p> : <div className="users-permission-options">{groups.map((group) => {
+        {isAdmin && taskGroupsError && <div role="alert" className="users-permission-empty">Не удалось загрузить группы с ролями Tasks. <Button type="button" variant="outline" size="sm" onClick={onRetryTaskGroups}>Повторить</Button></div>}
+        {isAdmin && !taskGroupIds && !taskGroupsError && <p role="status" className="users-permission-empty">Загружаем группы, назначенные в Tasks…</p>}
+        {(!isAdmin || taskGroupIds) && !taskGroupsError && <>
+        <div className="users-permission-summary"><div><strong>{isAdmin ? "Группы с ролями Tasks" : "Группы доступа"}</strong><span>{isAdmin ? "Показаны только группы с действующими назначениями в Tasks." : "Выберите, какие наборы разрешений назначить пользователю."}</span></div><span className="users-permission-count">{selectedCount} из {visibleGroups.length}</span></div>
+        {visibleGroups.length === 0 ? <p className="users-permission-empty">{isAdmin ? "В Tasks пока нет активных назначений группам." : "Групп пока нет. Создайте группу через раздел «Группы доступов»."}</p> : <div className="users-permission-options">{visibleGroups.map((group) => {
           const selected = groupIds.includes(group.id);
           return <label className="users-permission-option" data-selected={selected} key={group.id.toString()}>
             <input className="users-permission-checkbox" type="checkbox" checked={selected} onChange={(event) => toggleGroup(group.id, event.target.checked)} />
-            <span className="users-permission-option-copy"><span className="users-permission-option-title">{group.name}</span>{group.description && <span className="users-permission-option-description">{group.description}</span>}<span className="users-permission-tags">{group.permissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</span></span>
-            <span className="users-permission-option-count">{group.permissions.length}</span>
+            <span className="users-permission-option-copy"><span className="users-permission-option-title">{group.name}</span>{group.description && <span className="users-permission-option-description">{group.description}</span>}{isAdmin ? <span className="users-permission-option-description">Используется в Tasks</span> : <span className="users-permission-tags">{group.permissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</span>}</span>
+            {!isAdmin && <span className="users-permission-option-count">{group.permissions.length}</span>}
           </label>;
         })}</div>}
+        </>}
         {!isAdmin && (user.permission?.directPermissions.length ?? 0) > 0 && <div className="users-direct-permissions">
           <div><p className="m-0 font-semibold">Индивидуальные доступы</p><p className="m-0 mt-1">У пользователя сохранены разрешения прежнего формата.</p></div>
           <div className="users-permission-tags">{user.permission?.directPermissions.map((value) => <span key={value}>{permissionOptions.find((option) => option.value === value)?.label ?? "Неизвестное разрешение"}</span>)}</div>
@@ -492,7 +507,7 @@ function PermissionForm({ user, groups, onSave, onClose }: {
       {error && <p className="m-0 text-sm text-red-700" role="alert">{error}</p>}
       <div className="users-permission-actions">
         <Button variant="outline" type="button" onClick={onClose}>Отмена</Button>
-        <Button type="button" disabled={savingGroups} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, isAdmin ? false : clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
+        <Button type="button" disabled={savingGroups || (isAdmin && (!taskGroupIds || taskGroupsError))} onClick={async () => { setSavingGroups(true); setError(""); try { await onSave(user.id, groupIds, isAdmin ? false : clearDirectPermissions); onClose(); } catch (cause) { setError(permissionGroupErrorMessage(cause)); } finally { setSavingGroups(false); } }}>
           {savingGroups ? "Сохраняю…" : "Сохранить доступы"}
         </Button>
       </div>
