@@ -57,6 +57,9 @@ func (g *groupAccess) refresh(ctx context.Context, id int64) error {
 }
 
 func encodeMembers(ids []string) string {
+	if ids == nil {
+		ids = []string{}
+	}
 	data, _ := json.Marshal(ids)
 	return string(data)
 }
