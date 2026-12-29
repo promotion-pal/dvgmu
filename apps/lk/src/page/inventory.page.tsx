@@ -4,7 +4,7 @@ import { CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
 import { FacilityPermission } from "@/widgets/facilities/facilities-access";
 import { InventoryList, searchInventory, unmappedLabel, useInventory } from "@/widgets/inventory";
-import { PlusIcon } from "lucide-react";
+import { PackageIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
@@ -21,6 +21,7 @@ export default function InventoryPage() {
     return (
         <FacilitiesWrapper
             title="Инвентарь"
+            icon={<PackageIcon aria-hidden="true" />}
             description="Список объектов инвентаря"
             actions={
                 <FacilityPermission capability="inventory-manage">

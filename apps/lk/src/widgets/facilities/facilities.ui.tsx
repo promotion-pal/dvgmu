@@ -5,7 +5,7 @@ import { UserPermission } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { useFacilityCapability, usePortalPermission } from "./facilities-access";
 import { Link, useSearchParams } from "react-router";
 import { ROUTE } from "@/shared/config/path";
-import { Building2Icon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
+import { Building2Icon, DoorOpenIcon, PackageIcon, PlusIcon, WrenchIcon } from "lucide-react";
 import { CommonFilter, CommonFilterMultiSelect, CommonPagination, CommonSearchInput, usePagination } from "@/shared/components/filter";
 import { CommonControlState, CommonServiceError } from "@/shared/components/state";
 import { Button } from "@/shared/ui/button";
@@ -159,7 +159,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         archived === undefined ? "Все помещения" : archived && "Архив",
     ].filter(Boolean).join(" · ");
     const filtered = !!(search || purposes.length || typeCodes.length || ownerships.length || siteIds.length || floors.length || archived !== false);
-    return <FacilitiesWrapper title="Реестр помещений"
+    return <FacilitiesWrapper title="Реестр помещений" icon={<DoorOpenIcon aria-hidden="true" />}
         actions={<>
             {canEditRoom && <>
                 <Button size="sm" variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>

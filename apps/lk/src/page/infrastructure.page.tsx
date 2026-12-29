@@ -50,7 +50,7 @@ function BasicMap({ toggle }: { toggle: React.ReactNode }) {
     }, [version]);
     const current = floor ?? map?.floors[0]?.floor;
     const selectRoom = (id?: string) => { const room = id && map?.rooms.get(id); if (room) setFloor(room.floor); setSelected(id); };
-    return <FacilitiesWrapper title="Карта помещений" description={map && `Учебный корпус № ${map.building}`} actions={toggle}>
+    return <FacilitiesWrapper title="Карта помещений" icon={<MapPinIcon aria-hidden="true" />} description={map && `Учебный корпус № ${map.building}`} actions={toggle}>
         {failed ? <CommonError title="Не удалось загрузить карту" onRetry={() => { setFailed(false); setVersion(v => v + 1); }} /> : !map ? loadingMap : current === undefined ? <p role="status">На карте пока нет помещений.</p> :
             <div className="grid min-w-0 grid-cols-1 gap-4">
                 <div className="flex flex-wrap items-end gap-4"><div role="group" aria-label="Этаж" className="grid gap-1"><span className="text-xs font-medium text-muted-foreground">Этаж</span><div className="flex flex-wrap gap-1.5">{map.floors.map(item => <Button key={item.floor} type="button" className="min-w-11 px-3" aria-label={`${item.floor} этаж`} aria-pressed={item.floor === current} variant={item.floor === current ? "default" : "outline"} onClick={() => { setFloor(item.floor); setSelected(undefined); }}>{item.floor}</Button>)}</div></div>
@@ -68,7 +68,7 @@ function BuildingMap({ facilityId, onSelect, toggle }: { facilityId?: string; on
     const { highlighted, floors, floorOptions, options, visibleSelection } = filterInfrastructureMap(map.plan?.floors ?? [], facilities, filter, facilityId);
     const facility = visibleSelection ? selected : undefined;
     const summary = [...(floors.length ? [`Этажи ${floors.join(", ")}`] : []), ...filter.typeFilter.options.filter(o => filter.typeFilter.values.includes(o.value)).map(o => o.label)].join(" · ");
-    return <FacilitiesWrapper title="Инфраструктура" description="Макет помещений · корпус № 1" actions={toggle}
+    return <FacilitiesWrapper title="Инфраструктура" icon={<BoxIcon aria-hidden="true" />} description="Макет помещений · корпус № 1" actions={toggle}
         filters={<CommonFilter count={map.data ? highlighted.size : undefined} collapsedSummary={summary} onReset={filter.search || filter.floors.length || filter.typeCodes.length ? filter.reset : undefined}
             search={<CommonSearchInput value={filter.search} onChange={filter.setSearch} placeholder="Номер или название помещения" />}>
             <CommonFilterChips label="Этаж" options={floorOptions} value={floors} onChange={filter.setFloors} />
