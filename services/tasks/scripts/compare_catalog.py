@@ -81,21 +81,29 @@ def snapshot(tasks, mdm):
 
 def discover():
     # Show only routing metadata, never tokens or full docker inspect output.
-    containers = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}'], text=True)
-    for name in sorted(containers.splitlines()):
+    containers = subprocess.check_output(
+        ['docker', 'ps', '-a', '--format', '{{.Names}}\t{{.Status}}'], text=True
+    )
+    for row in sorted(containers.splitlines()):
+        name, _, status = row.partition('\t')
         if not name.endswith(('_tasks_api', '_mdm_api', '_tasks_db', '_mdm_db')):
             continue
-        project = subprocess.check_output(
+        result = subprocess.run(
             ['docker', 'inspect', '-f', '{{index .Config.Labels "com.docker.compose.project.working_dir"}}', name],
-            text=True,
-        ).strip()
-        print(name, project)
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+        project = result.stdout.strip() if result.returncode == 0 else '(не удалось прочитать метку Compose)'
+        print(name, status, project)
         if name.endswith('_api'):
-            subprocess.run(
+            result = subprocess.run(
                 ['docker', 'exec', name, 'sh', '-c',
                  'mdm=${TASKS_MDM_URL#*://}; echo "  DB_HOST=${DB_HOST:-$POSTGRES_HOST} MDM=${mdm%%:*}"'],
-                check=True,
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             )
+            if result.returncode == 0:
+                print(result.stdout, end='')
+            else:
+                print('  контейнер недоступен для exec; проверьте его логи и состояние')
 
 
 def main():
