@@ -27,6 +27,8 @@ type groupAccess struct {
 	resolve func(context.Context, http.Header) (access.Applicant, error)
 }
 
+var errMDMGroupNotFound = errors.New("MDM permission group not found")
+
 func (g *groupAccess) refresh(ctx context.Context, id int64) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -38,7 +40,7 @@ func (g *groupAccess) refresh(ctx context.Context, id int64) error {
 		return err
 	}
 	if !res.Msg.GetFound() {
-		return fmt.Errorf("MDM group unavailable")
+		return errMDMGroupNotFound
 	}
 	return g.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("SELECT pg_advisory_xact_lock(?)", id).Error; err != nil {
@@ -131,19 +133,6 @@ func (c *accessChange) valid(now time.Time) bool {
 		return err == nil && id > 0 && strconv.FormatInt(id, 10) == c.Scope
 	}
 	return false
-}
-
-func (g *groupAccess) groupExists(ctx context.Context, id int64) (bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	if g.mdm == nil {
-		return false, errors.New("MDM permission group service is not configured")
-	}
-	response, err := g.mdm.PermissionGroupMembersFetch(ctx, connect.NewRequest(&mdm.PermissionGroupMembersFetchRequest{GroupId: id}))
-	if err != nil {
-		return false, err
-	}
-	return response.Msg.GetFound(), nil
 }
 
 func listAccess(db *gorm.DB, details bool) (any, error) {
@@ -260,16 +249,12 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if grant {
 		input := changes[0]
-		found, err := g.groupExists(ctx, input.GroupID)
-		if err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
-		}
-		if !found {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		if g.refresh(ctx, input.GroupID) != nil {
+		if err := g.refresh(ctx, input.GroupID); err != nil {
+			if errors.Is(err, errMDMGroupNotFound) {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			slog.Error("failed to refresh MDM group before granting task access", "group_id", input.GroupID, "error", err)
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
@@ -283,6 +268,7 @@ func (g *groupAccess) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if err != nil {
+		slog.Error("failed to persist task group access", "group_id", changes[0].GroupID, "direction_id", body.DirectionID, "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
