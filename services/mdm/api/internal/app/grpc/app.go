@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"connectrpc.com/connect"
 	"connectrpc.com/grpcreflect"
 	"github.com/rs/cors"
 	"golang.org/x/net/http2"
@@ -30,10 +31,13 @@ func New(
 	allowedOrigins []string,
 	port int,
 	groups http.Handler,
+	payroll *grpc.PayrollDirectory,
 	directoryHandlers ...*grpc.UserDirectoryHandler,
 ) *App {
 	mux := http.NewServeMux()
 	mux.Handle("/internal/v1/groups", groups)
+	payrollPath, payrollHandler := serviceconnect.NewPayrollDirectoryServiceHandler(payroll, connect.WithReadMaxBytes(4<<20))
+	mux.Handle(payrollPath, payrollHandler)
 	mux.Handle("/internal/v1/groups/", groups)
 	if len(directoryHandlers) > 0 && directoryHandlers[0] != nil {
 		path, handler := serviceconnect.NewUserDirectoryServiceHandler(directoryHandlers[0])

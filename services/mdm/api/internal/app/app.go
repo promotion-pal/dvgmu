@@ -78,6 +78,7 @@ func New(
 		cfg.AllowedOrigins,
 		cfg.GRPC.Port,
 		grpc.GroupDirectory(groups, cfg.GroupsToken),
+		grpc.NewPayrollDirectory(employeeStorage, cfg.PayrollToken),
 		directoryHandler,
 	)
 

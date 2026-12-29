@@ -2,7 +2,7 @@ import { Building2, ChevronRight, CircleUserRound, Info, Landmark, TriangleAlert
 import { Button } from "@/shared/ui/button";
 import { money, period, titles } from "@/features/salaria/format";
 import { aggregate, restrict, type Stats } from "./aggregate";
-import { fields, units, type Snapshot, type Unit } from "./model";
+import { shownFields, units, type Snapshot, type Unit } from "./model";
 import c from "./analytics.module.css";
 
 export function Warning({ text }: { text: string }) {
@@ -25,7 +25,7 @@ export function Overview({
 }: {
   unit?: Pick<Unit, "name">;
   name?: string;
-  s: Omit<Stats, "add" | "take" | "due" | "count" | "mean"> & Record<"add" | "take" | "due" | "count" | "mean", number | bigint | null>;
+  s: Omit<Stats, "add" | "take" | "due" | "payout" | "count" | "mean"> & Record<"add" | "take" | "due" | "payout" | "count" | "mean", number | bigint | null>;
   explain: () => void;
   notice?: string | null;
   countLabel?: string;
@@ -34,9 +34,9 @@ export function Overview({
 }) {
   const Icon = name ? CircleUserRound : unit ? Building2 : Landmark;
   const warning = notice ?? (s.waiting
-    ? "Листки за этот месяц ещё не получены. Дата неизвестна."
+    ? "Листки за этот месяц ещё не получены."
     : s.revoked
-      ? "Листок на актуализации в бухгалтерии. В сводку вошли только доступные документы. Дата замены неизвестна."
+      ? "Листок на актуализации в бухгалтерии. В сводку вошли только доступные документы."
       : s.incomplete
         ? "Часть сумм не передана. По отмеченным показателям учтены только известные суммы."
         : null);
@@ -59,7 +59,7 @@ export function Overview({
       {name && s.updated && <span className={c.chip}>Листок обновлён</span>}
       {warning && <Warning text={warning} />}
       <dl className={c.metrics} data-personal={!!name}>
-        {fields.map((k) => (
+        {shownFields(s.payout != null).map((k) => (
           <div key={k}>
             <dt>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</dt>
             <dd className={s[k] === null ? c.note : c[k]}>{money(s[k])}</dd>
@@ -148,6 +148,8 @@ export function Method({ annual = false }: { annual?: boolean }) {
   }
   return (
     <dl className={c.method}>
+      <dt>К выплате по листку</dt>
+      <dd>Сумма из шапок листков показана отдельно от остатка на конец месяца. Если она указана только для части листков, итог помечен как неполный.</dd>
       <dt>Начислено, удержано и осталось выплатить</dt>
       <dd>
         Складываем каждый показатель по актуальным листкам за месяц. В остатке из листка уже учтены суммы,

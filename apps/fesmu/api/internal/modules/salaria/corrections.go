@@ -13,9 +13,12 @@ func slipContent(d *pb.Document, paymentChanged bool) *pb.Document {
 	d.Version, d.Received, d.Expected = 0, "", ""
 	d.Corrected, d.HasPdf = false, false
 	if s := d.Slip; s != nil {
-		s.Updated = ""
+		if paymentChanged || d.SourceVersion==0 {s.Updated = ""}
 		if paymentChanged {
 			s.Paid, s.Due, s.BalanceDue = nil, nil, nil
+			if s.Payout != nil {
+				s.After = nil
+			}
 			s.Payments = nil
 		}
 	}
@@ -30,7 +33,10 @@ func hasCorrection(previous []byte, current *pb.Document) (bool, error) {
 	if err := proto.Unmarshal(previous, prior); err != nil {
 		return false, err
 	}
+	// A change of source metadata alone is not a correction of the amounts.
+	prior.SourceId, prior.SourceVersion = current.SourceId, current.SourceVersion
 	a, b := prior.Slip, current.Slip
+ if a!=nil && b!=nil {a.Updated=b.Updated}
 	paymentChanged := a != nil && b != nil && !proto.Equal(
 		&pb.Payslip{Paid: a.Paid, Payments: a.Payments},
 		&pb.Payslip{Paid: b.Paid, Payments: b.Payments})

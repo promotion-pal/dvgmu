@@ -1,6 +1,7 @@
 import { isPaidInFull, type Document, type Money, type Row, type Totals } from "./model.ts";
 
-export const summaryKeys = ["add", "take", "due"] as const;
+const baseKeys = ["add", "take", "due"] as const;
+export const summaryKeys = (hasPayout: boolean) => hasPayout ? ["add", "take", "payout", "due"] as const : baseKeys;
 
 export function areAllPayslipsPaid(documents: Document[], pending: boolean) {
   return !pending && documents.length > 0 &&
@@ -10,15 +11,16 @@ export function areAllPayslipsPaid(documents: Document[], pending: boolean) {
 // Each total is authoritative. In particular, "due" already accounts for payments.
 export function summarize(documents: Document[]) {
   const sums: Totals = { add: null, take: null, due: null };
+  const keys = summaryKeys(documents.some((d) => !d.revoked && d.payout != null));
   let incomplete = false;
   for (const doc of documents) {
     if (doc.revoked === true) {
       incomplete = true;
       continue;
     }
-    for (const key of summaryKeys) {
+    for (const key of keys) {
       const value = doc[key];
-      if (value === null) incomplete = true;
+      if (value == null) incomplete = true;
       else sums[key] = (sums[key] ?? 0) + value;
     }
   }

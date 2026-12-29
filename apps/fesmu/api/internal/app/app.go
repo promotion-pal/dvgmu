@@ -312,7 +312,7 @@ func New(
 	}
 	libraryModule := library.New(log, libraryDB, libraryFiles)
 
-	salariaModule := salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.Packages.MDM, authInterceptor)
+	salariaModule := salaria.NewLocal(cfg.Env, cfg.SalariaDSN, cfg.SalariaImportDSN, cfg.Packages.MDM, cfg.MDMPayrollToken, authInterceptor)
 	grpcApp := grpcapp.New(
 		log,
 		inventoryHandler,

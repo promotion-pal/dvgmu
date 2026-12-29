@@ -42,6 +42,12 @@ const (
 	// SalariaServiceProtectedAccessDecideProcedure is the fully-qualified name of the SalariaService's
 	// ProtectedAccessDecide RPC.
 	SalariaServiceProtectedAccessDecideProcedure = "/contract.fesmu.salaria.v1.SalariaService/ProtectedAccessDecide"
+	// SalariaServiceImportPayslipsProcedure is the fully-qualified name of the SalariaService's
+	// ImportPayslips RPC.
+	SalariaServiceImportPayslipsProcedure = "/contract.fesmu.salaria.v1.SalariaService/ImportPayslips"
+	// SalariaServiceImportHistoryProcedure is the fully-qualified name of the SalariaService's
+	// ImportHistory RPC.
+	SalariaServiceImportHistoryProcedure = "/contract.fesmu.salaria.v1.SalariaService/ImportHistory"
 	// SalariaServiceOverviewProcedure is the fully-qualified name of the SalariaService's Overview RPC.
 	SalariaServiceOverviewProcedure = "/contract.fesmu.salaria.v1.SalariaService/Overview"
 	// SalariaServiceMonthProcedure is the fully-qualified name of the SalariaService's Month RPC.
@@ -89,6 +95,8 @@ type SalariaServiceClient interface {
 	ProtectedAccessFetch(context.Context, *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error)
 	ProtectedAccessSave(context.Context, *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error)
 	ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error)
+	ImportPayslips(context.Context, *connect.Request[v1.ImportPayslipsRequest]) (*connect.Response[v1.ImportPayslipsResponse], error)
+	ImportHistory(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.ImportHistoryResponse], error)
 	Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error)
 	Month(context.Context, *connect.Request[v1.MonthRequest]) (*connect.Response[v1.MonthResponse], error)
 	Download(context.Context, *connect.Request[v1.DownloadRequest]) (*connect.Response[v1.DownloadResponse], error)
@@ -133,6 +141,18 @@ func NewSalariaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+SalariaServiceProtectedAccessDecideProcedure,
 			connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessDecide")),
+			connect.WithClientOptions(opts...),
+		),
+		importPayslips: connect.NewClient[v1.ImportPayslipsRequest, v1.ImportPayslipsResponse](
+			httpClient,
+			baseURL+SalariaServiceImportPayslipsProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("ImportPayslips")),
+			connect.WithClientOptions(opts...),
+		),
+		importHistory: connect.NewClient[v1.LogRequest, v1.ImportHistoryResponse](
+			httpClient,
+			baseURL+SalariaServiceImportHistoryProcedure,
+			connect.WithSchema(salariaServiceMethods.ByName("ImportHistory")),
 			connect.WithClientOptions(opts...),
 		),
 		overview: connect.NewClient[v1.Empty, v1.OverviewResponse](
@@ -233,6 +253,8 @@ type salariaServiceClient struct {
 	protectedAccessFetch      *connect.Client[v1.ProtectedScope, v1.ProtectedAccess]
 	protectedAccessSave       *connect.Client[v1.ProtectedChange, v1.ProtectedResult]
 	protectedAccessDecide     *connect.Client[v1.ProtectedDecision, v1.ProtectedResult]
+	importPayslips            *connect.Client[v1.ImportPayslipsRequest, v1.ImportPayslipsResponse]
+	importHistory             *connect.Client[v1.LogRequest, v1.ImportHistoryResponse]
 	overview                  *connect.Client[v1.Empty, v1.OverviewResponse]
 	month                     *connect.Client[v1.MonthRequest, v1.MonthResponse]
 	download                  *connect.Client[v1.DownloadRequest, v1.DownloadResponse]
@@ -263,6 +285,16 @@ func (c *salariaServiceClient) ProtectedAccessSave(ctx context.Context, req *con
 // ProtectedAccessDecide calls contract.fesmu.salaria.v1.SalariaService.ProtectedAccessDecide.
 func (c *salariaServiceClient) ProtectedAccessDecide(ctx context.Context, req *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error) {
 	return c.protectedAccessDecide.CallUnary(ctx, req)
+}
+
+// ImportPayslips calls contract.fesmu.salaria.v1.SalariaService.ImportPayslips.
+func (c *salariaServiceClient) ImportPayslips(ctx context.Context, req *connect.Request[v1.ImportPayslipsRequest]) (*connect.Response[v1.ImportPayslipsResponse], error) {
+	return c.importPayslips.CallUnary(ctx, req)
+}
+
+// ImportHistory calls contract.fesmu.salaria.v1.SalariaService.ImportHistory.
+func (c *salariaServiceClient) ImportHistory(ctx context.Context, req *connect.Request[v1.LogRequest]) (*connect.Response[v1.ImportHistoryResponse], error) {
+	return c.importHistory.CallUnary(ctx, req)
 }
 
 // Overview calls contract.fesmu.salaria.v1.SalariaService.Overview.
@@ -347,6 +379,8 @@ type SalariaServiceHandler interface {
 	ProtectedAccessFetch(context.Context, *connect.Request[v1.ProtectedScope]) (*connect.Response[v1.ProtectedAccess], error)
 	ProtectedAccessSave(context.Context, *connect.Request[v1.ProtectedChange]) (*connect.Response[v1.ProtectedResult], error)
 	ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error)
+	ImportPayslips(context.Context, *connect.Request[v1.ImportPayslipsRequest]) (*connect.Response[v1.ImportPayslipsResponse], error)
+	ImportHistory(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.ImportHistoryResponse], error)
 	Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error)
 	Month(context.Context, *connect.Request[v1.MonthRequest]) (*connect.Response[v1.MonthResponse], error)
 	Download(context.Context, *connect.Request[v1.DownloadRequest]) (*connect.Response[v1.DownloadResponse], error)
@@ -387,6 +421,18 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 		SalariaServiceProtectedAccessDecideProcedure,
 		svc.ProtectedAccessDecide,
 		connect.WithSchema(salariaServiceMethods.ByName("ProtectedAccessDecide")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServiceImportPayslipsHandler := connect.NewUnaryHandler(
+		SalariaServiceImportPayslipsProcedure,
+		svc.ImportPayslips,
+		connect.WithSchema(salariaServiceMethods.ByName("ImportPayslips")),
+		connect.WithHandlerOptions(opts...),
+	)
+	salariaServiceImportHistoryHandler := connect.NewUnaryHandler(
+		SalariaServiceImportHistoryProcedure,
+		svc.ImportHistory,
+		connect.WithSchema(salariaServiceMethods.ByName("ImportHistory")),
 		connect.WithHandlerOptions(opts...),
 	)
 	salariaServiceOverviewHandler := connect.NewUnaryHandler(
@@ -487,6 +533,10 @@ func NewSalariaServiceHandler(svc SalariaServiceHandler, opts ...connect.Handler
 			salariaServiceProtectedAccessSaveHandler.ServeHTTP(w, r)
 		case SalariaServiceProtectedAccessDecideProcedure:
 			salariaServiceProtectedAccessDecideHandler.ServeHTTP(w, r)
+		case SalariaServiceImportPayslipsProcedure:
+			salariaServiceImportPayslipsHandler.ServeHTTP(w, r)
+		case SalariaServiceImportHistoryProcedure:
+			salariaServiceImportHistoryHandler.ServeHTTP(w, r)
 		case SalariaServiceOverviewProcedure:
 			salariaServiceOverviewHandler.ServeHTTP(w, r)
 		case SalariaServiceMonthProcedure:
@@ -536,6 +586,14 @@ func (UnimplementedSalariaServiceHandler) ProtectedAccessSave(context.Context, *
 
 func (UnimplementedSalariaServiceHandler) ProtectedAccessDecide(context.Context, *connect.Request[v1.ProtectedDecision]) (*connect.Response[v1.ProtectedResult], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ProtectedAccessDecide is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) ImportPayslips(context.Context, *connect.Request[v1.ImportPayslipsRequest]) (*connect.Response[v1.ImportPayslipsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ImportPayslips is not implemented"))
+}
+
+func (UnimplementedSalariaServiceHandler) ImportHistory(context.Context, *connect.Request[v1.LogRequest]) (*connect.Response[v1.ImportHistoryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("contract.fesmu.salaria.v1.SalariaService.ImportHistory is not implemented"))
 }
 
 func (UnimplementedSalariaServiceHandler) Overview(context.Context, *connect.Request[v1.Empty]) (*connect.Response[v1.OverviewResponse], error) {

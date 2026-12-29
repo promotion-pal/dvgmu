@@ -13,6 +13,7 @@ import { ROUTE } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { readTaskFilters } from "./read-task-filters";
 import { dictionaryPage, selectClass } from "./dictionary-shared";
+import { PayrollQuestions } from "./PayrollQuestions";
 import { TaskFilters } from "./task-filters";
 import { TaskList } from "./task-list";
 
@@ -98,12 +99,16 @@ export default function MyTasksPage() {
     <div className={`${dictionaryPage} space-y-5`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="h1">Мои заявки</h1>
-        <Button asChild size="lg" className="min-h-12">
-          <Link to={ROUTE.TASKS}>
-            <PlusIcon />
-            Подать заявку
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <PayrollQuestions view="mine" />
+          <PayrollQuestions view="queue" />
+          <Button asChild size="lg" className="min-h-12">
+            <Link to={ROUTE.TASKS}>
+              <PlusIcon />
+              Подать заявку
+            </Link>
+          </Button>
+        </div>
       </div>
       <nav aria-label="Мои заявки" className="flex flex-wrap gap-2 border-b">
         {[

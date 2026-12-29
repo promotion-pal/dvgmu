@@ -23,11 +23,13 @@ import (
 type userLookup func(context.Context, *connect.Request[mdm.UserFetchByUUIDRequest]) (*connect.Response[mdm.UserFetchByUUIDResponse], error)
 
 type Module struct {
-	db     *sql.DB
-	lookup userLookup
+	db      *sql.DB
+	writer  *sql.DB
+	resolve assignmentResolver
+	lookup  userLookup
 }
 
-func NewLocal(env, dsn, mdmURL string, guard *auth.Interceptor) *Module {
+func NewLocal(env, dsn, importDSN, mdmURL, payrollToken string, guard *auth.Interceptor) *Module {
 	if env != "local" || dsn == "" || mdmURL == "" || guard == nil {
 		return nil
 	}
@@ -38,14 +40,23 @@ func NewLocal(env, dsn, mdmURL string, guard *auth.Interceptor) *Module {
 	}
 	db.SetMaxOpenConns(8)
 	client := mc.NewUserServiceClient(&http.Client{Timeout: 3 * time.Second}, mdmURL)
-	return &Module{db: db, lookup: client.UserFetchByUUID}
+	m := &Module{db: db, lookup: client.UserFetchByUUID}
+	if importDSN != "" && payrollToken != "" {
+		if writer, err := sql.Open("pgx", importDSN); err == nil {
+			writer.SetMaxOpenConns(2)
+			m.writer = writer
+			m.resolve = mdmResolver(mdmURL, payrollToken)
+		}
+	}
+	return m
 }
 
 func (m *Module) Mount(mux *http.ServeMux, opts ...connect.HandlerOption) []string {
 	if m == nil {
 		return nil
 	}
-	path, h := rpc.NewSalariaServiceHandler(m, opts...)
+	// Include the base64 overhead of Connect JSON as well as binary requests.
+	path, h := rpc.NewSalariaServiceHandler(m, append(opts, connect.WithReadMaxBytes(24<<20))...)
 	mux.Handle(path, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 		h.ServeHTTP(w, r)
@@ -93,12 +104,24 @@ func (r request) requireAdmin(id string) error {
 	return nil
 }
 
+type exchangeMode uint8
+
+const (
+	readExchange exchangeMode = iota
+	previewWorkbook
+	publishWorkbook
+)
+
 func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) (*connect.Response[T], error) {
+	return serveStaff(ctx, m, readExchange, read)
+}
+
+func serveStaff[T any](ctx context.Context, m *Module, mode exchangeMode, read func(request, *T) error) (*connect.Response[T], error) {
 	u, ok := auth.UserFromContext(ctx)
 	if !ok || u == nil || !slices.Contains(u.Roles, auth.RoleStaff) {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
 	}
-	return transact(ctx, m, u.UUID, false, func(r request, out *T) error {
+	return transaction(ctx, m, u.UUID, false, mode, func(r request, out *T) error {
 		roles, err := r.activeRoles(r.actor)
 		if err != nil {
 			return err
@@ -121,18 +144,29 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 // A failed audit insert or commit must never return financial data.
 // No provider payloads, SQL errors or names are sent to technical logs.
 func transact[T any](ctx context.Context, m *Module, actor string, changeAccess bool, run func(request, *T) error) (*connect.Response[T], error) {
+	return transaction(ctx, m, actor, changeAccess, readExchange, run)
+}
+
+func transaction[T any](ctx context.Context, m *Module, actor string, changeAccess bool, mode exchangeMode, run func(request, *T) error) (*connect.Response[T], error) {
 	failure := connect.NewError(connect.CodeUnavailable, unavailable)
-	if m.db == nil {
+	db, timeout, exchangeQuery := m.db, 10*time.Second, "SELECT pg_advisory_xact_lock_shared($1)"
+	if mode != readExchange {
+		db, timeout = m.writer, 90*time.Second
+	}
+	if mode == publishWorkbook {
+		exchangeQuery = "SELECT pg_advisory_xact_lock($1)"
+	}
+	if db == nil {
 		return nil, failure
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	tx, err := m.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return nil, failure
 	}
 	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock_shared($1)", exchangeLock); err != nil {
+	if _, err = tx.ExecContext(ctx, exchangeQuery, exchangeLock); err != nil {
 		return nil, failure
 	}
 	lock := "SELECT pg_advisory_xact_lock_shared($1)"
@@ -181,6 +215,11 @@ func (m *Module) Overview(ctx context.Context, _ *connect.Request[pb.Empty]) (*c
 	return serve(ctx, m, func(r request, out *pb.OverviewResponse) error {
 		out.CanAudit = r.audit
 		out.CanMonitor = r.monitor
+		if m.writer != nil {
+			if err := r.tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM effective_grants WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&out.CanImport); err != nil {
+				return err
+			}
+		}
 		var err error
 		out.CanAnswerQuestions, err = r.canAnswerQuestions()
 		if err != nil {

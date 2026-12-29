@@ -2,6 +2,7 @@ export type Money = number | null; // integer kopecks; null means the amount was
 export const titles = {
   add: "Начислено",
   take: "Удержано",
+  payout: "К выплате по листку",
   due: "Осталось выплатить",
   paid: "Выплачено",
 } as const;

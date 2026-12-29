@@ -17,6 +17,16 @@ type Employee struct {
 	Position   enum.UserEmployeePosition   `gorm:"not null;default:0"`
 	SourceKey  *string                     `gorm:"size:120;uniqueIndex:idx_employees_source_key"`
 
+	// Restricted HR data, returned only by PayrollDirectoryService.
+	EmployeeNumber      *string `gorm:"size:80" json:"-"`
+	PayrollOrganization *string `json:"-"`
+	PayrollDepartment   *string `json:"-"`
+	PayrollPosition     *string `json:"-"`
+
+	PayrollFirst            *string `json:"-"`
+	PayrollLast             *string `json:"-"`
+	PayrollLegacyAssignment *string `json:"-"`
+
 	User User `gorm:"foreignKey:UserID"`
 
 	CreatedAt time.Time

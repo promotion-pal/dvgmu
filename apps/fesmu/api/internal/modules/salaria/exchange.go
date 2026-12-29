@@ -52,7 +52,7 @@ func validate(e Event) bool {
 			return false
 		}
 		// Keep the JS integer-kopeck model exact at the local exchange boundary.
-		for _, v := range []*int64{s.Salary, s.Add, s.Take, s.Paid, s.Due, s.Before, s.After, s.Income, s.PropertyDeduction, s.BalanceDue} {
+		for _, v := range []*int64{s.Salary, s.Payout, s.Add, s.Take, s.Paid, s.Due, s.Before, s.After, s.Income, s.PropertyDeduction, s.BalanceDue} {
 			if !validAmount(v) {
 				return false
 			}
@@ -116,6 +116,16 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock($1)", exchangeLock); err != nil {
 		return "", err
 	}
+	result, err := applyLocked(ctx, tx, e, hash)
+	if err != nil {
+		return "", err
+	}
+	return result, tx.Commit()
+}
+
+// Caller owns the transaction and the exclusive exchange lock.
+func applyLocked(ctx context.Context, tx *sql.Tx, e Event, hash [32]byte) (string, error) {
+	var err error
 	var fingerprint []byte
 	var result string
 	err = tx.QueryRowContext(ctx, "SELECT fingerprint,result FROM exchange WHERE event=$1", e.Key).Scan(&fingerprint, &result)
@@ -225,7 +235,7 @@ func Apply(ctx context.Context, db *sql.DB, e Event) (string, error) {
 			return "", err
 		}
 	}
-	return result, tx.Commit()
+	return result, nil
 }
 
 func checkRevision(ctx context.Context, tx *sql.Tx, e Event, d *pb.Document, owner string) (string, bool, error) {
@@ -245,6 +255,20 @@ func checkRevision(ctx context.Context, tx *sql.Tx, e Event, d *pb.Document, own
 	}
 	if d.Version <= version {
 		return "stale", false, nil
+	}
+	// Source chronology must survive changes of delivery channel and withdrawals.
+	if len(previous) > 0 {
+		prior := new(pb.Document)
+		if err := proto.Unmarshal(previous, prior); err != nil {
+			return "", false, err
+		}
+		if prior.SourceVersion != 0 {
+			if e.Kind == "revoke" {
+				d.SourceId, d.SourceVersion = prior.SourceId, prior.SourceVersion
+			} else if d.SourceId != prior.SourceId || d.SourceVersion <= prior.SourceVersion {
+				return "conflict", false, nil
+			}
+		}
 	}
 	if e.Kind == "revoke" {
 		return "revoked", false, nil

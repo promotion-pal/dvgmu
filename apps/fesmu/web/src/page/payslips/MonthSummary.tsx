@@ -13,7 +13,7 @@ function Metrics({ totals, paidInFull = false, partiallyPaid = false }: {
 }) {
   return (
     <dl className={s.sumGrid}>
-      {summaryKeys.map((k) => (
+      {summaryKeys(totals.payout != null).map((k) => (
         <div key={k}>
           <dt className={s.note}>{titles[k]}</dt>
           <dd>

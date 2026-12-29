@@ -18,7 +18,7 @@ CREATE TEMP TABLE payload (data jsonb) ON COMMIT DROP;
 \copy payload FROM '/fixtures/employees.json' WITH (FORMAT csv, QUOTE E'\x01', DELIMITER E'\x02')
 CREATE TEMP TABLE staff ON COMMIT DROP AS
 SELECT s.* FROM payload, jsonb_to_recordset(data) AS s(
-    owner uuid, name text, person text, unit text, department text, category text, months integer
+    owner uuid, name text, person text, unit text, department text, category text, months integer, title text
 );
 INSERT INTO profiles SELECT owner,name FROM staff ON CONFLICT (id) DO NOTHING;
 INSERT INTO units(id,name) SELECT DISTINCT unit,department FROM staff ON CONFLICT (id) DO NOTHING;
@@ -37,14 +37,15 @@ SELECT unit,period,person,'main',owner,category FROM monthly ON CONFLICT DO NOTH
 INSERT INTO payroll_access_managers(actor)
 SELECT owner FROM staff WHERE person='admin' ON CONFLICT DO NOTHING;
 INSERT INTO protected_access_managers(actor,scope)
-SELECT owner,scope FROM staff CROSS JOIN unnest(ARRAY['monitor','audit','payslip_question']) AS scope
+SELECT owner,scope FROM staff CROSS JOIN unnest(ARRAY['monitor','audit','payslip_question','payslip_import']) AS scope
 WHERE person='admin' ON CONFLICT DO NOTHING;
 INSERT INTO protected_access_reviewers(actor,scope)
-SELECT owner,scope FROM staff CROSS JOIN unnest(ARRAY['analytics','monitor','audit','payslip_question']) AS scope
+SELECT owner,scope FROM staff CROSS JOIN unnest(ARRAY['analytics','monitor','audit','payslip_question','payslip_import']) AS scope
 WHERE person='admin-review' ON CONFLICT DO NOTHING;
 
 SELECT array_agg(id) AS all_units FROM units WHERE NOT example_only \gset
 WITH definitions(scope,name,people,permission,units,reason,expires_at) AS (VALUES
+    ('payslip_import','Импорт бухгалтерии',ARRAY['accounting'],'payslip_import',:'all_units'::text[],NULL,NULL),
     ('monitor','Мониторинг обмена',ARRAY['admin','accounting'],'monitor',:'all_units'::text[],NULL,NULL::timestamptz),
     ('payslip_question','Ответы по расчётным листкам',ARRAY['admin','accounting'],'payslip_question',:'all_units'::text[],NULL,NULL),
     ('audit','Аудит всех подразделений',ARRAY['admin'],'audit',:'all_units'::text[],NULL,NULL),
@@ -62,6 +63,9 @@ WITH definitions(scope,name,people,permission,units,reason,expires_at) AS (VALUE
     FROM definitions d WHERE NOT EXISTS (
         SELECT FROM protected_access_groups g WHERE g.scope=d.scope AND g.name=d.name
     )
+    AND (d.scope <> 'payslip_import' OR NOT EXISTS (
+        SELECT FROM protected_access_events WHERE scope=d.scope
+    ))
     ON CONFLICT DO NOTHING RETURNING id,name
 ), members AS (
     INSERT INTO protected_access_members(group_id,actor)

@@ -298,6 +298,12 @@
   align-items: center;
   text-align: right;
 }
+@container (width > 46.25rem) {
+  .staff[data-payout="true"], .staffHead[data-payout="true"] {
+    grid-template-columns: minmax(0, 1.65fr) repeat(4, minmax(0, 1fr)) 18px;
+    overflow-wrap: anywhere;
+  }
+}
 .staffHead {
   margin-top: 14px;
 }
@@ -425,6 +431,9 @@
   }
 }
 @container (min-width: 63rem) {
+  .metrics[data-personal="false"]:has(> div:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .metrics[data-personal="false"] {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }

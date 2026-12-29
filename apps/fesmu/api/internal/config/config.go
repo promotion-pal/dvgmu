@@ -9,14 +9,16 @@ import (
 )
 
 type Config struct {
-	SalariaDSN string          `env:"SALARIA_LOCAL_DSN"`
-	Env        string          `yaml:"env" env:"ENV" env-default:"local"`
-	GRPC       GRPCConfig      `yaml:"grpc"`
-	Databases  DatabasesConfig `yaml:"databases"`
-	Packages   PackagesConfig  `yaml:"packages"`
-	Auth       AuthConfig      `yaml:"auth"`
-	OneC       OneCConfig      `yaml:"one_c"`
-	Deanery    DeaneryConfig   `yaml:"deanery"`
+	MDMPayrollToken  string          `env:"MDM_PAYROLL_TOKEN"`
+	SalariaImportDSN string          `env:"SALARIA_IMPORT_DSN"`
+	SalariaDSN       string          `env:"SALARIA_LOCAL_DSN"`
+	Env              string          `yaml:"env" env:"ENV" env-default:"local"`
+	GRPC             GRPCConfig      `yaml:"grpc"`
+	Databases        DatabasesConfig `yaml:"databases"`
+	Packages         PackagesConfig  `yaml:"packages"`
+	Auth             AuthConfig      `yaml:"auth"`
+	OneC             OneCConfig      `yaml:"one_c"`
+	Deanery          DeaneryConfig   `yaml:"deanery"`
 }
 
 // DeaneryConfig — раздел «Деканат». Demo: код можно «выдать» всем студентам;

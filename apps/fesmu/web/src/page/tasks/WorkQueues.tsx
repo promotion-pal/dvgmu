@@ -16,6 +16,7 @@ import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./d
 import { TaskAssignment } from "./task-assignment";
 import { StatusBadge } from "./status-badge";
 import { TaskDetails } from "./task-details";
+import { PayrollQuestions } from "./PayrollQuestions";
 import { TaskFilters } from "./task-filters";
 import { QueueTaskHistory } from "./task-history";
 import { TaskList } from "./task-list";
@@ -104,6 +105,7 @@ function WorkQueues() {
         <h1 className="h1">
           Рабочие очереди
         </h1>
+        <PayrollQuestions view="queue" />
       </div>
       {state.status === "loading" && (
         <p role="status" className="text-sm text-muted-foreground">Загружаем доступные очереди…</p>

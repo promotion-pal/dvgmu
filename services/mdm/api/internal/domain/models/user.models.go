@@ -38,7 +38,7 @@ type User struct {
 	Permissions []UserPermission `gorm:"foreignKey:UserID"`
 	// UserPermissionGroups — назначенные пользователю группы прав.
 	UserPermissionGroups []UserPermissionGroup `gorm:"many2many:user_permission_group_users;joinForeignKey:UserID;joinReferences:GroupID"`
-	// Employees — все записи сотрудника (по одной на подразделение).
+	// Employees — действующие кадровые назначения, включая совместительство.
 	Employees []Employee `gorm:"foreignKey:UserID"`
 
 	Passport   *Passport   `gorm:"foreignKey:UserID"`

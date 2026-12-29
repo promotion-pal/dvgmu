@@ -2,7 +2,7 @@ import { money, period, type Money } from "../../features/salaria/format.ts";
 export { money, period, titles, type Money } from "../../features/salaria/format.ts";
 
 export type Group = "add" | "take" | "paid";
-export type Totals = Record<"add" | "take" | "due", Money>;
+export type Totals = Record<"add" | "take" | "due", Money> & { payout?: Money };
 
 export interface Row {
   id: string;
@@ -42,6 +42,7 @@ export interface Slip extends Identity, Totals {
   incomePeriod?: string;
   propertyDeduction?: Money;
   employeeNumber?: string;
+  organization?: string;
   rows: Record<Group, Row[]>;
 }
 

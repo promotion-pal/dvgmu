@@ -122,7 +122,8 @@ async function first(p) {
   await button(p, "К листку").last().click();
   await p.locator("article").last().waitFor();
   await month(p, "Ноябрь 2026", "Декабрь 2026");
-  await visible(p, "Дата неизвестна");
+  await visible(p, "Листок ещё не сформирован");
+  assert.ok(!(await content(p)).includes("Дата неизвестна"));
   await p.getByRole("button", { name: /^Уведомления, непрочитанных/ }).click();
   const panel = p.getByRole("dialog");
   await panel.getByText("Загружаем уведомления…").waitFor({ state: "hidden" });
@@ -261,19 +262,30 @@ async function main() {
         await visible(p, "Листок ещё не получен");
         assert.equal(await button(p, "Мои листки").count(), 0);
         assert.equal(await button(p, "Обращения в бухгалтерию").count(), 0);
-        await p.locator('[data-sidebar="footer"] a[href="/lk/profile"]').click();
-        await p.waitForURL("**/lk/profile");
-        const payslips = p.getByRole("link", { name: "Расчётные листки", exact: true });
         const queue = p.getByRole("link", { name: "Обращения в бухгалтерию", exact: true });
+        if (!await queue.isVisible()) await p.getByText("Закупки и зарплата", { exact: true }).first().click();
         await queue.waitFor();
-        const nextMenuItem = payslips.locator("xpath=../following-sibling::li[1]/a");
-        assert.equal(await nextMenuItem.getAttribute("href"), await queue.getAttribute("href"));
         await queue.click();
         await p.waitForURL(url + "?view=question-queue");
         await p.getByRole("heading", { name: "Обращения в бухгалтерию", exact: true }).waitFor();
         assert.equal(await queue.getAttribute("data-active"), "true");
-        assert.equal(await payslips.getAttribute("data-active"), "false");
+        assert.equal(await p.getByRole("link", { name: "Расчётные листки", exact: true }).getAttribute("data-active"), "false");
         await replyDrafts(p);
+        await p.getByRole("link", { name: "Загрузить расчётные листки", exact: true }).click();
+        await p.waitForURL(url + "?view=import");
+        await button(p, "Выбрать XLSX").waitFor();
+        await visible(p, "Журнал загрузок Excel");
+        if (process.env.SALARIA_SAMPLE) {
+          await p.locator('input[type="file"]').setInputFiles(process.env.SALARIA_SAMPLE);
+          await visible(p, "Проверено листков — 1");
+          const row = p.locator("summary").filter({ hasText: "(90001)" });
+          await row.click();
+          const preview = await content(p);
+          for (const value of ["90 000,80", "11 700,00", "78 300,80", "53 300,40", "540 000,80", "22,00 дн."]) {
+            assert.ok(preview.includes(value), "Missing control value " + value);
+          }
+          assert.match(await row.innerText(), /Новый листок|Повтор пропущен/);
+        }
       }
       if (login === "monitor") {
         await visible(p, "Найдено несколько профилей");

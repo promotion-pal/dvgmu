@@ -76,7 +76,7 @@ test("the roster counts settled payslips from current available versions", () =>
 });
 test("missing totals remain independent; waiting is distinct from zero", () => {
   const partial = aggregate(get("missing").docs);
-  assert.deepEqual(partial.partial, { add: true, take: false, due: true });
+  assert.deepEqual(partial.partial, { add: true, take: false, due: true, payout: false });
   assert.equal(partial.take, aggregate(docs).take);
   assert.equal(partial.mean, null);
   const unknown = sample(11, "missing").filter(active)[0];
@@ -127,4 +127,13 @@ test("URL never grants access, including after a profile switch, revocation or i
   const graph = { month: 3, trend: true, unit: "it", person: undefined };
   assert.deepEqual(parseView(new URLSearchParams(address(graph))), graph);
   assert.deepEqual(parseView(new URLSearchParams(address(graph) + "&end=9")), graph);
+});
+
+test("personal statistics preserve header totals and mark mixed exports", () => {
+  const d = { ...first, payout: 5330040, due: 0 };
+  const full = aggregate([d, { ...d, id: "another", payout: 0 }]);
+  assert.equal(full.payout, 5330040);
+  assert.equal(full.due, 0);
+  assert.equal(full.partial.payout, false);
+  assert.equal(aggregate([d, { ...first, id: "legacy" }]).partial.payout, true);
 });

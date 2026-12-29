@@ -14,6 +14,7 @@ type Config struct {
 	Database       DatabaseConfig   `yaml:"database"`
 	Encryption     EncryptionConfig `yaml:"encryption"`
 	AllowedOrigins []string         `yaml:"allowed_origins" env:"ALLOWED_ORIGINS" env-separator:","`
+	PayrollToken   string           `yaml:"-" env:"MDM_PAYROLL_TOKEN"`
 	GroupsToken    string           `yaml:"-" env:"MDM_GROUPS_TOKEN"`
 
 	// InternalToken — секрет служебных RPC (UserLinkService). Пусто — они

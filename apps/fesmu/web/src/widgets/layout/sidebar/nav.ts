@@ -3,7 +3,7 @@ import { workSections } from "@/features/tasks/workspace";
 import type { TaskAccess } from "@/features/tasks/task-access";
 import type { ComponentType } from "react";
 import { UserRole } from "@fesmu/contract/fesmu/enum/v1/user.enum_pb";
-import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, MapIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
+import { BookOpenTextIcon, ChartColumnIcon, QrCodeIcon, BriefcaseIcon, LibraryIcon, MapIcon, Building2Icon, FileCheckIcon, CalendarDaysIcon, CalendarRangeIcon, ClipboardListIcon, FileTextIcon, FileUpIcon, GraduationCapIcon, HourglassIcon, ListChecksIcon, ListTodoIcon, MessagesSquareIcon, MonitorIcon, ReceiptTextIcon, ShieldCheckIcon, SyringeIcon, ShoppingBagIcon, ShoppingCartIcon, TicketIcon, UsersIcon } from "lucide-react";
 import { ACCESS, HALL_ACCESS, PURCHASE_ACCESS, isLocalStaff } from "@/shared/config/access";
 import { ENV } from "@/shared/config/env";
 import { FACILITIES_PERMISSIONS, PermissionAction, PermissionSection, PURCHASE_SECTIONS, permsFor, permsForAny } from "@/shared/config/permissions";
@@ -148,7 +148,7 @@ export const visibleGroups = (
     hasRole: HasRole,
     hasPermission: HasPermission,
     roles?: UserRole[],
-    payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions"> | null,
+    payroll?: Pick<PayrollAccess, "status" | "canSummarize" | "canSummarizeUniversity" | "canManage" | "hasPersonalPayslips" | "canAnswerQuestions" | "canImport"> | null,
     tasks?: TaskAccess,
 ) => {
     const canOpenInfrastructure = hasPermission(...permsFor(PermissionSection.INFRASTRUCTURE));
@@ -190,6 +190,10 @@ export const visibleGroups = (
     }
     if (payrollServer && payroll) {
         const items: NavItem[] = [];
+        if (payroll.canImport && isLocalStaff(roles)) {
+            const upload = payrollServer.payslipImport;
+            items.push({ title: upload.title, url: upload.path, icon: FileUpIcon });
+        }
         if (payroll.canSummarize) {
             items.push({ title: payrollServer.summary.title, url: payrollServer.summary.path, icon: ChartColumnIcon });
         }

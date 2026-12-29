@@ -23,7 +23,7 @@ func UserStorageNew(db *gorm.DB) *UserStorage {
 func (s *UserStorage) UserFetch(ctx context.Context) ([]*models.User, error) {
 	var records []*models.User
 
-	if err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").Order("id").Find(&records).Error; err != nil {
+	if err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).Order("id").Find(&records).Error; err != nil {
 		return nil, err
 	}
 
@@ -43,8 +43,8 @@ func (s *UserStorage) UserByID(ctx context.Context, id int64) (*models.User, err
 				Vars: []any{enum.UserStudentStatus_USER_STUDENT_STATUS_STUDYING, enum.UserStudentStatus_USER_STUDENT_STATUS_RESTORED},
 			}}).Limit(1)
 		}).
-		Preload("Employee").
-		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").
+		Preload("Employee", currentEmployee).
+		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).
 		First(&record, "id = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -64,8 +64,8 @@ func (s *UserStorage) UserByEmail(ctx context.Context, email string) (*models.Us
 		Preload("Educations").
 		Preload("Military").
 		Preload("Student").
-		Preload("Employee").
-		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").
+		Preload("Employee", currentEmployee).
+		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).
 		First(&record, "email = ?", email).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -88,8 +88,8 @@ func (s *UserStorage) UsersByFullName(ctx context.Context, lastName, firstName s
 		Preload("Educations").
 		Preload("Military").
 		Preload("Student").
-		Preload("Employee").
-		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").
+		Preload("Employee", currentEmployee).
+		Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).
 		Where("lower(last_name) = lower(?) AND lower(first_name) = lower(?)", strings.TrimSpace(lastName), strings.TrimSpace(firstName)).
 		Find(&records).Error
 	if err != nil {
@@ -166,7 +166,7 @@ func (s *UserStorage) UserByUUID(ctx context.Context, id string) (*models.User, 
 	}
 
 	var record models.User
-	err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").First(&record, "uuid = ?", id).Error
+	err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).First(&record, "uuid = ?", id).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, models.ErrUserNotFound
@@ -183,7 +183,7 @@ func (s *UserStorage) UserByADObjectID(ctx context.Context, objectID string) (*m
 	}
 
 	var record models.User
-	err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees").First(&record, "ad_object_id = ?", objectID).Error
+	err := s.db.WithContext(ctx).Preload("Roles").Preload("Permissions").Preload("UserPermissionGroups.Permissions").Preload("Employees", currentEmployee).First(&record, "ad_object_id = ?", objectID).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, models.ErrUserNotFound

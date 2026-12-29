@@ -37,6 +37,7 @@ export function EmployeeDetail({ docs, year }: { docs: RecordVersion[]; year?: n
       <div className={c.line}>
         Удержано<b className={c.take}>{money(d.take)}</b>
       </div>
+      {d.payout != null && <div className={c.line}>{titles.payout}<b>{money(d.payout)}</b></div>}
       <div className={c.total}>
         <span className={c.balanceLabel}>
           {titles.due}

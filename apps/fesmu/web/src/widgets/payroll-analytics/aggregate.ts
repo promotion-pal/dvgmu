@@ -1,4 +1,4 @@
-import { fields, type Entry, type Item, type RecordVersion } from "./model.ts";
+import { shownFields, type Entry, type Item, type RecordVersion } from "./model.ts";
 
 // Resolve a document before filtering by unit. Revocation wins over a replay of the same version.
 export function latest(docs: RecordVersion[]) {
@@ -16,10 +16,11 @@ export function aggregate(docs: RecordVersion[], waiting = false) {
   const entries = current.filter(active);
   const revoked = current.length > entries.length;
   const count = waiting ? null : new Set(entries.map((d) => d.person)).size;
-  const partial = { add: false, take: false, due: false };
-  const totals: Pick<Entry, "add" | "take" | "due"> = { add: null, take: null, due: null };
+  const fields = shownFields(entries.some((entry) => entry.payout != null));
+  const partial = { add: false, take: false, due: false, payout: false };
+  const totals: Pick<Entry, "add" | "take" | "due"> & { payout: Entry["add"] } = { add: null, take: null, due: null, payout: null };
   for (const key of fields) {
-    const known = entries.flatMap((d) => (d[key] === null ? [] : [d[key]]));
+    const known = entries.flatMap((d) => (d[key] == null ? [] : [d[key]]));
     partial[key] = revoked || known.length < entries.length;
     if (!waiting && (!current.length || known.length)) totals[key] = known.reduce((sum, n) => sum + n, 0);
   }

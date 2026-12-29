@@ -28,6 +28,11 @@ export const payrollDemo =
 export const payrollServer =
   import.meta.env.VITE_APP_VERSION === "local" && import.meta.env.VITE_SALARIA_LOCAL === "1"
     ? {
+        payslipImport: {
+          view: "import",
+          path: `${LK}/my/payslips?view=import`,
+          title: "Загрузка расчётных листков",
+        },
         questionQueue: {
           view: "question-queue",
           path: `${LK}/my/payslips?view=question-queue`,

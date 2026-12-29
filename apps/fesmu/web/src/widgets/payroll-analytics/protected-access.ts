@@ -11,6 +11,7 @@ export const scopeNames: Record<string, string> = {
   analytics: "Аналитика",
   monitor: "Мониторинг обмена",
   audit: "Аудит",
+  payslip_import: "Загрузка расчётных листков",
   payslip_question: "Обращения по листкам",
 };
 
@@ -20,6 +21,7 @@ export const permissionNames: Record<string, string> = {
   unit_detail: "Персональная детализация",
   monitor: "Просмотр обмена",
   audit: "Просмотр аудита",
+  payslip_import: "Публикация листков из Excel",
   payslip_question: "Обработка обращений",
 };
 

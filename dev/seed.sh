@@ -53,7 +53,14 @@ DO UPDATE SET user_id = EXCLUDED.user_id,
               department = EXCLUDED.department,
               status = EXCLUDED.status,
               position = EXCLUDED.position,
-              updated_at = now()"
+              updated_at = now()
+WHERE employees.employee_number IS NULL OR
+      (employees.user_id,employees.department,employees.position) =
+      (excluded.user_id,excluded.department,excluded.position)"
+
+if [ -n "${MDM_PAYROLL_CSV:-}" ]; then
+  ../services/mdm/scripts/import-payroll.sh "$(docker compose ps -q postgres)" "$MDM_PAYROLL_CSV" --apply
+fi
 
 psql_mdm "SELECT 'Кадровых назначений: ' || count(*) FROM employee_roster_seed"
 psql_mdm "SELECT 'Связано с пользователями: ' || count(*) FROM employee_roster_seed WHERE match_count = 1"

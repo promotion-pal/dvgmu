@@ -1,4 +1,8 @@
 services:
+  mdm:
+    environment:
+      MDM_PAYROLL_TOKEN: local-salaria-mdm
+
   salaria-db:
     build: { context: .., dockerfile: dev/salaria/Dockerfile, target: database }
     command: [postgres, -c, log_error_verbosity=terse, -c, log_min_error_statement=panic]
@@ -23,7 +27,7 @@ services:
     entrypoint: [sh, -ec]
     command:
       - |
-        psql -X -v ON_ERROR_STOP=1 -f /fixtures/migrate.sql -f /fixtures/post-migrate.sql
+        psql -X -v ON_ERROR_STOP=1 -v shared_salaria=1 -f /fixtures/migrate.sql -f /fixtures/post-migrate.sql
         exec /loader reclassify-corrections
 
   salaria-exchange:
@@ -44,6 +48,8 @@ services:
   api:
     environment:
       SALARIA_LOCAL_DSN: postgres://salaria_reader:local@salaria-db/fesmu_salaria?sslmode=disable
+      MDM_PAYROLL_TOKEN: local-salaria-mdm
+      SALARIA_IMPORT_DSN: postgres://salaria_writer:local@salaria-db/fesmu_salaria?sslmode=disable
     depends_on:
       salaria-exchange: { condition: service_completed_successfully }
 

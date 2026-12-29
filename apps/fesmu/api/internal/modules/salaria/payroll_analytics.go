@@ -132,7 +132,7 @@ func (r request) payrollPeople(out *pb.PayrollAnalyticsResponse, p *pb.PayrollAn
 		}
 		item := &pb.PayrollAnalyticsDocument{
 			Period: doc.Period, Id: doc.Id, Version: doc.Version, Person: person, Name: slip.Employee, Job: doc.Job,
-			Corrected: corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due,
+			Corrected: corrected, Add: slip.Add, Take: slip.Take, Due: slip.Due, Payout: slip.Payout,
 			PaidInFull: slip.GetPaid() > 0 && slip.Due != nil && slip.GetDue() == 0 && slip.GetBalanceDue() == 0,
 		}
 		if p.Person != "" {

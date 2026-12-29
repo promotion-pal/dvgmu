@@ -1,5 +1,6 @@
 import type { MonitorResponse, AuditResponse } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
 import { Button } from "@/shared/ui/button";
+import { ImportHistory } from "../payslips/ImportHistory";
 import { label, expected } from "../payslips/source";
 import s from "../payslips/payslips.module.css";
 
@@ -48,6 +49,7 @@ export function History({
           download: "Скачивание PDF",
           payroll_roster: "Просмотр списка сотрудников",
           payroll_person: "Просмотр карточки сотрудника",
+          payslip_import: "Публикация из Excel",
           question_submit: "Отправка обращения",
           question_read: "Просмотр обращения",
           question_reply: "Ответ на обращение",
@@ -57,6 +59,7 @@ export function History({
       }));
   return (
     <div className={s.papers}>
+      {monitor && <ImportHistory />}
       {monitor &&
         data.units.map((u) => (
           <section className={s.paper} key={u.unit}>

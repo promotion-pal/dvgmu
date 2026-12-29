@@ -123,7 +123,7 @@ test("server periods cross a year boundary and distinguish unknown dates", async
   const { label, expected } = await import("../src/page/payslips/source.ts");
   assert.equal(label("2025-12"), "Декабрь 2025");
   assert.equal(label("2026-01"), "Январь 2026");
-  assert.equal(expected(""), "Дата неизвестна");
+  assert.equal(expected(""), "");
   assert.equal(expected("2026-01-25"), "Ожидаемая дата 25.01.2026");
 });
 
@@ -169,7 +169,7 @@ test("server totals are authoritative and a tombstone contains no salary data", 
   const withdrawn = fromServer({ ...raw, hasPdf: false, slip: undefined });
   assert(withdrawn.revoked);
   assert(!("due" in withdrawn));
-  assert.match(withdrawn.revokeStatus!, /Дата неизвестна/);
+  assert.equal(withdrawn.revokeStatus, "Расчётный лист на актуализации в бухгалтерии.");
   assert.throws(() => fromServer({ ...raw, slip: { ...raw.slip, due: 2n ** 54n } }), RangeError);
 });
 
@@ -182,4 +182,13 @@ test("interleaved sources have exactly one header each and preserve every row", 
   assert.deepEqual([...sourceTotals(grouped).values()], [4800000, 1200000]);
   const unlabeled = { id: "misc", label: "Доплата", amount: null };
   assert.deepEqual(groupEarnings([...input, unlabeled]), [unlabeled, ...source]);
+});
+
+test("XLSX header totals remain separate from closing debt", () => {
+  const d = { ...first("regular"), payout: 5330040, due: 0 };
+  const full = summarize([d, { ...d, id: "another", payout: 12000 }]);
+  assert.equal(full.sums.payout, 5342040);
+  assert.equal(full.sums.due, 0);
+  assert.equal(full.incomplete, false);
+  assert.equal(summarize([d, first("regular")]).incomplete, true);
 });

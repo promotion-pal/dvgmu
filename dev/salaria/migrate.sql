@@ -115,4 +115,37 @@ SELECT to_regclass('inbox_outbox') IS NULL AS needs_inbox \gset
 GRANT INSERT ON inbox_outbox TO salaria_writer;
 GRANT SELECT,DELETE,UPDATE(attempts,retry_at) ON inbox_outbox TO salaria_reader;
 \endif
+SELECT to_regclass('payslip_directory') IS NULL AS needs_import \gset
+\if :needs_import
+\i /fixtures/013.sql
+
+GRANT INSERT ON audit TO salaria_writer;
+GRANT USAGE ON SEQUENCE audit_seq_seq TO salaria_writer;
+\if :{?shared_salaria}
+-- On the shared stand the group is created after MDM units are loaded.
+\else
+WITH g AS (
+ INSERT INTO protected_access_groups(scope,name,reason)
+ VALUES ('payslip_import','Загрузка расчётных листков','Бухгалтерия локального стенда') RETURNING id
+), members AS (
+ INSERT INTO protected_access_members SELECT id,'00000000-0000-4000-8000-000000000010' FROM g
+)
+INSERT INTO protected_access_rights SELECT g.id,'payslip_import',u.id FROM g CROSS JOIN units u WHERE NOT u.example_only;
+\endif
+\endif
+SELECT to_regclass('mdm_assignment_links') IS NULL AS needs_mdm_links \gset
+\if :needs_mdm_links
+\i /fixtures/014.sql
+REVOKE SELECT ON payslip_directory FROM salaria_writer;
+GRANT SELECT ON profiles,units,effective_grants,expected_payroll_documents,mdm_assignment_links TO salaria_writer;
+GRANT INSERT ON profiles,mappings,mdm_assignment_links TO salaria_writer;
+\endif
+SELECT to_regclass('xlsx_log') IS NULL AS needs_import_history \gset
+\if :needs_import_history
+\i /fixtures/015.sql
+GRANT SELECT,INSERT ON xlsx_sources TO salaria_writer;
+GRANT INSERT ON xlsx_log TO salaria_writer;
+GRANT USAGE ON SEQUENCE xlsx_log_seq_seq TO salaria_writer;
+GRANT SELECT ON xlsx_log TO salaria_reader;
+\endif
 COMMIT;

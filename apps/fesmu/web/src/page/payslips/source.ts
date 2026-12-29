@@ -8,7 +8,7 @@ export function label(p: string) {
 export function date(d: string) {
   return d ? d.split("-").reverse().join(".") : "Дата неизвестна";
 }
-export const expected = (d: string) => (d ? "Ожидаемая дата " + date(d) : "Дата неизвестна");
+export const expected = (d: string) => (d ? "Ожидаемая дата " + date(d) : "");
 
 function amount(n?: bigint) {
   if (n === undefined) return null;
@@ -39,7 +39,7 @@ export function fromServer(d: Received): Document {
     return {
       ...base,
       revoked: true,
-      revokeStatus: "Расчётный лист на актуализации в бухгалтерии. " + expected(d.expected) + ".",
+      revokeStatus: ["Расчётный лист на актуализации в бухгалтерии.", expected(d.expected)].filter(Boolean).join(" "),
     };
   return {
     ...base,
@@ -49,6 +49,8 @@ export function fromServer(d: Received): Document {
     formed: s.formed ? date(s.formed) : undefined,
     updated: s.updated ? date(s.updated) : undefined,
     employeeNumber: s.employeeNumber,
+    organization: s.organization,
+    payout: amount(s.payout),
     salary: amount(s.salary),
     add: amount(s.add),
     take: amount(s.take),

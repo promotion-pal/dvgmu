@@ -85,7 +85,7 @@ func directoryUsers(q *pb.UserDirectoryFetchRequest, db *gorm.DB) *gorm.DB {
 		db = db.Where("EXISTS (?)", sub)
 	}
 	if q.ProfileKind == "employee" || q.EmployeeDepartment != 0 || q.EmployeePosition != "" {
-		sub := db.Session(&gorm.Session{NewDB: true}).Table("employees").Select("1").Where("employees.user_id=users.id")
+		sub := db.Session(&gorm.Session{NewDB: true}).Table("employees").Select("1").Where("employees.user_id=users.id").Where(currentEmployee)
 		if q.EmployeeDepartment != 0 {
 			sub = sub.Where("department=?", q.EmployeeDepartment)
 		}
@@ -109,7 +109,7 @@ func (s *UserDirectoryStorage) UserDirectoryFetch(ctx context.Context, q *pb.Use
 		records = records.Preload("Students", func(db *gorm.DB) *gorm.DB { return directoryStudents(q, db).Order("students.id DESC") })
 	}
 	if q.ProfileKind != "student" && q.Role != enum.UserRole_USER_ROLE_STUDENT {
-		records = records.Preload("Employees")
+		records = records.Preload("Employees", currentEmployee)
 	}
 	if err := records.Order("users.last_name,users.first_name,users.id").Limit(int(q.Limit)).Offset(int(q.Offset)).Find(&users).Error; err != nil {
 		return nil, err

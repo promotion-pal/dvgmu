@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Input } from "@/shared/ui/input";
 import { money, paidInFullLabel, titles } from "@/features/salaria/format";
 import { active, roster } from "./aggregate";
-import { fields, type RecordVersion } from "./model";
+import { shownFields, type RecordVersion } from "./model";
 import c from "./analytics.module.css";
 
 export function Employees({
@@ -18,6 +18,7 @@ export function Employees({
   search: (q: string) => void;
   select: (person: string) => void;
 }) {
+  const fields = shownFields(docs.some((d) => !d.revoked && d.payout != null));
   const people = roster(docs, query);
   if (!docs.some(active))
     return <p className={c.panel}>За выбранный {annual ? "год" : "месяц"} нет сотрудников с доступными листками.</p>;
@@ -37,14 +38,14 @@ export function Employees({
           />
         </label>
       </div>
-      <div className={c.staffHead}>
+      <div className={c.staffHead} data-payout={fields.length === 4}>
         <span>Сотрудник и должность</span>
         {fields.map((k) => (
           <span key={k}>{annual && k === "due" ? "Остатки по листкам" : titles[k]}</span>
         ))}
       </div>
       {people.map(({ person, name, jobs, stats, paidSlips, totalSlips }) => (
-        <button key={person} className={c.staff} onClick={() => select(person)}>
+        <button key={person} className={c.staff} data-payout={fields.length === 4} onClick={() => select(person)}>
           <span>
             <b>{name}</b>
             <span className={c.note}>{jobs}</span>

@@ -1,6 +1,7 @@
 import type { Money } from "../../features/salaria/format.ts";
 
 export const fields = ["add", "take", "due"] as const;
+export const shownFields = (hasPayout: boolean) => hasPayout ? ["add", "take", "payout", "due"] as const : fields;
 type Totals = Record<(typeof fields)[number], Money>;
 export type Item = { label: string; amount: Money; part?: string; note?: string; change?: string };
 type Identity = {
@@ -12,7 +13,7 @@ type Identity = {
   job: string;
   name: string;
 };
-export type Entry = Identity & Totals & { revoked?: false; updated?: boolean; paidInFull?: boolean; items: Item[] };
+export type Entry = Identity & Totals & { revoked?: false; payout?: Money; updated?: boolean; paidInFull?: boolean; items: Item[] };
 export type RecordVersion = Entry | (Identity & { revoked: true });
 export type Snapshot = { docs: RecordVersion[]; waiting: boolean };
 export type Scenario = keyof typeof scenarios;

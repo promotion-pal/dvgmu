@@ -28,6 +28,7 @@ services:
       DB_SSLMODE: disable
       GRPC_PORT: "4000"
       MDM_INTERNAL_TOKEN: dev-mdm-token
+      MDM_PAYROLL_TOKEN: local-salaria-mdm
       # 32 байта hex — только для локальных данных.
       PASSPORT_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
       ALLOWED_ORIGINS: http://127.0.0.1:19300
@@ -125,6 +126,8 @@ services:
       POSTGRES_PASSWORD_LIBRARY: local
       POSTGRES_DB_LIBRARY: fesmu_library
       SALARIA_LOCAL_DSN: postgres://salaria_reader:local@postgres/fesmu_salaria?sslmode=disable
+      MDM_PAYROLL_TOKEN: local-salaria-mdm
+      SALARIA_IMPORT_DSN: postgres://salaria_writer:local@postgres/fesmu_salaria?sslmode=disable
       PACKAGE_MDM: http://mdm:4000
       PACKAGE_AUTH: http://auth:4000
       AUTH_SERVICE_URL: http://auth:4000

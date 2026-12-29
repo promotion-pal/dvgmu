@@ -21,7 +21,7 @@ import {
 import s from "./payslips.module.css";
 
 export function Amount({ kind, value }: { kind: keyof typeof titles; value: Money | undefined }) {
-  const colors = { add: s.valueAdd, take: s.valueTake, due: s.valueDue, paid: undefined };
+  const colors = { add: s.valueAdd, take: s.valueTake, due: s.valueDue, payout: s.valueDue, paid: undefined };
   return <span className={value == null ? s.unknown : colors[kind]}>{money(value)}</span>;
 }
 export function IncomePeriod({ d }: { d: Slip }) {
@@ -234,7 +234,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
                 {employee}
                 {d.employeeNumber && " (" + d.employeeNumber + ")"}
               </h2>
-              <p className={s.department}>ФГБОУ ВО ДВГМУ Минздрава России</p>
+              <p className={s.department}>{d.organization || "ФГБОУ ВО ДВГМУ Минздрава России"}</p>
               <p>{d.department}</p>
             </div>
           </div>
@@ -243,6 +243,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
               <h3>{d.job}</h3>
               <div className={s.salary}>
                 Оклад <b className={s.money}>{money(d.salary)}</b>
+                {d.payout != null && <p>К выплате по листку <b className={s.money}>{money(d.payout)}</b></p>}
               </div>
             </div>
             <div className={s.due}>
@@ -259,7 +260,7 @@ export function PayslipCard({ d, employee, revokeStatus, pdf, ask, download, bus
           <span>{description(d)}</span>
           <span>Получен порталом {d.received}</span>
           {d.formed && <span>Сформирован бухгалтерией {d.formed}</span>}
-          {d.updated && <span>Дата версии в бухгалтерии {d.updated}</span>}
+          {d.updated && <span>Обновлён бухгалтерией {d.updated}</span>}
         </div>
         {([d.add, d.take, d.paid, d.due].includes(null) ||
           Object.values(d.rows).some((rows) => rows.some((row) => row.amount === null))) && (

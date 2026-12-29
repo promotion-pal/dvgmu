@@ -9,6 +9,7 @@ export type PayrollAccess = {
   canManage: boolean;
   hasPersonalPayslips: boolean;
   canAnswerQuestions: boolean;
+  canImport: boolean;
   refreshCount: number;
   refresh: () => void;
 };

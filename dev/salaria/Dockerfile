@@ -7,6 +7,7 @@ COPY apps/fesmu/web/src/page/payroll-analytics/sample.ts apps/fesmu/web/src/page
 COPY apps/fesmu/web/src/widgets/payroll-analytics/model.ts apps/fesmu/web/src/widgets/payroll-analytics/aggregate.ts apps/fesmu/web/src/widgets/payroll-analytics/demo-data.ts apps/fesmu/web/src/widgets/payroll-analytics/
 COPY dev/salaria/payroll-example.mjs dev/salaria/payroll-example.mjs
 RUN node --experimental-strip-types dev/salaria/events.mjs > /events.json \
+    && node --experimental-strip-types dev/salaria/events.mjs --directory > /directory.csv \
     && node --experimental-strip-types dev/salaria/events.mjs --staff > /staff.csv \
     && node --experimental-strip-types dev/salaria/events.mjs --expected-periods > /expected-periods.csv \
     && node --experimental-strip-types dev/salaria/events.mjs --expected-documents > /expected-documents.csv
@@ -14,7 +15,7 @@ RUN for part in units months documents; do node --experimental-strip-types dev/s
 
 FROM postgres:17-alpine AS database
 COPY apps/fesmu/api/internal/modules/salaria/migrations/*.sql dev/salaria/migrate.sql dev/salaria/category-fixture.sql dev/salaria/staffing-fixture.sql dev/salaria/import-staffing.sql dev/salaria/verified-pdfs.csv dev/salaria/seed.sql dev/salaria/profiles.sql dev/salaria/payroll-access.sql /fixtures/
-COPY --from=fixtures /staff.csv /expected-periods.csv /expected-documents.csv /fixtures/
+COPY --from=fixtures /directory.csv /staff.csv /expected-periods.csv /expected-documents.csv /fixtures/
 COPY --from=fixtures /example-units.csv /example-months.csv /example-documents.csv /fixtures/
 COPY dev/salaria/init.sql /docker-entrypoint-initdb.d/init.sql
 

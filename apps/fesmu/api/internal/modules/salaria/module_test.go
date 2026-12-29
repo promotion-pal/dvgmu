@@ -23,10 +23,10 @@ import (
 )
 
 func TestGate(t *testing.T) {
-	for _, m := range []*Module{NewLocal("prod", "test", "mdm", &auth.Interceptor{}),
-		NewLocal("local", "", "mdm", &auth.Interceptor{}),
-		NewLocal("local", "test", "", &auth.Interceptor{}),
-		NewLocal("local", "test", "mdm", nil)} {
+	for _, m := range []*Module{NewLocal("prod", "", "test", "mdm", "", &auth.Interceptor{}),
+		NewLocal("local", "", "", "mdm", "", &auth.Interceptor{}),
+		NewLocal("local", "", "test", "", "", &auth.Interceptor{}),
+		NewLocal("local", "", "test", "mdm", "", nil)} {
 		if len(m.Mount(http.NewServeMux())) != 0 {
 			t.Fatal("unexpected registration")
 		}
@@ -81,7 +81,7 @@ func database(t *testing.T) *sql.DB {
 	for _, file := range []string{
 		"migrations/001.sql", "../../../../../../dev/salaria/seed.sql", "migrations/002.sql",
 		"migrations/003.sql", "migrations/004.sql", "../../../../../../dev/salaria/payroll-access.sql", "migrations/005.sql",
-		"migrations/006.sql", "migrations/007.sql", "migrations/008.sql", "migrations/009.sql", "migrations/010.sql", "migrations/011.sql", "migrations/012.sql",
+		"migrations/006.sql", "migrations/007.sql", "migrations/008.sql", "migrations/009.sql", "migrations/010.sql", "migrations/011.sql", "migrations/012.sql", "migrations/013.sql", "migrations/014.sql", "migrations/015.sql",
 	} {
 		data, err := os.ReadFile(file)
 		if err != nil {

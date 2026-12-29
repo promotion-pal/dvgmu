@@ -51,8 +51,8 @@ export default function PayslipsPage() {
   const inbox = view === "requests";
   const target = params.get("slip");
   const revokeStatus =
-    "Расчётный лист на актуализации в бухгалтерии · " +
-    (expected ? "Замена ожидается 04.12.2026" : "Дата замены неизвестна");
+    "Расчётный лист на актуализации в бухгалтерии" +
+    (expected ? " · Замена ожидается 04.12.2026" : "");
 
   useLayoutEffect(() => {
     if (target) focusSlip(target);
@@ -189,7 +189,7 @@ export default function PayslipsPage() {
           <div className={s.banner}>
             <Clock />
             <h2>{scenario === "pending" ? scenarios.pending : scenarios.awaiting}</h2>
-            <p>{expected ? "Ожидаемая дата формирования — 11.01.2027" : "Дата неизвестна"}</p>
+            {expected && <p>Ожидаемая дата формирования — 11.01.2027</p>}
           </div>
         </section>
       ) : summary ? (

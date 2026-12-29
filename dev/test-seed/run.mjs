@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { payroll } from "./salaria/slips.mjs";
+import { departments, payroll } from "./salaria/slips.mjs";
 import { seedSchedula } from "./schedula.mjs";
 import { permissionGroups, setupAccess } from "./access.mjs";
 import { accounts, people } from "./people.mjs";
@@ -61,7 +61,10 @@ BEGIN
     ) THEN RAISE EXCEPTION 'Периоды начислений не совпадают со стажем'; END IF;
 END $$;`);
 
-const payload = JSON.stringify({ users, groups: permissionGroups });
+const payload = JSON.stringify({
+    users: users.map(u => ({ ...u, department_title: departments.get(u.department) })),
+    groups: permissionGroups,
+});
 sql("postgres", "mdm", "postgres", file("mdm.sql").replace("__PAYLOAD__", payload.replaceAll("\\", "\\\\")));
 sql("facilities-db", "facilities", "facilities", file("facilities.sql"));
 sql("tasks-db", "tasks", "postgres", file("tasks.sql"));
@@ -167,13 +170,14 @@ for (const username of ["admin", "admin-review", "staff", "staff2", "audit", "he
         const employee = employees.find(e => e.login === username);
         if (employee) assert.equal(periods.length, employee.months, username);
         else assert.ok(periods.length >= 11, username);
+        assert.equal(Boolean(overview.canImport), username === "accounting", username);
         assert.equal(Boolean(overview.canMonitor), ["admin", "accounting"].includes(username), username);
         assert.equal(Boolean(overview.canAnswerQuestions), ["admin", "accounting"].includes(username), username);
         assert.equal(Boolean(overview.canAudit), ["admin", "audit"].includes(username), username);
         const { canManage, managementScopes = [], grants = [] } = await rpc(salary + "PayrollAccessFetch");
         const managesAccess = username === "admin" || username === "admin-review";
         assert.equal(Boolean(canManage), managesAccess, username);
-        assert.deepEqual(managementScopes.sort(), managesAccess ? ["analytics", "audit", "monitor", "payslip_question"] : [], username);
+        assert.deepEqual(managementScopes.sort(), managesAccess ? ["analytics", "audit", "monitor", "payslip_import", "payslip_question"] : [], username);
         if (username === "head" || username === "chair-17") {
             assert.deepEqual(grants, [{ permission: "PAYROLL_PERMISSION_UNIT_SUMMARY", unitId: username === "head" ? "it" : "nursing" }], username);
         } else if (username === "admin" || username === "rector") {

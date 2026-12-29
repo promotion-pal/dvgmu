@@ -321,6 +321,17 @@ const csv = (rows) =>
   rows.map((row) => row.map((field) => '"' + field.replaceAll('"', '""') + '"').join(",")).join("\n");
 
 switch (process.argv[2]) {
+  case "--directory": {
+    const appointments = [regular[0], regular.at(-1), orlov,
+      ...staffPayroll.filter(({ Document }) => Document.period === "2026-01")];
+    const numbers = new Map(additionalStaff.map(({ person, number }) => [person, String(number).padStart(5, "0")]));
+    numbers.set("person-a", "00001");
+    numbers.set("person-b", "00002");
+    console.log(csv(appointments.map(({ Person, Assignment, Unit, Document }) => [
+      numbers.get(Person), Person, Assignment, Unit, Document.department, Document.job,
+    ])));
+    break;
+  }
   case "--staff":
     console.log(csv(additionalStaff.map(({ owner, name, person, unit }) => [owner, name, person, unit])));
     break;

@@ -25,7 +25,7 @@ func (m *Module) Monitor(ctx context.Context, in *connect.Request[pb.LogRequest]
 		}
 		err := r.rows(`SELECT u.name,
  max(recorded) FILTER(WHERE result IN ('published','corrected','revoked','ok','pending','awaiting')),
- max(recorded) FILTER(WHERE result IN ('unmatched','ambiguous','conflict','delayed','invalid','invalid_period','pdf_mismatch','pdf_missing','key_reused'))
+ greatest((SELECT max(x.recorded) FROM xlsx_log x WHERE x.unit=u.id AND x.status='error'),max(recorded) FILTER(WHERE result IN ('unmatched','ambiguous','conflict','delayed','invalid','invalid_period','pdf_mismatch','pdf_missing','key_reused')))
  FROM effective_grants g JOIN units u ON u.id=g.unit LEFT JOIN exchange e ON e.unit=u.id
  WHERE g.actor=$1 AND permission='monitor' GROUP BY u.id ORDER BY u.id`, func(rows *sql.Rows) error {
 			s := new(pb.UnitState)

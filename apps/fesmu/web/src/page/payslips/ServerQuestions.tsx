@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useState } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { ArrowLeft, ChevronRight, Send, Upload } from "lucide-react";
 import type { PayslipQuestion, PayslipQuestionsResponse } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
@@ -57,8 +58,9 @@ function questionTitle(entry: PayslipQuestion) {
     : "По всему листку";
 }
 
-export function ServerQuestions({ data, queue, before, open, replyText, editReply, reply }: {
+export function ServerQuestions({ data, canImport, queue, before, open, replyText, editReply, reply }: {
   data: PayslipQuestionsResponse;
+  canImport?: boolean;
   queue: boolean;
   before: bigint;
   open: (cursor: bigint) => void;
@@ -66,30 +68,14 @@ export function ServerQuestions({ data, queue, before, open, replyText, editRepl
   editReply: (id: bigint, text: string) => void;
   reply: (id: bigint, text: string) => Promise<void>;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [fileStatus, setFileStatus] = useState("");
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{queue ? "Обращения в бухгалтерию" : "Мои обращения"}</h2>
-        {queue && (
-          <div className="grid gap-1">
-            <Button type="button" variant="outline" aria-describedby="payslip-upload-status"
-              onClick={() => fileInput.current?.click()}>
-              <Upload />Загрузить XLSX из 1С
-            </Button>
-            <input ref={fileInput} type="file" accept=".xlsx" hidden onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (!file) return;
-              setFileStatus(/\.xlsx$/i.test(file.name)
-                ? "Файл выбран. Импорт пока недоступен."
-                : "Выберите файл в формате XLSX.");
-              event.currentTarget.value = "";
-            }} />
-            <span id="payslip-upload-status" role="status" className="text-sm text-muted-foreground">
-              {fileStatus || "Импорт пока недоступен."}
-            </span>
-          </div>
+        {queue && canImport && (
+          <Button variant="outline" asChild>
+            <Link to="?view=import"><Upload />Загрузить расчётные листки</Link>
+          </Button>
         )}
       </div>
       <p className="mt-2 mb-4 text-muted-foreground">

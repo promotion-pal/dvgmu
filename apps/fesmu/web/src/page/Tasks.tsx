@@ -15,6 +15,7 @@ import {
   savePendingTask,
   type TaskSubmission,
 } from "@/features/tasks/pending-task-submission";
+import { PayrollQuestions } from "./tasks/PayrollQuestions";
 import { TaskRoomPicker } from "./tasks/task-room-picker";
 import { TaskRequestDialog } from "@/features/tasks/task-request-dialog";
 import { QuickTaskDraftContext, quickTaskParam } from "@/features/tasks/quick-task-draft";
@@ -182,6 +183,7 @@ function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {
         }
         action={
           <div className="flex min-w-0 flex-wrap gap-2">
+            {!roomId && !quick && <PayrollQuestions view="new" />}
             <TaskRoomPicker hasRoom={Boolean(roomId)} />
             {roomId && (
               <Button asChild variant="outline">

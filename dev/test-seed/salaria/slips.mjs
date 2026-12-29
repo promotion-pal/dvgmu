@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const contract = readFileSync(new URL("../../../services/mdm/api/contract/mdm/enum/user.enum.proto", import.meta.url), "utf8");
-const departments = new Map(Array.from(contract.matchAll(/\/\/ ([^\r\n]+)\s+USER_EMPLOYEE_DEPARTMENT_\w+\s*=\s*(\d+);/g),
+export const departments = new Map(Array.from(contract.matchAll(/\/\/ ([^\r\n]+)\s+USER_EMPLOYEE_DEPARTMENT_\w+\s*=\s*(\d+);/g),
     ([, name, id]) => [Number(id), name]));
 const salaries = { 1: 165000, 59: 100000, 66: 95000, 74: 68000, 82: 85000, 120: 78000, 138: 52000, 144: 125000 };
 
@@ -47,7 +47,7 @@ export function payroll(users) {
         const unit = department === 17 ? "nursing" : department === 70 ? "it" : "mdm-" + department;
         const name = [user.last_name, user.first_name, user.patronymic].filter(Boolean).join(" ");
         const months = historyMonths.get(login) ?? 11;
-        employees.push({ login, months, owner: uuid, name, person: login, unit, department: label, category: category(position) });
+        employees.push({ login, title, months, owner: uuid, name, person: login, unit, department: label, category: category(position) });
 
         const seed = createHash("sha256").update("payroll/" + uuid).digest();
         const salary = ((salaries[position] ?? 46000) + seed[0] * 40) * 100;

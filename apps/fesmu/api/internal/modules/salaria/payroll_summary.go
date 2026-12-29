@@ -197,12 +197,12 @@ func (s *payrollSummary) finish() {
 		}
 		return
 	}
-	s.totals.fill(out, !s.confirmed || s.missing)
+	s.totals.fill(out, !s.confirmed || s.missing || out.HasRevoked)
 }
 
 type payrollTotals struct {
-	people         map[string]struct{}
-	add, take, due payrollAmount
+	people                 map[string]struct{}
+	add, take, due, payout payrollAmount
 }
 
 func (t *payrollTotals) addSlip(person string, slip *pb.Payslip) error {
@@ -210,7 +210,7 @@ func (t *payrollTotals) addSlip(person string, slip *pb.Payslip) error {
 	for _, field := range []struct {
 		total  *payrollAmount
 		amount *int64
-	}{{&t.add, slip.Add}, {&t.take, slip.Take}, {&t.due, slip.Due}} {
+	}{{&t.add, slip.Add}, {&t.take, slip.Take}, {&t.due, slip.Due}, {&t.payout, slip.Payout}} {
 		if err := field.total.accumulate(field.amount); err != nil {
 			return err
 		}
@@ -224,13 +224,15 @@ func (t *payrollTotals) fill(out *pb.PayrollSummaryResponse, incomplete bool) {
 	out.Employees = proto.Int64(count)
 	add, take, due := t.add, t.take, t.due
 	out.Add, out.Take, out.Due = add.value(), take.value(), due.value()
+	out.Payout = t.payout.value()
+	out.PartialPayout = t.payout.present && (incomplete || t.payout.unknown)
 	out.PartialAdd = add.present && (incomplete || add.unknown)
 	out.PartialTake = take.present && (incomplete || take.unknown)
 	out.PartialDue = due.present && (incomplete || due.unknown)
 	if !incomplete && !add.unknown {
 		out.AverageAdd = proto.Int64(roundedMean(add.sum, count))
 	}
-	if !incomplete && !add.unknown && !take.unknown && !due.unknown {
+	if !incomplete && !add.unknown && !take.unknown && !due.unknown && !out.PartialPayout {
 		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_COMPLETE
 	} else {
 		out.Coverage = pb.PayrollCoverage_PAYROLL_COVERAGE_PARTIAL

@@ -21,6 +21,7 @@ export function PersonnelCategories({ rows, annual, coverage }: {
   coverage: PayrollCoverage;
 }) {
   const [expanded, setExpanded] = useState(true);
+  const payout = rows.some((r) => r.summary?.payout != null);
   const title = "По категориям персонала";
   return (
     <section className={c.panel} aria-label={title}>
@@ -30,6 +31,7 @@ export function PersonnelCategories({ rows, annual, coverage }: {
           <table className={c.categoryTable} aria-label={title}>
             <thead><tr>
               <th scope="col">Категория</th><th scope="col">Начислено</th><th scope="col">Удержано</th>
+              {payout && <th scope="col">К выплате по листкам</th>}
               <th scope="col">{annual ? "Остатки по листкам" : "Осталось выплатить"}</th>
               <th scope="col">Сотрудников</th><th scope="col">Среднее начисление</th>
             </tr></thead>
@@ -43,7 +45,7 @@ export function PersonnelCategories({ rows, annual, coverage }: {
                       <Icon size={16} aria-hidden="true" />{names.npr}
                     </button>
                   : names[code] ?? code}</th>
-                {(["add", "take", "due"] as const).map((field) => (
+                {(payout ? ["add", "take", "payout", "due"] as const : ["add", "take", "due"] as const).map((field) => (
                   <td key={field}>{money(summary[field])}</td>
                 ))}
                 <td>{summary.employees?.toString() ?? "—"}</td>

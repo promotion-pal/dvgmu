@@ -10,6 +10,7 @@ import { connectTransport } from "@/shared/config/api";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/dialog";
 import { History } from "../salaria-monitor/History";
+import { PayslipImport } from "./PayslipImport";
 import { PayslipCard } from "./PayslipCard";
 import { MonthSummary } from "./MonthSummary";
 import { QuestionDialog } from "./QuestionDialog";
@@ -38,6 +39,7 @@ async function load(params: URLSearchParams, signal: AbortSignal) {
         ? "audit"
         : "docs";
   const view = params.get("view") || defaultView;
+  if (view === "import") return { info, view };
   if (view === "questions" || view === "question-queue") {
     const before = BigInt(params.get("before") || "0");
     const questions = view === "question-queue"
@@ -201,11 +203,16 @@ function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
     setParams(next);
     if (id && period === p && view === "docs") focusSlip(id);
   };
-  const nav = (info.canMonitor || info.canAudit) && (
+  const nav = (info.canMonitor || info.canAudit || info.canImport) && (
     <SectionNav label="Разделы расчётных листков" className="mb-4">
       {!info.canAnswerQuestions && info.periods.length > 0 && (
         <SectionButton active={view === "docs"} onClick={() => setParams({})}>
           Мои листки
+        </SectionButton>
+      )}
+      {info.canImport && (
+        <SectionButton active={view === "import"} onClick={() => setParams({ view: "import" })}>
+          Загрузка листков
         </SectionButton>
       )}
       {info.canMonitor && (
@@ -231,6 +238,9 @@ function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
       <MessagesSquare />Мои обращения
     </Button>
   );
+  if (view === "import") {
+    return info.canImport ? <>{nav}<PayslipImport /></> : <p className={s.banner} role="alert">Нет доступа к загрузке листков.</p>;
+  }
   if (questions) {
     return (
       <>
@@ -244,7 +254,7 @@ function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
           </div>
         )}
         <ServerQuestions
-          data={questions} before={data.before} queue={view === "question-queue"}
+          canImport={info.canImport} data={questions} before={data.before} queue={view === "question-queue"}
           replyText={(id) => drafts[String(id)]?.text ?? ""}
           editReply={(id, text) => setDrafts((all) => ({ ...all, [String(id)]: { text } }))}
           open={(cursor) => {
@@ -280,7 +290,7 @@ function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
       <>
         {nav}
         {myQuestions}
-        <p className={s.banner}>Листок ещё не получен. Дата неизвестна.</p>
+        <p className={s.banner}>Листок ещё не получен.</p>
       </>
     );
   const summary = view === "summary" && docs.length > 1;
@@ -327,11 +337,11 @@ function Workspace({ reload, drafts, setDrafts, focusMonthRef }: {
         </section>
       ))}
       {!docs.length && !month.statuses.length && (
-        <p className={s.banner}>Листок ещё не получен. Дата неизвестна.</p>
+        <p className={s.banner}>Листок ещё не получен.</p>
       )}
       {summary ? (
         <MonthSummary
-          pending={month.statuses.some((s) => s.kind === "awaiting" || s.kind === "pending")}
+          pending={month.statuses.length > 0}
           docs={docs}
           revokeStatus=""
           jump={(id) => show(period, id)}

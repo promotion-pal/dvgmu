@@ -331,12 +331,14 @@ export function useNavigationHistory() {
   );
   const items = groups.flatMap((group) => group.items);
   const links = new Map(items.map((item) => [item.url, item]));
-  const queue = payrollServer?.questionQueue;
   const path = pathname.replace(/\/+$/, "");
   const params = new URLSearchParams(search);
+  const payslipSection = [payrollServer?.questionQueue, payrollServer?.payslipImport].find(
+    (section) => section?.view === params.get("view"),
+  );
   const route =
-    queue && path === payslipsDemo?.path && params.get("view") === queue.view
-      ? queue.path
+    payslipSection && path === payslipsDemo?.path
+      ? payslipSection.path
       : path === ROUTE.USER.USERS && params.get("tab") === "permissions"
         ? userPermissionsUrl
         : matchPath(ROUTE.TEST_SESSION_ANALYSIS, path)
