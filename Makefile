@@ -125,7 +125,7 @@ dev-reset:
 
 prod-up:
 	@test -f .env || (echo "Нет .env. Создай его из .env.example и заполни секреты." >&2; exit 1)
-	@grep -qx 'APP_DOMAIN=dev.core.fesmu.ru' .env || (echo "prod-up запускается только с APP_DOMAIN=dev.core.fesmu.ru; проверь .env, чтобы не перехватить api.mentor.fesmu.ru." >&2; exit 1)
+	@grep -qx 'APP_DOMAIN=core.fesmu.ru' .env || (echo "prod-up запускается только с APP_DOMAIN=core.fesmu.ru; проверь .env." >&2; exit 1)
 	@if grep -Eq '=(password|replace-with-)' .env; then echo "В .env остались примерные пароли или токены; замени их перед запуском." >&2; exit 1; fi
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@docker network inspect dvgmu-devcore-backend >/dev/null 2>&1 || docker network create dvgmu-devcore-backend
@@ -172,7 +172,7 @@ prod-reset:
 	@$(MAKE) prod-up
 lk-prod-up:
 	@test -f .env || (echo "Нет .env. Создай его из .env.example и заполни секреты." >&2; exit 1)
-	@grep -qx 'APP_DOMAIN=dev.core.fesmu.ru' .env || (echo "lk-prod-up запускается только с APP_DOMAIN=dev.core.fesmu.ru; проверь .env." >&2; exit 1)
+	@grep -qx 'APP_DOMAIN=core.fesmu.ru' .env || (echo "lk-prod-up запускается только с APP_DOMAIN=core.fesmu.ru; проверь .env." >&2; exit 1)
 	@if grep -Eq '=(password|replace-with-)' .env; then echo "В .env остались примерные пароли или токены; замени их перед запуском." >&2; exit 1; fi
 	@docker network inspect traefik-network >/dev/null 2>&1 || (echo "External Docker network traefik-network is missing. Start Traefik or create its network first." >&2; exit 1)
 	@$(LK_PROD_COMPOSE) up -d --build
