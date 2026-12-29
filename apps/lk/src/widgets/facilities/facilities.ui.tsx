@@ -158,18 +158,21 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         archived === undefined ? "Все помещения" : archived && "Архив",
     ].filter(Boolean).join(" · ");
     const filtered = !!(search || purposes.length || typeCodes.length || ownerships.length || siteIds.length || floors.length || archived !== false);
-    return <section className="portal-page @container/page grid w-full min-w-0 grid-cols-1 gap-4 px-(--gutter) py-4">
+    return <section className="portal-page @container/page grid w-full min-w-0 grid-cols-1 gap-3 px-(--gutter) py-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="h1">Реестр помещений</h1>
-            {viewToggle}
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                {canEditRoom && <>
+                    <Button size="sm" variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
+                    <Button size="sm" variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
+                    <Button size="sm" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
+                </>}
+                {viewToggle}
+            </div>
         </header>
-        {canEditRoom && <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" disabled={catalogUnavailable} onClick={() => setEditingSites(true)}><Building2Icon />Корпуса и базы</Button>
-            <Button variant="secondary" onClick={() => setEditingEquipment(true)}><WrenchIcon />Справочник оборудования</Button>
-            <Button className="@min-[45rem]/page:ms-auto" disabled={catalogUnavailable} onClick={() => setEditing("new")}><PlusIcon />Добавить помещение</Button>
-        </div>}
         <CommonFilter
             search={<CommonSearchInput value={search} onChange={setSearch} placeholder="Номер или название помещения" />}
+            defaultExpanded={false}
             collapsedSummary={summary}
             onReset={filtered ? () => startTransition(() => {
                 reset();
@@ -178,7 +181,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
                 if (siteIds.length) setSiteIds([]);
                 setArchived(false);
             }) : undefined}
-            className="[&>div[id]]:w-full"
+            className="[&>div[id]]:w-full [&>div[id]>div]:grid [&>div[id]>div]:w-full [&>div[id]>div]:grid-cols-1 [&>div[id]>div]:gap-3 @min-[45rem]/page:[&>div[id]>div]:grid-cols-2 @min-[65rem]/page:[&>div[id]>div]:grid-cols-3"
         >
             <div className="grid w-full grid-cols-1 items-end gap-3 @min-[45rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
                 <CommonFilterMultiSelect wrap label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
@@ -206,7 +209,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         {catalogError && <CommonServiceError hint={catalogError} onRetry={refreshCatalog} />}
         <CommonControlState isLoading={!rows && !error} isError={!!error} isEmpty={rows?.length === 0}
             error={<CommonServiceError hint={error} onRetry={refresh} />} filtered={filtered}
-            empty={roomId ? <p>Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив.</p> : undefined}>
+            empty={roomId ? <p>Помещение не найдено с выбранными фильтрами. Проверьте состояние и архив.</p> : <div className="rounded-2xl border border-dashed border-border bg-muted/30 px-5 py-10 text-center"><p className="m-0 text-base font-semibold text-foreground">{filtered ? "Помещения не найдены" : "Список помещений пуст"}</p><p className="mt-1 text-sm text-muted-foreground">{filtered ? "Измените условия поиска или сбросьте фильтры." : "Добавьте помещение, чтобы начать вести реестр."}</p>{canEditRoom && !filtered && <Button className="mt-4" size="sm" onClick={() => setEditing("new")} disabled={catalogUnavailable}><PlusIcon />Добавить помещение</Button>}</div>}>
             <div className="grid gap-3">{pageItems.map(record => {
                 const room = record.room!;
                 const titleId = `room-${encodeURIComponent(room.id)}`;
