@@ -36,7 +36,7 @@ export async function requestStudentActivation(login: string, email: string): Pr
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ login, email }),
   });
-  if (!response.ok) throw new Error((await response.text()).trim() || "Не удалось отправить ссылку");
+  if (!response.ok) throw new Error(localizeActivationError((await response.text()).trim(), "Не удалось отправить ссылку."));
 }
 
 export async function completeStudentActivation(token: string, password: string, passwordConfirmation: string): Promise<void> {
@@ -46,7 +46,27 @@ export async function completeStudentActivation(token: string, password: string,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, password, password_confirmation: passwordConfirmation }),
   });
-  if (!response.ok) throw new Error((await response.text()).trim() || "Не удалось активировать аккаунт");
+  if (!response.ok) {
+    const message = (await response.text()).trim();
+    throw new Error(localizeActivationError(message, "Не удалось активировать аккаунт."));
+  }
+}
+
+function localizeActivationError(message: string, fallback: string): string {
+  if (message.startsWith("invalid activation data")) {
+    return "Проверьте ссылку и убедитесь, что пароли совпадают и содержат не менее 8 символов.";
+  }
+  const knownMessages: Record<string, string> = {
+    "student activation is unavailable": "Активация учётной записи студента временно недоступна.",
+    "login and valid email are required": "Проверьте номер зачётной книжки и адрес почты.",
+    "student verification is unavailable": "Не удалось проверить учётную запись студента.",
+    "could not start activation": "Не удалось подготовить ссылку. Попробуйте позже.",
+    "could not create activation link": "Не удалось подготовить ссылку. Попробуйте позже.",
+    "could not send activation email": "Не удалось отправить письмо. Попробуйте позже.",
+    "could not process password": "Не удалось обработать пароль.",
+    "could not load activated account": "Не удалось загрузить активированную учётную запись.",
+  };
+  return knownMessages[message] ?? (message || fallback);
 }
 
 export async function logoutRequest(): Promise<void> {
