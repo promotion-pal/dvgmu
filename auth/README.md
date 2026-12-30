@@ -1,0 +1,51 @@
+# Standalone SAML вход в Яндекс 360
+
+Это отдельный сервис-поставщик идентификации (SAML IdP). Он принимает SAML `AuthnRequest` от Яндекса, проверяет введённые пользователем логин и пароль через AD FS WS-Trust, читает email и имя из подписанного ответа AD FS и формирует собственный подписанный SAML `Response` для ACS Яндекса.
+
+Поток не обращается к MDM, LDAP, базам пользователей, основному Auth или другим сервисам. Если AD FS не возвращает email, вход завершается сообщением об ошибке: сервис не пытается искать или достраивать пользователя. Проверяются TLS-сертификат HTTPS endpoint AD FS, XML-подпись его ассерции, срок действия и Audience ассерции. Для ответа Яндексу используется отдельная пара сертификат/приватный ключ IdP.
+
+## Настройка
+
+Нужны значения SAML-приложения из панели Яндекс 360 и параметры AD FS. Значения Entity ID и ACS должны точно совпадать с настройками приложения в Яндексе.
+
+Переменные окружения:
+
+| Переменная | Назначение |
+| --- | --- |
+| `AUTH_IDP_PUBLIC_URL` | Публичный HTTPS адрес этого сервиса, например `https://auth.example.ru` |
+| `AUTH_IDP_ENTITY_ID` | Entity ID IdP; по умолчанию `{PUBLIC_URL}/saml/idp/metadata` |
+| `AUTH_IDP_SP_ENTITY_ID` | Entity ID приложения Яндекс 360 |
+| `AUTH_IDP_SP_ACS_URL` | Assertion Consumer Service URL Яндекса |
+| `AUTH_IDP_CERT_FILE` | PEM сертификат, которым этот сервис подпишет SAML-ответы |
+| `AUTH_IDP_KEY_FILE` | PEM приватный ключ к сертификату IdP |
+| `AUTH_IDP_ADFS_WSTRUST_URL` | HTTPS endpoint AD FS `/adfs/services/trust/13/usernamemixed` |
+| `AUTH_IDP_ADFS_RELYING_PARTY_ID` | Relying Party Identifier, заведённый в AD FS для этого сервиса |
+| `AUTH_IDP_ADFS_SIGNING_CERT_FILE` | PEM Token-signing certificate AD FS для проверки его ассерций |
+| `AUTH_IDP_ADFS_UPN_SUFFIX` | Необязательный суффикс UPN, который добавляется к короткому логину, например `dvgmu.local` |
+| `AUTH_IDP_LISTEN` | Адрес прослушивания, по умолчанию `:4000` |
+| `AUTH_IDP_ADFS_TIMEOUT` | Таймаут WS-Trust, по умолчанию `10s` |
+| `AUTH_IDP_EMAIL_CLAIMS` | Имена email claims AD FS через запятую; по умолчанию поддержаны стандартные варианты |
+| `AUTH_IDP_GIVEN_NAME_CLAIMS` | Имена claims имени; список через запятую |
+| `AUTH_IDP_SURNAME_CLAIMS` | Имена claims фамилии; список через запятую |
+
+Пример генерации сертификата IdP (выполнить один раз; приватный ключ хранить как секрет):
+
+```bash
+openssl req -x509 -newkey rsa:3072 -nodes \
+  -keyout yandex-idp.key -out yandex-idp.crt -days 3650 \
+  -subj "/CN=auth.example.ru"
+```
+
+Загрузить `yandex-idp.crt` в настройки SAML-приложения Яндекс 360. В AD FS для WS-Trust нужно создать relying party, у которого Identifier совпадает с `AUTH_IDP_ADFS_RELYING_PARTY_ID`, а правила claims передают в ответ как минимум email пользователя. Сертификат Token-signing AD FS указать в `AUTH_IDP_ADFS_SIGNING_CERT_FILE`.
+
+## Запуск
+
+Из этой папки:
+
+```bash
+go run ./cmd/auth
+```
+
+Проверка готовности: `GET /healthz`. Метаданные IdP: `GET /saml/idp/metadata`. Single Sign-On endpoint для Яндекса: `/saml/idp/sso`.
+
+Сервис ожидает, что HTTPS завершается на reverse proxy. Проксировать на него нужно только эти маршруты; секреты сертификатов не размещать в Git.
