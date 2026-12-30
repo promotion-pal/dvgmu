@@ -1,4 +1,4 @@
-.PHONY: init run build
+.PHONY: init run run-docker build
 
 init:
 	@if [ -f .env ]; then \
@@ -13,7 +13,11 @@ run:
 		echo "Нет .env. Сначала выполните: make init"; \
 		exit 1; \
 	fi
-	@set -a; . ./.env; set +a; go run ./cmd/sso
+	docker build -t dvgmu-sso:local .
+	docker run --rm --name dvgmu-sso --network host --env-file .env -v "$(CURDIR)/secrets:/app/secrets:ro" dvgmu-sso:local
+
+run-docker:
+	@$(MAKE) run
 
 build:
 	@go build -o ./bin/sso ./cmd/sso
