@@ -62,9 +62,11 @@ export function PageRoutes() {
   return (
     <Routes>
       <Route path={ROUTER.INDEX} element={<HomeOverviewPage />} />
-      <Route path={ROUTER.PAYSLIPS} element={<Suspense fallback={<SectionPage title="Загружаем расчётные листки…" />}><Payslips /></Suspense>} />
-      <Route path={ROUTER.PAYROLL} element={<Suspense fallback={<SectionPage title="Загружаем аналитику…" />}><Payroll /></Suspense>} />
-      <Route path={ROUTER.PAYROLL_ACCESS} element={<Suspense fallback={<SectionPage title="Загружаем права доступа…" />}><PayrollPermissions /></Suspense>} />
+      <Route element={<div className="tasks-theme"><Outlet /></div>}>
+        <Route path={ROUTER.PAYSLIPS} element={<Suspense fallback={<SectionPage title="Загружаем расчётные листки…" />}><Payslips /></Suspense>} />
+        <Route path={ROUTER.PAYROLL} element={<Suspense fallback={<SectionPage title="Загружаем аналитику…" />}><Payroll /></Suspense>} />
+        <Route path={ROUTER.PAYROLL_ACCESS} element={<Suspense fallback={<SectionPage title="Загружаем права доступа…" />}><PayrollPermissions /></Suspense>} />
+      </Route>
       <Route path={ROUTER.PROFILE} element={<ProfilePage />} />
       <Route path={ROUTER.NOTIFICATIONS} element={<NotificationHistory />} />
       <Route path={ROUTER.USERS} element={<UsersPage />} />

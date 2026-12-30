@@ -7,10 +7,10 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
-	"dvgmu/salaria/internal/auth"
 	pb "fesmu/contract/fesmu/salaria/v1"
 	rpc "fesmu/contract/fesmu/salaria/v1/salariav1connect"
 	en "fesmu/contract/mdm/enum"
@@ -80,29 +80,38 @@ var denied = errors.New("access denied")
 var unavailable = errors.New("service unavailable")
 
 type request struct {
-	ctx            context.Context
-	tx             *sql.Tx
-	actor          string
-	monitor, audit bool
-	lookup         userLookup
+	ctx                   context.Context
+	tx                    *sql.Tx
+	actor                 string
+	admin, monitor, audit bool
+	lookup                userLookup
 }
 
-func (r request) activeRoles(id string) ([]en.UserRole, error) {
+func (r request) activeIdentity(id string) ([]en.UserRole, string, error) {
 	if r.lookup == nil {
-		return nil, unavailable
+		return nil, "", unavailable
 	}
 	response, err := r.lookup(r.ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: id}))
 	if connect.CodeOf(err) == connect.CodeNotFound {
-		return nil, denied
+		return nil, "", denied
 	}
 	if err != nil || response == nil || response.Msg == nil {
-		return nil, unavailable
+		return nil, "", unavailable
 	}
 	user := response.Msg.GetUser()
 	if user.GetUuid() != id || user.GetStatus() != en.UserStatus_USER_STATUS_ACTIVE {
-		return nil, denied
+		return nil, "", denied
 	}
-	return user.GetRoles(), nil
+	name := strings.Join(strings.Fields(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")), " ")
+	if name == "" {
+		name = id
+	}
+	return user.GetRoles(), name, nil
+}
+
+func (r request) activeRoles(id string) ([]en.UserRole, error) {
+	roles, _, err := r.activeIdentity(id)
+	return roles, err
 }
 
 func (r request) requireAdmin(id string) error {
@@ -129,19 +138,12 @@ func serve[T any](ctx context.Context, m *Module, read func(request, *T) error) 
 }
 
 func serveStaff[T any](ctx context.Context, m *Module, mode exchangeMode, read func(request, *T) error) (*connect.Response[T], error) {
-	u, ok := auth.UserFromContext(ctx)
-	if !ok || u == nil || !slices.Contains(u.Roles, auth.RoleStaff) {
-		return nil, connect.NewError(connect.CodePermissionDenied, denied)
-	}
-	return transaction(ctx, m, u.UUID, false, mode, func(r request, out *T) error {
-		roles, err := r.activeRoles(r.actor)
-		if err != nil {
-			return err
+	return serveVerified(ctx, m, false, mode, func(r request, admin bool, out *T) error {
+		if admin {
+			r.monitor, r.audit = true, true
+			return read(r, out)
 		}
-		if !slices.Contains(roles, en.UserRole_USER_ROLE_EMPLOYEE) {
-			return denied
-		}
-		err = r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM effective_grants WHERE actor=p.id AND permission='monitor'),
+		err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM effective_grants WHERE actor=p.id AND permission='monitor'),
  EXISTS(SELECT 1 FROM effective_grants WHERE actor=p.id AND permission='audit') FROM profiles p WHERE p.id=$1`, r.actor).Scan(&r.monitor, &r.audit)
 		if err == sql.ErrNoRows {
 			return denied
@@ -155,10 +157,6 @@ func serveStaff[T any](ctx context.Context, m *Module, mode exchangeMode, read f
 
 // A failed audit insert or commit must never return financial data.
 // No provider payloads, SQL errors or names are sent to technical logs.
-func transact[T any](ctx context.Context, m *Module, actor string, changeAccess bool, run func(request, *T) error) (*connect.Response[T], error) {
-	return transaction(ctx, m, actor, changeAccess, readExchange, run)
-}
-
 func transaction[T any](ctx context.Context, m *Module, actor string, changeAccess bool, mode exchangeMode, run func(request, *T) error) (*connect.Response[T], error) {
 	failure := connect.NewError(connect.CodeUnavailable, unavailable)
 	db, timeout, exchangeQuery := m.db, 10*time.Second, "SELECT pg_advisory_xact_lock_shared($1)"
@@ -228,7 +226,7 @@ func (m *Module) Overview(ctx context.Context, _ *connect.Request[pb.Empty]) (*c
 		out.CanAudit = r.audit
 		out.CanMonitor = r.monitor
 		if m.writer != nil {
-			if err := r.tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM effective_grants WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&out.CanImport); err != nil {
+			if err := r.tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM "+r.staffGrants()+" g WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&out.CanImport); err != nil {
 				return err
 			}
 		}

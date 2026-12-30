@@ -15,3 +15,9 @@ apps/panel/plane-app/plane.prod.env.bak
 
 # File API runtime uploads are not part of the image build context
 services/file/data/files/
+
+# Private imports and floor plans
+private-data/
+**/building-*.json
+**/plan.json
+**/Штатная расстановка*.xlsx

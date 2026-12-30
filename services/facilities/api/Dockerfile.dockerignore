@@ -4,3 +4,9 @@
 **/.git
 **/.env
 **/.env.*
+
+# Private imports and floor plans
+private-data/
+**/building-*.json
+**/plan.json
+**/Штатная расстановка*.xlsx

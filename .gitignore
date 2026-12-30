@@ -87,3 +87,9 @@ services/file/storage/
 !/docs/design/reference/america.svg
 !/docs/testing-usability.md
 !/docs/portal-login-guide.md
+
+# Private imports and floor plans
+/private-data/
+**/building-*.json
+**/plan.json
+**/Штатная расстановка*.xlsx

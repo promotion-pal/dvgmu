@@ -14,7 +14,6 @@ export default function PayrollAccessProvider({ children }: { children: ReactNod
   const [visible, setVisible] = useState(!document.hidden);
   const eligible = user?.roles.some((role) => role === UserRole.EMPLOYEE || role === UserRole.ADMIN);
   const actor = eligible && visible ? user?.uuid : undefined;
-  const staffActor = user?.roles.includes(UserRole.EMPLOYEE) ? actor : undefined;
   const [overview, setOverview] = useState<{ actor: string; hasPersonalPayslips: boolean; canAnswerQuestions: boolean; canImport: boolean }>();
   const [refreshCount, setRefreshCount] = useState(0);
   const refresh = useCallback(() => setRefreshCount((count) => count + 1), []);
@@ -61,16 +60,16 @@ export default function PayrollAccessProvider({ children }: { children: ReactNod
   }, [actor, pathname, refreshCount]);
 
   useEffect(() => {
-    if (!staffActor) return;
+    if (!actor) return;
     const controller = new AbortController();
     const update = (data?: { latest: string; canAnswerQuestions: boolean; canImport: boolean }) => {
       if (!controller.signal.aborted) setOverview({
-        actor: staffActor, canImport: data?.canImport === true, hasPersonalPayslips: Boolean(data?.latest), canAnswerQuestions: data?.canAnswerQuestions === true,
+        actor, canImport: data?.canImport === true, hasPersonalPayslips: Boolean(data?.latest), canAnswerQuestions: data?.canAnswerQuestions === true,
       });
     };
     payrollClient.overview({}, { signal: controller.signal }).then(update, () => update());
     return () => controller.abort();
-  }, [staffActor, pathname, refreshCount]);
+  }, [actor, pathname, refreshCount]);
 
   useEffect(() => {
     if (!actor) return;
@@ -87,7 +86,7 @@ export default function PayrollAccessProvider({ children }: { children: ReactNod
 
   const current = actor && result?.actor === actor ? result : undefined;
   const data = current?.data;
-  const personal = staffActor && overview?.actor === staffActor ? overview : undefined;
+  const personal = actor && overview?.actor === actor ? overview : undefined;
   const canSummarizeUniversity = data?.grants.some(({ permission }) =>
     permission === PayrollPermission.UNIVERSITY_SUMMARY,
   ) ?? false;

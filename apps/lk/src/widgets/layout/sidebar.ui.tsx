@@ -123,7 +123,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
         sections.push({ title: "Дисциплины кафедр", description: "Справочник дисциплин кафедр", href: ROUTER.SCHEDULA_SUBJECTS, icon: BookOpen, group: "Обучение" });
       }
     }
-    if (user?.roles.includes(UserRole.EMPLOYEE)) {
+    if (user?.roles.some((role) => role === UserRole.EMPLOYEE || role === UserRole.ADMIN)) {
       sections.push({ title: "Расчётные листки", description: "Начисления, выплаты и удержания", href: ROUTER.PAYSLIPS, icon: FileText, group: "Рабочая область" });
     }
     if (payroll?.canImport) sections.push({ title: "Импорт расчётных листков", description: "Загрузка XLSX и журнал импорта", href: ROUTER.PAYSLIPS + "?view=import", icon: ClipboardList, group: "Рабочая область" });

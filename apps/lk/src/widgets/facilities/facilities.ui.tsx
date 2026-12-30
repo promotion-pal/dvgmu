@@ -75,7 +75,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
             setRecords(undefined);
             const { signal } = controller;
             const result = await fetchRooms({
-                roomIds: roomId ? [roomId] : [], purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, typeCodes, siteIds, floors,
+                roomIds: roomId ? [roomId] : [], purposes: purposes.map(Number), ownerships: ownerships.map(Number), archived, siteIds, floors,
             }, signal);
             if (signal.aborted) return;
             setAvailableFloors(result.availableFloors);
@@ -83,7 +83,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         };
         load().catch(e => { if (!controller.signal.aborted) setError(ConnectError.from(e).rawMessage || "Не удалось загрузить помещения."); });
         return () => controller.abort();
-    }, [roomId, purposes, ownerships, archived, typeCodes, siteIds, floors, version]);
+    }, [roomId, purposes, ownerships, archived, siteIds, floors, version]);
     useEffect(() => {
         const controller = new AbortController();
         const load = async () => {
@@ -143,7 +143,16 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
     ])].sort((a, b) => a - b).map(floor => ({ value: String(floor), label: String(floor) }));
     const labels = siteLabels(sites);
     const siteById = new Map(sites.map(site => [site.id, site]));
-    const rows = records?.filter(record => record.room && matchesSearch(record.room, search));
+    const matches = records?.filter(record => record.room && matchesSearch(record.room, search));
+    const counts = new Map<string, number>();
+    for (const record of matches ?? []) {
+        const code = record.room?.typeCode || "-";
+        counts.set(code, (counts.get(code) ?? 0) + 1);
+    }
+    const typeOptions = matches ? typeFilter.options.map(option => ({
+        ...option, label: `${option.label} (${counts.get(option.value) ?? 0})`,
+    })) : typeFilter.options;
+    const rows = typeCodes.length ? matches?.filter(record => typeCodes.includes(record.room?.typeCode ?? "")) : matches;
     const { pageItems, paginationProps } = usePagination(rows ?? [], {
         resetKey: JSON.stringify([roomId, search, purposes, ownerships, archived, typeCodes, siteIds, floors]),
     });
@@ -183,7 +192,7 @@ export function RoomDirectory({ viewToggle }: { viewToggle?: ReactNode }) {
         >
             <div className="grid w-full grid-cols-1 items-end gap-3 @min-[34rem]/page:grid-cols-2 @min-[51rem]/page:grid-cols-3">
                 <CommonFilterMultiSelect wrap label="Назначение" values={purposes} onChange={setPurposes} options={purposeOptions} allLabel="Все назначения" />
-                <CommonFilterMultiSelect wrap label="Тип помещения" allLabel="Все типы" {...typeFilter} disabled={catalogUnavailable} />
+                <CommonFilterMultiSelect wrap label="Тип помещения" allLabel="Все типы" {...typeFilter} options={typeOptions} disabled={catalogUnavailable} />
                 <CommonFilterMultiSelect wrap label="Принадлежность" values={ownerships} onChange={setOwnerships} options={ownershipOptions} allLabel="Любая принадлежность" />
                 <CommonFilterMultiSelect wrap label="Корпуса и базы" values={siteIds} onChange={setSiteIds} allLabel="Все корпуса и базы" disabled={catalogUnavailable} options={siteOptions} />
                 <CommonFilterMultiSelect wrap label="Этажи" values={floors.map(String)} onChange={values => setFloors(values.map(Number))} allLabel="Все этажи" options={floorOptions} disabled={!floorOptions.length} />

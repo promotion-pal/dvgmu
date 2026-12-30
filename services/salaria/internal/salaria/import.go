@@ -44,7 +44,7 @@ func (r request) currentImports(periods []string) (map[importSlot][]existingSlip
  d.doc IS NULL OR (d.active AND d.owner=m.owner AND d.unit=c.unit AND d.assignment=c.assignment
  AND d.person=c.person AND d.period=c.period AND d.pdf IS NULL),d.document
  FROM candidates c JOIN mappings m USING(person,assignment,unit)
- JOIN effective_grants g ON g.unit=c.unit AND g.actor=$1 AND g.permission='payslip_import'
+ JOIN `+r.staffGrants()+` g ON g.unit=c.unit AND g.actor=$1 AND g.permission='payslip_import'
  LEFT JOIN current_documents d ON d.doc=c.doc`, func(rows *sql.Rows) error {
 		var k importSlot
 		var d existingSlip
@@ -245,7 +245,7 @@ func (m *Module) ImportPayslips(ctx context.Context, in *connect.Request[pb.Impo
 	var refusal error
 	response, err := serveStaff(ctx, m, mode, func(r request, out *pb.ImportPayslipsResponse) error {
 		var allowed bool
-		if err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT FROM effective_grants WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&allowed); err != nil {
+		if err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT FROM "+r.staffGrants()+" g WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&allowed); err != nil {
 			return err
 		}
 		if !allowed {
@@ -351,7 +351,7 @@ func (m *Module) ImportPayslips(ctx context.Context, in *connect.Request[pb.Impo
 		for unit := range scope {
 			units = append(units, unit)
 		}
-		if err := r.tx.QueryRowContext(r.ctx, "SELECT count(DISTINCT unit)=$3 FROM effective_grants WHERE actor=$1 AND permission='payslip_import' AND unit=ANY($2::text[])", r.actor, units, len(units)).Scan(&allowed); err != nil {
+		if err := r.tx.QueryRowContext(r.ctx, "SELECT count(DISTINCT unit)=$3 FROM "+r.staffGrants()+" g WHERE actor=$1 AND permission='payslip_import' AND unit=ANY($2::text[])", r.actor, units, len(units)).Scan(&allowed); err != nil {
 			return err
 		}
 		if !allowed {
