@@ -1,3 +1,4 @@
+import { bookingPeriods } from "./booking-slots";
 import { useEffect, useState } from "react";
 import type { GetRoomCalendarResponse } from "@fesmu/contract/tasks/service/task_service_pb";
 import type { BookingSettings } from "@fesmu/contract/tasks/entity/service_form_pb";
@@ -47,17 +48,27 @@ function renderDaySlots(calendar: GetRoomCalendarResponse | undefined, refresh: 
   const reload = <button type="button" className="text-primary underline" onClick={refresh}>Обновить</button>;
   if (!calendar) return <p role="alert">Не удалось проверить расписание. {reload}</p>;
   if (calendar.closesAt <= calendar.opensAt) return <p role="alert">В этот день помещение закрыто.</p>;
-  const occupied = [...calendar.occupied].sort((a, b) => a.start - b.start);
+  const periods = bookingPeriods(calendar.opensAt, calendar.closesAt, calendar.occupied);
+  const colors = { busy: "bg-slate-500", free: "bg-emerald-500", pending: "bg-amber-500" };
+  const labels = { busy: "Занято", free: "Свободно", pending: "На согласовании" };
+  const range = (p: {start: number; end: number}) => clock(p.start) + "–" + clock(p.end);
 
   return <>
     <div className="grid gap-1 rounded-lg bg-muted p-3 text-sm" aria-live="polite">
       <div className="flex flex-wrap justify-between gap-2">
         <strong>Часы работы {clock(calendar.opensAt)}–{clock(calendar.closesAt)} · Владивосток</strong>{reload}
       </div>
-      {!occupied.length && <span>Весь день свободен</span>}
-      {occupied.map((slot, i) => <span key={i}>
-        {clock(slot.start)}–{clock(slot.end)} · {slot.pending ? "На согласовании" : "Занято"}
-      </span>)}
+      <div aria-hidden="true" className="my-2 flex h-3 overflow-hidden rounded-full">
+        {periods.map(p => <div key={p.start} className={colors[p.state]}
+          style={{ flex: p.end - p.start }} title={range(p) + " · " + labels[p.state]} />)}
+      </div>
+      {periods.map(p => (
+        <div key={p.start} className="flex flex-wrap items-center gap-x-2 tabular-nums">
+          <span className={"size-2 rounded-full " + colors[p.state]} />
+          <span>{range(p)}</span>
+          <span className={p.state === "free" ? "font-semibold" : "text-muted-foreground"}>{labels[p.state]}</span>
+        </div>
+      ))}
     </div>
     <p className="text-sm text-muted-foreground">После отправки время будет зарезервировано до решения по заявке.</p>
   </>;

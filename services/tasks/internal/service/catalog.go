@@ -141,7 +141,7 @@ func (s *CatalogService) ListRequestServices(ctx context.Context, roomID string,
 		if err != nil {
 			return nil, nil, 0, err
 		}
-		selected = &api.ServiceRoom{Id: room.Id, Name: room.Name, Location: room.Location}
+		selected = &api.ServiceRoom{Id: room.Id, Name: room.Name, Location: room.Location, TypeCode: room.GetTypeCode(), Bookable: room.GetProfile().GetBookable()}
 	}
 	entries, err := s.storage.ListRequestServices(ctx, roomID, afterID, int(pageSize)+1)
 	if err != nil {

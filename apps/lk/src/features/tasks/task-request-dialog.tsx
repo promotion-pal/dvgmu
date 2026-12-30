@@ -47,7 +47,7 @@ type FormState =
 
 type TaskRequestDialogProps = {
   service: Service;
-  room?: { id: string; name: string };
+  room?: { id: string; name: string; typeCode?: string; bookable?: boolean };
   draft?: QuickTaskDraft;
   getPendingRequest: (serviceId: bigint) => TaskSubmission | undefined;
   rememberRequest: (request: TaskSubmission) => void;
@@ -125,7 +125,11 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
   const restoredFields =
     restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
   const booking = form.current?.schema?.booking;
-  const calendar = useBookingCalendar(booking, restored?.task.roomId || room?.id,
+  const initialRoom = restored?.task.roomId && restored.task.roomId !== room?.id
+    ? { id: restored.task.roomId, name: "Помещение из предыдущей отправки" }
+    : room && (!roomField?.roomTypeCodes?.length || roomField.roomTypeCodes.includes(room.typeCode ?? "")) &&
+      (!booking || room.bookable) ? room : undefined;
+  const calendar = useBookingCalendar(booking, initialRoom?.id,
     booking ? String(restoredFields?.[booking.date] ?? "") : "");
   const choices = useMemo(() => {
     const answers: Record<string, string> = {};
@@ -384,8 +388,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                           field={field}
                           name={name}
                           roomPolicy={policy}
-                          initialRoom={restored?.task.roomId && restored.task.roomId !== room?.id
-                            ? { id: restored.task.roomId, name: "Помещение из предыдущей отправки" } : room}
+                          initialRoom={initialRoom}
                           onRoomChange={(_, id) => { calendar.setRoom(id); if (fieldError?.fieldName === name) setSubmission({ status: "idle" }); }}
                           defaultValue={
                             restoredFields && Object.hasOwn(restoredFields, field.code)

@@ -194,9 +194,10 @@ func (TaskTitleMode) EnumDescriptor() ([]byte, []int) {
 }
 
 type FormField struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Width FormFieldWidth         `protobuf:"varint,11,opt,name=width,proto3,enum=tasks.entity.FormFieldWidth" json:"width,omitempty"`
-	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RoomTypeCodes []string               `protobuf:"bytes,12,rep,name=room_type_codes,json=roomTypeCodes,proto3" json:"room_type_codes,omitempty"`
+	Width         FormFieldWidth         `protobuf:"varint,11,opt,name=width,proto3,enum=tasks.entity.FormFieldWidth" json:"width,omitempty"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	// For a same-day end time, require a strictly earlier start time.
 	AfterTimeField string        `protobuf:"bytes,10,opt,name=after_time_field,json=afterTimeField,proto3" json:"after_time_field,omitempty"`
 	Name           string        `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
@@ -242,6 +243,13 @@ func (x *FormField) ProtoReflect() protoreflect.Message {
 // Deprecated: Use FormField.ProtoReflect.Descriptor instead.
 func (*FormField) Descriptor() ([]byte, []int) {
 	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *FormField) GetRoomTypeCodes() []string {
+	if x != nil {
+		return x.RoomTypeCodes
+	}
+	return nil
 }
 
 func (x *FormField) GetWidth() FormFieldWidth {
@@ -901,8 +909,9 @@ var File_tasks_entity_service_form_proto protoreflect.FileDescriptor
 
 const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\n" +
-	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\x91\x04\n" +
-	"\tFormField\x122\n" +
+	"\x1ftasks/entity/service_form.proto\x12\ftasks.entity\"\xb9\x04\n" +
+	"\tFormField\x12&\n" +
+	"\x0froom_type_codes\x18\f \x03(\tR\rroomTypeCodes\x122\n" +
 	"\x05width\x18\v \x01(\x0e2\x1c.tasks.entity.FormFieldWidthR\x05width\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12(\n" +
 	"\x10after_time_field\x18\n" +

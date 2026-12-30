@@ -18,6 +18,7 @@ const loadRooms = (_: string, { signal }: CallOptions) => listTaskServiceRooms(s
 type RoomChoice = Pick<ServiceRoom, "id" | "name"> & { location?: string };
 type PickerProps = {
   bookableOnly?: boolean;
+  roomTypeCodes?: string[];
   policy?: GetServiceRoomsResponse;
   onPick: (room: ServiceRoom) => void;
 };
@@ -32,7 +33,7 @@ export function RoomPicker({ children, ...props }: PickerProps & { children: Rea
   );
 }
 
-function RoomSearch({ bookableOnly, policy, onPick }: PickerProps) {
+function RoomSearch({ roomTypeCodes, bookableOnly, policy, onPick }: PickerProps) {
   const [search, setSearch] = useState("");
   const { state, retry } = useTaskRequest(loadRooms, "");
   const terms = search.toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
@@ -40,6 +41,7 @@ function RoomSearch({ bookableOnly, policy, onPick }: PickerProps) {
   const rooms =
     state.status === "ready"
       ? state.data.filter((room) => {
+          if (roomTypeCodes?.length && !roomTypeCodes.includes(room.typeCode)) return false;
           if (bookableOnly && !room.bookable) return false;
           if (allowed && !allowed.has(room.id)) return false;
           const text = [room.name, room.location, room.id].join(" ").toLocaleLowerCase("ru");
@@ -102,6 +104,7 @@ export function TaskRoomField({
   name,
   label,
   required,
+  roomTypeCodes,
   bookableOnly,
   initial,
   policy,
@@ -113,6 +116,7 @@ export function TaskRoomField({
   required: boolean;
   initial?: RoomChoice;
   bookableOnly?: boolean;
+  roomTypeCodes?: string[];
   policy?: GetServiceRoomsResponse;
   error?: string;
   onChange?: (name?: string, id?: string) => void;
@@ -130,7 +134,7 @@ export function TaskRoomField({
         {required && " *"}
       </label>
       <div className="flex min-w-0 items-center gap-1">
-        <RoomPicker bookableOnly={bookableOnly} policy={policy} onPick={update}>
+        <RoomPicker roomTypeCodes={roomTypeCodes} bookableOnly={bookableOnly} policy={policy} onPick={update}>
           <button
             id={id}
             type="button"
