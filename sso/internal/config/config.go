@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -30,15 +31,18 @@ type SAML struct {
 }
 
 type ADFS struct {
-	WSTrustURL     string
-	RelyingPartyID string
-	SigningCertPEM string
-	UPNSuffix      string
-	Timeout        time.Duration
+	WSTrustURL         string
+	RelyingPartyID     string
+	SigningCertPEM     string
+	CACertPEM          string
+	InsecureSkipVerify bool
+	UPNSuffix          string
+	Timeout            time.Duration
 }
 
 func Load() (Config, error) {
 	var c Config
+	var err error
 	c.ListenAddress = env("AUTH_IDP_LISTEN", ":4000")
 	c.SAML.PublicURL = strings.TrimRight(os.Getenv("AUTH_IDP_PUBLIC_URL"), "/")
 	c.SAML.EntityID = env("AUTH_IDP_ENTITY_ID", c.SAML.PublicURL+"/saml/idp/metadata")
@@ -51,6 +55,19 @@ func Load() (Config, error) {
 	c.ADFS.WSTrustURL = strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_WSTRUST_URL"))
 	c.ADFS.RelyingPartyID = strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_RELYING_PARTY_ID"))
 	c.ADFS.UPNSuffix = strings.Trim(strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_UPN_SUFFIX")), "@")
+	if c.ADFS.CACertPEM, err = readConfiguredOptionalFile("AUTH_IDP_ADFS_CA_CERT_FILE"); err != nil {
+		return c, err
+	}
+	insecureRaw := strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_INSECURE_SKIP_VERIFY"))
+	if insecureRaw == "" {
+		insecureRaw = strings.TrimSpace(os.Getenv("AUTH_ADFS_INSECURE_SKIP_VERIFY"))
+	}
+	if insecureRaw != "" {
+		c.ADFS.InsecureSkipVerify, err = strconv.ParseBool(insecureRaw)
+		if err != nil {
+			return c, fmt.Errorf("AUTH_IDP_ADFS_INSECURE_SKIP_VERIFY must be true or false")
+		}
+	}
 	c.ADFS.Timeout = 10 * time.Second
 	if raw := strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_TIMEOUT")); raw != "" {
 		d, err := time.ParseDuration(raw)
@@ -60,7 +77,6 @@ func Load() (Config, error) {
 		c.ADFS.Timeout = d
 	}
 
-	var err error
 	if c.SAML.CertPEM, err = readRequiredFile("AUTH_IDP_CERT_FILE"); err != nil {
 		return c, err
 	}
@@ -141,6 +157,18 @@ func readOptionalFile(envName string) (string, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil
 		}
+		return "", fmt.Errorf("read %s: %w", envName, err)
+	}
+	return string(b), nil
+}
+
+func readConfiguredOptionalFile(envName string) (string, error) {
+	path := strings.TrimSpace(os.Getenv(envName))
+	if path == "" {
+		return "", nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
 		return "", fmt.Errorf("read %s: %w", envName, err)
 	}
 	return string(b), nil

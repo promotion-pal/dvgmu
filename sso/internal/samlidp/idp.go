@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -82,6 +83,7 @@ func (s *sessionProvider) GetSession(w http.ResponseWriter, r *http.Request, req
 		login := strings.TrimSpace(r.PostFormValue("username"))
 		assertion, err := s.auth.RequestAssertion(r.Context(), login, r.PostFormValue("password"))
 		if err != nil {
+			log.Printf("SAML login: AD FS WS-Trust request failed: %v", err)
 			message := "Сервис проверки учётной записи временно недоступен. Попробуйте позже."
 			if errors.Is(err, adfs.ErrInvalidCredentials) {
 				message = "Неверный логин или пароль"

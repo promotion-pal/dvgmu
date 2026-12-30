@@ -52,16 +52,31 @@ func NewClient(cfg config.ADFS) (*Client, error) {
 		}
 		cert = parsed
 	}
+	tlsConfig := &tls.Config{
+		MinVersion:         tls.VersionTLS12,
+		InsecureSkipVerify: cfg.InsecureSkipVerify,
+	}
+	if strings.TrimSpace(cfg.CACertPEM) != "" {
+		roots, err := x509.SystemCertPool()
+		if err != nil || roots == nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM([]byte(cfg.CACertPEM)) {
+			return nil, errors.New("AD FS CA certificate file contains no valid PEM certificates")
+		}
+		tlsConfig.RootCAs = roots
+	}
 	return &Client{
 		cfg:  cfg,
 		cert: cert,
 		http: &http.Client{Timeout: cfg.Timeout, Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12},
+			TLSClientConfig: tlsConfig,
 		}},
 	}, nil
 }
 
-func (c *Client) VerifiesSignature() bool { return c != nil && c.cert != nil }
+func (c *Client) VerifiesSignature() bool    { return c != nil && c.cert != nil }
+func (c *Client) SkipsTLSVerification() bool { return c != nil && c.cfg.InsecureSkipVerify }
 
 func (c *Client) RequestAssertion(ctx context.Context, username, password string) (*crewjamsaml.Assertion, error) {
 	if strings.TrimSpace(username) == "" || password == "" {

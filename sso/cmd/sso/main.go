@@ -23,6 +23,9 @@ func main() {
 	if !adfsClient.VerifiesSignature() {
 		log.Print("WARNING: AD FS assertion XML signature verification is disabled because AUTH_IDP_ADFS_SIGNING_CERT_FILE is empty")
 	}
+	if adfsClient.SkipsTLSVerification() {
+		log.Print("WARNING: AD FS TLS certificate verification is disabled; prefer AUTH_IDP_ADFS_CA_CERT_FILE")
+	}
 	idp, err := samlidp.New(cfg.SAML, adfsClient)
 	if err != nil {
 		log.Fatal(err)

@@ -23,6 +23,8 @@
 | `AUTH_IDP_ADFS_SIGNING_CERT_FILE` | Необязательный PEM Token-signing certificate AD FS; если не задан, XML-подпись его ассерции не проверяется |
 | `AUTH_IDP_ADFS_UPN_SUFFIX` | Необязательный суффикс UPN, который добавляется к короткому логину, например `dvgmu.local` |
 | `AUTH_IDP_LISTEN` | Адрес прослушивания, по умолчанию `:4000` |
+| `AUTH_IDP_ADFS_CA_CERT_FILE` | Необязательный PEM root/issuing CA для HTTPS AD FS, если его сертификат внутренний |
+| `AUTH_IDP_ADFS_INSECURE_SKIP_VERIFY` | Совместимый fallback: отключает проверку HTTPS-сертификата AD FS; старое `AUTH_ADFS_INSECURE_SKIP_VERIFY` тоже читается |
 | `AUTH_IDP_ADFS_TIMEOUT` | Таймаут WS-Trust, по умолчанию `10s` |
 | `AUTH_IDP_EMAIL_CLAIMS` | Имена email claims AD FS через запятую; по умолчанию поддержаны стандартные варианты |
 | `AUTH_IDP_GIVEN_NAME_CLAIMS` | Имена claims имени; список через запятую |
@@ -47,7 +49,7 @@ make init # один раз; затем заполнить .env и положи�
 make run
 ```
 
-`make run` собирает и запускает сервис в фоне через Docker с `restart unless-stopped`; Go на сервере не требуется. Контейнер подключается к внешней сети `traefik-network` и получает router labels с `letsencrypt` certresolver. Публичный host берётся из `AUTH_IDP_PUBLIC_URL`. При необходимости внутренние DNS-серверы AD FS задаются в `AUTH_IDP_ADFS_DNS_1` и `AUTH_IDP_ADFS_DNS_2`. Для управления контейнером доступны `make status`, `make logs` и `make stop`.
+`make run` собирает и запускает сервис в фоне через Docker с `restart unless-stopped`; Go на сервере не требуется. Контейнер подключается к внешней сети `traefik-network` и получает router labels с `letsencrypt` certresolver. Публичный host берётся из `AUTH_IDP_PUBLIC_URL`. При необходимости внутренние DNS-серверы AD FS задаются в `AUTH_IDP_ADFS_DNS_1` и `AUTH_IDP_ADFS_DNS_2`. Для TLS AD FS предпочтительно задать внутренний CA через `AUTH_IDP_ADFS_CA_CERT_FILE`; `AUTH_ADFS_INSECURE_SKIP_VERIFY` поддержан для совместимости со старой конфигурацией. Для управления контейнером доступны `make status`, `make logs` и `make stop`.
 
 Проверка готовности: `GET /healthz`. Метаданные IdP: `GET /saml/idp/metadata`. Single Sign-On endpoint для Яндекса: `/saml/idp/sso`.
 
