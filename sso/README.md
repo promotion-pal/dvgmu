@@ -47,7 +47,7 @@ make init # один раз; затем заполнить .env и положи�
 make run
 ```
 
-`make run` собирает и запускает сервис в фоне через Docker с `restart unless-stopped`; Go на сервере не требуется. На Linux-сервере контейнер использует host network, чтобы обращаться к AD FS через системную сеть и DNS, и запускается с UID/GID текущего пользователя, чтобы читать файлы сертификатов с ограниченными правами. Для управления контейнером доступны `make status`, `make logs` и `make stop`.
+`make run` собирает и запускает сервис в фоне через Docker с `restart unless-stopped`; Go на сервере не требуется. Контейнер подключается к внешней сети `traefik-network` и получает router labels с `letsencrypt` certresolver. Публичный host берётся из `AUTH_IDP_PUBLIC_URL`. При необходимости внутренние DNS-серверы AD FS задаются в `AUTH_IDP_ADFS_DNS_1` и `AUTH_IDP_ADFS_DNS_2`. Для управления контейнером доступны `make status`, `make logs` и `make stop`.
 
 Проверка готовности: `GET /healthz`. Метаданные IdP: `GET /saml/idp/metadata`. Single Sign-On endpoint для Яндекса: `/saml/idp/sso`.
 
