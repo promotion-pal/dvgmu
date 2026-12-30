@@ -12,7 +12,9 @@ import (
 
 	"dvgmu/tasks/internal/domain/models"
 	"dvgmu/tasks/internal/storage"
+	rooms "fesmu/contract/facilities/service"
 	entity "fesmu/contract/tasks/entity"
+	api "fesmu/contract/tasks/service"
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -298,13 +300,20 @@ func (s *TaskService) create(ctx context.Context, input TaskRegistration, applic
 		fingerprint = hex.EncodeToString(digest[:])
 	}
 	registration := models.TaskRegistrationKey{AuthorID: applicantID, Key: key, Fingerprint: fingerprint}
-	return s.storage.Create(ctx, task, registration, input.ServiceID, expectedVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (string, string, error) {
-		room, err := findActiveRoom(ctx, s.rooms, roomID)
-		if err != nil {
-			return "", "", err
-		}
-		return room.GetName(), room.GetLocation(), nil
+	return s.storage.Create(ctx, task, registration, input.ServiceID, expectedVersion, now.In(s.numberLocation).Year(), input.Intake, validate, func(ctx context.Context, roomID string) (*rooms.Room, error) {
+		return findActiveRoom(ctx, s.rooms, roomID)
 	})
+}
+
+func (s *TaskService) RoomCalendar(ctx context.Context, id, day string) (*api.GetRoomCalendarResponse, error) {
+	if !validRoomID(id) || id == "" {
+		return nil, storage.ErrBookingInvalid
+	}
+	r, err := findActiveRoom(ctx, s.rooms, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.storage.RoomCalendar(ctx, r, day)
 }
 
 func taskFingerprint(serviceID, formVersion int64, title, description string, fields *structpb.Struct) (string, error) {

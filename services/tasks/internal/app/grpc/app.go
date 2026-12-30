@@ -47,8 +47,12 @@ func New(
 	certificates http.Handler,
 	certificateDocument http.Handler,
  journal serviceconnect.CertificateServiceHandler,
+ mounts ...func(*http.ServeMux),
 ) *App {
 	mux := http.NewServeMux()
+	for _, mount := range mounts {
+		mount(mux)
+	}
  if journal!=nil { mux.Handle(serviceconnect.NewCertificateServiceHandler(journal)) }
 	mux.Handle("/task-group-access", groups)
 	mux.Handle("POST /internal/certificate-orders", certificates)

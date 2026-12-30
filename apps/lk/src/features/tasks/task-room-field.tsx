@@ -17,6 +17,7 @@ import { useTaskRequest } from "./use-task-request";
 const loadRooms = (_: string, { signal }: CallOptions) => listTaskServiceRooms(signal);
 type RoomChoice = Pick<ServiceRoom, "id" | "name"> & { location?: string };
 type PickerProps = {
+  bookableOnly?: boolean;
   policy?: GetServiceRoomsResponse;
   onPick: (room: ServiceRoom) => void;
 };
@@ -31,7 +32,7 @@ export function RoomPicker({ children, ...props }: PickerProps & { children: Rea
   );
 }
 
-function RoomSearch({ policy, onPick }: PickerProps) {
+function RoomSearch({ bookableOnly, policy, onPick }: PickerProps) {
   const [search, setSearch] = useState("");
   const { state, retry } = useTaskRequest(loadRooms, "");
   const terms = search.toLocaleLowerCase("ru").split(/\s+/).filter(Boolean);
@@ -39,6 +40,7 @@ function RoomSearch({ policy, onPick }: PickerProps) {
   const rooms =
     state.status === "ready"
       ? state.data.filter((room) => {
+          if (bookableOnly && !room.bookable) return false;
           if (allowed && !allowed.has(room.id)) return false;
           const text = [room.name, room.location, room.id].join(" ").toLocaleLowerCase("ru");
           return terms.every((term) => text.includes(term));
@@ -100,6 +102,7 @@ export function TaskRoomField({
   name,
   label,
   required,
+  bookableOnly,
   initial,
   policy,
   error,
@@ -109,15 +112,16 @@ export function TaskRoomField({
   label: string;
   required: boolean;
   initial?: RoomChoice;
+  bookableOnly?: boolean;
   policy?: GetServiceRoomsResponse;
   error?: string;
-  onChange?: (name?: string) => void;
+  onChange?: (name?: string, id?: string) => void;
 }) {
   const [room, setRoom] = useState(initial);
   const id = useId();
   const update = (room?: RoomChoice) => {
     setRoom(room);
-    onChange?.(room?.name);
+    onChange?.(room?.name, room?.id);
   };
   return (
     <div className="grid min-w-0 gap-1.5">
@@ -126,7 +130,7 @@ export function TaskRoomField({
         {required && " *"}
       </label>
       <div className="flex min-w-0 items-center gap-1">
-        <RoomPicker policy={policy} onPick={update}>
+        <RoomPicker bookableOnly={bookableOnly} policy={policy} onPick={update}>
           <button
             id={id}
             type="button"

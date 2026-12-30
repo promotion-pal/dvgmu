@@ -1,3 +1,4 @@
+import { useBookingCalendar, type BookingMapping } from "@/features/tasks/booking-fields";
 import { useState } from "react";
 import { CertificateDeliveryFields } from "@/features/certificate/certificate-order-dialog";
 import { fieldWidths } from "@/features/tasks/request-layout";
@@ -42,6 +43,7 @@ function CertificatePreview({ paper, electronic }: CertificateDelivery) {
 }
 
 type PreviewProps = {
+  booking?: BookingMapping;
   delivery?: CertificateDelivery;
   roomPolicy?: GetServiceRoomsResponse;
   onRoomChange?: (code: string, name?: string) => void;
@@ -61,8 +63,9 @@ export function Preview({
   basic,
   confidential,
   descriptionRequired,
-  fields,
+  fields, booking,
 }: PreviewProps) {
+  const calendar = useBookingCalendar(booking);
   const half = fieldWidths(fields);
   return (
     <div className="grid min-w-0 gap-4 wrap-anywhere">
@@ -76,11 +79,13 @@ export function Preview({
           {fields.map((field, index) => (
             <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
               <TaskRequestField
-                onRoomChange={(name) => onRoomChange?.(field.code, name)}
+                {...calendar.props(field.code)}
+                onRoomChange={(name, id) => { calendar.setRoom(id); onRoomChange?.(field.code, name); }}
                 roomPolicy={roomPolicy}
                 field={field}
                 name={"preview-" + field.code}
               />
+              {booking?.date === field.code && calendar.summary}
             </div>
           ))}
         </div>
@@ -219,6 +224,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
           delivery={service.certificateJournal ? service : undefined}
           roomPolicy={c.roomPolicy}
           {...service}
+          booking={c.form?.booking}
           fields={c.form?.fields ?? []}
           basic={c.form?.basic}
         />

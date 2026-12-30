@@ -13,6 +13,7 @@ message WorkflowAction {
   string result_text = 9;
   // Issue the service's configured PDF when this action closes the task.
   optional bool issue_result_pdf = 11;
+  optional bool confirm_booking = 12;
   string code = 1;
   string name = 2;
   bool requires_comment = 3;

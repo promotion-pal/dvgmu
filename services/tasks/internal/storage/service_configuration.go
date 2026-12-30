@@ -64,7 +64,7 @@ func readServiceConfiguration(tx *gorm.DB, id int64, lock string) (ServiceConfig
 		return config, err
 	}
 	var err error
-	if config.Form, err = readServiceForm(tx, id); err != nil {
+	if config.Form, err = loadFormVersion(tx, id, true); err != nil {
 		return config, err
 	}
 	if config.Settings, err = readServiceSettings(tx, id); err != nil {

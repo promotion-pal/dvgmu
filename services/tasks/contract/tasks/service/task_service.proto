@@ -10,6 +10,7 @@ import "tasks/entity/task.proto";
 import "tasks/service/document_template_service.proto";
 
 service TaskService {
+  rpc GetRoomCalendar(GetRoomCalendarRequest) returns (GetRoomCalendarResponse);
   rpc PrepareTaskDocument(PrepareTaskDocumentRequest) returns (PrepareTaskDocumentResponse);
   rpc ListTaskWorkspace(ListTaskWorkspaceRequest) returns (ListTaskWorkspaceResponse);
   rpc GetMyTaskAccess(GetMyTaskAccessRequest) returns (GetMyTaskAccessResponse);
@@ -905,4 +906,21 @@ message PrepareTaskDocumentResponse {
   repeated DocumentField fields = 3;
   DocumentResult document = 4;
   int64 revision = 5;
+}
+
+message GetRoomCalendarRequest {
+  string room_id = 1;
+  string date = 2;
+}
+
+message GetRoomCalendarResponse {
+  message Slot {
+    int32 start = 1;
+    int32 end = 2;
+    bool pending = 3;
+  }
+  repeated Slot occupied = 1;
+  repeated string equipment = 2;
+  int32 opens_at = 3;
+  int32 closes_at = 4;
 }

@@ -10,6 +10,8 @@ import (
 
 	"dvgmu/tasks/internal/access"
 	"dvgmu/tasks/internal/domain/models"
+	rooms "fesmu/contract/facilities/service"
+	rc "fesmu/contract/roomcalendar"
 	entity "fesmu/contract/tasks/entity"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gorm.io/gorm"
@@ -32,6 +34,7 @@ var (
 )
 
 type TaskStorage struct {
+	schedule       *rc.Client
 	db             *gorm.DB
 	resultRenderer func(context.Context, *gorm.DB, models.Task) (int64, []byte, error)
 }
@@ -274,7 +277,7 @@ func listTasks(query *gorm.DB, filter models.TaskListFilter, after *models.TaskL
 	return tasks, err
 }
 
-func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(*entity.ServiceFormSchema, models.Service, models.Task) (string, error), resolveRoom func(context.Context, string) (string, string, error)) (models.Task, error) {
+func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.TaskRegistrationKey, serviceID int64, expectedVersion *int64, year int, intake *models.TaskIntake, resolveTitle func(*entity.ServiceFormSchema, models.Service, models.Task) (string, error), resolveRoom func(context.Context, string) (*rooms.Room, error)) (models.Task, error) {
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if intake != nil {
 			if err := checkIntakeGrant(tx, intake.RegisteredBy, serviceID, true); err != nil {
@@ -352,8 +355,10 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		if err := validateRegistrationRoom(tx, service, task.RoomID, &schema); err != nil {
 			return err
 		}
+		var room *rooms.Room
 		if task.RoomID != "" {
-			task.RoomName, task.RoomLocation, err = resolveRoom(ctx, task.RoomID)
+			room, err = resolveRoom(ctx, task.RoomID)
+			task.RoomName, task.RoomLocation = room.GetName(), room.GetLocation()
 			if err != nil {
 				return err
 			}
@@ -428,6 +433,18 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		}
 		if err := tx.Create(&task).Error; err != nil {
 			return err
+		}
+		booking, err := bookingRoute(config.Stages)
+		if err != nil {
+			return err
+		}
+		if booking {
+			if err := ResolveBooking(&schema, true); err != nil {
+				return err
+			}
+			if err := s.reserve(tx, task, room, &schema); err != nil {
+				return err
+			}
 		}
 		if len(config.Stages) > 0 {
 			instance := models.TaskWorkflow{TaskID: task.ID, WorkflowVersion: config.Version, StageCode: entryCode, Stages: config.Stages}

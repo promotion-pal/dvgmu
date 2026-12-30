@@ -1,3 +1,4 @@
+import { bookingFields, bookingProblem, usesBooking } from "./booking-mapping";
 import { Link } from "react-router";
 import { StageExecutors } from "./stage-executors";
 import { newCode } from "./service-code";
@@ -90,6 +91,7 @@ function Editor({ defaultQueue, directions, directionId, serviceId, queues, stat
   const [conflict, setConflict] = useState(false);
   const choices = fields.filter(f => f.type === FormFieldType.SINGLE_CHOICE && f.settings.case === "choice");
   const entry = stages[0]?.entryByField;
+  const booking = bookingFields(fields);
   const previousQueue = useRef<string>("");
   const entryField = choices.find(f => f.required && f.code === entry?.fieldCode);
   const options = entryField?.settings.case === "choice" ? entryField.settings.value.options : [];
@@ -110,6 +112,8 @@ function Editor({ defaultQueue, directions, directionId, serviceId, queues, stat
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || conflict) return;
+    const problem = bookingProblem(fields, stages);
+    if (problem) return setError(problem);
     if (new Set(stages.map(s => s.code)).size !== stages.length) return setError("Коды этапов должны быть уникальными.");
     if (entry && (!options.length || Object.keys(entry.nextStageByValue).length !== options.length ||
       options.some(o => !stages.some(s => s.code && s.code === entry.nextStageByValue[o.code])))) {
@@ -280,12 +284,14 @@ function Editor({ defaultQueue, directions, directionId, serviceId, queues, stat
             const question = t.case === "clarificationStatusId" || t.case === "requestClarification";
             const returnReport = t.case === "returnReport";
             const field = t.case === "fieldTransition" ? choices.find(f => f.code === t.value.fieldCode) : undefined;
-            function transition(value: Transition) {
+            function transition(value: Transition, decision = action.confirmBooking) {
               change(a => {
                 a.transition = value;
+                a.confirmBooking = decision;
                 if (value.case !== "closeStatusId") {
                   a.resultText = "";
                   a.issueResultPdf = undefined;
+                  a.confirmBooking = undefined;
                 }
                 if (value.case === "clarificationStatusId" || value.case === "requestClarification" || value.case === "returnReport") a.requiresComment = true;
               });
@@ -294,10 +300,16 @@ function Editor({ defaultQueue, directions, directionId, serviceId, queues, stat
               <div className={grid}>
                 <label>Название действия<Input required pattern=".*\S.*" value={action.name} onChange={e => change(a => a.name = e.target.value)} /></label>
                 {!onDraft && <label>Код действия<Input required pattern={codePattern} placeholder="approve" value={action.code} onChange={e => change(a => a.code = e.target.value)} /></label>}
-                <label>Результат действия<select className={selectClass} required value={t.case ?? ""} onChange={e => {
+                <label>Результат действия<select className={selectClass} required value={action.confirmBooking === undefined ? t.case ?? "" : action.confirmBooking ? "confirmBooking" : "cancelBooking"} onChange={e => {
                   switch (e.target.value) {
                     case "nextStageCode": return transition({ case: "nextStageCode", value: "" });
-                    case "closeStatusId": return transition({ case: "closeStatusId", value: 0n });
+                    case "closeStatusId": return change(a => {
+                      a.confirmBooking = undefined;
+                      a.transition = { case: "closeStatusId", value: t.case === "closeStatusId" ? t.value : 0n };
+                    });
+                    case "confirmBooking":
+                    case "cancelBooking":
+                      return transition({ case: "closeStatusId", value: t.case === "closeStatusId" ? t.value : 0n }, e.target.value === "confirmBooking");
                     case "returnReport": return transition({ case: "returnReport", value: true });
                     case "clarificationStatusId": return transition({ case: "clarificationStatusId", value: 0n });
                     case "requestClarification": return transition({ case: "requestClarification", value: true });
@@ -307,6 +319,10 @@ function Editor({ defaultQueue, directions, directionId, serviceId, queues, stat
                   <option value="" disabled>Выберите результат</option>
                   <option value="nextStageCode" disabled={stage.reportRequired}>Передать на этап</option>
                   <option value="closeStatusId">{stage.reportRequired ? "Принять отчёт и закрыть заявку" : "Закрыть заявку"}</option>
+                  {(booking || usesBooking(stages)) && <>
+                    <option value="confirmBooking">Подтвердить бронь</option>
+                    <option value="cancelBooking">Отменить бронь</option>
+                  </>}
                   {stage.reportRequired && <option value="returnReport">Вернуть отчёт на доработку</option>}
                   <option value="clarificationStatusId" disabled={stage.reportRequired}>Запросить уточнение</option>
                   <option value="requestClarification" disabled={stage.reportRequired}>Уточнение по правилу услуги</option>
