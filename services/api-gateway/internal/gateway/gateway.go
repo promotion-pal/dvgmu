@@ -178,7 +178,7 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 		if prefix == "/api/facilities/" {
 			permissions := strings.Split(r.Header.Get("X-Authenticated-Permissions"), ",")
 			admin := slices.Contains(claims.Roles, "USER_ROLE_ADMIN") || slices.Contains(claims.Roles, "ADMIN")
-			inventoryCall := strings.Contains(r.URL.Path, "/InventoryService/")
+			inventoryCall := strings.HasPrefix(r.URL.Path, "/api/facilities/contract.service.v1.InventoryService/")
 			readPermission, managePermission := "USER_PERMISSION_FACILITIES_READ", "USER_PERMISSION_FACILITIES_MANAGE"
 			if inventoryCall {
 				readPermission, managePermission = "USER_PERMISSION_INVENTORY_READ", "USER_PERMISSION_INVENTORY_MANAGE"

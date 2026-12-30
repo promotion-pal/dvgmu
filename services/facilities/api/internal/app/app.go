@@ -19,8 +19,12 @@ import (
 
 	"dvgmu/facilities"
 	"dvgmu/facilities/internal/config"
+	"dvgmu/facilities/internal/inventory"
+	inventoryStorage "dvgmu/facilities/internal/inventory/storage"
 	"dvgmu/facilities/internal/rooms"
-	"fesmu/contract/facilities/service/serviceconnect"
+	facilitiesconnect "fesmu/contract/facilities/service/serviceconnect"
+	inventoryconnect "fesmu/contract/fesmu/service/v1/servicev1connect"
+	mdmconnect "fesmu/contract/mdm/service/serviceconnect"
 )
 
 func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
@@ -55,12 +59,31 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		return fmt.Errorf("apply migrations: %w", err)
 	}
 
-	path, handler := serviceconnect.NewRoomServiceHandler(rooms.New(db),
+	path, handler := facilitiesconnect.NewRoomServiceHandler(rooms.New(db),
 		connect.WithInterceptors(rooms.Authenticate(cfg.ReadToken, cfg.InternalToken)),
+		connect.WithReadMaxBytes(1<<20),
+	)
+	mdmHTTP := &http.Client{Timeout: 5 * time.Second}
+	internalMDM := connect.UnaryInterceptorFunc(func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			req.Header().Set("X-Internal-Service-Token", cfg.MDMInternalToken)
+			return next(ctx, req)
+		}
+	})
+	mdmClient := mdmconnect.NewUserServiceClient(mdmHTTP, cfg.MDMURL, connect.WithInterceptors(internalMDM))
+	store := inventoryStorage.InventoryStorageNew(db)
+	inventoryService := inventory.NewInventoryService(log, store, store,
+		inventoryStorage.NewInventoryRooms("http://127.0.0.1:"+strconv.Itoa(cfg.Port), cfg.InternalToken),
+		inventory.NewInventoryDirectory(mdmClient))
+	inventoryPath, inventoryHandler := inventoryconnect.NewInventoryServiceHandler(inventory.InventoryNewController(inventoryService),
+		connect.WithInterceptors(inventory.Authenticate(cfg.ReadToken, cfg.InternalToken)),
 		connect.WithReadMaxBytes(1<<20),
 	)
 	mux := http.NewServeMux()
 	mux.Handle(path, handler)
+	mux.Handle("GET /map", mapHandler(cfg))
+	mux.Handle("GET /map/plan", mapHandler(cfg))
+	mux.Handle(inventoryPath, inventoryHandler)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		ping, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()

@@ -9,10 +9,12 @@ import (
 )
 
 type Config struct {
-	Port          int      `env:"GRPC_PORT" env-default:"4000"`
-	ReadToken     string   `env:"FACILITIES_READ_TOKEN" env-required:"true"`
-	InternalToken string   `env:"FACILITIES_INTERNAL_TOKEN" env-required:"true"`
-	Database      Database `yaml:"database"`
+	MDMURL           string   `env:"PACKAGE_MDM"`
+	MDMInternalToken string   `env:"INTERNAL_SERVICE_TOKEN"`
+	Port             int      `env:"GRPC_PORT" env-default:"4000"`
+	ReadToken        string   `env:"FACILITIES_READ_TOKEN" env-required:"true"`
+	InternalToken    string   `env:"FACILITIES_INTERNAL_TOKEN" env-required:"true"`
+	Database         Database `yaml:"database"`
 }
 
 type Database struct {
