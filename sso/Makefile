@@ -14,7 +14,7 @@ run:
 		exit 1; \
 	fi
 	docker build -t dvgmu-sso:local .
-	docker run --rm --name dvgmu-sso --network host --env-file .env -v "$(CURDIR)/secrets:/app/secrets:ro" dvgmu-sso:local
+	docker run --rm --name dvgmu-sso --user "$$(id -u):$$(id -g)" --network host --env-file .env -v "$(CURDIR)/secrets:/app/secrets:ro" dvgmu-sso:local
 
 run-docker:
 	@$(MAKE) run
