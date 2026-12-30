@@ -388,7 +388,8 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 			if err := snapshotWorkflowClarificationStatuses(tx, &config); err != nil {
 				return err
 			}
-			entry, err := workflowEntry(config.Stages, task.ExtraFields)
+			entry, version, err := resolveWorkflowEntry(tx, &task, service, config.Stages)
+			routeVersion = version
 			if err != nil {
 				return err
 			}
@@ -591,7 +592,8 @@ func (s *TaskStorage) PreviewRecipient(ctx context.Context, id int64, department
 			if err != nil {
 				return err
 			}
-			stage, err := workflowEntry(workflow.Stages, string(raw))
+			task.ExtraFields = string(raw)
+			stage, _, err := resolveWorkflowEntry(tx, &task, entry, workflow.Stages)
 			if err != nil {
 				return err
 			}

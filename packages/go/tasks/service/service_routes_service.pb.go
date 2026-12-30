@@ -276,8 +276,10 @@ type WorkflowStage struct {
 	// Only on the first stage. Select the actual entry stage at submission.
 	EntryByField   *WorkflowFieldTransition `protobuf:"bytes,8,opt,name=entry_by_field,json=entryByField,proto3" json:"entry_by_field,omitempty"`
 	ReportRequired bool                     `protobuf:"varint,9,opt,name=report_required,json=reportRequired,proto3" json:"report_required,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// First stage only. Use service routes instead of queue_code and entry_by_field.
+	RouteByDepartment bool `protobuf:"varint,10,opt,name=route_by_department,json=routeByDepartment,proto3" json:"route_by_department,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *WorkflowStage) Reset() {
@@ -369,6 +371,13 @@ func (x *WorkflowStage) GetEntryByField() *WorkflowFieldTransition {
 func (x *WorkflowStage) GetReportRequired() bool {
 	if x != nil {
 		return x.ReportRequired
+	}
+	return false
+}
+
+func (x *WorkflowStage) GetRouteByDepartment() bool {
+	if x != nil {
+		return x.RouteByDepartment
 	}
 	return false
 }
@@ -916,7 +925,7 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x13next_stage_by_value\x18\x02 \x03(\v2<.tasks.service.WorkflowFieldTransition.NextStageByValueEntryR\x10nextStageByValue\x1aC\n" +
 	"\x15NextStageByValueEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf8\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa8\x03\n" +
 	"\rWorkflowStage\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -927,7 +936,9 @@ const file_tasks_service_service_routes_service_proto_rawDesc = "" +
 	"\x0eexecutor_uuids\x18\x06 \x03(\tR\rexecutorUuids\x12,\n" +
 	"\x12executor_group_ids\x18\a \x03(\x03R\x10executorGroupIds\x12L\n" +
 	"\x0eentry_by_field\x18\b \x01(\v2&.tasks.service.WorkflowFieldTransitionR\fentryByField\x12'\n" +
-	"\x0freport_required\x18\t \x01(\bR\x0ereportRequired\":\n" +
+	"\x0freport_required\x18\t \x01(\bR\x0ereportRequired\x12.\n" +
+	"\x13route_by_department\x18\n" +
+	" \x01(\bR\x11routeByDepartment\":\n" +
 	"\x19GetServiceWorkflowRequest\x12\x1d\n" +
 	"\n" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\"\x8b\x01\n" +

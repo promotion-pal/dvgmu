@@ -73,7 +73,7 @@ export function listServiceDrafts(user: string) {
       return [{
         key, query: params.toString(), step: draft.step, updated: draft.updated ?? 0,
         name: draft.info.name.trim() || "Без названия", directionId: draft.info.directionId,
-        queues, stages: draft.stages,
+        queues, stages: draft.stages, byDepartment: draft.stages && draft.workflow[0]?.routeByDepartment,
       }];
     }).sort((a, b) => b.updated - a.updated);
   } catch {

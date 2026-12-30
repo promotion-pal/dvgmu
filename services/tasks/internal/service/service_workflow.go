@@ -50,14 +50,17 @@ func normalizeWorkflow(stages []models.WorkflowStage) []models.WorkflowStage {
 
 func validateWorkflowStages(stages []models.WorkflowStage) error {
 	stageCodes := make(map[string]bool, len(stages))
-	for _, stage := range stages {
+	for i, stage := range stages {
 		if !catalogCodePattern.MatchString(stage.Code) || !validCatalogName(strings.TrimSpace(stage.Name)) {
 			return fmt.Errorf("%w: stage %q requires a valid code and name", ErrInvalidServiceWorkflow, stage.Code)
 		}
 		if stageCodes[stage.Code] {
 			return fmt.Errorf("%w: duplicate stage %q", ErrInvalidServiceWorkflow, stage.Code)
 		}
-		if !validQueueLookupCode(stage.QueueCode) || stage.StatusID <= 0 {
+		if stage.RouteByDepartment && (i != 0 || stage.EntryByField != nil || stage.QueueCode != "") {
+			return fmt.Errorf("%w: выбор очереди по подразделению доступен только на первом этапе без фиксированной очереди и выбора этапа по полю", ErrInvalidServiceWorkflow)
+		}
+		if (!stage.RouteByDepartment && !validQueueLookupCode(stage.QueueCode)) || stage.StatusID <= 0 {
 			return fmt.Errorf("%w: stage %q requires a queue and status", ErrInvalidServiceWorkflow, stage.Code)
 		}
 		stageCodes[stage.Code] = true

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { StageExecutors } from "./stage-executors";
 import { newCode } from "./service-code";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
@@ -21,7 +22,7 @@ import { availableStatuses } from "./service-transition-settings";
 import { useGroupDirectory } from "./use-group-directory";
 import { executorName, useAccessDirectory } from "./use-access-directory";
 
-type Props = { directions: {id: bigint; name:string; active?:boolean}[]; directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
+type Props = { defaultQueue?: string; directions: {id: bigint; name:string; active?:boolean}[]; directionId: bigint; serviceId: bigint; queues: Queue[]; statuses: Status[]; fields: FormField[] };
 type Config = { version: bigint; stages: WorkflowStage[] };
 type Transition = WorkflowAction["transition"];
 function StageQueue({ directions, queues, directionId, stage, change }: Pick<Props, "directions" | "queues" | "directionId"> & {
@@ -79,7 +80,7 @@ export function WorkflowDraft({stages,onChange,...props}:DraftProps){
   return <Editor {...props} serviceId={0n} initial={{version:0n,stages}} onDraft={onChange}/>;
 }
 
-function Editor({ directions, directionId, serviceId, queues, statuses, fields, initial, reload, onDraft }: Props & { initial: Config; reload?: () => void; onDraft?: DraftProps["onChange"] }) {
+function Editor({ defaultQueue, directions, directionId, serviceId, queues, statuses, fields, initial, reload, onDraft }: Props & { initial: Config; reload?: () => void; onDraft?: DraftProps["onChange"] }) {
   const [stored, setConfig] = useState<Config>(initial);
   const config = onDraft ? initial : stored;
   const { stages, version } = config;
@@ -89,6 +90,7 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
   const [conflict, setConflict] = useState(false);
   const choices = fields.filter(f => f.type === FormFieldType.SINGLE_CHOICE && f.settings.case === "choice");
   const entry = stages[0]?.entryByField;
+  const previousQueue = useRef<string>("");
   const entryField = choices.find(f => f.required && f.code === entry?.fieldCode);
   const options = entryField?.settings.case === "choice" ? entryField.settings.value.options : [];
   const access = useGroupDirectory();
@@ -183,7 +185,7 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
   const content = <>
     <fieldset ref={stageList} disabled={busy || conflict} className="grid min-w-0 gap-3">
       {!stages.length && <p>{onDraft ? "Добавьте этапы, выберите очередь для каждого и укажите, что происходит после каждого действия." : "Без этапов используются обычные правила услуги."}</p>}
-      {stages.length > 0 && (entry || choices.some(f => f.required)) && <div className={grid}>
+      {stages.length > 0 && !stages[0].routeByDepartment && (entry || choices.some(f => f.required)) && <div className={grid}>
         <label>Начальный этап при подаче
           <select className={selectClass} value={entry?.fieldCode ?? ""} onChange={e => edit(d => {
             d[0].entryByField = e.target.value ? create(WorkflowFieldTransitionSchema, { fieldCode: e.target.value }) : undefined;
@@ -202,7 +204,7 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
         </div>
       )}
       {stages.map((stage, i) => {
-        const owner = queues.find(q => q.code === stage.queueCode)?.directionId;
+        const owner = stage.routeByDepartment ? directionId : queues.find(q => q.code === stage.queueCode)?.directionId;
         const update = (fn: (s: WorkflowStage) => void) => edit(d => fn(d[i]));
         const assigned = [...stage.executorUuids, ...stage.executorGroupIds.map(id => "group:" + id)];
         const summary = assigned.length
@@ -233,8 +235,32 @@ function Editor({ directions, directionId, serviceId, queues, statuses, fields, 
           <div className={grid}>
             <label className={onDraft ? "@min-[45rem]/page:col-span-2" : undefined}>Название этапа<Input required pattern=".*\S.*" value={stage.name} onChange={e => update(s => s.name = e.target.value)} /></label>
             {!onDraft && <label>Код этапа<Input required pattern={codePattern} placeholder="dean_review" value={stage.code} onChange={e => update(s => s.code = e.target.value)} /></label>}
-            <StageQueue directions={directions} queues={queues} directionId={directionId} stage={stage}
-              change={code => update(s => s.queueCode = code)} />
+            {i === 0 && !entry && (
+              <div className="col-span-full grid gap-1">
+                <TaskToggleRow>
+                  <input type="checkbox" checked={stage.routeByDepartment}
+                    disabled={!!assigned.length && owner !== directionId}
+                    onChange={e => update(s => {
+                      if (e.target.checked) previousQueue.current = s.queueCode;
+                      s.routeByDepartment = e.target.checked;
+                      s.queueCode = e.target.checked ? "" : previousQueue.current;
+                    })} />
+                  Определять очередь по подразделению заявителя
+                </TaskToggleRow>
+                {!!assigned.length && owner !== directionId && <p className="text-sm text-muted-foreground">
+                  Чтобы включить выбор по подразделению, сначала снимите ограничения исполнителей другого направления.
+                </p>}
+                {stage.routeByDepartment && <p className="text-sm text-muted-foreground">
+                  Подразделение берём из MDM. Если оно не определено или нет правила, заявка попадёт в общую очередь.
+                  {onDraft ? " Настройте правила под списком этапов." : <>
+                    {" "}{defaultQueue ? "Общая очередь — «" + defaultQueue + "». " : "Общая очередь не выбрана. "}
+                    <Link className="text-primary underline" to="?edit=routes" target="_blank" rel="noopener">Настроить очереди в новой вкладке</Link>
+                  </>}
+                </p>}
+              </div>
+            )}
+            {!stage.routeByDepartment && <StageQueue directions={directions} queues={queues} directionId={directionId} stage={stage}
+              change={code => update(s => s.queueCode = code)} />}
             <label>Статус этапа<select required className={selectClass} value={String(stage.statusId)} onChange={e => update(s => s.statusId = BigInt(e.target.value))}>
               <option value="">Выберите статус</option>{statusOptions(false)}
             </select></label>

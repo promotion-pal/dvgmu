@@ -138,6 +138,8 @@ export default function TaskServiceEditor() {
                     </section>
                   ) : section === "stages" ? (
                     <WorkflowEditor
+                      defaultQueue={data.queues.find(q => q.active && q.directionId === service.directionId &&
+                        q.code === c?.routes.find(r => r.active !== false && !r.applicantDepartmentId)?.queueId)?.name}
                       directionId={service.directionId}
                       directions={data.directions}
                       serviceId={service.id}
@@ -343,6 +345,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
     descriptionRequired,
     roomPolicy: edit ? configuration?.roomPolicy : undefined,
   };
+  const departmentRouting = stages && workflow[0]?.routeByDepartment;
   const hasWorkflow = edit ? !!configuration?.stageNames.length : stages;
   const defaultsActive = routes.filter((r) => r.active && !r.applicantDepartmentId);
   const hasDefault =
@@ -429,7 +432,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
           (stage) =>
             !stage.name.trim() ||
             !stage.statusId ||
-            !queues.some(q => q.code === stage.queueCode && q.active && directions.some(d => d.active && d.id === q.directionId)) ||
+            (!stage.routeByDepartment && !queues.some(q => q.code === stage.queueCode && q.active && directions.some(d => d.active && d.id === q.directionId))) ||
             !stage.actions.length,
         )
       )
@@ -440,7 +443,13 @@ function EditorForm({ data, edit, reload, draftKey }: {
         )
       )
         return "Добавьте действие, которое завершает заявку, и выберите итоговый статус.";
-    } else if (current === "routes") {
+    }
+    if (current === "routes" && (!stages || departmentRouting)) {
+      if (departmentRouting && !hasDefault) return "Выберите одну активную общую очередь для первого этапа.";
+      if (departmentRouting) {
+        const keys = routes.filter(r => r.active).map(r => r.applicantDepartmentId.trim());
+        if (new Set(keys).size !== keys.length) return "Оставьте одно активное правило на подразделение.";
+      }
       if (activeQueues.some((q) => !q)) return "Выберите активные очереди.";
       if (routes.some(({ queueId }) => !queueId.trim())) return "Выберите очередь для каждого правила.";
       const routeKeys = routes.map(({ queueId, applicantDepartmentId }) =>
@@ -498,7 +507,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
             }
           : undefined,
       initialStages: stages ? workflow : [],
-      routes: stages
+      routes: stages && !departmentRouting
         ? []
         : routes.map(({ applicantDepartmentId, queueId, active }) => ({
             applicantDepartmentId,
@@ -578,7 +587,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
       ? workflow
           .map(
             (stage) =>
-              stage.name + " · " + (queues.find((q) => q.code === stage.queueCode)?.name ?? "Очередь недоступна"),
+              stage.name + " · " + (stage.routeByDepartment ? "По подразделению заявителя" : queues.find((q) => q.code === stage.queueCode)?.name ?? "Очередь недоступна"),
           )
           .join(" / ")
       : activeQueues.map((q) => q?.name).join(", ") || "Очередь не выбрана",
@@ -792,15 +801,15 @@ function EditorForm({ data, edit, reload, draftKey }: {
                 onChange={setWorkflow}
               />
             )}
-            {current === "routes" && !stages && (
+            {current === "routes" && (!stages || departmentRouting) && (
               <>
-                {hasWorkflow && (
+                {edit && hasWorkflow && (
                   <Link className="font-medium text-primary underline" to="?edit=stages">
                     Настроить очереди этапов
                   </Link>
                 )}
                 <ServiceRouteFields
-                  hasStages={!!edit && !!configuration?.stageNames.length}
+                  hasStages={hasWorkflow}
                   routes={routes}
                   queues={localQueues}
                   onChange={setRoutes}

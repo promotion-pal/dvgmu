@@ -237,9 +237,12 @@ async function readServiceDirectories(signal: AbortSignal) {
   return { directions, queueNames: new Map(queues.map(q => [q.code, q.name])) };
 }
 
-function queueSummary(names: Map<string, string>, codes: string[], staged: boolean) {
+function queueSummary(names: Map<string, string>, codes: string[], staged: boolean, byDepartment = false) {
   const ordered = staged ? codes : [...new Set(codes.filter(Boolean))];
-  return ordered.map(code => code ? names.get(code) || "Очередь недоступна" : "Очередь не выбрана")
+  return ordered.map((code, index) => {
+    if (index === 0 && byDepartment) return "По подразделению заявителя";
+    return code ? names.get(code) || "Очередь недоступна" : "Очередь не выбрана";
+  })
     .join(staged ? " → " : ", ");
 }
 
@@ -250,20 +253,15 @@ async function readServices(signal: AbortSignal, queueNames: Map<string, string>
   for (let start = 0; start < services.length; start += 12) {
     await Promise.all(
       services.slice(start, start + 12).map(async ({ id }) => {
-        const { rules } = await taskServiceRoutes.getServiceRoutes(
-          { serviceId: id },
-          { ...taskCallOptions, signal },
-        );
-        const codes = rules.filter((rule) => rule.active !== false).map((rule) => rule.queueId);
-        const staged = !codes.length;
-        if (staged) {
-          const { stages } = await taskServiceRoutes.getServiceWorkflow(
-            { serviceId: id },
-            { ...taskCallOptions, signal },
-          );
-          codes.push(...stages.map((stage) => stage.queueCode));
+        const options = { ...taskCallOptions, signal };
+        const { stages } = await taskServiceRoutes.getServiceWorkflow({ serviceId: id }, options);
+        if (stages.length) {
+          queues.set(id, queueSummary(queueNames, stages.map(s => s.queueCode), true, stages[0].routeByDepartment));
+          return;
         }
-        queues.set(id, queueSummary(queueNames, codes, staged));
+        const { rules } = await taskServiceRoutes.getServiceRoutes({ serviceId: id }, options);
+        const codes = rules.filter(rule => rule.active !== false).map(rule => rule.queueId);
+        queues.set(id, queueSummary(queueNames, codes, false));
       }),
     );
   }
@@ -306,7 +304,7 @@ function ServiceList({ user, directions, queueNames }: Awaited<ReturnType<typeof
           <p className="text-sm text-muted-foreground">Шаг {d.step + 1} из {steps.length}</p>
         </div>,
         names.get(d.directionId) ?? "—",
-        queueSummary(queueNames, d.queues, d.stages) || "—",
+        queueSummary(queueNames, d.queues, d.stages, d.byDepartment) || "—",
         <Badge variant="outline" className="min-w-max whitespace-nowrap">Черновик</Badge>,
         <div className="flex flex-wrap justify-end gap-2">
           <Button asChild size="sm" variant="outline">

@@ -20,15 +20,16 @@ type WorkflowFieldTransition struct {
 }
 
 type WorkflowStage struct {
-	ReportRequired   bool                     `json:"report_required,omitempty"`
-	ExecutorUUIDs    []string                 `json:"executor_uuids,omitempty"`
-	ExecutorGroupIDs []int64                  `json:"executor_group_ids,omitempty"`
-	EntryByField     *WorkflowFieldTransition `json:"entry_by_field,omitempty"`
-	Code             string                   `json:"code"`
-	Name             string                   `json:"name"`
-	QueueCode        string                   `json:"queue_code"`
-	StatusID         int64                    `json:"status_id"`
-	Actions          []WorkflowAction         `json:"actions"`
+	RouteByDepartment bool                     `json:"route_by_department,omitempty"`
+	ReportRequired    bool                     `json:"report_required,omitempty"`
+	ExecutorUUIDs     []string                 `json:"executor_uuids,omitempty"`
+	ExecutorGroupIDs  []int64                  `json:"executor_group_ids,omitempty"`
+	EntryByField      *WorkflowFieldTransition `json:"entry_by_field,omitempty"`
+	Code              string                   `json:"code"`
+	Name              string                   `json:"name"`
+	QueueCode         string                   `json:"queue_code"`
+	StatusID          int64                    `json:"status_id"`
+	Actions           []WorkflowAction         `json:"actions"`
 }
 
 type ServiceWorkflow struct {

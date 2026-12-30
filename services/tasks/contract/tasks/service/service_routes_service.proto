@@ -46,6 +46,8 @@ message WorkflowStage {
   // Only on the first stage. Select the actual entry stage at submission.
   WorkflowFieldTransition entry_by_field = 8;
   bool report_required = 9;
+  // First stage only. Use service routes instead of queue_code and entry_by_field.
+  bool route_by_department = 10;
 }
 
 message GetServiceWorkflowRequest {

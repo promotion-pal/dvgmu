@@ -198,7 +198,7 @@ func (s *ServiceStorage) SaveConfiguration(ctx context.Context, entry models.Ser
 			if err := checkWorkflowFormReferences(tx, workflow); err != nil {
 				return err
 			}
-			if err := checkWorkflowReferences(tx, stages); err != nil {
+			if err := checkWorkflowReferences(tx, workflow); err != nil {
 				return err
 			}
 			return tx.Create(&workflow).Error
@@ -224,7 +224,7 @@ func checkActivationRoute(tx *gorm.DB, id int64, journal bool) error {
 		return err
 	}
 	if len(workflow.Stages) > 0 {
-		return checkWorkflowReferences(tx, workflow.Stages)
+		return checkWorkflowReferences(tx, workflow)
 	}
 	routes, err := readServiceRoutes(tx, id)
 	if err != nil {
@@ -255,14 +255,15 @@ func (c *ServiceConfiguration) checkReadiness(tx *gorm.DB) error {
 		HasExecutor, HasQueue, HasAction bool
 	}
 	if err := tx.Raw(`SELECT stage->>'name' AS name,
- EXISTS (SELECT FROM task_access_sources a WHERE a.scope=(SELECT direction_id::text FROM queues WHERE code=stage->>'queue_code') AND a.role='executor' AND
+ EXISTS (SELECT FROM task_access_sources a WHERE a.scope=(SELECT direction_id::text FROM queues WHERE code=destination.queue_code) AND a.role='executor' AND
  ((stage->'executor_uuids' IS NULL AND stage->'executor_group_ids' IS NULL)
  OR (stage->'executor_uuids') @> jsonb_build_array(a.user_uuid::text)
  OR (a.group_id IS NOT NULL AND stage->'executor_group_ids' @> to_jsonb(a.group_id)))) AS has_executor,
- EXISTS(SELECT FROM queues WHERE code=stage->>'queue_code' AND active AND direction_id IN (SELECT id FROM directions WHERE active)) AS has_queue,
+ EXISTS(SELECT FROM queues WHERE code=destination.queue_code AND active AND direction_id IN (SELECT id FROM directions WHERE active)) AS has_queue,
  jsonb_array_length(stage->'actions')>0 AS has_action
  FROM services s JOIN service_workflows w ON w.service_id=s.id CROSS JOIN LATERAL jsonb_array_elements(w.stages) WITH ORDINALITY AS stages(stage,n)
- WHERE s.id=? ORDER BY n`, c.Entry.ID).Scan(&rows).Error; err != nil {
+ CROSS JOIN LATERAL (SELECT CASE WHEN stage->>'route_by_department'='true' THEN ?::text ELSE stage->>'queue_code' END AS queue_code) destination
+ WHERE s.id=? ORDER BY n`, c.Routes.Resolve("").QueueID, c.Entry.ID).Scan(&rows).Error; err != nil {
 		return err
 	}
 	for _, r := range rows {

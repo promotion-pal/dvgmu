@@ -136,7 +136,7 @@ export function ServiceOverview({ data }: { data: EditorData }) {
   if (!c.stageNames.length && !queue) warnings.push("Выберите очередь для заявок");
   const audience = audiences[service.applicantRole as keyof typeof audiences];
   const routing = c.stageNames.length
-    ? "На каждом этапе можно выбрать свою очередь и исполнителей."
+    ? "Для первого этапа можно настроить выбор очереди по подразделению заявителя."
     : queue
       ? `Основная очередь — «${queue.name}».` +
         (exceptions ? " Для отдельных подразделений действуют свои правила." : "")

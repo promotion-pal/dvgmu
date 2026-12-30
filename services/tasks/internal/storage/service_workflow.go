@@ -52,7 +52,7 @@ func (s *ServiceRoutesStorage) ReplaceWorkflow(ctx context.Context, workflow mod
 		if err := checkWorkflowFormReferences(tx, workflow); err != nil {
 			return err
 		}
-		if err := checkWorkflowReferences(tx, workflow.Stages); err != nil {
+		if err := checkWorkflowReferences(tx, workflow); err != nil {
 			return err
 		}
 		return tx.Clauses(clause.OnConflict{
@@ -120,9 +120,21 @@ func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) e
 	return nil
 }
 
-func checkWorkflowReferences(tx *gorm.DB, stages []models.WorkflowStage) error {
+func checkWorkflowReferences(tx *gorm.DB, workflow models.ServiceWorkflow) error {
+	stages := workflow.Stages
 	if len(stages) == 0 {
 		return nil
+	}
+	if stages[0].RouteByDepartment {
+		routes, err := readServiceRoutes(tx, workflow.ServiceID)
+		if err != nil {
+			return err
+		}
+		if err = checkDepartmentRoutes(routes); err != nil {
+			return err
+		}
+		stages = slices.Clone(stages)
+		stages[0].QueueCode = routes.Resolve("").QueueID
 	}
 	queues := make([]string, 0, len(stages))
 	statusIDs := make([]int64, 0, len(stages))

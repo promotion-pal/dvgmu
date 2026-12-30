@@ -1,9 +1,9 @@
-import { UserEmployeeDepartmentSchema } from "@fesmu/contract/mdm/enum/user.enum_pb";
+import { useUserProvider } from "@/widgets/session";
 import type { Queue } from "@fesmu/contract/tasks/entity/queue_pb";
 import { newCode } from "./service-code";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TaskToggleRow } from "@/features/tasks/task-toggle-row";
-import { DepartmentFilter } from "@/shared/components/department/department-picker";
+import { SearchableFilterSelect } from "@/shared/components/filter/filter-controls";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
@@ -57,21 +57,29 @@ function QueueSelect({
   );
 }
 
-// ApplicantResolver stores the protobuf enum name, not the numeric value used by the picker.
-function DepartmentChoice({ name, onPick }: { name: string; onPick: (name: string) => void }) {
-  const department = UserEmployeeDepartmentSchema.values.find((v) => v.name === name);
+type DepartmentOption = { value: string; label: string };
+
+function DepartmentChoice({ name, options, onPick }: {
+  name: string;
+  options: DepartmentOption[];
+  onPick: (name: string) => void;
+}) {
+  const label = name ? "Подразделение заявителя" : "Добавить правило для подразделения";
   return (
     <div className={labelClass}>
-      {name ? "Подразделение заявителя" : "Добавить правило для подразделения"}
-      <DepartmentFilter
-        className="w-full max-w-full"
-        withAll={false}
-        value={department?.number ?? "all"}
-        onChange={(value) => {
-          const selected = UserEmployeeDepartmentSchema.values.find((v) => v.number === value);
-          if (selected) onPick(selected.name);
-        }}
+      {label}
+      <SearchableFilterSelect
+        label={label}
+        wrap
+        options={options}
+        disabled={!options.length}
+        emptyLabel="Выберите подразделение"
+        values={name ? [name] : []}
+        onChange={([id]) => { if (id) onPick(id); }}
       />
+      {name && options.length > 0 && !options.some(o => o.value === name) && (
+        <span className="text-sm text-destructive">Проверьте подразделение. Код не найден в справочнике MDM.</span>
+      )}
     </div>
   );
 }
@@ -91,6 +99,17 @@ export function ServiceRouteFields({
   queues: Queue[];
   onChange: (value: RouteDraft[]) => void;
 }) {
+  const fetchOrganization = useUserProvider(state => state.fetchEmployeeOrganization);
+  const [departments, setDepartments] = useState<DepartmentOption[]>();
+  const [loadError, setLoadError] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetchOrganization().then(items => {
+      if (!cancelled) setDepartments(items.map(d => ({ value: String(d.id), label: d.name }))
+        .sort((a, b) => a.label.localeCompare(b.label, "ru")));
+    }, () => { if (!cancelled) setLoadError(true); });
+    return () => { cancelled = true; };
+  }, [fetchOrganization]);
   const [customKey, setCustomKey] = useState("");
   const primary =
     routes.find((r) => !r.applicantDepartmentId && r.active) ?? routes.find((r) => !r.applicantDepartmentId);
@@ -115,7 +134,7 @@ export function ServiceRouteFields({
         </h2>
         <p className="text-sm text-muted-foreground">
           {hasStages
-            ? "Выберите очередь для первого этапа заявки в разделе «Как проходит заявка»."
+            ? "Эти правила применяются, если на первом этапе включён выбор очереди по подразделению заявителя."
             : "Выберите очередь, в которую попадут новые заявки этой услуги. Если заявки обрабатывает одна служба, достаточно выбрать её очередь."}
         </p>
       </div>
@@ -155,12 +174,13 @@ export function ServiceRouteFields({
           </p>
           {exceptions.map((route) => {
             const key = route.applicantDepartmentId;
-            const department = UserEmployeeDepartmentSchema.values.some((v) => v.name === key);
+            const department = /^([0-9]+|USER_EMPLOYEE_DEPARTMENT_.*)$/.test(key);
             return (
               <div key={route.key} className="grid min-w-0 gap-2 rounded-xl bg-muted/50 p-3">
                 <div className="grid min-w-0 items-start gap-3 @min-[45rem]/page:grid-cols-2">
                   {department ? (
                     <DepartmentChoice
+                      options={departments ?? []}
                       name={key}
                       onPick={(applicantDepartmentId) => update(route, { applicantDepartmentId })}
                     />
@@ -193,7 +213,10 @@ export function ServiceRouteFields({
               Использовать общую очередь, если нет подходящего исключения
             </TaskToggleRow>
           )}
-          <DepartmentChoice name="" onPick={(name) => add(name)} />
+          {loadError ? <p role="alert">Не удалось загрузить подразделения из MDM. Обновите страницу.</p>
+            : !departments ? <p>Загружаем подразделения…</p>
+            : !departments.length ? <p>В MDM нет подразделений.</p>
+            : <DepartmentChoice options={departments} name="" onPick={(name) => add(name)} />}
           <details className="text-sm">
             <summary className="cursor-pointer py-2 text-muted-foreground">Настройки для интеграций</summary>
             <div className="grid gap-2">

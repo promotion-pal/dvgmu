@@ -64,7 +64,33 @@ func serviceQueues(tx *gorm.DB, id int64, codes []string) (map[string]bool, erro
 	return lockRouteQueues(tx, codes, service.DirectionID)
 }
 
+func checkDepartmentRoutes(routes models.ServiceRoutes) error {
+	if routes.Resolve("").Outcome != models.RouteMatched {
+		return fmt.Errorf("%w: выберите одну очередь по умолчанию для первого этапа", ErrServiceWorkflowReference)
+	}
+	seen := map[string]string{}
+	for _, rule := range routes.Rules {
+		if !rule.Active {
+			continue
+		}
+		if q, ok := seen[rule.ApplicantDepartmentID]; ok && q != rule.QueueID {
+			return fmt.Errorf("%w: выберите одну очередь для каждого подразделения", ErrServiceWorkflowReference)
+		}
+		seen[rule.ApplicantDepartmentID] = rule.QueueID
+	}
+	return nil
+}
+
 func writeServiceRoutes(tx *gorm.DB, routes models.ServiceRoutes) error {
+	workflow, err := readServiceWorkflow(tx, routes.ServiceID)
+	if err != nil {
+		return err
+	}
+	if len(workflow.Stages) > 0 && workflow.Stages[0].RouteByDepartment {
+		if err := checkDepartmentRoutes(routes); err != nil {
+			return err
+		}
+	}
 	codes := make([]string, 0, len(routes.Rules))
 	for _, rule := range routes.Rules {
 		codes = append(codes, rule.QueueID)

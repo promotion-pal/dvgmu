@@ -33,8 +33,9 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 	stages := make([]models.WorkflowStage, 0, len(messages))
 	for _, message := range messages {
 		stage := models.WorkflowStage{
-			ReportRequired: message.GetReportRequired(),
-			ExecutorUUIDs:  message.GetExecutorUuids(), ExecutorGroupIDs: message.GetExecutorGroupIds(),
+			RouteByDepartment: message.GetRouteByDepartment(),
+			ReportRequired:    message.GetReportRequired(),
+			ExecutorUUIDs:     message.GetExecutorUuids(), ExecutorGroupIDs: message.GetExecutorGroupIds(),
 			Code: strings.TrimSpace(message.GetCode()), Name: strings.TrimSpace(message.GetName()),
 			QueueCode: strings.TrimSpace(message.GetQueueCode()), StatusID: message.GetStatusId(),
 			Actions: make([]models.WorkflowAction, 0, len(message.GetActions())),
@@ -71,6 +72,7 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 	for _, stage := range stages {
 		message := &api.WorkflowStage{ExecutorUuids: stage.ExecutorUUIDs, ExecutorGroupIds: stage.ExecutorGroupIDs, Code: stage.Code, Name: stage.Name, QueueCode: stage.QueueCode, StatusId: stage.StatusID}
 		message.ReportRequired = stage.ReportRequired
+		message.RouteByDepartment = stage.RouteByDepartment
 		if b := stage.EntryByField; b != nil {
 			message.EntryByField = &api.WorkflowFieldTransition{FieldCode: b.FieldCode, NextStageByValue: b.NextStageByValue}
 		}

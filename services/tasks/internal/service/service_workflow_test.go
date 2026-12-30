@@ -35,3 +35,26 @@ func TestWorkflowCompletion(t *testing.T) {
 		})
 	}
 }
+
+func TestDepartmentRoutingOnlyAtEntry(t *testing.T) {
+	first := models.WorkflowStage{Code: "first", Name: "Руководитель", RouteByDepartment: true, StatusID: 1, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", NextStageCode: "second"}}}
+	second := models.WorkflowStage{Code: "second", Name: "Бухгалтерия", QueueCode: "accounting", StatusID: 2, Actions: []models.WorkflowAction{{Code: "finish", Name: "Закрыть", CloseStatusID: 3}}}
+	if err := validateWorkflowStages([]models.WorkflowStage{first, second}); err != nil {
+		t.Fatal(err)
+	}
+	for label, modify := range map[string]func([]models.WorkflowStage){
+		"later stage": func(s []models.WorkflowStage) { s[1].RouteByDepartment = true; s[1].QueueCode = "" },
+		"fixed queue": func(s []models.WorkflowStage) { s[0].QueueCode = "common" },
+		"form branch": func(s []models.WorkflowStage) {
+			s[0].EntryByField = &models.WorkflowFieldTransition{FieldCode: "kind", NextStageByValue: map[string]string{"a": "second"}}
+		},
+	} {
+		t.Run(label, func(t *testing.T) {
+			stages := []models.WorkflowStage{first, second}
+			modify(stages)
+			if err := validateWorkflowStages(stages); !errors.Is(err, ErrInvalidServiceWorkflow) {
+				t.Fatal(err)
+			}
+		})
+	}
+}

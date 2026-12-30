@@ -361,6 +361,24 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 	return result, tx.Create(&[]models.TaskEvent{event, receipt}).Error
 }
 
+// Resolve against the server-side applicant profile once. Persist the actual
+// queue in the task snapshot so access checks and returns use the same queue.
+func resolveWorkflowEntry(tx *gorm.DB, task *models.Task, service models.Service, stages []models.WorkflowStage) (models.WorkflowStage, int64, error) {
+	if !stages[0].RouteByDepartment {
+		entry, err := workflowEntry(stages, task.ExtraFields)
+		return entry, 0, err
+	}
+	// A missing match uses the service default. Never send an invalid or
+	// ambiguous approval route to an unrelated triage queue.
+	version, err := routeNewTask(tx, task, service.ID, service.DirectionID, true)
+	if err != nil {
+		return models.WorkflowStage{}, 0, err
+	}
+	stages[0].QueueCode = *task.QueueID
+	stages[0].RouteByDepartment = false
+	return stages[0], version, nil
+}
+
 func workflowEntry(stages []models.WorkflowStage, fields string) (models.WorkflowStage, error) {
 	branch := stages[0].EntryByField
 	if branch == nil {

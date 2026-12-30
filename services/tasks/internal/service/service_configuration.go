@@ -63,7 +63,7 @@ func (s *CatalogService) SaveWithProcessing(ctx context.Context, entry models.Se
 		return 0, ErrInvalidServiceSettings
 	}
 	if len(stages) > 0 {
-		if entry.ID != 0 || len(routes) > 0 || (processing != nil && (processing.StartTo != 0 || processing.CompleteTo != 0)) {
+		if entry.ID != 0 || (len(routes) > 0 && !stages[0].RouteByDepartment) || (processing != nil && (processing.StartTo != 0 || processing.CompleteTo != 0)) {
 			return 0, ErrInvalidServiceWorkflow
 		}
 		if err := validateWorkflowStages(stages); err != nil {
