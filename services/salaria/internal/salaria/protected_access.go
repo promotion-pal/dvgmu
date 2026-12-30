@@ -20,8 +20,7 @@ func (r request) managementScopes(admin bool) ([]string, error) {
 }
 
 func (r request) actorScopes(actor string, admin, review bool) ([]string, error) {
-	rows, err := r.tx.QueryContext(r.ctx, `SELECT 'analytics' AS scope FROM payroll_access_managers WHERE actor=$1 AND $2
- UNION SELECT scope FROM protected_access_managers WHERE actor=$1 AND $2
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT scope FROM protected_access_scopes WHERE $2
  UNION SELECT scope FROM protected_access_reviewers WHERE actor=$1 AND $3 ORDER BY scope`, actor, admin, review)
 	if err != nil {
 		return nil, err

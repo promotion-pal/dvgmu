@@ -100,7 +100,7 @@ func (r request) importDirectory(items []*pb.ImportPayslipItem, resolve assignme
 		return nil, nil
 	}
 	allowed := map[string]bool{}
-	err = r.rows(`SELECT u.id FROM effective_grants g JOIN units u ON u.id=g.unit
+	err = r.rows(`SELECT u.id FROM `+r.staffGrants()+` g JOIN units u ON u.id=g.unit
  WHERE g.actor=$1 AND g.permission='payslip_import' AND NOT u.example_only`, func(rows *sql.Rows) error {
 		var id string
 		if err := rows.Scan(&id); err != nil {
@@ -123,7 +123,7 @@ func (r request) importDirectory(items []*pb.ImportPayslipItem, resolve assignme
  SELECT DISTINCT ON (d.owner,d.unit,d.person,d.assignment)
  d.owner,d.unit,d.person,d.assignment,d.document
  FROM current_documents d
- JOIN effective_grants g ON g.actor=$1 AND g.permission='payslip_import' AND g.unit=d.unit
+ JOIN `+r.staffGrants()+` g ON g.actor=$1 AND g.permission='payslip_import' AND g.unit=d.unit
  WHERE d.owner=ANY($2::uuid[])
  ORDER BY d.owner,d.unit,d.person,d.assignment,d.period DESC,d.version DESC,d.doc
  )

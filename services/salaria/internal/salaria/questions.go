@@ -16,8 +16,10 @@ import (
 const questionColumns = `q.id,q.period,q.doc,q.version,q.job,q.row_id,q.row_context,q.body,q.created,
  coalesce(q.reply,''),q.replied,u.name,`
 
-const questionQueueGrant = `EXISTS (SELECT 1 FROM effective_grants g
+func (r request) questionQueueGrant() string {
+	return `EXISTS (SELECT 1 FROM ` + r.staffGrants() + ` g
  WHERE g.actor=$1 AND g.unit=q.unit AND g.permission='payslip_question')`
+}
 
 type questionRecord struct {
 	message pb.PayslipQuestion
@@ -59,7 +61,7 @@ func invalidQuestion() error {
 
 func (r request) canAnswerQuestions() (bool, error) {
 	var allowed bool
-	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS (SELECT 1 FROM effective_grants WHERE actor=$1 AND permission='payslip_question')`,
+	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS (SELECT 1 FROM `+r.staffGrants()+` g WHERE actor=$1 AND permission='payslip_question')`,
 		r.actor).Scan(&allowed)
 	return allowed, err
 }
@@ -177,7 +179,7 @@ func fetchQuestions(r request, out *pb.PayslipQuestionsResponse, before int64, q
 		if !allowed {
 			return denied
 		}
-		scope, owner = questionQueueGrant, "p.name"
+		scope, owner = r.questionQueueGrant(), "p.name"
 	}
 	err := r.rows(`SELECT `+questionColumns+owner+`
  FROM payslip_questions q JOIN units u ON u.id=q.unit JOIN profiles p ON p.id=q.owner
@@ -234,13 +236,13 @@ func (m *Module) PayslipQuestionReply(ctx context.Context, in *connect.Request[p
 		var answered int64
 		err = r.tx.QueryRowContext(r.ctx, `UPDATE payslip_questions q
  SET reply=$3,replied=clock_timestamp(),answered_by=$1
- WHERE q.id=$2 AND q.reply IS NULL AND `+questionQueueGrant+` RETURNING q.id`, r.actor, p.Id, body).Scan(&answered)
+ WHERE q.id=$2 AND q.reply IS NULL AND `+r.questionQueueGrant()+` RETURNING q.id`, r.actor, p.Id, body).Scan(&answered)
 		if err != nil && err != sql.ErrNoRows {
 			return err
 		}
 		entry, err := scanQuestion(r.tx.QueryRowContext(r.ctx, `SELECT `+questionColumns+`p.name
  FROM payslip_questions q JOIN units u ON u.id=q.unit JOIN profiles p ON p.id=q.owner
- WHERE q.id=$2 AND `+questionQueueGrant, r.actor, p.Id))
+ WHERE q.id=$2 AND `+r.questionQueueGrant(), r.actor, p.Id))
 		if err != nil {
 			return err
 		}

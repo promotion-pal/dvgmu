@@ -46,6 +46,10 @@ func ensureAdminProfile(ctx context.Context, m *Module, id string) error {
 // Hold the access lock through response assembly. A request using an old
 // session after a committed revocation must still read the new permissions.
 func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(request, bool, *T) error) (*connect.Response[T], error) {
+	return serveVerified(ctx, m, change, readExchange, run)
+}
+
+func serveVerified[T any](ctx context.Context, m *Module, change bool, mode exchangeMode, run func(request, bool, *T) error) (*connect.Response[T], error) {
 	u, ok := auth.UserFromContext(ctx)
 	if !ok || u == nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
@@ -63,7 +67,7 @@ func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(r
 			return nil, connect.NewError(connect.CodeUnavailable, unavailable)
 		}
 	}
-	return transact(ctx, m, actor.String(), change, func(r request, out *T) error {
+	return transaction(ctx, m, actor.String(), change, mode, func(r request, out *T) error {
 		roles, err := r.activeRoles(r.actor)
 		if err != nil {
 			return err
@@ -79,22 +83,34 @@ func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(r
 		if !profileExists {
 			return denied
 		}
+		r.admin = admin
 		return run(r, admin, out)
 	})
 }
 
-func (r request) canManagePayroll(admin bool) (bool, error) {
-	if !admin {
-		return false, nil
+// These relations are scoped to the verified caller ($1). Never persist
+// role-derived rights: removing ADMIN must take effect on the next request.
+func (r request) staffGrants() string {
+	if !r.admin {
+		return "effective_grants"
 	}
-	var allowed bool
-	err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT 1 FROM payroll_access_managers WHERE actor=$1)", r.actor).Scan(&allowed)
-	return allowed, err
+	return `(SELECT $1::uuid AS actor, p.permission, u.id AS unit FROM units u
+ CROSS JOIN (VALUES ('monitor'),('audit'),('payslip_question'),('payslip_import')) p(permission)
+ WHERE NOT u.example_only)`
+}
+
+func (r request) analyticsGrants() string {
+	if !r.admin {
+		return "effective_payroll_analytics_grants"
+	}
+	return `(SELECT $1::uuid AS actor, 1::smallint AS permission, NULL::text AS unit
+ UNION ALL SELECT $1::uuid, p.permission, u.id FROM units u
+ CROSS JOIN (VALUES (2::smallint),(3::smallint)) p(permission))`
 }
 
 func (r request) hasPayrollGrant(permission pb.PayrollPermission, unit string) (bool, error) {
 	var allowed bool
-	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM effective_payroll_analytics_grants
+	err := r.tx.QueryRowContext(r.ctx, `SELECT EXISTS(SELECT 1 FROM `+r.analyticsGrants()+` g
  WHERE actor=$1 AND permission=$2 AND unit IS NOT DISTINCT FROM NULLIF($3,''))`, r.actor, permission, unit).Scan(&allowed)
 	return allowed, err
 }
@@ -128,9 +144,9 @@ func (g payrollGrant) message() *pb.PayrollGrant {
 func (r request) payrollGrants(actor string, effective bool) ([]payrollGrant, error) {
 	source := "payroll_analytics_grants"
 	if effective {
-		source = "effective_payroll_analytics_grants"
+		source = r.analyticsGrants()
 	}
-	rows, err := r.tx.QueryContext(r.ctx, `SELECT permission,coalesce(unit,'') FROM `+source+`
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT permission,coalesce(unit,'') FROM `+source+` g
  WHERE actor=$1 AND (unit IS NULL OR unit IN (SELECT id FROM units WHERE NOT example_only))
  ORDER BY permission,unit COLLATE "C"`, actor)
 	if err != nil {
@@ -183,13 +199,10 @@ func (m *Module) PayrollAccessFetch(ctx context.Context, _ *connect.Request[pb.E
 
 func (m *Module) PayrollPermissionsFetch(ctx context.Context, _ *connect.Request[pb.Empty]) (*connect.Response[pb.PayrollPermissionsResponse], error) {
 	return servePayroll(ctx, m, false, func(r request, admin bool, out *pb.PayrollPermissionsResponse) error {
-		allowed, err := r.canManagePayroll(admin)
-		if err != nil {
-			return err
-		}
-		if !allowed {
+		if !admin {
 			return denied
 		}
+		var err error
 		out.Units, err = r.payrollUnits()
 		if err != nil {
 			return err
@@ -299,11 +312,7 @@ func (r request) revokePayrollGrants(out *pb.PayrollProfileAccess, before, after
 
 func (m *Module) PayrollPermissionsSet(ctx context.Context, in *connect.Request[pb.PayrollPermissionsSetRequest]) (*connect.Response[pb.PayrollProfileAccess], error) {
 	return servePayroll(ctx, m, true, func(r request, admin bool, out *pb.PayrollProfileAccess) error {
-		allowed, err := r.canManagePayroll(admin)
-		if err != nil {
-			return err
-		}
-		if !allowed {
+		if !admin {
 			return denied
 		}
 		subject, err := uuid.Parse(in.Msg.ProfileId)

@@ -410,17 +410,6 @@ export function PayrollPermissions() {
       </PayrollPage>
     );
   }
-  if (user?.roles.includes(UserRole.ADMIN) && access?.status === "ready" && (!access.canManage || !scopes.length)) {
-    return (
-      <PayrollPage title="Управление доступом Salaria">
-        <CommonError
-          title="Администратор не назначен управляющим Salaria"
-          description="В Salaria не настроены начальные права управления для этой учётной записи. Назначьте начального управляющего по инструкции initialize-access.sql; после этого администратор сможет выдавать сотрудникам отдельные права."
-          onRetry={access.refresh}
-        />
-      </PayrollPage>
-    );
-  }
   if (!actor || !access?.canManage || !scopes.length) {
     return (
       <PayrollPage title="Управление доступом Salaria">

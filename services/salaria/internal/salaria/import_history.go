@@ -25,7 +25,7 @@ func (r request) logImport(batch string, items []*pb.ImportPayslipItem, plans []
 	// label is unambiguous. Others stay private to the submitting accountant.
 	labels := map[string]string{}
 	if !committed {
-		if err := r.rows(`SELECT u.name,CASE WHEN EXISTS (SELECT FROM effective_grants g WHERE g.actor=$1 AND g.unit=u.id AND g.permission='payslip_import') THEN u.id ELSE '' END FROM units u WHERE NOT u.example_only`, func(rows *sql.Rows) error {
+		if err := r.rows(`SELECT u.name,CASE WHEN EXISTS (SELECT FROM `+r.staffGrants()+` g WHERE g.actor=$1 AND g.unit=u.id AND g.permission='payslip_import') THEN u.id ELSE '' END FROM units u WHERE NOT u.example_only`, func(rows *sql.Rows) error {
 			var label, unit string
 			if err := rows.Scan(&label, &unit); err != nil {
 				return err
@@ -70,7 +70,7 @@ func (r request) logImport(batch string, items []*pb.ImportPayslipItem, plans []
 func (m *Module) ImportHistory(ctx context.Context, in *connect.Request[pb.LogRequest]) (*connect.Response[pb.ImportHistoryResponse], error) {
 	return serve(ctx, m, func(r request, out *pb.ImportHistoryResponse) error {
 		var importer bool
-		if err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT FROM effective_grants WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&importer); err != nil {
+		if err := r.tx.QueryRowContext(r.ctx, "SELECT EXISTS(SELECT FROM "+r.staffGrants()+" g WHERE actor=$1 AND permission='payslip_import')", r.actor).Scan(&importer); err != nil {
 			return err
 		}
 		if !importer && !r.monitor {
@@ -80,7 +80,7 @@ func (m *Module) ImportHistory(ctx context.Context, in *connect.Request[pb.LogRe
 		return r.rows(`SELECT l.seq,l.recorded,l.batch,coalesce(u.name,''),l.period,l.sheet_index,l.start_row,l.status,l.reason,l.doc,l.version,l.source_version
  FROM xlsx_log l LEFT JOIN units u ON u.id=l.unit
  WHERE ($2::bigint=0 OR l.seq<$2) AND EXISTS (
- SELECT FROM effective_grants g WHERE g.actor=$1 AND
+ SELECT FROM `+r.staffGrants()+` g WHERE g.actor=$1 AND
  ((g.permission='monitor' AND g.unit=l.unit) OR
  (g.permission='payslip_import' AND l.actor=$1 AND (g.unit=l.unit OR l.unit IS NULL))))
  ORDER BY l.seq DESC LIMIT $3`, func(rows *sql.Rows) error {
