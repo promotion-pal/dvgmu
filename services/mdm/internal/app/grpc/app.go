@@ -23,10 +23,11 @@ type App struct {
 	port       int
 }
 
-func New(log *slog.Logger, controller *mdmgrpc.UserController, port int, allowedOrigins []string) *App {
+func New(log *slog.Logger, controller *mdmgrpc.UserController, payroll *mdmgrpc.PayrollDirectory, port int, allowedOrigins []string) *App {
 	mux := http.NewServeMux()
 	path, handler := serviceconnect.NewUserServiceHandler(controller)
 	mux.Handle(path, handler)
+	mux.Handle(serviceconnect.NewPayrollDirectoryServiceHandler(payroll))
 	reflector := grpcreflect.NewStaticReflector(serviceconnect.UserServiceName)
 	mux.Handle(grpcreflect.NewHandlerV1(reflector))
 	mux.Handle(grpcreflect.NewHandlerV1Alpha(reflector))

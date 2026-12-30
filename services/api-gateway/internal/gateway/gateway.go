@@ -29,6 +29,7 @@ type Config struct {
 	SchedulaURL             string
 	SchedulaToken           string
 	TasksURL                string
+	SalariaURL              string
 	NotificationURL         string
 	InboxReaderToken        string
 	FacilitiesURL           string
@@ -80,6 +81,9 @@ func New(config Config, log *slog.Logger) (*Gateway, error) {
 		"/api/schedula/":   config.SchedulaURL,
 		"/api/tasks/":      config.TasksURL,
 		"/api/facilities/": config.FacilitiesURL,
+	}
+	if config.SalariaURL != "" {
+		routes["/api/salaria/"] = config.SalariaURL
 	}
 	if config.NotificationURL != "" {
 		routes["/api/notifications/"] = config.NotificationURL
@@ -143,6 +147,7 @@ func (g *Gateway) authenticate(prefix string, next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		r.Header.Del("X-Internal-Service-Token")
 		cookie, err := r.Cookie(token.AccessTokenCookieName)
 		if err != nil {
 			http.Error(w, "authentication cookie is required", http.StatusUnauthorized)

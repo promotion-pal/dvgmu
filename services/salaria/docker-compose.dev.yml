@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      MDM_URL: ${MDM_URL:-http://dvgmu_mdm_api:4000}
+networks:
+  backend:
+    name: dvgmu-dev

@@ -54,7 +54,7 @@ function destination(item: InboxItem) {
     case Kind.SCHEDULE_CHANGE:
       return { title: "Расписание", icon: CalendarDays, path: schedulePath(item.targetId, item.period) };
     case Kind.PAYSLIP_CORRECTED: {
-      return { title: "Расчётные листки", icon: ReceiptText, path: undefined };
+      return { title: "Расчётные листки", icon: ReceiptText, path: "/my/payslips" };
     }
     default:
       return { title: "Портал", icon: Bell, path: undefined };

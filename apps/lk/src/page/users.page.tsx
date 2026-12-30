@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import { ROUTER } from "@/shared/config/path";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { useCallback, useEffect, useState } from "react";
 import type { PermissionGroup, User } from "@fesmu/contract/mdm/entity/user.entity_pb";
 import type { UserFull } from "@fesmu/contract/mdm/entity/user.entity_pb";
@@ -11,6 +14,7 @@ import type { CreateUserInput } from "@/widgets/users/users.utils";
 import { fetchActiveTaskGroupIds } from "./tasks/use-group-directory";
 
 export function UsersPage() {
+  const payroll = usePayrollAccess();
   const user = useUserProvider((state) => state.user);
   const fetchUsers = useUserProvider((state) => state.fetchUsers);
   const fetchFullByID = useUserProvider((state) => state.fetchFullByID);
@@ -241,6 +245,8 @@ export function UsersPage() {
   };
 
   return (
+    <>
+    {payroll?.canManage && <Link className="block p-4 underline" to={ROUTER.PAYROLL_ACCESS}>Права Salaria</Link>}
     <UsersView
       isAdmin={isAdmin}
       users={users}
@@ -278,5 +284,6 @@ export function UsersPage() {
       onCloseModal={modal.closeModal}
       onModalOpenChange={modal.onOpenChange}
     />
+    </>
   );
 }

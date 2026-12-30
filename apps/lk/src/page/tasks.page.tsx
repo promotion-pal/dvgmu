@@ -1,3 +1,5 @@
+
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { canOrderCertificate } from "@/features/certificate/use-catalog";
 import { CertificateOrderDialog } from "@/features/certificate/certificate-order-dialog";
 import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
@@ -19,7 +21,7 @@ import { TaskRoomPicker } from "./tasks/task-room-picker";
 import { TaskRequestDialog } from "@/features/tasks/task-request-dialog";
 import { QuickTaskDraftContext, quickTaskParam } from "@/features/tasks/quick-task-draft";
 import { CommonControlState, CommonError } from "@/shared/components/state";
-import { ROUTE } from "@/shared/config/path";
+import { ROUTE, ROUTER } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { CommonFilterSelect } from "@/shared/components/filter";
@@ -53,10 +55,14 @@ async function loadCatalog(signal: AbortSignal, roomId: string) {
 }
 
 export default function TasksPage() {
+  const payroll = usePayrollAccess();
   const [params] = useSearchParams();
   const user = useUserProvider((state) => state.user?.uuid);
   const roomId = params.get("roomId") ?? "";
-  return <TasksCatalog key={JSON.stringify([user, roomId])} roomId={roomId} quick={params.has(quickTaskParam)} />;
+  return <>
+    {payroll?.hasPersonalPayslips && <Link className="block p-4 underline" to={ROUTER.PAYSLIPS}>Задать вопрос по расчётному листку</Link>}
+    <TasksCatalog key={JSON.stringify([user, roomId])} roomId={roomId} quick={params.has(quickTaskParam)} />
+  </>;
 }
 
 function TasksCatalog({ roomId, quick }: { roomId: string; quick: boolean }) {

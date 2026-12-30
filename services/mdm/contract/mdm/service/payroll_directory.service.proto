@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package contract.service;
+
+option go_package = "service;service_pb";
+
+// Server-to-server only. These fields are not exposed by the general user directory.
+service PayrollDirectoryService {
+  rpc ResolveAssignments(ResolveAssignmentsRequest) returns (ResolveAssignmentsResponse);
+}
+
+message ResolveAssignmentsRequest {
+  repeated string employee_numbers = 1;
+}
+message ResolveAssignmentsResponse {
+  repeated PayrollAssignment assignments = 1;
+}
+message PayrollAssignment {
+  int64 employee_id = 1;
+  string user_uuid = 2;
+  string employee_number = 3;
+  string full_name = 4;
+  string organization = 5;
+  int32 department_id = 6;
+  string department = 7;
+  string position = 8;
+  // Counts all numbered posts in this unit even when only one number was requested.
+  bool sole_in_department = 9;
+  string first_period = 10;
+  string last_period = 11;
+  string legacy_assignment = 12;
+}

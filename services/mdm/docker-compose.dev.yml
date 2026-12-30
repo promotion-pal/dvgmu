@@ -26,6 +26,7 @@ services:
       dvgmu_mdm_db:
         condition: service_healthy
     environment:
+      MDM_PAYROLL_TOKEN: ${MDM_PAYROLL_TOKEN:-}
       DB_HOST: ${MDM_DB_HOST:-dvgmu_mdm_db}
       DB_PORT: "${DB_INTERNAL_PORT:-5432}"
       DB_USER: ${MDM_DB_USER:-root}

@@ -16,6 +16,7 @@ services:
       CONTROL_URL: ${CONTROL_URL:-http://dvgmu_devcore_control_api:${API_INTERNAL_PORT:-4000}}
       PURCHASE_URL: ${PURCHASE_URL:-http://dvgmu_devcore_purchase_api:${API_INTERNAL_PORT:-4000}}
       SCHEDULA_URL: ${SCHEDULA_URL:-http://dvgmu_devcore_schedula_api:4000}
+      SALARIA_URL: ${SALARIA_URL:-http://dvgmu_salaria_api:4000}
       TASKS_URL: ${TASKS_URL:-http://dvgmu_devcore_tasks_api:4000}
       FACILITIES_URL: ${FACILITIES_URL:-http://dvgmu_devcore_facilities_api:4000}
       NOTIFICATION_URL: ${NOTIFICATION_URL:-http://dvgmu_notification_api_prod:4000}

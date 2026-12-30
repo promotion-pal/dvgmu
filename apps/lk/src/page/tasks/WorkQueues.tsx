@@ -6,10 +6,11 @@ import { SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { useUserProvider } from "@/widgets/session";
 import { listMyQueues, listTaskPriorities, taskCallOptions, taskClient } from "@/features/tasks/api";
 import { CommonError } from "@/shared/components/state";
-import { ROUTE } from "@/shared/config/path";
+import { ROUTE, ROUTER } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { readQueueTaskFilters } from "./read-task-filters";
 import { ActivityFilter, dictionaryCard, dictionaryPage, selectClass } from "./dictionary-shared";
@@ -28,8 +29,12 @@ import { useTaskAssignees } from "./use-task-assignees";
 type QueuesResult = { active?: boolean } & ({ status: "error" } | { status: "ready"; queues: Queue[] });
 
 export default function WorkQueuesPage() {
+  const payroll = usePayrollAccess();
   const userUuid = useUserProvider((state) => state.user?.uuid);
-  return <WorkQueues key={userUuid} />;
+  return <>
+    {payroll?.canAnswerQuestions && <Link className="block p-4 underline" to={ROUTER.PAYSLIPS + "?view=question-queue"}>Вопросы по расчётным листкам</Link>}
+    <WorkQueues key={userUuid} />
+  </>;
 }
 
 function listSearch(search: string) {

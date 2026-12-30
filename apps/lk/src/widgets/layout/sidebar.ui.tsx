@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { ArrowRight, BarChart3, BookOpen, Building2, CalendarDays, CalendarRange, CheckSquare, ChevronRight, ClipboardList, FileText, GraduationCap, Grid2X2, LayoutGrid, ListChecks, ListTodo, LogOut, Menu, PackageCheck, PanelLeftClose, PanelLeftOpen, Search, Star, Terminal, UsersRound, X } from "lucide-react";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { ROUTER } from "@/shared/config/path";
 import { HOME_LINKS_CHANGE_EVENT, SIDEBAR_PANEL_EVENT, readHomeLinks, rememberHomeSection, saveHomeLinks, type SidebarPanelRequest } from "@/shared/lib/home-navigation";
 import { userRoleLabel } from "@/widgets/users/users.utils";
@@ -45,6 +46,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
   const canPlanSchedule = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_DRAFTS) || userHasPermission(user, UserPermission.SCHEDULE_ASSIGNMENTS);
   const canManageScheduleCatalog = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_CATALOG);
   const canManageScheduleWorkload = canManageSchedule || userHasPermission(user, UserPermission.SCHEDULE_DRAFTS);
+  const payroll = usePayrollAccess();
   const canAccessTasks = hasServiceAccess(user, SERVICE_ACCESS.tasks);
   const [taskAccess, setTaskAccess] = useState<TaskAccess>();
   const [hasDormitoryProfile, setHasDormitoryProfile] = useState(false);
@@ -121,6 +123,13 @@ export function Sidebar({ children }: { children: ReactNode }) {
         sections.push({ title: "Дисциплины кафедр", description: "Справочник дисциплин кафедр", href: ROUTER.SCHEDULA_SUBJECTS, icon: BookOpen, group: "Обучение" });
       }
     }
+    if (user?.roles.includes(UserRole.EMPLOYEE)) {
+      sections.push({ title: "Расчётные листки", description: "Начисления, выплаты и удержания", href: ROUTER.PAYSLIPS, icon: FileText, group: "Рабочая область" });
+    }
+    if (payroll?.canImport) sections.push({ title: "Импорт расчётных листков", description: "Загрузка XLSX и журнал импорта", href: ROUTER.PAYSLIPS + "?view=import", icon: ClipboardList, group: "Рабочая область" });
+    if (payroll?.canAnswerQuestions) sections.push({ title: "Вопросы по расчётным листкам", description: "Обращения сотрудников", href: ROUTER.PAYSLIPS + "?view=question-queue", icon: FileText, group: "Рабочая область" });
+    if (payroll?.canSummarize) sections.push({ title: "Аналитика зарплаты", description: "Сводка и детализация по подразделениям", href: ROUTER.PAYROLL, icon: BarChart3, group: "Управление" });
+    if (payroll?.canManage) sections.push({ title: "Доступ к расчётным листкам", description: "Управление правами", href: ROUTER.PAYROLL_ACCESS, icon: UsersRound, group: "Управление" });
     if (canAccessTasks) {
       sections.push(
         { title: "Заявки", description: "Каталог услуг и подача заявок", href: ROUTER.TASKS, icon: ListChecks, group: "Сервис заявок" },
@@ -172,7 +181,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
     sections.push({ title: "Мои справки", description: "Заявки на справки в деканат", href: ROUTER.MY_DOCUMENT_REQUESTS, icon: BookOpen, group: "Рабочая область" });
     sections.push({ title: "Руководство", description: "Инструкции и материалы портала", href: ROUTER.DOCUMENTS, icon: BookOpen, group: "Рабочая область" });
     return sections.filter(({ href }) => !temporarilyHidden.has(href));
-  }, [canAccessTasks, canManageScheduleCatalog, canManageScheduleWorkload, canPlanSchedule, canViewScheduleFeedback, hasDormitoryProfile, isStudent, taskAccess, user]);
+  }, [payroll, canAccessTasks, canManageScheduleCatalog, canManageScheduleWorkload, canPlanSchedule, canViewScheduleFeedback, hasDormitoryProfile, isStudent, taskAccess, user]);
 
   const sectionsByHref = new Map(availableSections.map((section) => [section.href, section]));
   const favoriteSections = favorites.flatMap((href) => {

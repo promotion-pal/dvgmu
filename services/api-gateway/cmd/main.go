@@ -25,6 +25,7 @@ func main() {
 		PurchaseURL:             env("PURCHASE_URL", "http://dvgmu_purchase_api:4000"),
 		SchedulaURL:             env("SCHEDULA_URL", "http://dvgmu_apps_schedula_api:4000"),
 		SchedulaToken:           os.Getenv("SCHEDULA_INTERNAL_TOKEN"),
+		SalariaURL:              os.Getenv("SALARIA_URL"),
 		TasksURL:                env("TASKS_URL", "http://dvgmu_tasks_api:4000"),
 		NotificationURL:         os.Getenv("NOTIFICATION_URL"),
 		InboxReaderToken:        os.Getenv("INBOX_READER_TOKEN"),

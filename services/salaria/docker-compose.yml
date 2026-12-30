@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: salaria
+      POSTGRES_PASSWORD: ${SALARIA_DB_PASSWORD:?Set SALARIA_DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d salaria -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  migrate:
+    image: postgres:17
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: salaria
+      PGPASSWORD: ${SALARIA_DB_PASSWORD:?Set SALARIA_DB_PASSWORD}
+      READER_PASSWORD: ${SALARIA_READER_PASSWORD:?Set SALARIA_READER_PASSWORD}
+      WRITER_PASSWORD: ${SALARIA_WRITER_PASSWORD:?Set SALARIA_WRITER_PASSWORD}
+    volumes:
+      - ./internal/salaria/migrations:/migrations:ro
+      - ./db:/setup:ro
+    command: ["sh", "/setup/migrate.sh"]
+  api:
+    build:
+      context: ../..
+      dockerfile: services/salaria/Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGSSLMODE: disable
+      PGDATABASE: salaria
+      PGUSER: salaria_reader
+      PGPASSWORD: ${SALARIA_READER_PASSWORD:?Set SALARIA_READER_PASSWORD}
+      SALARIA_DSN: "user=salaria_reader"
+      SALARIA_WRITER_PASSWORD: ${SALARIA_WRITER_PASSWORD:?Set SALARIA_WRITER_PASSWORD}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET:?Set GATEWAY_SHARED_SECRET}
+      MDM_INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN}
+      MDM_PAYROLL_TOKEN: ${MDM_PAYROLL_TOKEN:?Set MDM_PAYROLL_TOKEN}
+      MDM_URL: ${MDM_URL:-http://dvgmu_devcore_mdm_api:4000}
+      PACKAGE_NOTIFICATION: ${NOTIFICATION_URL:-http://dvgmu_notification_api_prod:4000}
+      INBOX_SALARIA_TOKEN: ${INBOX_SALARIA_TOKEN:-}
+      INBOX_PILOT_UUIDS: ${INBOX_PILOT_UUIDS:-}
+    networks:
+      private: {}
+      backend:
+        aliases: [dvgmu_salaria_api]
+    restart: unless-stopped
+networks:
+  private:
+    internal: true
+  backend:
+    external: true
+    name: dvgmu-devcore-backend
+volumes:
+  data:

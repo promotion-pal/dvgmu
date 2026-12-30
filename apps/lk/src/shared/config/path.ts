@@ -1,5 +1,8 @@
 export const ROUTER = {
     INDEX: "/",
+    PAYSLIPS: "/my/payslips",
+    PAYROLL: "/my/payroll-analytics",
+    PAYROLL_ACCESS: "/admin/payroll-access",
     AUTH: "/auth",
     PROFILE: "/profile",
     USERS: "/users",

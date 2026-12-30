@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import PayrollAccessProvider from "@/features/salaria/PayrollAccessProvider";
 import { BrowserRouter, Navigate, useLocation } from "react-router";
 import { PageRoutes } from "../page";
 import { DocumentsPage } from "../page/documents.page";
@@ -86,7 +87,7 @@ function AuthenticatedApp() {
     return <Navigate to={target} replace />;
   }
 
-  return <InboxProvider key={userId?.toString()}><Sidebar><PageRoutes /></Sidebar></InboxProvider>;
+  return <InboxProvider key={userId?.toString()}><PayrollAccessProvider><Sidebar><PageRoutes /></Sidebar></PayrollAccessProvider></InboxProvider>;
 }
 
 export default App

@@ -15,11 +15,13 @@ CONTROL_COMPOSE := docker compose --env-file .env -f services/control/docker-com
 PURCHASE_COMPOSE := docker compose --env-file .env -f services/purchase/docker-compose.dev.yml
 FACILITIES_COMPOSE := docker compose --env-file .env -f services/facilities/docker-compose.dev.yml
 SCHEDULA_COMPOSE := docker compose --env-file .env -f services/schedula/docker-compose.dev.yml
+SALARIA_COMPOSE := docker compose --env-file .env --project-name dvgmu-dev-salaria -f services/salaria/docker-compose.yml -f services/salaria/docker-compose.dev.yml
 TASKS_COMPOSE := docker compose --env-file .env -f services/tasks/docker-compose.dev.yml
 PROD_COMPOSE := docker compose --env-file .env
 MDM_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-mdm -f services/mdm/docker-compose.yml
 FACILITIES_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-facilities -f services/facilities/docker-compose.yml
 SCHEDULA_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-schedula -f services/schedula/docker-compose.yml
+SALARIA_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-salaria -f services/salaria/docker-compose.yml
 TASKS_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-tasks -f services/tasks/docker-compose.yml
 TEST_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-test -f services/test/docker-compose.yml
 TICKETS_PROD_COMPOSE := $(PROD_COMPOSE) --project-name dvgmu-devcore-tickets -f services/tickets/docker-compose.yml
@@ -89,6 +91,7 @@ dev:
 	@$(FACILITIES_COMPOSE) up -d --build
 	@$(SCHEDULA_COMPOSE) up -d --build
 	@$(TASKS_COMPOSE) up -d --build
+	@if [ -n "$$SALARIA_DB_PASSWORD" ] || grep -Eq '^SALARIA_DB_PASSWORD=.+$$' .env; then $(SALARIA_COMPOSE) up -d --build; fi
 	@$(GATEWAY_COMPOSE) up -d --build
 	@$(DORMITORY_COMPOSE) up -d --build
 	@$(FILE_COMPOSE) up -d --build
@@ -105,6 +108,7 @@ dev-stop:
 	@$(PURCHASE_COMPOSE) down
 	@$(SCHEDULA_COMPOSE) down
 	@$(TASKS_COMPOSE) down
+	@if [ -n "$$SALARIA_DB_PASSWORD" ] || grep -Eq '^SALARIA_DB_PASSWORD=.+$$' .env; then $(SALARIA_COMPOSE) down; fi
 	@$(FACILITIES_COMPOSE) down
 	@$(DORMITORY_COMPOSE) down
 	@$(FILE_COMPOSE) down
@@ -134,6 +138,7 @@ prod-up:
 	@$(FACILITIES_PROD_COMPOSE) up -d --build
 	@$(SCHEDULA_PROD_COMPOSE) up -d --build
 	@$(TASKS_PROD_COMPOSE) up -d --build
+	@if [ -n "$$SALARIA_DB_PASSWORD" ] || grep -Eq '^SALARIA_DB_PASSWORD=.+$$' .env; then $(SALARIA_PROD_COMPOSE) up -d --build; fi
 	@$(TEST_PROD_COMPOSE) up -d --build
 	@$(TICKETS_PROD_COMPOSE) up -d --build
 	@$(ANALYTICS_PROD_COMPOSE) up -d --build
@@ -156,6 +161,7 @@ prod-down:
 	@$(NOTIFICATION_PROD_COMPOSE) down
 	@$(SCHEDULA_PROD_COMPOSE) down
 	@$(TASKS_PROD_COMPOSE) down
+	@if [ -n "$$SALARIA_DB_PASSWORD" ] || grep -Eq '^SALARIA_DB_PASSWORD=.+$$' .env; then $(SALARIA_PROD_COMPOSE) down; fi
 	@$(FACILITIES_PROD_COMPOSE) down
 	@$(PURCHASE_PROD_COMPOSE) down
 	@$(AUTH_PROD_COMPOSE) down

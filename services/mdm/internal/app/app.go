@@ -2,6 +2,7 @@ package app
 
 import (
 	"log/slog"
+	"os"
 
 	mdm "dvgmu/mdm"
 	grpcapp "dvgmu/mdm/internal/app/grpc"
@@ -43,5 +44,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	employeeService := service.NewEmployeeService(storage.NewEmployeeStorage(db))
 	dormitoryService := service.NewDormitoryService(storage.NewDormitoryStorage(db))
 	userController := grpc.NewUserController(userService, studentService, employeeService, dormitoryService, cfg.InternalServiceToken, cfg.GatewaySharedSecret)
-	return &App{GRPCServer: grpcapp.New(log, userController, cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
+	return &App{GRPCServer: grpcapp.New(log, userController, grpc.NewPayrollDirectory(storage.NewEmployeeStorage(db), os.Getenv("MDM_PAYROLL_TOKEN")), cfg.GRPC.Port, cfg.GRPC.AllowedOrigins)}
 }

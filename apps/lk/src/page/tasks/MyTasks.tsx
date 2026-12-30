@@ -7,9 +7,10 @@ import { Input } from "@/shared/ui/input";
 import { useTaskAccess } from "@/features/tasks/task-access";
 import { useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { useUserProvider } from "@/widgets/session";
 import { taskCallOptions, taskClient } from "@/features/tasks/api";
-import { ROUTE } from "@/shared/config/path";
+import { ROUTE, ROUTER } from "@/shared/config/path";
 import { Button } from "@/shared/ui/button";
 import { readTaskFilters } from "./read-task-filters";
 import { dictionaryPage, selectClass } from "./dictionary-shared";
@@ -37,6 +38,7 @@ export default function MyTasksPage() {
     else next.delete(key);
     return next;
   }
+  const payroll = usePayrollAccess();
   const applicantId = useUserProvider((state) => state.user?.uuid);
 
   const loadTasks = useCallback(
@@ -184,6 +186,7 @@ export default function MyTasksPage() {
         <summary className="cursor-pointer py-2 font-medium">Фильтры</summary>
         <TaskFilters />
       </details>
+      {payroll?.hasPersonalPayslips && <Link className="underline" to={ROUTER.PAYSLIPS + "?view=questions"}>Мои обращения по расчётным листкам</Link>}
       {failure}
       {extra.length > 0 && <CertificateCards orders={extra} onIssued={onIssued} />}
       <TaskList
