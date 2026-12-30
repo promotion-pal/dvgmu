@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -87,22 +88,31 @@ type request struct {
 	lookup         userLookup
 }
 
-func (r request) activeRoles(id string) ([]en.UserRole, error) {
+func (r request) activeIdentity(id string) ([]en.UserRole, string, error) {
 	if r.lookup == nil {
-		return nil, unavailable
+		return nil, "", unavailable
 	}
 	response, err := r.lookup(r.ctx, connect.NewRequest(&mdm.UserFetchByUUIDRequest{Uuid: id}))
 	if connect.CodeOf(err) == connect.CodeNotFound {
-		return nil, denied
+		return nil, "", denied
 	}
 	if err != nil || response == nil || response.Msg == nil {
-		return nil, unavailable
+		return nil, "", unavailable
 	}
 	user := response.Msg.GetUser()
 	if user.GetUuid() != id || user.GetStatus() != en.UserStatus_USER_STATUS_ACTIVE {
-		return nil, denied
+		return nil, "", denied
 	}
-	return user.GetRoles(), nil
+	name := strings.Join(strings.Fields(strings.Join([]string{user.GetLastName(), user.GetFirstName(), user.GetPatronymic()}, " ")), " ")
+	if name == "" {
+		name = id
+	}
+	return user.GetRoles(), name, nil
+}
+
+func (r request) activeRoles(id string) ([]en.UserRole, error) {
+	roles, _, err := r.activeIdentity(id)
+	return roles, err
 }
 
 func (r request) requireAdmin(id string) error {

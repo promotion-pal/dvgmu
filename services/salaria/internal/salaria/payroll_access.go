@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	"dvgmu/salaria/internal/auth"
@@ -22,6 +23,26 @@ const (
 	payrollAccessLock = 705163
 )
 
+func ensureAdminProfile(ctx context.Context, m *Module, id string) error {
+	if m.writer == nil {
+		return unavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	r := request{ctx: ctx, lookup: m.lookup}
+	roles, name, err := r.activeIdentity(id)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(roles, en.UserRole_USER_ROLE_ADMIN) {
+		return denied
+	}
+	if _, err := m.writer.ExecContext(ctx, "INSERT INTO profiles(id,name) VALUES($1,$2) ON CONFLICT DO NOTHING", id, name); err != nil {
+		return unavailable
+	}
+	return nil
+}
+
 // Hold the access lock through response assembly. A request using an old
 // session after a committed revocation must still read the new permissions.
 func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(request, bool, *T) error) (*connect.Response[T], error) {
@@ -33,6 +54,14 @@ func servePayroll[T any](ctx context.Context, m *Module, change bool, run func(r
 	actor, err := uuid.Parse(u.UUID)
 	if err != nil || actor == uuid.Nil || (!admin && !slices.Contains(u.Roles, auth.RoleStaff)) {
 		return nil, connect.NewError(connect.CodePermissionDenied, denied)
+	}
+	if admin {
+		if err := ensureAdminProfile(ctx, m, actor.String()); err != nil {
+			if err == denied {
+				return nil, connect.NewError(connect.CodePermissionDenied, denied)
+			}
+			return nil, connect.NewError(connect.CodeUnavailable, unavailable)
+		}
 	}
 	return transact(ctx, m, actor.String(), change, func(r request, out *T) error {
 		roles, err := r.activeRoles(r.actor)
