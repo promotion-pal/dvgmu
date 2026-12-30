@@ -396,8 +396,26 @@ export function PayrollPermissions() {
     return (
       <PayrollPage title="Управление доступом Salaria">
         <CommonError
-          title="Для учётной записи не настроен доступ к Salaria"
-          description="Роль ADMIN сама по себе не выдаёт доступ к данным расчётных листков. Для первого входа администратора нужно настроить профиль и начальные права управляющего Salaria."
+          title="Salaria не подтвердил учётную запись администратора"
+          description="Проверьте, что профиль администратора зарегистрирован в Salaria и имеет активную роль ADMIN в MDM."
+          onRetry={access.refresh}
+        />
+      </PayrollPage>
+    );
+  }
+  if (user?.roles.includes(UserRole.ADMIN) && access?.status === "error") {
+    return (
+      <PayrollPage title="Управление доступом Salaria">
+        <CommonServiceError service="Salaria" onRetry={access.refresh} />
+      </PayrollPage>
+    );
+  }
+  if (user?.roles.includes(UserRole.ADMIN) && access?.status === "ready" && (!access.canManage || !scopes.length)) {
+    return (
+      <PayrollPage title="Управление доступом Salaria">
+        <CommonError
+          title="Администратор не назначен управляющим Salaria"
+          description="В Salaria не настроены начальные права управления для этой учётной записи. Назначьте начального управляющего по инструкции initialize-access.sql; после этого администратор сможет выдавать сотрудникам отдельные права."
           onRetry={access.refresh}
         />
       </PayrollPage>
