@@ -22,10 +22,13 @@ import (
 	"gorm.io/gorm"
 )
 
-type bookingRooms struct{ catalogRooms }
+type bookingRooms struct {
+	catalogRooms
+	typ string
+}
 
-func (bookingRooms) FindActiveRooms(context.Context, []string) ([]*rooms.RoomRecord, error) {
-	return []*rooms.RoomRecord{{Room: &rooms.Room{Id: "101", Name: "Зал", Equipment: []string{"Экран"}, Profile: &rooms.RoomProfile{Bookable: proto.Bool(true)}}}}, nil
+func (b bookingRooms) FindActiveRooms(context.Context, []string) ([]*rooms.RoomRecord, error) {
+	return []*rooms.RoomRecord{{Room: &rooms.Room{Id: "101", TypeCode: &b.typ, Name: "Зал", Equipment: []string{"Экран"}, Profile: &rooms.RoomProfile{Bookable: proto.Bool(true)}}}}, nil
 }
 
 func TestBookingWorkflow(t *testing.T) {
@@ -72,13 +75,13 @@ func TestBookingWorkflow(t *testing.T) {
 	callback := httptest.NewServer(portal)
 	defer callback.Close()
 	scheduler := rc.Client{URL: callback.URL, Token: "test"}
-	svc := service.NewTaskService(store, time.UTC, bookingRooms{})
+	svc := service.NewTaskService(store, time.UTC, bookingRooms{typ: "lecture"})
 	stages := []models.WorkflowStage{
 		{Code: "review", Name: "Рассмотрение", QueueCode: "it", StatusID: first, ExecutorGroupIDs: []int64{7}, Actions: []models.WorkflowAction{{Code: "approve", Name: "Согласовать", NextStageCode: "office"}, {Code: "reject", Name: "Отказать", CloseStatusID: done, ConfirmBooking: proto.Bool(false)}}},
 		{Code: "office", Name: "Оформление", QueueCode: "office", StatusID: second, Actions: []models.WorkflowAction{{Code: "confirm", Name: "Подтвердить", CloseStatusID: done, ConfirmBooking: proto.Bool(true)}}},
 	}
 	form := &entity.ServiceFormSchema{Fields: []*entity.FormField{
-		{Code: "custom-room", Name: "Зал", Type: entity.FormFieldType_FORM_FIELD_TYPE_ROOM, Required: proto.Bool(true)},
+		{Code: "custom-room", Name: "Зал", RoomTypeCodes: []string{"conference", "lecture"}, Type: entity.FormFieldType_FORM_FIELD_TYPE_ROOM, Required: proto.Bool(true)},
 		{Code: "custom-date", Name: "Дата", Type: entity.FormFieldType_FORM_FIELD_TYPE_DATE, Required: proto.Bool(true)},
 		{Code: "custom-start", Name: "Начало", Type: entity.FormFieldType_FORM_FIELD_TYPE_TIME, Required: proto.Bool(true)},
 		{Code: "custom-end", Name: "Конец", Type: entity.FormFieldType_FORM_FIELD_TYPE_TIME, Required: proto.Bool(true), AfterTimeField: "custom-start"},
@@ -111,6 +114,12 @@ func TestBookingWorkflow(t *testing.T) {
 			return models.Task{}, e
 		}
 		return svc.Create(ctx, service.TaskRegistration{ServiceID: id, FormVersion: cfg.Form.Version, RoomID: "101", Title: "Бронь", ExtraFields: extra, IdempotencyKey: uuid.NewString()}, author, "")
+	}
+	for _, typ := range []string{"", "office"} {
+		_, err := submit(service.NewTaskService(store, time.UTC, bookingRooms{typ: typ}), "10:00")
+		if !errors.Is(err, storage.ErrTaskRoomNotAllowed) {
+			t.Fatalf("room type %q: %v", typ, err)
+		}
 	}
 	act := func(task models.Task, action string) {
 		t.Helper()
@@ -153,7 +162,7 @@ func TestBookingWorkflow(t *testing.T) {
 	must(secondDB.Exec("SET search_path TO " + schema).Error)
 	otherStore := storage.NewTaskStorage(secondDB)
 	otherStore.ConfigureCalendar(server.URL, "test")
-	other := service.NewTaskService(otherStore, time.UTC, bookingRooms{})
+	other := service.NewTaskService(otherStore, time.UTC, bookingRooms{typ: "conference"})
 	type attempt struct {
 		task models.Task
 		err  error

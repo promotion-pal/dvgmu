@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"dvgmu/tasks/internal/access"
@@ -358,10 +359,15 @@ func (s *TaskStorage) Create(ctx context.Context, task models.Task, key models.T
 		var room *rooms.Room
 		if task.RoomID != "" {
 			room, err = resolveRoom(ctx, task.RoomID)
-			task.RoomName, task.RoomLocation = room.GetName(), room.GetLocation()
 			if err != nil {
 				return err
 			}
+			for _, f := range schema.Fields {
+				if f.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM && len(f.RoomTypeCodes) > 0 && !slices.Contains(f.RoomTypeCodes, room.GetTypeCode()) {
+					return ErrTaskRoomNotAllowed
+				}
+			}
+			task.RoomName, task.RoomLocation = room.GetName(), room.GetLocation()
 		}
 
 		task.Title, err = resolveTitle(&schema, service, task)

@@ -26,7 +26,7 @@ func (c *ServiceSettingsController) ListAvailableRooms(ctx context.Context, req 
 	response := &api.ListAvailableRoomsResponse{NextAfterId: page.NextAfterId}
 	for _, record := range page.Rooms {
 		if room := record.GetRoom(); room != nil && !record.GetArchived() {
-			response.Rooms = append(response.Rooms, &api.ServiceRoom{Id: room.Id, Name: room.Name, Location: room.GetLocation(), Bookable: room.GetProfile().GetBookable()})
+			response.Rooms = append(response.Rooms, &api.ServiceRoom{Id: room.Id, Name: room.Name, Location: room.GetLocation(), TypeCode: room.GetTypeCode(), Bookable: room.GetProfile().GetBookable()})
 		}
 	}
 	return connect.NewResponse(response), nil

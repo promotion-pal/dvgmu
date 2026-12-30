@@ -24,6 +24,7 @@ enum FormFieldWidth {
 }
 
 message FormField {
+  repeated string room_type_codes = 12;
   FormFieldWidth width = 11;
   string code = 1;
   // For a same-day end time, require a strictly earlier start time.

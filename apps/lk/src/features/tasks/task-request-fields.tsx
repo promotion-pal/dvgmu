@@ -41,7 +41,7 @@ export function TaskRequestField({
   );
 
   if (type === FormFieldType.ROOM) {
-    return <TaskRoomField bookableOnly={bookableOnly} name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
+    return <TaskRoomField roomTypeCodes={field.roomTypeCodes} bookableOnly={bookableOnly} name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
       required={!!required || roomPolicy?.mode === ServiceRoomMode.SELECTED || roomPolicy?.mode === ServiceRoomMode.ANY}
       onChange={onRoomChange} error={error} />;
   }

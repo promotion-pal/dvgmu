@@ -1,3 +1,6 @@
+import { roomClient } from "@/widgets/facilities/facilities.api";
+import { useTaskRequest } from "@/features/tasks/use-task-request";
+import type { CallOptions } from "@connectrpc/connect";
 import { attachmentFormats, attachmentFormatLabel, maxTaskAttachmentBytes } from "@/features/tasks/task-attachments";
 import { newCode } from "./service-code";
 import { ServiceRoomMode, type GetServiceRoomsResponse } from "@fesmu/contract/tasks/service/service_settings_service_pb";
@@ -126,7 +129,7 @@ function FieldEditor({
       };
     }
     const name = type === FormFieldType.ROOM && !field.name.trim() ? "Помещение" : field.name;
-    onChange({ ...field, name, type, afterTimeField: "", settings: nextSettings });
+    onChange({ ...field, name, type, roomTypeCodes: [], afterTimeField: "", settings: nextSettings });
   }
 
   return (
@@ -164,6 +167,8 @@ function FieldEditor({
           {roomPolicy?.mode === ServiceRoomMode.SELECTED && " Доступны только помещения из списка услуги."}
         </p>
       )}
+      {isRoom && <RoomTypeFilter selected={field.roomTypeCodes ?? []}
+        onChange={roomTypeCodes => onChange({ ...field, roomTypeCodes })} />}
       {field.type === FormFieldType.TIME && (
         <label className={labelClass}>Начало интервала
           <select className={selectClass} value={field.afterTimeField}
@@ -368,5 +373,34 @@ function ChoiceEditor({
         Добавить вариант
       </Button>
     </div>
+  );
+}
+
+const fetchRoomTypes = (_: string, { signal }: CallOptions) => roomClient.roomTypeFetch({}, { signal });
+
+function RoomTypeFilter({ selected, onChange }: { selected: string[]; onChange: (codes: string[]) => void }) {
+  const { state, retry } = useTaskRequest(fetchRoomTypes, "");
+  const types = new Map(state.status === "ready" ? state.data.types.map(t => [t.code, t.name]) : []);
+  for (const code of selected) if (!types.has(code)) types.set(code, code);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer py-2 font-medium">
+        Типы помещений · {selected.length ? selected.map(code => types.get(code)).join(", ") : "Все типы"}
+      </summary>
+      {state.status === "loading" && <p role="status">Загружаем типы…</p>}
+      {(state.status === "error" || state.status === "missing") && (
+        <button type="button" className="underline" onClick={retry}>Не удалось загрузить типы. Повторить</button>
+      )}
+      <div className="grid @min-[45rem]/page:grid-cols-2">
+        {Array.from(types, ([code, name]) => (
+          <TaskToggleRow key={code}>
+            <input type="checkbox" checked={selected.includes(code)}
+              onChange={e => onChange(e.target.checked ? [...selected, code] : selected.filter(c => c !== code))} />
+            {name}
+          </TaskToggleRow>
+        ))}
+      </div>
+      <p className="text-muted-foreground">Если ничего не выбрано, доступны все типы помещений.</p>
+    </details>
   );
 }

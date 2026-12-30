@@ -376,7 +376,9 @@ func TestRoomTypes(t *testing.T) {
 	want := []string{
 		"classroom=Аудитория",
 		"common_area=Общая зона",
+		"conference=Конференц-зал",
 		"laboratory=Лаборатория",
+		"lecture=Лекционный зал",
 		"office=Кабинет",
 		"restroom=Санузел",
 		"technical=Техническое помещение",

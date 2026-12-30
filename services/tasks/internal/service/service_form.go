@@ -123,6 +123,11 @@ func validateFormFields(fields []*entity.FormField) error {
 			return fmt.Errorf("duplicate field code %q", field.Code)
 		}
 		codes[field.Code] = struct{}{}
+		for _, code := range field.RoomTypeCodes {
+			if field.Type != entity.FormFieldType_FORM_FIELD_TYPE_ROOM || strings.TrimSpace(code) == "" {
+				return errors.New("invalid room type filter")
+			}
+		}
 		if field.Type == entity.FormFieldType_FORM_FIELD_TYPE_ROOM {
 			if hasRoom {
 				return errors.New("only one room field is allowed")
