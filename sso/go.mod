@@ -1,4 +1,4 @@
-module dvgmu/auth-yandex-saml
+module dvgmu/sso
 
 go 1.26.4
 

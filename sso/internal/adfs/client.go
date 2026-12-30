@@ -21,7 +21,7 @@ import (
 	crewjamsaml "github.com/crewjam/saml"
 	dsig "github.com/russellhaering/goxmldsig"
 
-	"dvgmu/auth-yandex-saml/internal/config"
+	"dvgmu/sso/internal/config"
 )
 
 var ErrInvalidCredentials = errors.New("invalid credentials")

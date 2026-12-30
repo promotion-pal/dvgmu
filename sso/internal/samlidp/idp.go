@@ -21,8 +21,8 @@ import (
 	"github.com/crewjam/saml/logger"
 	dsig "github.com/russellhaering/goxmldsig"
 
-	"dvgmu/auth-yandex-saml/internal/adfs"
-	"dvgmu/auth-yandex-saml/internal/config"
+	"dvgmu/sso/internal/adfs"
+	"dvgmu/sso/internal/config"
 )
 
 const (

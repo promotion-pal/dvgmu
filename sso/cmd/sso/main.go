@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"dvgmu/auth-yandex-saml/internal/adfs"
-	"dvgmu/auth-yandex-saml/internal/config"
-	"dvgmu/auth-yandex-saml/internal/samlidp"
+	"dvgmu/sso/internal/adfs"
+	"dvgmu/sso/internal/config"
+	"dvgmu/sso/internal/samlidp"
 )
 
 func main() {

@@ -43,7 +43,8 @@ openssl req -x509 -newkey rsa:3072 -nodes \
 Из этой папки:
 
 ```bash
-go run ./cmd/auth
+make init # один раз; затем заполнить .env и положить сертификаты по указанным путям
+make run
 ```
 
 Проверка готовности: `GET /healthz`. Метаданные IdP: `GET /saml/idp/metadata`. Single Sign-On endpoint для Яндекса: `/saml/idp/sso`.
