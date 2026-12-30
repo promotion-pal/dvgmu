@@ -2,7 +2,7 @@
 
 Это отдельный сервис-поставщик идентификации (SAML IdP). Он принимает SAML `AuthnRequest` от Яндекса, проверяет введённые пользователем логин и пароль через AD FS WS-Trust, читает email и имя из подписанного ответа AD FS и формирует собственный подписанный SAML `Response` для ACS Яндекса.
 
-Поток не обращается к MDM, LDAP, базам пользователей, основному Auth или другим сервисам. Если AD FS не возвращает email, вход завершается сообщением об ошибке: сервис не пытается искать или достраивать пользователя. TLS-сертификат HTTPS endpoint AD FS проверяется всегда. Если задан `AUTH_IDP_ADFS_SIGNING_CERT_FILE`, также проверяется XML-подпись его ассерции; если файл не задан, сервис продолжает работу с предупреждением в логе. Срок действия и Audience ассерции проверяются в обоих режимах. Для ответа Яндексу используется отдельная пара сертификат/приватный ключ IdP.
+Поток не обращается к MDM, базам пользователей, основному Auth или другим сервисам. При `AUTH_IDP_NAME_ID_SOURCE=upn` он выполняет read-only поиск `userPrincipalName` в AD через LDAP, чтобы NameID совпадал с логином, который синхронизация уже создала в Яндекс 360. При `email` для NameID используется email из AD FS. TLS-сертификат HTTPS endpoint AD FS проверяется всегда, если явно не включён совместимый insecure-флаг. Если задан `AUTH_IDP_ADFS_SIGNING_CERT_FILE`, также проверяется XML-подпись его ассерции; если файл не задан, сервис продолжает работу с предупреждением в логе. Срок действия и Audience ассерции проверяются в обоих режимах. Для ответа Яндексу используется отдельная пара сертификат/приватный ключ IdP.
 
 ## Настройка
 
@@ -22,6 +22,9 @@
 | `AUTH_IDP_ADFS_RELYING_PARTY_ID` | Relying Party Identifier, заведённый в AD FS для этого сервиса |
 | `AUTH_IDP_ADFS_SIGNING_CERT_FILE` | Необязательный PEM Token-signing certificate AD FS; если не задан, XML-подпись его ассерции не проверяется |
 | `AUTH_IDP_ADFS_UPN_SUFFIX` | Необязательный суффикс UPN, который добавляется к короткому логину, например `dvgmu.local` |
+| `AUTH_IDP_NAME_ID_SOURCE` | `email` или `upn`; для старой конфигурации с синхронизацией по UPN задайте `upn` |
+| `AUTH_IDP_NAME_ID_FORMAT` | Формат NameID, для прежней конфигурации: `urn:oasis:names:tc:SAML:2.0:nameid-format:persistent` |
+| `AUTH_IDP_LDAP_*` | Параметры read-only LDAP-поиска UPN, обязательны только при `AUTH_IDP_NAME_ID_SOURCE=upn` |
 | `AUTH_IDP_LISTEN` | Адрес прослушивания, по умолчанию `:4000` |
 | `AUTH_IDP_ADFS_CA_CERT_FILE` | Необязательный PEM root/issuing CA для HTTPS AD FS, если его сертификат внутренний |
 | `AUTH_IDP_ADFS_INSECURE_SKIP_VERIFY` | Совместимый fallback: отключает проверку HTTPS-сертификата AD FS; старое `AUTH_ADFS_INSECURE_SKIP_VERIFY` тоже читается |

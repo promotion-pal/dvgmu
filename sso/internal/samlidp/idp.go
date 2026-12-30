@@ -24,6 +24,7 @@ import (
 
 	"dvgmu/sso/internal/adfs"
 	"dvgmu/sso/internal/config"
+	"dvgmu/sso/internal/directory"
 )
 
 const (
@@ -40,7 +41,10 @@ type authenticator interface {
 
 type IdP struct{ provider *crewjamsaml.IdentityProvider }
 
-func New(cfg config.SAML, auth authenticator) (*IdP, error) {
+func New(cfg config.SAML, auth authenticator, upnResolver directory.UPNResolver) (*IdP, error) {
+	if cfg.NameIDFormat == "" {
+		cfg.NameIDFormat = "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+	}
 	if crewjamsaml.MaxIssueDelay < 10*time.Minute {
 		crewjamsaml.MaxIssueDelay = 10 * time.Minute
 	}
@@ -62,7 +66,7 @@ func New(cfg config.SAML, auth authenticator) (*IdP, error) {
 	provider := &crewjamsaml.IdentityProvider{
 		Key: key, Certificate: cert, Logger: logger.DefaultLogger,
 		MetadataURL: *entity, SSOURL: sso, ServiceProviderProvider: sp,
-		SessionProvider: &sessionProvider{cfg: cfg, auth: auth, action: sso.String()},
+		SessionProvider: &sessionProvider{cfg: cfg, auth: auth, upnResolver: upnResolver, action: sso.String()},
 		SignatureMethod: dsig.RSASHA256SignatureMethod,
 	}
 	return &IdP{provider: provider}, nil
@@ -72,9 +76,10 @@ func (i *IdP) ServeMetadata(w http.ResponseWriter, r *http.Request) { i.provider
 func (i *IdP) ServeSSO(w http.ResponseWriter, r *http.Request)      { i.provider.ServeSSO(w, r) }
 
 type sessionProvider struct {
-	cfg    config.SAML
-	auth   authenticator
-	action string
+	cfg         config.SAML
+	auth        authenticator
+	upnResolver directory.UPNResolver
+	action      string
 }
 type formData struct{ Action, Error, SAMLRequest, RelayState string }
 
@@ -96,10 +101,21 @@ func (s *sessionProvider) GetSession(w http.ResponseWriter, r *http.Request, req
 			s.render(w, req, "В AD не настроен email, необходимый для входа в Яндекс 360. Обратитесь к администратору.", http.StatusUnauthorized)
 			return nil
 		}
+		nameID := attrs.email
+		nameIDFormat := s.cfg.NameIDFormat
+		if s.cfg.NameIDSource == "upn" {
+			upn, err := s.upnResolver.UPNByLogin(r.Context(), login)
+			if err != nil {
+				log.Printf("SAML login: cannot resolve account UPN in directory: %v", err)
+				s.render(w, req, "Не удалось определить доменную учётную запись в каталоге. Обратитесь к администратору.", http.StatusUnauthorized)
+				return nil
+			}
+			nameID = upn
+		}
 		now := crewjamsaml.TimeNow()
 		return &crewjamsaml.Session{
 			ID: randomID(), CreateTime: now, ExpireTime: now.Add(5 * time.Minute), Index: randomID(),
-			NameID: attrs.email, NameIDFormat: "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
+			NameID: nameID, NameIDFormat: nameIDFormat,
 			CustomAttributes: []crewjamsaml.Attribute{
 				attribute("User.EmailAddress", attrs.email),
 				attribute("User.Firstname", attrs.given),

@@ -8,6 +8,7 @@ import (
 
 	"dvgmu/sso/internal/adfs"
 	"dvgmu/sso/internal/config"
+	"dvgmu/sso/internal/directory"
 	"dvgmu/sso/internal/samlidp"
 )
 
@@ -26,7 +27,11 @@ func main() {
 	if adfsClient.SkipsTLSVerification() {
 		log.Print("WARNING: AD FS TLS certificate verification is disabled; prefer AUTH_IDP_ADFS_CA_CERT_FILE")
 	}
-	idp, err := samlidp.New(cfg.SAML, adfsClient)
+	var upnResolver directory.UPNResolver
+	if cfg.SAML.NameIDSource == "upn" {
+		upnResolver = directory.NewLDAP(cfg.Directory)
+	}
+	idp, err := samlidp.New(cfg.SAML, adfsClient, upnResolver)
 	if err != nil {
 		log.Fatal(err)
 	}

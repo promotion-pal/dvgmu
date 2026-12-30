@@ -16,18 +16,32 @@ type Config struct {
 	ListenAddress string
 	SAML          SAML
 	ADFS          ADFS
+	Directory     Directory
 }
 
 type SAML struct {
-	PublicURL   string
-	EntityID    string
-	SPEntityID  string
-	ACSURL      string
-	CertPEM     string
-	KeyPEM      string
-	EmailClaims []string
-	GivenClaims []string
-	SurClaims   []string
+	PublicURL    string
+	EntityID     string
+	SPEntityID   string
+	ACSURL       string
+	CertPEM      string
+	KeyPEM       string
+	NameIDSource string
+	NameIDFormat string
+	EmailClaims  []string
+	GivenClaims  []string
+	SurClaims    []string
+}
+
+type Directory struct {
+	URL                string
+	BindDN             string
+	BindPassword       string
+	BaseDN             string
+	UserFilter         string
+	StartTLS           bool
+	InsecureSkipVerify bool
+	Timeout            time.Duration
 }
 
 type ADFS struct {
@@ -48,6 +62,8 @@ func Load() (Config, error) {
 	c.SAML.EntityID = env("AUTH_IDP_ENTITY_ID", c.SAML.PublicURL+"/saml/idp/metadata")
 	c.SAML.SPEntityID = strings.TrimSpace(os.Getenv("AUTH_IDP_SP_ENTITY_ID"))
 	c.SAML.ACSURL = strings.TrimSpace(os.Getenv("AUTH_IDP_SP_ACS_URL"))
+	c.SAML.NameIDSource = strings.ToLower(envFirst("AUTH_IDP_NAME_ID_SOURCE", "AUTH_SAML_IDP_NAMEID", "email"))
+	c.SAML.NameIDFormat = envFirst("AUTH_IDP_NAME_ID_FORMAT", "AUTH_SAML_IDP_NAME_ID_FORMAT", "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress")
 	c.SAML.EmailClaims = splitClaims(env("AUTH_IDP_EMAIL_CLAIMS", "User.EmailAddress,http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress,email"))
 	c.SAML.GivenClaims = splitClaims(env("AUTH_IDP_GIVEN_NAME_CLAIMS", "User.Firstname,http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname,givenname"))
 	c.SAML.SurClaims = splitClaims(env("AUTH_IDP_SURNAME_CLAIMS", "User.Surname,http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname,surname"))
@@ -55,6 +71,20 @@ func Load() (Config, error) {
 	c.ADFS.WSTrustURL = strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_WSTRUST_URL"))
 	c.ADFS.RelyingPartyID = strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_RELYING_PARTY_ID"))
 	c.ADFS.UPNSuffix = strings.Trim(strings.TrimSpace(os.Getenv("AUTH_IDP_ADFS_UPN_SUFFIX")), "@")
+	c.Directory.URL = strings.TrimSpace(envFirst("AUTH_IDP_LDAP_URL", "AUTH_LDAP_URL", ""))
+	c.Directory.BindDN = strings.TrimSpace(envFirst("AUTH_IDP_LDAP_BIND_DN", "AUTH_LDAP_BIND_DN", ""))
+	c.Directory.BindPassword = envFirst("AUTH_IDP_LDAP_BIND_PASSWORD", "AUTH_LDAP_BIND_PASSWORD", "")
+	c.Directory.BaseDN = strings.TrimSpace(envFirst("AUTH_IDP_LDAP_BASE_DN", "AUTH_LDAP_BASE_DN", ""))
+	c.Directory.UserFilter = envFirst("AUTH_IDP_LDAP_USER_FILTER", "AUTH_LDAP_USER_FILTER", "(sAMAccountName=%s)")
+	c.Directory.StartTLS, err = boolEnvCompat("AUTH_IDP_LDAP_START_TLS", "AUTH_LDAP_START_TLS", false)
+	if err != nil {
+		return c, err
+	}
+	c.Directory.InsecureSkipVerify, err = boolEnvCompat("AUTH_IDP_LDAP_INSECURE_SKIP_VERIFY", "AUTH_LDAP_INSECURE_SKIP_VERIFY", false)
+	if err != nil {
+		return c, err
+	}
+	c.Directory.Timeout = 10 * time.Second
 	if c.ADFS.CACertPEM, err = readConfiguredOptionalFile("AUTH_IDP_ADFS_CA_CERT_FILE"); err != nil {
 		return c, err
 	}
@@ -121,6 +151,14 @@ func (c Config) validate() error {
 	if strings.TrimSpace(c.SAML.CertPEM) == "" || strings.TrimSpace(c.SAML.KeyPEM) == "" {
 		return errors.New("SAML IdP signing certificate and private key are required")
 	}
+	if c.SAML.NameIDSource != "email" && c.SAML.NameIDSource != "upn" {
+		return errors.New("AUTH_IDP_NAME_ID_SOURCE must be email or upn")
+	}
+	if c.SAML.NameIDSource == "upn" {
+		if c.Directory.URL == "" || c.Directory.BindDN == "" || c.Directory.BindPassword == "" || c.Directory.BaseDN == "" {
+			return errors.New("UPN NameID requires AUTH_IDP_LDAP_URL, AUTH_IDP_LDAP_BIND_DN, AUTH_IDP_LDAP_BIND_PASSWORD, and AUTH_IDP_LDAP_BASE_DN")
+		}
+	}
 	if len(c.SAML.EmailClaims) == 0 {
 		return errors.New("AUTH_IDP_EMAIL_CLAIMS must contain at least one claim name")
 	}
@@ -133,6 +171,31 @@ func (c Config) validate() error {
 		}
 	}
 	return nil
+}
+
+func boolEnvCompat(name, legacyName string, fallback bool) (bool, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		raw = strings.TrimSpace(os.Getenv(legacyName))
+	}
+	if raw == "" {
+		return fallback, nil
+	}
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("%s must be true or false", name)
+	}
+	return value, nil
+}
+
+func envFirst(name, legacyName, fallback string) string {
+	if value := strings.TrimSpace(os.Getenv(name)); value != "" {
+		return value
+	}
+	if value := strings.TrimSpace(os.Getenv(legacyName)); value != "" {
+		return value
+	}
+	return fallback
 }
 
 func readRequiredFile(envName string) (string, error) {
