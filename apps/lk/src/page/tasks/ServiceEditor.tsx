@@ -1,3 +1,4 @@
+import { bookingFields, bookingHint, bookingProblem, usesBooking } from "./booking-mapping";
 import { useUserProvider } from "@/widgets/session";
 import { newCode } from "./service-code";
 import { readServiceDraft, serviceDraftKey, steps, useSaveServiceDraft } from "./service-draft";
@@ -335,6 +336,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
   );
   const [previewRoom, setPreviewRoom] = useState<{ code: string; name?: string }>();
   const restriction = journalRestriction({ applicantRole: info.applicantRole, confidential, descriptionRequired }, stages, fields.length);
+  const booking = (edit ? configuration?.form?.booking : stages && usesBooking(workflow)) ? bookingFields(fields) : undefined;
   const preview = {
     delivery: registration,
     name,
@@ -342,6 +344,7 @@ function EditorForm({ data, edit, reload, draftKey }: {
     confidential,
     basic,
     fields,
+    booking,
     descriptionRequired,
     roomPolicy: edit ? configuration?.roomPolicy : undefined,
   };
@@ -373,6 +376,11 @@ function EditorForm({ data, edit, reload, draftKey }: {
     !afterCreation &&
     (edit ? info.active : !incomplete && (activationChoice ?? (info.active && !warnings.length)));
   function problem() {
+    if (current === "form" && edit && configuration?.form?.booking && !booking) return bookingHint;
+    if (stages && (current === "routes" || current === "check")) {
+      const problem = bookingProblem(fields, workflow);
+      if (problem) return problem;
+    }
     if ((current === "result" || current === "check") && wantsPDF && registration) {
       if (!pdfTemplate?.publishedVersionId) return "Для журнала справок выберите опубликованный шаблон.";
       if (restriction) return restriction;

@@ -82,7 +82,11 @@ func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) e
 			}
 		}
 	}
-	if len(branches) == 0 {
+	booking, err := bookingRoute(workflow.Stages)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrServiceWorkflowFormReference, err)
+	}
+	if len(branches) == 0 && !booking {
 		return nil
 	}
 	form, err := readServiceForm(tx, workflow.ServiceID)
@@ -92,6 +96,9 @@ func checkWorkflowFormReferences(tx *gorm.DB, workflow models.ServiceWorkflow) e
 	var schema entity.ServiceFormSchema
 	if err := protojson.Unmarshal([]byte(form.Schema), &schema); err != nil {
 		return fmt.Errorf("decode stored form schema: %w", err)
+	}
+	if err := ResolveBooking(&schema, booking); err != nil {
+		return fmt.Errorf("%w: %v", ErrServiceWorkflowFormReference, err)
 	}
 	choices := make(map[string]map[string]bool)
 	for _, field := range schema.Fields {

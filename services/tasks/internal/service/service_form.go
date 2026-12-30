@@ -42,6 +42,9 @@ func (s *ServiceFormService) Get(ctx context.Context, serviceID int64) (*entity.
 	if err := protojson.Unmarshal([]byte(form.Schema), &schema); err != nil {
 		return nil, 0, fmt.Errorf("decode stored form schema: %w", err)
 	}
+	if err := storage.ResolveBooking(&schema, form.HasBooking); err != nil {
+		return nil, 0, err
+	}
 	return &schema, form.Version, nil
 }
 
@@ -81,6 +84,7 @@ func checkPublishedPDF(schema *entity.ServiceFormSchema) storage.FormPDFCheck {
 
 func normalizeServiceForm(input *entity.ServiceFormSchema) (*entity.ServiceFormSchema, string, error) {
 	schema := proto.CloneOf(input)
+	schema.Booking = nil // Derived from workflow actions on read.
 	if err := validateFormFields(schema.Fields); err != nil {
 		return nil, "", fmt.Errorf("%w: %v", ErrInvalidServiceForm, err)
 	}

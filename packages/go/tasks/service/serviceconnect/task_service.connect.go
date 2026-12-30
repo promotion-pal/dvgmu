@@ -33,6 +33,9 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// TaskServiceGetRoomCalendarProcedure is the fully-qualified name of the TaskService's
+	// GetRoomCalendar RPC.
+	TaskServiceGetRoomCalendarProcedure = "/tasks.service.TaskService/GetRoomCalendar"
 	// TaskServicePrepareTaskDocumentProcedure is the fully-qualified name of the TaskService's
 	// PrepareTaskDocument RPC.
 	TaskServicePrepareTaskDocumentProcedure = "/tasks.service.TaskService/PrepareTaskDocument"
@@ -152,6 +155,7 @@ const (
 
 // TaskServiceClient is a client for the tasks.service.TaskService service.
 type TaskServiceClient interface {
+	GetRoomCalendar(context.Context, *connect.Request[service.GetRoomCalendarRequest]) (*connect.Response[service.GetRoomCalendarResponse], error)
 	PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error)
 	ListTaskWorkspace(context.Context, *connect.Request[service.ListTaskWorkspaceRequest]) (*connect.Response[service.ListTaskWorkspaceResponse], error)
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
@@ -208,6 +212,12 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
 	return &taskServiceClient{
+		getRoomCalendar: connect.NewClient[service.GetRoomCalendarRequest, service.GetRoomCalendarResponse](
+			httpClient,
+			baseURL+TaskServiceGetRoomCalendarProcedure,
+			connect.WithSchema(taskServiceMethods.ByName("GetRoomCalendar")),
+			connect.WithClientOptions(opts...),
+		),
 		prepareTaskDocument: connect.NewClient[service.PrepareTaskDocumentRequest, service.PrepareTaskDocumentResponse](
 			httpClient,
 			baseURL+TaskServicePrepareTaskDocumentProcedure,
@@ -453,6 +463,7 @@ func NewTaskServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // taskServiceClient implements TaskServiceClient.
 type taskServiceClient struct {
+	getRoomCalendar           *connect.Client[service.GetRoomCalendarRequest, service.GetRoomCalendarResponse]
 	prepareTaskDocument       *connect.Client[service.PrepareTaskDocumentRequest, service.PrepareTaskDocumentResponse]
 	listTaskWorkspace         *connect.Client[service.ListTaskWorkspaceRequest, service.ListTaskWorkspaceResponse]
 	getMyTaskAccess           *connect.Client[service.GetMyTaskAccessRequest, service.GetMyTaskAccessResponse]
@@ -493,6 +504,11 @@ type taskServiceClient struct {
 	getTaskReports            *connect.Client[service.GetTaskReportsRequest, service.GetTaskReportsResponse]
 	submitTaskReport          *connect.Client[service.SubmitTaskReportRequest, service.SubmitTaskReportResponse]
 	downloadTaskReportFile    *connect.Client[service.DownloadTaskReportFileRequest, service.DownloadTaskReportFileResponse]
+}
+
+// GetRoomCalendar calls tasks.service.TaskService.GetRoomCalendar.
+func (c *taskServiceClient) GetRoomCalendar(ctx context.Context, req *connect.Request[service.GetRoomCalendarRequest]) (*connect.Response[service.GetRoomCalendarResponse], error) {
+	return c.getRoomCalendar.CallUnary(ctx, req)
 }
 
 // PrepareTaskDocument calls tasks.service.TaskService.PrepareTaskDocument.
@@ -697,6 +713,7 @@ func (c *taskServiceClient) DownloadTaskReportFile(ctx context.Context, req *con
 
 // TaskServiceHandler is an implementation of the tasks.service.TaskService service.
 type TaskServiceHandler interface {
+	GetRoomCalendar(context.Context, *connect.Request[service.GetRoomCalendarRequest]) (*connect.Response[service.GetRoomCalendarResponse], error)
 	PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error)
 	ListTaskWorkspace(context.Context, *connect.Request[service.ListTaskWorkspaceRequest]) (*connect.Response[service.ListTaskWorkspaceResponse], error)
 	GetMyTaskAccess(context.Context, *connect.Request[service.GetMyTaskAccessRequest]) (*connect.Response[service.GetMyTaskAccessResponse], error)
@@ -749,6 +766,12 @@ type TaskServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	taskServiceMethods := service.File_tasks_service_task_service_proto.Services().ByName("TaskService").Methods()
+	taskServiceGetRoomCalendarHandler := connect.NewUnaryHandler(
+		TaskServiceGetRoomCalendarProcedure,
+		svc.GetRoomCalendar,
+		connect.WithSchema(taskServiceMethods.ByName("GetRoomCalendar")),
+		connect.WithHandlerOptions(opts...),
+	)
 	taskServicePrepareTaskDocumentHandler := connect.NewUnaryHandler(
 		TaskServicePrepareTaskDocumentProcedure,
 		svc.PrepareTaskDocument,
@@ -991,6 +1014,8 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/tasks.service.TaskService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case TaskServiceGetRoomCalendarProcedure:
+			taskServiceGetRoomCalendarHandler.ServeHTTP(w, r)
 		case TaskServicePrepareTaskDocumentProcedure:
 			taskServicePrepareTaskDocumentHandler.ServeHTTP(w, r)
 		case TaskServiceListTaskWorkspaceProcedure:
@@ -1079,6 +1104,10 @@ func NewTaskServiceHandler(svc TaskServiceHandler, opts ...connect.HandlerOption
 
 // UnimplementedTaskServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedTaskServiceHandler struct{}
+
+func (UnimplementedTaskServiceHandler) GetRoomCalendar(context.Context, *connect.Request[service.GetRoomCalendarRequest]) (*connect.Response[service.GetRoomCalendarResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.GetRoomCalendar is not implemented"))
+}
 
 func (UnimplementedTaskServiceHandler) PrepareTaskDocument(context.Context, *connect.Request[service.PrepareTaskDocumentRequest]) (*connect.Response[service.PrepareTaskDocumentResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tasks.service.TaskService.PrepareTaskDocument is not implemented"))

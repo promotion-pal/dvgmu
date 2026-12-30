@@ -29,6 +29,14 @@ func (s *TaskStorage) DisputeResult(ctx context.Context, author, uuid string, ve
 			task.DisputeReturnStatusID == nil || !now.Before(*task.DisputeDueAt) {
 			return ErrResultDisputeUnavailable
 		}
+		// A rejected reservation may have already been taken by someone else.
+		var released bool
+		if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM task_room_bookings WHERE task_id=? AND NOT confirmed)", task.ID).Scan(&released).Error; err != nil {
+			return err
+		}
+		if released {
+			return ErrResultDisputeUnavailable
+		}
 		if err := lockDisputeReturnStatus(tx, *task.ServiceID, *task.DisputeReturnStatusID); err != nil {
 			return err
 		}

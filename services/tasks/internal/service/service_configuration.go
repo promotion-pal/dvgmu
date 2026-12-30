@@ -24,6 +24,9 @@ func (s *CatalogService) GetConfiguration(ctx context.Context, id int64) (storag
 	if err := protojson.Unmarshal([]byte(config.Form.Schema), &schema); err != nil {
 		return config, nil, fmt.Errorf("decode stored form schema: %w", err)
 	}
+	if err := storage.ResolveBooking(&schema, config.Form.HasBooking); err != nil {
+		return config, nil, err
+	}
 	return config, &schema, nil
 }
 

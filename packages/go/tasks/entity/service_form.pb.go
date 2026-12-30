@@ -616,8 +616,85 @@ func (x *FormAttachmentSettings) GetMaxFileSizeBytes() int64 {
 	return 0
 }
 
+type BookingSettings struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Room          string                 `protobuf:"bytes,1,opt,name=room,proto3" json:"room,omitempty"`
+	Date          string                 `protobuf:"bytes,2,opt,name=date,proto3" json:"date,omitempty"`
+	Start         string                 `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
+	End           string                 `protobuf:"bytes,4,opt,name=end,proto3" json:"end,omitempty"`
+	Equipment     string                 `protobuf:"bytes,5,opt,name=equipment,proto3" json:"equipment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BookingSettings) Reset() {
+	*x = BookingSettings{}
+	mi := &file_tasks_entity_service_form_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookingSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookingSettings) ProtoMessage() {}
+
+func (x *BookingSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_entity_service_form_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookingSettings.ProtoReflect.Descriptor instead.
+func (*BookingSettings) Descriptor() ([]byte, []int) {
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *BookingSettings) GetRoom() string {
+	if x != nil {
+		return x.Room
+	}
+	return ""
+}
+
+func (x *BookingSettings) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *BookingSettings) GetStart() string {
+	if x != nil {
+		return x.Start
+	}
+	return ""
+}
+
+func (x *BookingSettings) GetEnd() string {
+	if x != nil {
+		return x.End
+	}
+	return ""
+}
+
+func (x *BookingSettings) GetEquipment() string {
+	if x != nil {
+		return x.Equipment
+	}
+	return ""
+}
+
 type ServiceFormSchema struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Booking       *BookingSettings       `protobuf:"bytes,3,opt,name=booking,proto3" json:"booking,omitempty"`
 	Fields        []*FormField           `protobuf:"bytes,1,rep,name=fields,proto3" json:"fields,omitempty"`
 	Basic         *TaskBasicFields       `protobuf:"bytes,2,opt,name=basic,proto3" json:"basic,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -626,7 +703,7 @@ type ServiceFormSchema struct {
 
 func (x *ServiceFormSchema) Reset() {
 	*x = ServiceFormSchema{}
-	mi := &file_tasks_entity_service_form_proto_msgTypes[6]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -638,7 +715,7 @@ func (x *ServiceFormSchema) String() string {
 func (*ServiceFormSchema) ProtoMessage() {}
 
 func (x *ServiceFormSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_entity_service_form_proto_msgTypes[6]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -651,7 +728,14 @@ func (x *ServiceFormSchema) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceFormSchema.ProtoReflect.Descriptor instead.
 func (*ServiceFormSchema) Descriptor() ([]byte, []int) {
-	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{6}
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ServiceFormSchema) GetBooking() *BookingSettings {
+	if x != nil {
+		return x.Booking
+	}
+	return nil
 }
 
 func (x *ServiceFormSchema) GetFields() []*FormField {
@@ -679,7 +763,7 @@ type TaskTitlePart struct {
 
 func (x *TaskTitlePart) Reset() {
 	*x = TaskTitlePart{}
-	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +775,7 @@ func (x *TaskTitlePart) String() string {
 func (*TaskTitlePart) ProtoMessage() {}
 
 func (x *TaskTitlePart) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_entity_service_form_proto_msgTypes[7]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +788,7 @@ func (x *TaskTitlePart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskTitlePart.ProtoReflect.Descriptor instead.
 func (*TaskTitlePart) Descriptor() ([]byte, []int) {
-	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{7}
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *TaskTitlePart) GetText() string {
@@ -736,7 +820,7 @@ type TaskBasicFields struct {
 
 func (x *TaskBasicFields) Reset() {
 	*x = TaskBasicFields{}
-	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +832,7 @@ func (x *TaskBasicFields) String() string {
 func (*TaskBasicFields) ProtoMessage() {}
 
 func (x *TaskBasicFields) ProtoReflect() protoreflect.Message {
-	mi := &file_tasks_entity_service_form_proto_msgTypes[8]
+	mi := &file_tasks_entity_service_form_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +845,7 @@ func (x *TaskBasicFields) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TaskBasicFields.ProtoReflect.Descriptor instead.
 func (*TaskBasicFields) Descriptor() ([]byte, []int) {
-	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{8}
+	return file_tasks_entity_service_form_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *TaskBasicFields) GetTitleMode() TaskTitleMode {
@@ -853,8 +937,15 @@ const file_tasks_entity_service_form_proto_rawDesc = "" +
 	"\x16FormAttachmentSettings\x12,\n" +
 	"\x12allowed_mime_types\x18\x01 \x03(\tR\x10allowedMimeTypes\x12\x1b\n" +
 	"\tmax_files\x18\x02 \x01(\x05R\bmaxFiles\x12-\n" +
-	"\x13max_file_size_bytes\x18\x03 \x01(\x03R\x10maxFileSizeBytes\"y\n" +
-	"\x11ServiceFormSchema\x12/\n" +
+	"\x13max_file_size_bytes\x18\x03 \x01(\x03R\x10maxFileSizeBytes\"\x7f\n" +
+	"\x0fBookingSettings\x12\x12\n" +
+	"\x04room\x18\x01 \x01(\tR\x04room\x12\x12\n" +
+	"\x04date\x18\x02 \x01(\tR\x04date\x12\x14\n" +
+	"\x05start\x18\x03 \x01(\tR\x05start\x12\x10\n" +
+	"\x03end\x18\x04 \x01(\tR\x03end\x12\x1c\n" +
+	"\tequipment\x18\x05 \x01(\tR\tequipment\"\xb2\x01\n" +
+	"\x11ServiceFormSchema\x127\n" +
+	"\abooking\x18\x03 \x01(\v2\x1d.tasks.entity.BookingSettingsR\abooking\x12/\n" +
 	"\x06fields\x18\x01 \x03(\v2\x17.tasks.entity.FormFieldR\x06fields\x123\n" +
 	"\x05basic\x18\x02 \x01(\v2\x1d.tasks.entity.TaskBasicFieldsR\x05basic\"B\n" +
 	"\rTaskTitlePart\x12\x12\n" +
@@ -909,7 +1000,7 @@ func file_tasks_entity_service_form_proto_rawDescGZIP() []byte {
 }
 
 var file_tasks_entity_service_form_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_tasks_entity_service_form_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_tasks_entity_service_form_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_tasks_entity_service_form_proto_goTypes = []any{
 	(FormFieldType)(0),             // 0: tasks.entity.FormFieldType
 	(FormFieldWidth)(0),            // 1: tasks.entity.FormFieldWidth
@@ -920,9 +1011,10 @@ var file_tasks_entity_service_form_proto_goTypes = []any{
 	(*FormChoiceSettings)(nil),     // 6: tasks.entity.FormChoiceSettings
 	(*FormChoiceOption)(nil),       // 7: tasks.entity.FormChoiceOption
 	(*FormAttachmentSettings)(nil), // 8: tasks.entity.FormAttachmentSettings
-	(*ServiceFormSchema)(nil),      // 9: tasks.entity.ServiceFormSchema
-	(*TaskTitlePart)(nil),          // 10: tasks.entity.TaskTitlePart
-	(*TaskBasicFields)(nil),        // 11: tasks.entity.TaskBasicFields
+	(*BookingSettings)(nil),        // 9: tasks.entity.BookingSettings
+	(*ServiceFormSchema)(nil),      // 10: tasks.entity.ServiceFormSchema
+	(*TaskTitlePart)(nil),          // 11: tasks.entity.TaskTitlePart
+	(*TaskBasicFields)(nil),        // 12: tasks.entity.TaskBasicFields
 }
 var file_tasks_entity_service_form_proto_depIdxs = []int32{
 	1,  // 0: tasks.entity.FormField.width:type_name -> tasks.entity.FormFieldWidth
@@ -932,15 +1024,16 @@ var file_tasks_entity_service_form_proto_depIdxs = []int32{
 	6,  // 4: tasks.entity.FormField.choice:type_name -> tasks.entity.FormChoiceSettings
 	8,  // 5: tasks.entity.FormField.attachment:type_name -> tasks.entity.FormAttachmentSettings
 	7,  // 6: tasks.entity.FormChoiceSettings.options:type_name -> tasks.entity.FormChoiceOption
-	3,  // 7: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
-	11, // 8: tasks.entity.ServiceFormSchema.basic:type_name -> tasks.entity.TaskBasicFields
-	2,  // 9: tasks.entity.TaskBasicFields.title_mode:type_name -> tasks.entity.TaskTitleMode
-	10, // 10: tasks.entity.TaskBasicFields.title_parts:type_name -> tasks.entity.TaskTitlePart
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	9,  // 7: tasks.entity.ServiceFormSchema.booking:type_name -> tasks.entity.BookingSettings
+	3,  // 8: tasks.entity.ServiceFormSchema.fields:type_name -> tasks.entity.FormField
+	12, // 9: tasks.entity.ServiceFormSchema.basic:type_name -> tasks.entity.TaskBasicFields
+	2,  // 10: tasks.entity.TaskBasicFields.title_mode:type_name -> tasks.entity.TaskTitleMode
+	11, // 11: tasks.entity.TaskBasicFields.title_parts:type_name -> tasks.entity.TaskTitlePart
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_tasks_entity_service_form_proto_init() }
@@ -961,7 +1054,7 @@ func file_tasks_entity_service_form_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_entity_service_form_proto_rawDesc), len(file_tasks_entity_service_form_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

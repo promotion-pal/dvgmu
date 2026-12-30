@@ -51,6 +51,13 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 	log.Info("task database migrations applied")
 
 	taskStore := storage.NewTaskStorage(db)
+	if token := os.Getenv("ROOM_CALENDAR_TOKEN"); token != "" {
+		url := os.Getenv("TASKS_SCHEDULA_URL")
+		if url == "" || len(token) < 32 {
+			panic("room calendar requires TASKS_SCHEDULA_URL and a shared token of at least 32 bytes")
+		}
+		taskStore.ConfigureCalendar(url, token)
+	}
 	directionStore := storage.NewDirectionStorage(db)
 	directions := taskgrpc.NewDirectionController(service.NewDirectionService(directionStore), log)
 	var rooms service.RoomDirectory
@@ -116,5 +123,5 @@ func New(log *slog.Logger, cfg *config.Config) *App {
 		groups.resolve = applicant.Resolve
 	}
 	certificateToken := os.Getenv("CERTIFICATE_TASK_TOKEN")
-	return &App{db: sqlDB, groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, certificateToken, log), certificateDocument(templates, certificateToken, log), &certificateJournal{db:db, resolver:applicant, documents:templates, location:numberLocation, rooms:rooms})}
+	return &App{db: sqlDB, groups: groups, taskStore: taskStore, log: log, GRPCServer: grpcapp.New(log, sqlDB.PingContext, cfg, applicant, directions, catalog, statuses, priorities, forms, settings, routes, queues, taskHandler, queueAccessHandler, directionAccessHandler, groups, certificateIntake(db, taskService, applicant, certificateToken, log), certificateDocument(templates, certificateToken, log), &certificateJournal{db:db, resolver:applicant, documents:templates, location:numberLocation, rooms:rooms}, taskStore.MountCalendar)}
 }

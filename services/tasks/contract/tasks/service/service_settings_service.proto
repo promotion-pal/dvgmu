@@ -205,6 +205,7 @@ message ServiceRoom {
   string id = 1;
   string name = 2;
   string location = 3;
+  bool bookable = 4;
 }
 
 message ListAvailableRoomsRequest {

@@ -30,6 +30,17 @@ func NewTaskController(service *service.TaskService, applicant *access.Applicant
 	return &TaskController{service: service, applicant: applicant, log: log}
 }
 
+func (c *TaskController) GetRoomCalendar(ctx context.Context, req *connect.Request[api.GetRoomCalendarRequest]) (*connect.Response[api.GetRoomCalendarResponse], error) {
+	if _, err := c.applicant.Resolve(ctx, req.Header()); err != nil {
+		return nil, err
+	}
+	out, err := c.service.RoomCalendar(ctx, req.Msg.RoomId, req.Msg.Date)
+	if err != nil {
+		return nil, c.rpcError(err, "room calendar unavailable")
+	}
+	return connect.NewResponse(out), nil
+}
+
 func (c *TaskController) CreateTask(ctx context.Context, req *connect.Request[api.CreateTaskRequest]) (*connect.Response[api.CreateTaskResponse], error) {
 	applicant, err := c.applicant.Resolve(ctx, req.Header())
 	if err != nil {
@@ -208,6 +219,8 @@ func (c *TaskController) taskReadError(err error, failureMessage string) error {
 func (c *TaskController) rpcError(err error, failureMessage string) error {
 	switch {
 	case errors.Is(err, service.ErrTaskPDF):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, storage.ErrBookingTaken), errors.Is(err, storage.ErrBookingConfig), errors.Is(err, storage.ErrBookingInvalid), errors.Is(err, storage.ErrBookingSchedule):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, service.ErrInvalidTask), errors.Is(err, storage.ErrTaskWorkflowComment):
 		return connect.NewError(connect.CodeInvalidArgument, err)

@@ -15,19 +15,25 @@ export function TaskRequestField({
   defaultValue,
   roomPolicy,
   initialRoom,
-  onRoomChange,
+  bookingRequired, onRoomChange, bookableOnly, onDateChange, equipment, waitingForRoom,
 }: {
   roomPolicy?: GetServiceRoomsResponse;
   initialRoom?: { id: string; name: string };
-  onRoomChange?: (name?: string) => void;
+  bookingRequired?: boolean;
+  bookableOnly?: boolean;
+  onDateChange?: (date: string) => void;
+  equipment?: string[];
+  waitingForRoom?: boolean;
+  onRoomChange?: (name?: string, id?: string) => void;
   field: FormField;
   name: string;
   error?: string;
   defaultValue?: JsonValue;
 }) {
-  const { type, required, settings } = field;
+  const { type, settings } = field;
+  const required = bookingRequired || field.required;
   const label = field.name + (required ? " *" : "");
-  const options = settings.case === "choice" ? settings.value.options : [];
+  const options = settings.case === "choice" ? settings.value.options.filter(o => !equipment || equipment.includes(o.name)) : [];
   const id = useId();
   const errorId = error ? `${id}-error` : undefined;
   const errorMessage = error && (
@@ -35,7 +41,7 @@ export function TaskRequestField({
   );
 
   if (type === FormFieldType.ROOM) {
-    return <TaskRoomField name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
+    return <TaskRoomField bookableOnly={bookableOnly} name={name} label={field.name} initial={initialRoom} policy={roomPolicy}
       required={!!required || roomPolicy?.mode === ServiceRoomMode.SELECTED || roomPolicy?.mode === ServiceRoomMode.ANY}
       onChange={onRoomChange} error={error} />;
   }
@@ -44,6 +50,7 @@ export function TaskRequestField({
     return (
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-medium">{label}</legend>
+        {equipment && !options.length && <span className="text-sm text-muted-foreground">{waitingForRoom ? "Сначала выберите помещение и дату." : "В этом помещении нет оборудования из списка."}</span>}
         {options.map((option, index) => (
           <TaskToggleRow key={option.code}>
             <input
@@ -125,7 +132,7 @@ export function TaskRequestField({
         control = <Input {...controlProps} type="time" step={60} />;
         break;
       case FormFieldType.DATE:
-        control = <Input {...controlProps} type="date" />;
+        control = <Input {...controlProps} type="date" onChange={e => onDateChange?.(e.target.value)} />;
         break;
       default:
         return <p className="text-sm text-muted-foreground">Поле «{label}» недоступно.</p>;

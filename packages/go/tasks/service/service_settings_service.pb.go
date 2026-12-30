@@ -1797,6 +1797,7 @@ type ServiceRoom struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Location      string                 `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
+	Bookable      bool                   `protobuf:"varint,4,opt,name=bookable,proto3" json:"bookable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1850,6 +1851,13 @@ func (x *ServiceRoom) GetLocation() string {
 		return x.Location
 	}
 	return ""
+}
+
+func (x *ServiceRoom) GetBookable() bool {
+	if x != nil {
+		return x.Bookable
+	}
+	return false
 }
 
 type ListAvailableRoomsRequest struct {
@@ -2530,11 +2538,12 @@ const file_tasks_service_service_settings_service_proto_rawDesc = "" +
 	"service_id\x18\x01 \x01(\x03R\tserviceId\x12@\n" +
 	"\bsettings\x18\x02 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"g\n" +
 	"#UpdateResultDisputeSettingsResponse\x12@\n" +
-	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"M\n" +
+	"\bsettings\x18\x01 \x01(\v2$.tasks.service.ResultDisputeSettingsR\bsettings\"i\n" +
 	"\vServiceRoom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\blocation\x18\x03 \x01(\tR\blocation\"6\n" +
+	"\blocation\x18\x03 \x01(\tR\blocation\x12\x1a\n" +
+	"\bbookable\x18\x04 \x01(\bR\bbookable\"6\n" +
 	"\x19ListAvailableRoomsRequest\x12\x19\n" +
 	"\bafter_id\x18\x01 \x01(\tR\aafterId\"r\n" +
 	"\x1aListAvailableRoomsResponse\x120\n" +

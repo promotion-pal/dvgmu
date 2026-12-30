@@ -21,7 +21,7 @@ func NewServiceFormStorage(db *gorm.DB) *ServiceFormStorage {
 }
 
 func (s *ServiceFormStorage) Get(ctx context.Context, serviceID int64) (models.ServiceFormVersion, error) {
-	return readServiceForm(visibleServices(ctx, s.db.WithContext(ctx), false), serviceID)
+	return loadFormVersion(visibleServices(ctx, s.db.WithContext(ctx), false), serviceID, true)
 }
 
 // Only expose the IDs for a visible service. The picker reads current
@@ -42,9 +42,17 @@ func (s *ServiceFormStorage) RoomPolicy(ctx context.Context, id int64) (models.S
 }
 
 func readServiceForm(db *gorm.DB, serviceID int64) (models.ServiceFormVersion, error) {
+	return loadFormVersion(db, serviceID, false)
+}
+
+func loadFormVersion(db *gorm.DB, serviceID int64, withRoute bool) (models.ServiceFormVersion, error) {
 	var form models.ServiceFormVersion
+	columns := "services.id AS service_id, COALESCE(forms.version, 0) AS version, COALESCE(forms.schema, '{}'::jsonb) AS schema"
+	if withRoute {
+		columns += ", EXISTS(SELECT 1 FROM service_workflows w WHERE w.service_id=services.id AND jsonb_path_exists(w.stages, '$[*].actions[*].confirm_booking')) AS has_booking"
+	}
 	err := db.Table("services").
-		Select("services.id AS service_id, COALESCE(forms.version, 0) AS version, COALESCE(forms.schema, '{}'::jsonb) AS schema").
+		Select(columns).
 		Joins("LEFT JOIN LATERAL (SELECT version, schema FROM service_form_versions WHERE service_id = services.id ORDER BY version DESC LIMIT 1) AS forms ON true").
 		Where("services.id = ?", serviceID).Take(&form).Error
 	return form, err

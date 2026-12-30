@@ -48,8 +48,8 @@ func workflowStageModels(messages []*api.WorkflowStage) []models.WorkflowStage {
 			waitingStatusID := action.GetClarificationStatusId()
 			model := models.WorkflowAction{
 				Code: strings.TrimSpace(action.GetCode()), Name: strings.TrimSpace(action.GetName()),
-				ResultText:           strings.TrimSpace(action.GetResultText()),
-				IssueResultPDF:       action.IssueResultPdf,
+				ResultText:     strings.TrimSpace(action.GetResultText()),
+				ConfirmBooking: action.ConfirmBooking, IssueResultPDF: action.IssueResultPdf,
 				RequiresComment:      action.GetRequiresComment() || clarification || waitingStatusID != 0 || action.GetReturnReport(),
 				ReturnReport:         action.GetReturnReport(),
 				RequestClarification: clarification, ClarificationStatusID: waitingStatusID,
@@ -78,7 +78,7 @@ func workflowStageMessages(stages []models.WorkflowStage) []*api.WorkflowStage {
 		}
 		for _, action := range stage.Actions {
 			entry := &api.WorkflowAction{
-				ResultText: action.ResultText, IssueResultPdf: action.IssueResultPDF,
+				ResultText: action.ResultText, ConfirmBooking: action.ConfirmBooking, IssueResultPdf: action.IssueResultPDF,
 				Code: action.Code, Name: action.Name, RequiresComment: action.RequiresComment,
 			}
 			switch {

@@ -90,6 +90,9 @@ func validateWorkflowStages(stages []models.WorkflowStage) error {
 		actionCodes := make(map[string]bool, len(stage.Actions))
 		hasReportReturn := false
 		for _, action := range stage.Actions {
+			if action.ConfirmBooking != nil && action.CloseStatusID <= 0 {
+				return fmt.Errorf("%w: решение по брони доступно только при закрытии заявки", ErrInvalidServiceWorkflow)
+			}
 			if action.IssueResultPDF != nil && *action.IssueResultPDF && action.CloseStatusID <= 0 {
 				return fmt.Errorf("%w: выдача PDF доступна только при закрытии заявки", ErrInvalidServiceWorkflow)
 			}

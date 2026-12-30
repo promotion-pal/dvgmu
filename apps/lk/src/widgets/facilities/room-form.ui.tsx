@@ -187,7 +187,7 @@ export function RoomForm({ record, roomTypes, sites, equipmentNames, equipmentEr
                             <option value="">Не указано</option><option value="true">Да</option><option value="false">Нет</option>
                         </select>
                     </Field>
-                    <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">Для бронирования через календарь зала выберите «Да» и свяжите помещение с календарём.</p>
+                    <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">Выберите «Да», чтобы помещение можно было забронировать через заявку.</p>
                     <div className="grid min-w-0 gap-3">
                         <SiteField label="Корпус или клиническая база" allLabel="Отдельный адрес" labels={labels} value={siteId} disabled={busy}
                             onChange={value => {

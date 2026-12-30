@@ -316,6 +316,11 @@ func applyWorkflowAction(tx *gorm.DB, task models.Task, workflow models.TaskWork
 		if err := lockWorkflowStatus(tx, action.CloseStatusID, true); err != nil {
 			return result, err
 		}
+		if action.ConfirmBooking != nil {
+			if err := tx.Exec("UPDATE task_room_bookings SET confirmed=? WHERE task_id=?", *action.ConfirmBooking, task.ID).Error; err != nil {
+				return result, err
+			}
+		}
 		review, err := prepareResultReview(tx, task, action.CloseStatusID, now, true)
 		if err != nil {
 			return result, err

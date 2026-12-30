@@ -1,3 +1,4 @@
+import { useBookingCalendar } from "./booking-fields";
 import { fieldWidths, requestDialog, requestHeader, requestBody, requestFooter } from "./request-layout";
 import { ServiceRoomMode } from "@fesmu/contract/tasks/service/service_settings_service_pb";
 import { TaskToggleRow } from "./task-toggle-row";
@@ -123,6 +124,9 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
   const policy = form.current?.roomPolicy;
   const restoredFields =
     restored && restored.task.formVersion === form.current?.version ? restored.task.extraFields : undefined;
+  const booking = form.current?.schema?.booking;
+  const calendar = useBookingCalendar(booking, restored?.task.roomId || room?.id,
+    booking ? String(restoredFields?.[booking.date] ?? "") : "");
   const choices = useMemo(() => {
     const answers: Record<string, string> = {};
     for (const f of fields) {
@@ -207,7 +211,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
       return;
     }
     const roomId = roomField ? String(data.get(fieldName(roomField)) ?? "") : room?.id ?? "";
-    if (roomField && !roomId && (roomField.required || policy?.mode === ServiceRoomMode.ANY || policy?.mode === ServiceRoomMode.SELECTED)) {
+    if (roomField && !roomId && (booking || roomField.required || policy?.mode === ServiceRoomMode.ANY || policy?.mode === ServiceRoomMode.SELECTED)) {
       setSubmission({ status: "error", fieldName: fieldName(roomField), message: "Выберите помещение из справочника." });
       return;
     }
@@ -376,12 +380,13 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                     return (
                       <div key={field.code} className={half[index] ? "min-w-0" : "col-span-full min-w-0"}>
                         <TaskRequestField
+                          {...calendar.props(field.code)}
                           field={field}
                           name={name}
                           roomPolicy={policy}
                           initialRoom={restored?.task.roomId && restored.task.roomId !== room?.id
                             ? { id: restored.task.roomId, name: "Помещение из предыдущей отправки" } : room}
-                          onRoomChange={() => { if (fieldError?.fieldName === name) setSubmission({ status: "idle" }); }}
+                          onRoomChange={(_, id) => { calendar.setRoom(id); if (fieldError?.fieldName === name) setSubmission({ status: "idle" }); }}
                           defaultValue={
                             restoredFields && Object.hasOwn(restoredFields, field.code)
                               ? restoredFields[field.code]
@@ -389,6 +394,7 @@ function TaskRequestPanel({ service, room, draft, getPendingRequest, rememberReq
                           }
                           error={fieldError?.fieldName === name ? fieldError.message : undefined}
                         />
+                        {booking?.date === field.code && calendar.summary}
                       </div>
                     );
                   })}
@@ -611,7 +617,7 @@ function rejectedSubmission(
       }
       return {
         status: "error",
-        message: rawMessage.includes("помещени") ? rawMessage : "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",
+        message: rawMessage.toLowerCase().includes("помещени") ? rawMessage : "Услуга или направление отключены либо для услуги требуется настроить начальный статус и приоритет.",
       };
     case Code.NotFound:
       if (delegated) return { status: "error", message: "Услуга или активный профиль сотрудника больше недоступны." };

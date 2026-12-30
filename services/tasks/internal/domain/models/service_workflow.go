@@ -1,6 +1,7 @@
 package models
 
 type WorkflowAction struct {
+	ConfirmBooking        *bool                    `json:"confirm_booking,omitempty"`
 	IssueResultPDF        *bool                    `json:"issue_result_pdf,omitempty"`
 	ReturnReport          bool                     `json:"return_report,omitempty"`
 	ResultText            string                   `json:"result_text,omitempty"`

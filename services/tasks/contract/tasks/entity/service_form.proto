@@ -64,7 +64,16 @@ message FormAttachmentSettings {
   int64 max_file_size_bytes = 3;
 }
 
+message BookingSettings {
+  string room = 1;
+  string date = 2;
+  string start = 3;
+  string end = 4;
+  string equipment = 5;
+}
+
 message ServiceFormSchema {
+  BookingSettings booking = 3;
   repeated FormField fields = 1;
   TaskBasicFields basic = 2;
 }
