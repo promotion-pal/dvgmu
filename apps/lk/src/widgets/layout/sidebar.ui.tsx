@@ -129,7 +129,9 @@ export function Sidebar({ children }: { children: ReactNode }) {
     if (payroll?.canImport) sections.push({ title: "Импорт расчётных листков", description: "Загрузка XLSX и журнал импорта", href: ROUTER.PAYSLIPS + "?view=import", icon: ClipboardList, group: "Рабочая область" });
     if (payroll?.canAnswerQuestions) sections.push({ title: "Вопросы по расчётным листкам", description: "Обращения сотрудников", href: ROUTER.PAYSLIPS + "?view=question-queue", icon: FileText, group: "Рабочая область" });
     if (payroll?.canSummarize) sections.push({ title: "Аналитика зарплаты", description: "Сводка и детализация по подразделениям", href: ROUTER.PAYROLL, icon: BarChart3, group: "Управление" });
-    if (payroll?.canManage) sections.push({ title: "Доступ к расчётным листкам", description: "Управление правами", href: ROUTER.PAYROLL_ACCESS, icon: UsersRound, group: "Управление" });
+    if (payroll?.canManage || user?.roles.includes(UserRole.ADMIN)) {
+      sections.push({ title: "Доступ к расчётным листкам", description: "Управление правами", href: ROUTER.PAYROLL_ACCESS, icon: UsersRound, group: "Управление" });
+    }
     if (canAccessTasks) {
       sections.push(
         { title: "Заявки", description: "Каталог услуг и подача заявок", href: ROUTER.TASKS, icon: ListChecks, group: "Сервис заявок" },

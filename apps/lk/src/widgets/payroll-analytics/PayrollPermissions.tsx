@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Code, ConnectError } from "@connectrpc/connect";
 import { Plus, RefreshCw, ShieldCheck } from "lucide-react";
 import type { ProtectedAccess, ProtectedGroup, ProtectedResult } from "@fesmu/contract/fesmu/salaria/v1/salaria_pb";
+import { UserRole } from "@fesmu/contract/mdm/enum/user.enum_pb";
 import { useUserProvider } from "@/widgets/session";
 import { usePayrollAccess } from "@/features/salaria/payroll-access";
 import { payrollClient, payrollDenied, usePayrollRequest } from "@/features/salaria/payroll-api";
@@ -384,9 +385,24 @@ function AccessDirectory({ scope }: { scope: string }) {
 
 export function PayrollPermissions() {
   const access = usePayrollAccess();
-  const actor = useUserProvider((state) => state.user?.uuid);
+  const user = useUserProvider((state) => state.user);
+  const actor = user?.uuid;
   const [selected, setSelected] = useState("");
   const scopes = access?.data?.managementScopes.filter((s) => Object.hasOwn(scopeNames, s)) ?? [];
+  if (user?.roles.includes(UserRole.ADMIN) && access?.status === "loading") {
+    return <PayrollPage title="Управление доступом Salaria"><CommonControlState isLoading isError={false} isEmpty={false} /></PayrollPage>;
+  }
+  if (user?.roles.includes(UserRole.ADMIN) && access?.status === "denied") {
+    return (
+      <PayrollPage title="Управление доступом Salaria">
+        <CommonError
+          title="Для учётной записи не настроен доступ к Salaria"
+          description="Роль ADMIN сама по себе не выдаёт доступ к данным расчётных листков. Для первого входа администратора нужно настроить профиль и начальные права управляющего Salaria."
+          onRetry={access.refresh}
+        />
+      </PayrollPage>
+    );
+  }
   if (!actor || !access?.canManage || !scopes.length) {
     return (
       <PayrollPage title="Управление доступом Salaria">
