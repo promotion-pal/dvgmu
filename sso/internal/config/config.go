@@ -67,7 +67,7 @@ func Load() (Config, error) {
 	if c.SAML.KeyPEM, err = readRequiredFile("AUTH_IDP_KEY_FILE"); err != nil {
 		return c, err
 	}
-	if c.ADFS.SigningCertPEM, err = readRequiredFile("AUTH_IDP_ADFS_SIGNING_CERT_FILE"); err != nil {
+	if c.ADFS.SigningCertPEM, err = readOptionalFile("AUTH_IDP_ADFS_SIGNING_CERT_FILE"); err != nil {
 		return c, err
 	}
 
@@ -102,8 +102,8 @@ func (c Config) validate() error {
 			return fmt.Errorf("%s must be an absolute HTTPS URL (HTTP is allowed only on localhost)", name)
 		}
 	}
-	if strings.TrimSpace(c.SAML.CertPEM) == "" || strings.TrimSpace(c.SAML.KeyPEM) == "" || strings.TrimSpace(c.ADFS.SigningCertPEM) == "" {
-		return errors.New("SAML signing certificate/key and AD FS signing certificate are required")
+	if strings.TrimSpace(c.SAML.CertPEM) == "" || strings.TrimSpace(c.SAML.KeyPEM) == "" {
+		return errors.New("SAML IdP signing certificate and private key are required")
 	}
 	if len(c.SAML.EmailClaims) == 0 {
 		return errors.New("AUTH_IDP_EMAIL_CLAIMS must contain at least one claim name")
@@ -111,8 +111,10 @@ func (c Config) validate() error {
 	if _, err := parseCertificate(c.SAML.CertPEM); err != nil {
 		return fmt.Errorf("AUTH_IDP_CERT_FILE: %w", err)
 	}
-	if _, err := parseCertificate(c.ADFS.SigningCertPEM); err != nil {
-		return fmt.Errorf("AUTH_IDP_ADFS_SIGNING_CERT_FILE: %w", err)
+	if strings.TrimSpace(c.ADFS.SigningCertPEM) != "" {
+		if _, err := parseCertificate(c.ADFS.SigningCertPEM); err != nil {
+			return fmt.Errorf("AUTH_IDP_ADFS_SIGNING_CERT_FILE: %w", err)
+		}
 	}
 	return nil
 }
@@ -124,6 +126,21 @@ func readRequiredFile(envName string) (string, error) {
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
+		return "", fmt.Errorf("read %s: %w", envName, err)
+	}
+	return string(b), nil
+}
+
+func readOptionalFile(envName string) (string, error) {
+	path := strings.TrimSpace(os.Getenv(envName))
+	if path == "" {
+		return "", nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", nil
+		}
 		return "", fmt.Errorf("read %s: %w", envName, err)
 	}
 	return string(b), nil

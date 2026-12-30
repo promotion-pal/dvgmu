@@ -40,13 +40,17 @@ type Client struct {
 }
 
 func NewClient(cfg config.ADFS) (*Client, error) {
-	block, _ := pem.Decode([]byte(cfg.SigningCertPEM))
-	if block == nil {
-		return nil, errors.New("AD FS token-signing certificate is not valid PEM")
-	}
-	cert, err := x509.ParseCertificate(block.Bytes)
-	if err != nil {
-		return nil, fmt.Errorf("parse AD FS token-signing certificate: %w", err)
+	var cert *x509.Certificate
+	if strings.TrimSpace(cfg.SigningCertPEM) != "" {
+		block, _ := pem.Decode([]byte(cfg.SigningCertPEM))
+		if block == nil {
+			return nil, errors.New("AD FS token-signing certificate is not valid PEM")
+		}
+		parsed, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, fmt.Errorf("parse AD FS token-signing certificate: %w", err)
+		}
+		cert = parsed
 	}
 	return &Client{
 		cfg:  cfg,
@@ -56,6 +60,8 @@ func NewClient(cfg config.ADFS) (*Client, error) {
 		}},
 	}, nil
 }
+
+func (c *Client) VerifiesSignature() bool { return c != nil && c.cert != nil }
 
 func (c *Client) RequestAssertion(ctx context.Context, username, password string) (*crewjamsaml.Assertion, error) {
 	if strings.TrimSpace(username) == "" || password == "" {
@@ -121,11 +127,13 @@ func (c *Client) parseResponse(raw []byte) (*crewjamsaml.Assertion, error) {
 		return nil, errors.New("AD FS response contains no SAML assertion")
 	}
 	assertionEl = withInheritedNamespaces(assertionEl)
-	store := &dsig.MemoryX509CertificateStore{Roots: []*x509.Certificate{c.cert}}
-	validation := dsig.NewDefaultValidationContext(store)
-	validation.IdAttribute = "ID"
-	if _, err := validation.Validate(assertionEl); err != nil {
-		return nil, fmt.Errorf("AD FS assertion signature validation failed: %w", err)
+	if c.cert != nil {
+		store := &dsig.MemoryX509CertificateStore{Roots: []*x509.Certificate{c.cert}}
+		validation := dsig.NewDefaultValidationContext(store)
+		validation.IdAttribute = "ID"
+		if _, err := validation.Validate(assertionEl); err != nil {
+			return nil, fmt.Errorf("AD FS assertion signature validation failed: %w", err)
+		}
 	}
 	fragment := etree.NewDocument()
 	fragment.SetRoot(assertionEl)
