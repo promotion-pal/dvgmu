@@ -73,7 +73,9 @@ function RoomSearch({ roomTypeCodes, bookableOnly, policy, onPick }: PickerProps
             <p role="status" className="text-sm text-muted-foreground">
               {terms.length
                 ? "Помещения не найдены. Проверьте номер или название корпуса."
-                : "Нет доступных помещений для выбора."}
+                : bookableOnly
+                  ? "Нет помещений с разрешённым бронированием, подходящих под условия услуги."
+                  : "Нет доступных помещений для выбора."}
             </p>
           ) : (
             <ul className="max-h-[min(45dvh,22rem)] divide-y overflow-y-auto rounded-xl border p-1">

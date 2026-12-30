@@ -24,7 +24,7 @@ export function RoomDetails({ room, titleId, site, siteLabel, types }: {
     return <div className="min-w-0 flex-1 space-y-2 text-sm wrap-anywhere">
         <h2 id={titleId} className="text-xl leading-snug font-semibold tracking-tight">{roomTitle(room.name, room.roomNumber, building)}</h2>
         {place && <p className="flex items-start gap-1.5 text-muted-foreground"><MapPinIcon className="mt-0.5 size-4 shrink-0 text-brand" />{place}</p>}
-        <p>{typeName && `${typeName} · `}{purpose} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}</p>
+        <p>{typeName || room.typeCode || "Без типа"} · {purpose} · {room.ownership === RoomOwnership.EXTERNAL ? "Внешняя площадка" : room.ownership === RoomOwnership.UNIVERSITY ? "ДВГМУ" : "Принадлежность не уточнена"}</p>
         <dl className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums [&_dt]:text-muted-foreground">
             {room.purpose === RoomPurpose.TEACHING && <div className="flex flex-wrap gap-x-1">
                 <dt>{room.capacity === undefined ? "Вместимость" : "Мест"}</dt><dd className="font-medium">{room.capacity ?? "не указана"}</dd>
